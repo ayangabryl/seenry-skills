@@ -23,6 +23,7 @@ const stylesDir = join(root, 'references', 'styles');
 export const loadIndex = () => JSON.parse(readFileSync(join(stylesDir, 'index.json'), 'utf8'));
 
 const words = text => String(text || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [];
+const GENERIC = new Set(['app', 'landing', 'page', 'site', 'website', 'product', 'mobile']);
 const stem = w => w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, '') : w;
 
 /** Score each style by how many of its keywords the brief uses; a word of its name counts half. Ties keep shelf order.
@@ -33,7 +34,8 @@ export function matchStyles(brief, index = loadIndex(), limit = 3) {
   const hit = k => said.has(k) || said.has(stem(k)) || k.split('-').every(p => said.has(p) || said.has(stem(p)));
   return index
     .map((s, order) => {
-      const keys = s.keywords.filter(hit), soft = [...new Set(words(s.name).filter(w => w.length > 2 && !keys.includes(w) && hit(w)))];
+      // Words every brief uses ("landing page for my app") never match a style by its name alone.
+      const keys = s.keywords.filter(hit), soft = [...new Set(words(s.name).filter(w => w.length > 2 && !GENERIC.has(w) && !keys.includes(w) && hit(w)))];
       return {...s, score: keys.length + soft.length / 2, matched: [...keys, ...soft], order};
     })
     .filter(s => s.score > 0)

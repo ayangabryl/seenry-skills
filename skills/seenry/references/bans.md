@@ -28,6 +28,7 @@ The habits that make a page read as generated. Never do these, unless the person
 - Icons in tinted circles, emoji as UI icons, sparkles for AI.
 - A screenshot floating at an angle with a soft grey shadow.
 - A small boxed photo alone in an empty band.
+- A first-screen photo of a small, far-off subject in a big empty field under flat grey light: pleasant, and nobody stops for it.
 - One chart in a box standing in for a whole product.
 - A cloud of tiny chips to say "many".
 

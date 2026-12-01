@@ -46,9 +46,20 @@ test('bad hex, unknown grade, unknown mode and a concept that repeats the subjec
   assert.ok(errors.some(e => e.startsWith('concept: repeats')));
 });
 
-test('full colour needs a reason; a palette string is accepted', () => {
-  assert.ok(validateJob({...good, grade: 'full-color'}).some(e => e.startsWith('grade_reason')));
+test('full colour stands without a reason and keeps natural colour in the prompt; a palette string is accepted', () => {
+  assert.deepEqual(validateJob({...good, grade: 'full-color'}), []);
+  assert.match(composePrompt({...good, grade: 'full-color'}), /natural full colour/);
+  assert.doesNotMatch(composePrompt({...good, grade: 'full-color'}), /only saturated colour/);
   assert.deepEqual(validateJob({...good, palette: '#2b1314, #e6e0d5, #6b1f24'}), []);
+});
+
+test('a first-screen image may not be a small far-off subject or flat light; lower images may', () => {
+  const hero = {...good, placement: {...good.placement, slot: 'hero, behind the headline'}};
+  assert.ok(validateJob({...hero, subject: 'one small cabin far off in a snowfield'}).some(e => e.startsWith('subject: the first-screen subject is small')));
+  assert.ok(validateJob({...hero, light: 'flat overcast daylight'}).some(e => e.startsWith('light: flat or overcast')));
+  assert.match(composePrompt(hero), /close and large/);
+  const lower = {...good, placement: {...good.placement, slot: 'closing band'}, subject: 'one small cabin far off in a snowfield', light: 'flat overcast daylight'};
+  assert.deepEqual(validateJob(lower), []);
 });
 
 test('stock briefs are caught', () => {

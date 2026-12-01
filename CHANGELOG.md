@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.10.0
+
+- **Images that stop someone** (`seenry` step 4, `references/imagery.md`, `scripts/art_prompt.mjs`, `scripts/photo_check.mjs`, bans): the first-screen image is one subject, close and large, in light with contrast and true colour. For a place, product, food or people the agent looks for a licensed photograph first and generates only when none fits. `image.mjs` refuses a hero job whose subject is small or far off, or whose light is flat or overcast, and the photo check marks both down. Full colour no longer needs a reason. Blind runs had all produced the same calm, empty, desaturated hero.
+- **The right style for the brief** (`scripts/start.mjs`, `references/styles/index.json`): cabins, rentals, lodges, retreats, resorts, villas and inns now find the place style, and a sleep app the phone-app style. Words every brief uses ("landing", "app", "page") no longer match software styles by their name, so a cabin rental is not offered a SaaS product stage.
+- **Category references** (`references/level-bar.md`, `references/mcp-tools.json`): pass the product's category words to `get_level_bar`; the Seenry MCP now ranks references in that category first and fills a thin category with rated ones.
+
 ## 3.9.3
 
 - **Dividers and ⌘K** (`seenry/references/design-practices.md`): no full-width lines between sections (space or a tone change; full-bleed rules only at structural edges), and a command menu only in apps people live in or large docs, never on a landing page, portfolio or phone. Ported from the earlier dividers-and-search proposal.

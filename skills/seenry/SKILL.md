@@ -4,7 +4,7 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.9.3"
+  version: "3.10.0"
 ---
 
 # Seenry
@@ -35,7 +35,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its path 
 | 1 | **Brief.** A few lines: who it is for, the page's one job, the content that exists, what is fixed, whether the company is fictional | `<canvas> init` (starts the clock) | `.seenry/brief.md` |
 | 2 | **References.** Three: the person's, else the library's best ([level bar](references/level-bar.md)). Open each full size and look; write nothing | Seenry MCP `get_level_bar` | Three images in `.seenry/canvas/refs/` |
 | 3 | **Ideas.** For two or three directions, one line each: the idea that carries the whole page, and how hero image and interface meet | (write them) | Each sketch's `seenry-idea` line |
-| 4 | **Images.** One art-directed hero image per direction, one batch, generating while you write step 5. The person's own images first | `<image> --template`, then `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/<direction>.jpg` |
+| 4 | **Images.** One hero image per direction that stops a scroller: subject close and large, light with contrast, true colour. The person's own first, then a licensed photo (`seenry-assets`), else generate one batch while you write step 5 | `<image> --template`, then `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/<direction>.jpg` |
 | 5 | **Sketches.** Set `tokens.css` (one hue, real fonts). Draw each direction's first screen only: one viewport, real copy, its image in place, a product view marked `data-seenry-product` | `<image> --wait`, then `<canvas> verify` | `02-home.options/<direction>.html` |
 | 6 | **Pick.** Show the sketches and wait. Never mark a favourite | `<canvas> open`, `<canvas> wait` (again while it says Still waiting), then `<canvas> round "<the pick and their note>"` | The picked sketch |
 | 7 | **Extend.** The pick alone becomes the full page, written once: every section to the footer, same tokens and images, the hero image back below in new crops, one grid. In the project's code when there is one; on the canvas for an empty folder or when asked to see it first (then drop its `seenry-fidelity` line) | `<canvas> verify` (canvas only) | The full page |

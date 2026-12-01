@@ -5,7 +5,7 @@
  *    subject     what is in the frame, doing what, from which distance
  *    concept     the idea the image carries, not the literal scene ("the moment a lawyer finds the one clause that matters")
  *    palette     {shadows, highlights, accent} as hex, taken from the page's tokens
- *    grade       monochrome | duotone | desaturated-one-accent | full-color (full-color needs grade_reason)
+ *    grade       monochrome | duotone | desaturated-one-accent | full-color (full colour is the default for a photograph)
  *    light       one light, and light_reason: why this light belongs to the brand
  *    texture     grain | halftone | torn paper | collage | none, and texture_reason
  *    placement   {slot, field, mode}: where it sits on the page, which area stays empty for type or UI, and
@@ -76,6 +76,14 @@ function unfilled(job) {
   return out;
 }
 
+// A first-screen photograph that only sets a mood: the subject small and far off in an empty field, under flat light.
+// Blind runs produced exactly this ("tasteful, and a scroller passes it"); the image has to stop someone instead.
+// The thing the picture is of, made small: "one small cabin", "a tiny figure". A small detail beside a large subject
+// ("a small headland at the edge" of a painted sea) is fine, so only a small object of this kind, or distance, counts.
+const FAR = /\b(far[- ]off|far away|in the distance|distant)\b|\b(one|a|an|single) (small|tiny|little|lone) [a-z ,-]{0,40}?\b(cabin|house|hut|home|building|figure|person|man|woman|boat|car|tree|chair|lamp|tent|church|barn|lighthouse)s?\b/i;
+const FLAT = /\b(overcast|flat|diffuse[d]?|shadowless|grey day|gray day|even daylight|soft even)\b/i;
+const isHero = job => /\b(hero|first screen|first-screen|above the fold)\b/i.test(String(job.placement?.slot || ''));
+
 /** Every reason the job is not art-directed yet. An empty list means it can be generated. */
 export function validateJob(raw) {
   const job = normalize(raw), errors = unfilled(job);
@@ -92,7 +100,6 @@ export function validateJob(raw) {
   }
   if (!job.grade) errors.push(`grade: missing (${GRADES.join(' | ')})`);
   else if (!GRADES.includes(job.grade)) errors.push(`grade: "${job.grade}" is not one of ${GRADES.join(', ')}`);
-  else if (job.grade === 'full-color' && !job.grade_reason) errors.push('grade_reason: full-color needs a reason; otherwise grade it to the page palette');
   need('light', job.light, 'one light source');
   need('light_reason', job.light_reason, 'why this light belongs to the brand');
   need('texture', job.texture, 'grain, halftone, torn paper, collage or none');
@@ -102,6 +109,10 @@ export function validateJob(raw) {
   if (!job.placement?.mode) errors.push(`placement.mode: missing (${MODES.join(' | ')})`);
   else if (!MODES.includes(job.placement.mode)) errors.push(`placement.mode: "${job.placement.mode}" is not one of ${MODES.join(', ')}`);
   need('prop', job.prop, 'the brand colour or mark inside the frame');
+  if (isHero(job)) {
+    if (FAR.test(job.subject || '')) errors.push('subject: the first-screen subject is small or far off; bring the camera close so it fills about half the frame, and let its own sky, wall or shadow be the field for type');
+    if (FLAT.test(job.light || '')) errors.push('light: flat or overcast light makes a pleasant picture nobody stops for; choose light with contrast (low sun, blue hour, one lamp in a dark room, a window in shadow)');
+  }
   const tells = stockTells([job.subject, job.concept].join(' '));
   if (tells.length) errors.push(`reads as a stock brief (${tells.join(', ')}): replace it with a moment and a concept`);
   return errors;
@@ -135,10 +146,12 @@ export function composePrompt(raw) {
   return [
     `${clean(j.subject)}.`,
     `Concept: ${clean(j.concept)}.`,
-    `Grade: ${GRADE_TEXT[j.grade]}; shadows ${p.shadows}, highlights ${p.highlights}; the only saturated colour is ${p.accent}, carried by ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`,
+    j.grade === 'full-color'
+      ? `Grade: natural full colour; shadows near ${p.shadows}, highlights near ${p.highlights}; the brand colour ${p.accent} appears in ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`
+      : `Grade: ${GRADE_TEXT[j.grade]}; shadows ${p.shadows}, highlights ${p.highlights}; the only saturated colour is ${p.accent}, carried by ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`,
     `Light: ${clean(j.light)} (${reason(j.light_reason)}).`,
     clean(j.texture).toLowerCase() === 'none' ? `No added texture (${reason(j.texture_reason)}).` : `Texture: ${clean(j.texture)} (${reason(j.texture_reason)}).`,
-    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
+    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${isHero(j) ? ' The subject is close and large, about half the frame or more.' : ''}${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
     `Exclude: ${j.exclude || 'text, letters, logos, watermarks, extra fingers, HDR glow'}.`,
   ].join(' ');
 }
