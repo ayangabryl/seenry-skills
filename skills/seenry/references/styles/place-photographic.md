@@ -36,7 +36,7 @@ The owner's photographs come first; these are stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The name sits on the photograph's shadowed third; the booking control (two date tiles, guests, one action) on the other side. Or a line drawing of the table lies behind a heavy headline.
+The name sits on the photograph's shadowed third; the booking control (two date tiles, guests, one action) on the other side, and nothing more: no charts, boards or app panels. Or a line drawing of the table lies behind a heavy headline.
 
 ## Below the hero
 
