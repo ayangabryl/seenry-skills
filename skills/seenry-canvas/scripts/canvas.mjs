@@ -76,6 +76,12 @@ import {createRequire} from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
+// Help prints the usage and stops. Before this, `--help` fell through to "open" and started a server and a sync.
+if (argv.includes('--help') || argv.includes('-h') || argv[0] === 'help') {
+  const doc = readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//);
+  console.log(doc ? doc[1].split('\n').map(l => l.replace(/^\s*\* ?/, '')).join('\n').trim() : 'Usage: node canvas.mjs <command> [screens] [--dir .seenry/canvas]');
+  process.exit(0);
+}
 const command = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'open';
 const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : fallback; };
 const SWITCHES = new Set(['--no-browser', '--browser', '--json', '--no-judge', '--quick', '--studio', '--judge']);

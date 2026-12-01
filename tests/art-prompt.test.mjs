@@ -53,6 +53,15 @@ test('full colour stands without a reason and keeps natural colour in the prompt
   assert.deepEqual(validateJob({...good, palette: '#2b1314, #e6e0d5, #6b1f24'}), []);
 });
 
+test('a natural-colour photograph needs no accent or prop; a graded image still does', () => {
+  const natural = {...good, grade: 'full-color', palette: {shadows: '#1a1a1a', highlights: '#f2f2f2'}, prop: undefined};
+  assert.deepEqual(validateJob(natural), []);
+  assert.match(composePrompt(natural), /nothing added/);
+  assert.doesNotMatch(composePrompt(natural), /brand colour/);
+  assert.ok(validateJob({...good, palette: {shadows: '#1a1a1a', highlights: '#f2f2f2'}}).some(e => e.startsWith('palette.accent')));
+  assert.ok(validateJob({...good, prop: undefined}).some(e => e.startsWith('prop')));
+});
+
 test('a first-screen image may not be a small far-off subject or flat light; lower images may', () => {
   const hero = {...good, placement: {...good.placement, slot: 'hero, behind the headline'}};
   assert.ok(validateJob({...hero, subject: 'one small cabin far off in a snowfield'}).some(e => e.startsWith('subject: the first-screen subject is small')));
