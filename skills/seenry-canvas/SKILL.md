@@ -4,7 +4,7 @@ description: "Designs screens as live HTML on a local canvas, where the person p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.11.1"
+  version: "3.12.0"
 ---
 
 # Seenry Canvas
@@ -128,7 +128,7 @@ With a person present, run `open` (the canvas opens on the options waiting for a
 
 The person who asked for the design counts as present, in a cloud session too: give them the canvas address (announce the port if your environment can preview it) or show `canvas.png` from `shot`, show the options side by side, and take their pick in chat. Never pick for them and report screenshots of a finished page instead.
 
-With nobody to review (told to choose yourself, "auto-pick", a headless or unattended run), take the unattended path, never a silent one: run `verify --judge` so a blind judge compares each option with its references, pick the option furthest from the default, approve nothing, and record it with `canvas.mjs round "<what you chose and why>" --unattended "<why nobody can review>"`. The record lets the build gate run and marks every screen as not approved by a person; say so in the report.
+With nobody to review (told to choose yourself, "auto-pick", a headless or unattended run), take the unattended path, never a silent one: run `verify --judge` so a blind judge compares each option with its references, pick the option closest to the person's level (`.seenry/level/`), else the plainest, approve nothing, and record it with `canvas.mjs round "<what you chose and why>" --unattended "<why nobody can review>"`. The record lets the build gate run and marks every screen as not approved by a person; say so in the report.
 
 **Done when** you have the feedback, or you have recorded your own choice.
 

@@ -20,7 +20,7 @@ For software, combine 1 and 4: the stage art is the crafted visual and the produ
 - None of the image [bans](bans.md): stock people at laptops, isometric blobs, a gradient mesh behind every section.
 - Use one visual language across the page: same crop style, same corner radius, same frame, same lighting.
 - Compose every image into the layout with a technique from [image composition](image-composition.md): type on a calm field, a cut-out in front of the type, product UI over the image, an edge blended into the ground. A boxed photo floating in an empty band reads as stock however good the photo is.
-- **The first-screen image stops a scroller.** One subject, close and large (about half the frame or more), in light with contrast (low sun, blue hour, a lamp in a dark room), in true colour unless the brand needs a grade. The field for type is the subject's own sky, wall or shadow. A small subject far off in an empty field under flat grey light is the default every blind run produced; `image.mjs` refuses it for the hero.
+- **The first-screen image looks photographed, not generated.** One subject, close and large (about half the frame or more), in natural, true-to-life light and colour: soft daylight is fine. Never cinematic: no glow, steam, rim light, lens flare, golden haze or perfect styling; that polish is what people read as AI. The field for type is the subject's own sky, wall or shadow. `image.mjs` refuses a hero whose main subject is small or far off.
 - The first-screen image carries the page and holds 8 or more in `scripts/photo_check.mjs --page` in place; regenerate it with the prompt it writes, up to three times. Other images keep their floor.
 - Generate the hero for its composition. When the subject should overlap type, cards or the next section, generate it on a transparent background at the slot's ratio and compose it into the layout, rather than boxing a scene behind the content.
 - Product UI mockups use the real design system, real copy and consistent data (names, dates, amounts that add up).
@@ -51,11 +51,11 @@ After, art-directed:
 
 > A woman general counsel in her 40s reading one sheet of contract paper held close, mid-thought, not looking at camera. Concept: the moment a lawyer finds the one clause that matters. Grade: desaturated, shadows #2B1314, highlights #E6E0D5; the only saturated colour is #6B1F24, carried by a small wax seal on the paper. Light: one hard window light from the left, deep falloff. Texture: heavy 35mm grain. Subject on the right third, the left two-thirds an empty dark wall for the headline.
 
-What strong landing-page designers do with generated images, learned from studying a working designer's posted pages:
+What makes a generated image pass for a photograph a studio commissioned:
 
 - **Graded to the page.** A fintech page in green puts a green jacket on green grass; an oxblood page uses a black-and-white portrait. The image belongs to the palette before any type is set.
-- **Concept over scene.** A classical hand reaching out of clouds for "AI", statues for "intelligence", motion blur for "energy". A literal office scene is the first picture anyone would generate.
-- **Texture that admits it is made.** Grain, halftone, torn paper and collage cut-outs read as art direction; a clean render reads as generated.
+- **A real moment, plainly shot.** One true scene from the subject's world, as a photographer would find it on an ordinary day. A staged metaphor or a too-perfect scene reads as generated.
+- **Ordinary camera, ordinary light.** A normal lens at eye level, slight imperfection, light as it was; no cinematic grade.
 - **Composed for the layout.** An empty field where the headline sits, crops made for the tile they fill, product UI cards laid over the photograph.
 - **The brand inside the frame, when it has one.** A device carrying the logo mark, a prop in the brand's own colour. With no brand colour, the scene keeps its natural colours; never add a coloured blanket, door or throw to carry an invented accent.
 
