@@ -31,6 +31,7 @@ The pattern is one family for headline and body, a headline of 48 to 72px at wei
 
 - Measure the references the person picked: `node scripts/type_probe.mjs <url> <url>`.
 - Default to one family. Add a second only for a distinct voice, such as an editorial serif headline or a mono for real data.
+- Plain, well-tuned faces read as a studio's work; a characterful display face (Young Serif, Gloock, Bricolage Grotesque and the like) chosen to look designed reads as generated. Use one only when the brand already does.
 - A serif with a sans is fine when it fits and stays clean: one line on why this face suits this brand, regular or medium weight at display size, moderate contrast, no hairline weights, italic accent words or swashes.
 - A face tuned well beats a more unusual face left at its defaults. Inter at weight 700 and default tracking reads as a template; Inter Display at 56px, weight 500 and -2.5% does not.
 - Use a free face and never claim a licensed one. Fonts and sources are in `seenry-assets`.

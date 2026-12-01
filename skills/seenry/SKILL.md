@@ -4,7 +4,7 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.11.1"
+  version: "3.12.0"
 ---
 
 # Seenry
@@ -33,10 +33,10 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its path 
 | # | Do | Run | Leaves |
 | --- | --- | --- | --- |
 | 1 | **Brief.** A few lines: who it is for, the page's one job, the content that exists, what is fixed, whether the company is fictional | `<canvas> init` (starts the clock) | `.seenry/brief.md` |
-| 2 | **References.** Three: the person's, else the library's best ([level bar](references/level-bar.md)). Open each full size and look; write nothing | Seenry MCP `get_level_bar` | Three images in `.seenry/canvas/refs/` |
+| 2 | **References.** Three: the person's (`node scripts/level.mjs` saves the work their taste loves as the bar the checks judge against), else the library's best ([level bar](references/level-bar.md)). Open each full size and look; write nothing | Seenry MCP `get_level_bar` | Three images in `.seenry/canvas/refs/` |
 | 3 | **Ideas.** For two or three directions, one line each: the idea that carries the whole page, and how hero image and interface meet | (write them) | Each sketch's `seenry-idea` line |
 | 4 | **Images.** One hero image per direction that stops a scroller: subject close and large, light with contrast, true colour. The person's own first, else generate one batch while you write step 5 | `<image> --template`, then `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/<direction>.jpg` |
-| 5 | **Sketches.** Set `tokens.css`: colour from the hero photograph, a neutral interface, fonts that fit and stay clean. Draw each direction's first screen only: one viewport, real copy, its image in place. Software adds a product view marked `data-seenry-product`; a place, shop or service shows only its one real control (a booking or order bar), unmarked | `<image> --wait`, then `<canvas> verify` | `02-home.options/<direction>.html` |
+| 5 | **Sketches.** Set `tokens.css`: colour from the hero photograph, a neutral interface, fonts that fit and stay clean. Draw each direction's first screen only: one viewport, real copy, its image in place, and only a headline of a few words, one line and one control. Software adds a product view marked `data-seenry-product`; a place, shop or service shows only its one real control (a booking or order bar), unmarked | `<image> --wait`, then `<canvas> verify` | `02-home.options/<direction>.html` |
 | 6 | **Pick.** Show the sketches and wait. Never mark a favourite | `<canvas> open`, `<canvas> wait` (again while it says Still waiting), then `<canvas> round "<the pick and their note>"` | The picked sketch |
 | 7 | **Extend.** The pick alone becomes the full page, written once: every section to the footer, same tokens and images, the hero image back below in new crops, one grid. In the project's code when there is one; on the canvas for an empty folder or when asked to see it first (then drop its `seenry-fidelity` line) | `<canvas> verify` (canvas only) | The full page |
 | 8 | **Build.** The `Stack:` line in `DESIGN.md`: the project's own, else a [stack](references/stack.md) (never plain HTML by default) the canvas page moves into. Show the build beside the pick. Write `MOTION.md` (`seenry-motion`) | `<canvas> compare <sketch> <url>` | The page, `MOTION.md` |
@@ -51,7 +51,7 @@ A sketch's head:
 
 `verify` blocks a sketch without a `seenry-idea` line or a generated or own image in its hero (a flat block or CSS gradient is not one), and a full page whose hero image never returns below (mark another carrier `data-seenry-motif`). Both block overflow, clipped text, low contrast, typed values and a product view under 12 kinds of UI; `check.mjs` adds the phone layout. No model scores the page; each message names its fix.
 
-Nobody to review: `<canvas> verify --judge` asks a blind judge; pick the option furthest from the default, record it with `<canvas> round "<choice and why>" --unattended "<why>"`. `check.mjs` then runs a blind critic.
+Nobody to review: `<canvas> verify --judge` asks a blind judge; pick the option closest to the person's level (`.seenry/level/`), else the plainest, record it with `<canvas> round "<choice and why>" --unattended "<why>"`. `check.mjs` then runs a blind critic.
 
 Only when asked: `--studio` on both adds a written teardown, the pair judge and critic rounds ([execution bar](references/execution-bar.md)).
 
@@ -66,6 +66,7 @@ Only when asked: `--studio` on both adds a written teardown, the pair judge and 
 7. **Patch, never regenerate.** Fix the part that is wrong with a targeted edit, never by rewriting the file: a rewrite loses what was approved and hides what changed.
 8. **Never the [bans](references/bans.md).** The habits that make a page read as generated, in one list.
 9. **Never block on the canvas.** If it cannot open or the person says skip it, go to code; brief, references, taste, bans, `MOTION.md` and `check.mjs` still run.
+10. **Less, done well.** A real agency's first screen is a picture, a few words and one control. A clever concept, an extra panel, a caption or a price on it is a fault, not craft.
 
 ## Which skill, and what comes next
 

@@ -62,10 +62,12 @@ test('a natural-colour photograph needs no accent or prop; a graded image still 
   assert.ok(validateJob({...good, prop: undefined}).some(e => e.startsWith('prop')));
 });
 
-test('a first-screen image may not be a small far-off subject or flat light; lower images may', () => {
+test('a first-screen image may not be a small far-off subject or cinematic light; lower images may', () => {
   const hero = {...good, placement: {...good.placement, slot: 'hero, behind the headline'}};
   assert.ok(validateJob({...hero, subject: 'one small cabin far off in a snowfield'}).some(e => e.startsWith('subject: the first-screen subject is small')));
-  assert.ok(validateJob({...hero, light: 'flat overcast daylight'}).some(e => e.startsWith('light: flat or overcast')));
+  assert.deepEqual(validateJob({...hero, light: 'flat overcast daylight'}), [], 'soft daylight is fine');
+  assert.ok(validateJob({...hero, light: 'warm rim light with a golden haze'}).some(e => e.startsWith('light: cinematic')));
+  assert.match(composePrompt(hero), /true to life/);
   assert.match(composePrompt(hero), /close and large/);
   const lower = {...good, placement: {...good.placement, slot: 'closing band'}, subject: 'one small cabin far off in a snowfield', light: 'flat overcast daylight'};
   assert.deepEqual(validateJob(lower), []);

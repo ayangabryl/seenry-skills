@@ -28,10 +28,10 @@ The habits that make a page read as generated. Never do these, unless the person
 - Icons in tinted circles, emoji as UI icons, sparkles for AI.
 - A screenshot floating at an angle with a soft grey shadow.
 - A small boxed photo alone in an empty band.
-- A first-screen photo of a small, far-off subject in a big empty field under flat grey light: pleasant, and nobody stops for it.
-- A warm ember, amber, terracotta or oxide accent on a near-black or cream ground, chosen because it looks tasteful.
-- A display face set in a hairline weight, with italic accent words or swashes, to look editorial.
-- A dashboard, chart or app panel on the first screen of a place, shop or service: its one real control (a booking or order bar) is enough.
+- A hero photo that reads as generated: a small far-off subject in an empty field, or cinematic glow, steam, rim light, flare, perfect props.
+- The tasteful AI default: an ember, amber or oxide accent on near-black or cream, or a hairline display face with italic accent words.
+- More than a headline, one line and one control on the first screen. No eyebrows, prices, captions, stats, or app panels for a place or shop.
+- A clever concept the visitor has to decode: masks, cut-outs crossing the type, a metaphor made literal.
 - One chart in a box standing in for a whole product.
 - A cloud of tiny chips to say "many".
 

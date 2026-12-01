@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.12.0
+
+- **Your taste is the bar** (`scripts/level.mjs`, `seenry` step 2, unattended pick): `level.mjs` saves up to three of the sites and pictures the person loves in their Seenry taste into `.seenry/level/`, where `check.mjs` already hands them to the critic. Pages are judged against work the person chose, not the model's own idea of good. An unattended pick takes the option closest to that level, else the plainest, no longer the one furthest from the default.
+- **Less, done well** (`seenry` step 5, rule 10, bans): a first screen is a picture, a headline of a few words, one line and one control. Eyebrows, prices, addresses, captions, stats, extra panels and clever concepts to decode are faults.
+- **Generated photos that pass as photographed** (`references/imagery.md`, `scripts/art_prompt.mjs`, `scripts/photo_check.mjs`, bans): natural, true-to-life light and colour, a normal lens, nothing staged; soft daylight is fine. Cinematic glow, rim light, flare, haze and steam are refused for the hero and excluded from every prompt. The 3.10 rule against flat light is gone: it would have refused a plain snowy daylight hero people prefer.
+- **Plain type** (`references/look.md`): plain, well-tuned faces; a characterful display face only when the brand already uses one.
+
 ## 3.11.1
 
 - **No app panel on a place's first screen** (`seenry` step 5, bans, place style): only software adds a product view marked `data-seenry-product`. A place, shop or service shows its one real control, such as a booking or order bar, and no charts, boards or app panels. Blind runs for a cabin rental had built price charts and timetables to satisfy the product-view check.

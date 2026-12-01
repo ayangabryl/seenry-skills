@@ -77,12 +77,12 @@ function unfilled(job) {
   return out;
 }
 
-// A first-screen photograph that only sets a mood: the subject small and far off in an empty field, under flat light.
-// Blind runs produced exactly this ("tasteful, and a scroller passes it"); the image has to stop someone instead.
+// A first-screen photograph whose subject is small and far off in an empty field: blind runs produced exactly this
+// ("tasteful, and a scroller passes it"). Soft daylight is fine; cinematic light is what reads as generated.
 // The thing the picture is of, made small: "one small cabin", "a tiny figure". A small detail beside a large subject
 // ("a small headland at the edge" of a painted sea) is fine, so only a small object of this kind, or distance, counts.
 const FAR = /\b(far[- ]off|far away|in the distance|distant)\b|\b(one|a|an|single) (small|tiny|little|lone) [a-z ,-]{0,40}?\b(cabin|house|hut|home|building|figure|person|man|woman|boat|car|tree|chair|lamp|tent|church|barn|lighthouse)s?\b/i;
-const FLAT = /\b(overcast|flat|diffuse[d]?|shadowless|grey day|gray day|even daylight|soft even)\b/i;
+const CINEMATIC = /\b(cinematic|glow(ing)?|rim[- ]light|lens flare|god ?rays|volumetric|steam(ing)? wisps?|golden haze|dramatic lighting|hdr)\b/i;
 const isHero = job => /\b(hero|first screen|first-screen|above the fold)\b/i.test(String(job.placement?.slot || ''));
 
 /** Every reason the job is not art-directed yet. An empty list means it can be generated. */
@@ -116,7 +116,7 @@ export function validateJob(raw) {
   if (!accented && job.palette?.accent && !HEX.test(job.palette.accent)) errors.push(`palette.accent: "${job.palette.accent}" is not a #rrggbb hex`);
   if (isHero(job)) {
     if (FAR.test(job.subject || '')) errors.push('subject: the first-screen subject is small or far off; bring the camera close so it fills about half the frame, and let its own sky, wall or shadow be the field for type');
-    if (FLAT.test(job.light || '')) errors.push('light: flat or overcast light makes a pleasant picture nobody stops for; choose light with contrast (low sun, blue hour, one lamp in a dark room, a window in shadow)');
+    if (CINEMATIC.test([job.light, job.subject].join(' '))) errors.push('light: cinematic light (glow, rim light, flare, haze, steam) is what people read as generated; describe the light as it really was, plain and true to life');
   }
   const tells = stockTells([job.subject, job.concept].join(' '));
   if (tells.length) errors.push(`reads as a stock brief (${tells.join(', ')}): replace it with a moment and a concept`);
@@ -156,7 +156,7 @@ export function composePrompt(raw) {
       : `Grade: ${GRADE_TEXT[j.grade]}; shadows ${p.shadows}, highlights ${p.highlights}; the only saturated colour is ${p.accent}, carried by ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`,
     `Light: ${clean(j.light)} (${reason(j.light_reason)}).`,
     clean(j.texture).toLowerCase() === 'none' ? `No added texture (${reason(j.texture_reason)}).` : `Texture: ${clean(j.texture)} (${reason(j.texture_reason)}).`,
-    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${isHero(j) ? ' The subject is close and large, about half the frame or more.' : ''}${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
-    `Exclude: ${j.exclude || 'text, letters, logos, watermarks, extra fingers, HDR glow'}.`,
+    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${isHero(j) ? ' The subject is close and large, about half the frame or more.' : ''} Photographed plainly and true to life, as a real photographer would on an ordinary day: a normal lens, light as it was, nothing staged or cinematic.${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
+    `Exclude: ${j.exclude || 'text, letters, logos, watermarks, extra fingers, HDR glow, cinematic grading, rim light, lens flare, steam wisps, perfect styling'}.`,
   ].join(' ');
 }
