@@ -4,13 +4,14 @@
  *  Job fields (image.mjs --batch entries, or the same keys as image.mjs flags):
  *    subject     what is in the frame, doing what, from which distance
  *    concept     the idea the image carries, not the literal scene ("the moment a lawyer finds the one clause that matters")
- *    palette     {shadows, highlights, accent} as hex, taken from the page's tokens
+ *    palette     {shadows, highlights, accent} as hex from the page's tokens; accent only for a grade that needs one
+ *                (duotone, desaturated-one-accent) or a brand that already owns a colour
  *    grade       monochrome | duotone | desaturated-one-accent | full-color (full colour is the default for a photograph)
  *    light       one light, and light_reason: why this light belongs to the brand
  *    texture     grain | halftone | torn paper | collage | none, and texture_reason
  *    placement   {slot, field, mode}: where it sits on the page, which area stays empty for type or UI, and
  *                cutout (transparent background), tile (cropped into a frame) or bleed (full-bleed behind content)
- *    prop        the brand colour or mark inside the frame
+ *    prop        the brand's own colour or mark inside the frame, only when it has one
  *    ratio, exclude   optional
  *    extends     "hero" (the first job) or another job's out: every field this job leaves out is taken from that one,
  *                so a returning motif shares the hero's palette, grade, light and texture by construction */
@@ -93,7 +94,10 @@ export function validateJob(raw) {
   need('concept', job.concept, 'the idea the image carries, not the scene');
   if (job.concept && words(job.concept) < 4) errors.push('concept: too short to carry an idea; write the metaphor in a sentence');
   if (job.concept && job.subject && job.concept.trim().toLowerCase() === job.subject.trim().toLowerCase()) errors.push('concept: repeats the subject; name what the image means, not what it shows');
-  for (const k of ['shadows', 'highlights', 'accent']) {
+  // A photograph in natural colour or monochrome needs no accent: added accents (an ember blanket, an oxide door)
+  // are what made blind runs look generated. A grade built around an accent still needs it, and its prop.
+  const accented = !['full-color', 'monochrome'].includes(job.grade);
+  for (const k of accented ? ['shadows', 'highlights', 'accent'] : ['shadows', 'highlights']) {
     const v = job.palette?.[k];
     if (!v) errors.push(`palette.${k}: missing (hex from the page tokens)`);
     else if (!HEX.test(v)) errors.push(`palette.${k}: "${v}" is not a #rrggbb hex`);
@@ -108,7 +112,8 @@ export function validateJob(raw) {
   need('placement.field', job.placement?.field, 'which area stays empty for type or UI');
   if (!job.placement?.mode) errors.push(`placement.mode: missing (${MODES.join(' | ')})`);
   else if (!MODES.includes(job.placement.mode)) errors.push(`placement.mode: "${job.placement.mode}" is not one of ${MODES.join(', ')}`);
-  need('prop', job.prop, 'the brand colour or mark inside the frame');
+  if (accented) need('prop', job.prop, 'the brand colour or mark inside the frame');
+  if (!accented && job.palette?.accent && !HEX.test(job.palette.accent)) errors.push(`palette.accent: "${job.palette.accent}" is not a #rrggbb hex`);
   if (isHero(job)) {
     if (FAR.test(job.subject || '')) errors.push('subject: the first-screen subject is small or far off; bring the camera close so it fills about half the frame, and let its own sky, wall or shadow be the field for type');
     if (FLAT.test(job.light || '')) errors.push('light: flat or overcast light makes a pleasant picture nobody stops for; choose light with contrast (low sun, blue hour, one lamp in a dark room, a window in shadow)');
@@ -147,7 +152,7 @@ export function composePrompt(raw) {
     `${clean(j.subject)}.`,
     `Concept: ${clean(j.concept)}.`,
     j.grade === 'full-color'
-      ? `Grade: natural full colour; shadows near ${p.shadows}, highlights near ${p.highlights}; the brand colour ${p.accent} appears in ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`
+      ? `Grade: natural full colour, the scene's own colours with nothing added; shadows near ${p.shadows}, highlights near ${p.highlights}.${p.accent && j.prop ? ` The brand colour ${p.accent} appears only in ${clean(j.prop)}.` : ''}${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`
       : `Grade: ${GRADE_TEXT[j.grade]}; shadows ${p.shadows}, highlights ${p.highlights}; the only saturated colour is ${p.accent}, carried by ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`,
     `Light: ${clean(j.light)} (${reason(j.light_reason)}).`,
     clean(j.texture).toLowerCase() === 'none' ? `No added texture (${reason(j.texture_reason)}).` : `Texture: ${clean(j.texture)} (${reason(j.texture_reason)}).`,

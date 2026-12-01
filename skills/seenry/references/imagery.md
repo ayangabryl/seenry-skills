@@ -33,13 +33,13 @@ For software, combine 1 and 4: the stage art is the crafted visual and the produ
 
 | Field | Decides |
 | --- | --- |
-| `palette` | Shadow, highlight and the one accent as hex, from the page tokens |
+| `palette` | Shadow and highlight as hex from the page tokens; an accent only for a duotone or one-accent grade, or a brand that owns a colour |
 | `grade` | `full-color` (the default for a photograph), or `monochrome`, `duotone`, `desaturated-one-accent` when the brand calls for a grade |
 | `concept` | The idea the image carries, not the literal scene |
 | `light`, `light_reason` | One light, and why it belongs to this brand |
 | `texture`, `texture_reason` | Grain, halftone, torn paper, collage or none, and why |
 | `placement` | `slot` on the page, the empty `field` kept for type or UI, `mode`: `cutout`, `tile` or `bleed` |
-| `prop` | The brand colour or mark inside the frame |
+| `prop` | The brand's own colour or mark inside the frame, when it has one |
 
 `image.mjs` builds the prompt from these (`--dry` prints it). `--raw` still generates a free-text prompt as written, and reports its stock tells. `photo_check.mjs --palette "<shadows>,<highlights>,<accent>"` scores `palette_fit`, and an image cannot score more than two points above it.
 
@@ -57,7 +57,7 @@ What strong landing-page designers do with generated images, learned from studyi
 - **Concept over scene.** A classical hand reaching out of clouds for "AI", statues for "intelligence", motion blur for "energy". A literal office scene is the first picture anyone would generate.
 - **Texture that admits it is made.** Grain, halftone, torn paper and collage cut-outs read as art direction; a clean render reads as generated.
 - **Composed for the layout.** An empty field where the headline sits, crops made for the tile they fill, product UI cards laid over the photograph.
-- **The brand inside the frame.** A device carrying the logo mark, a prop in the accent colour.
+- **The brand inside the frame, when it has one.** A device carrying the logo mark, a prop in the brand's own colour. With no brand colour, the scene keeps its natural colours; never add a coloured blanket, door or throw to carry an invented accent.
 
 ## Icons
 

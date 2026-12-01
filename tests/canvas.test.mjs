@@ -612,3 +612,13 @@ test('the pane is set in Calm: Inter shipped with the skill, a header with the p
   assert.match(html, /function openNote\(node, f\)/, 'a click in the pane opens a note pinned to what was clicked');
   assert.match(html, /!n\.getClientRects\(\)\.length\) return;/, 'text inside a hidden parent is not counted as text with no room');
 });
+
+test('--help prints the usage and starts nothing: no canvas folder, no server, no sync', () => {
+  const work = mkdtempSync(join(tmpdir(), 'canvas-help-'));
+  for (const arg of ['--help', '-h', 'help']) {
+    const r = spawnSync(process.execPath, [script, arg], {cwd: work, encoding: 'utf8', timeout: 10000});
+    assert.equal(r.status, 0, arg);
+    assert.match(r.stdout, /node canvas\.mjs init/, arg);
+    assert.equal(existsSync(join(work, '.seenry')), false, arg);
+  }
+});

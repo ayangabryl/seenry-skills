@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.11.0
+
+- **Colour from the photograph** (`seenry` step 5, `references/look.md`, `seenry-identity`, `references/imagery.md`, `scripts/art_prompt.mjs`, bans): a photographed subject takes its colour from the photo and the interface stays neutral; an accent comes only when the brand owns one. Image jobs in natural colour no longer need an accent or a brand prop, so no invented red blanket or ember duvet is added to carry one. New ban: a warm ember, amber, terracotta or oxide accent on near-black or cream.
+- **Clean type that fits** (`references/look.md`, bans): a serif with a sans is fine when it fits the brand and stays clean: regular or medium weight at display size, no hairlines, italic accent words or swashes. A serif headline is no longer "set light".
+- **`canvas.mjs --help`** (`seenry-canvas`): prints the usage and exits. It used to fall through to `open`, start a server and a sync, and push an empty canvas online.
+
 ## 3.10.0
 
 - **Images that stop someone** (`seenry` step 4, `references/imagery.md`, `scripts/art_prompt.mjs`, `scripts/photo_check.mjs`, bans): the first-screen image is one subject, close and large, in light with contrast and true colour. For a place, product, food or people the agent looks for a licensed photograph first and generates only when none fits. `image.mjs` refuses a hero job whose subject is small or far off, or whose light is flat or overcast, and the photo check marks both down. Full colour no longer needs a reason. Blind runs had all produced the same calm, empty, desaturated hero.

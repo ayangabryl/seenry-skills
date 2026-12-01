@@ -27,10 +27,11 @@ Measured at 1440 wide in October 2026:
 | Mercury | Arcadia | 49 / 480 / 0 | 16 |
 | Monarch | Copernicus (serif) + Oracle | 48 / 350 / -6.7% | 16 |
 
-The pattern is one family for headline and body, a headline of 48 to 72px at weight 300 to 600, and tight tracking at display size. A serif headline appears where the brand is editorial or calm, set light and tight.
+The pattern is one family for headline and body, a headline of 48 to 72px at weight 300 to 600, and tight tracking at display size. A serif headline appears where the brand is editorial or calm, set at regular or medium weight and tight.
 
 - Measure the references the person picked: `node scripts/type_probe.mjs <url> <url>`.
 - Default to one family. Add a second only for a distinct voice, such as an editorial serif headline or a mono for real data.
+- A serif with a sans is fine when it fits and stays clean: one line on why this face suits this brand, regular or medium weight at display size, moderate contrast, no hairline weights, italic accent words or swashes.
 - A face tuned well beats a more unusual face left at its defaults. Inter at weight 700 and default tracking reads as a template; Inter Display at 56px, weight 500 and -2.5% does not.
 - Use a free face and never claim a licensed one. Fonts and sources are in `seenry-assets`.
 - Load the real files on the canvas from the first mockup: WOFF2 in `.seenry/canvas/fonts/` with `@font-face` in `tokens.css`. Foundations shows whether each font loaded.
@@ -45,6 +46,9 @@ The pattern is one family for headline and body, a headline of 48 to 72px at wei
 ## Color has an origin
 
 Take the hue from something true about the product: its material, its place, its logo, its photographs. Name that origin in the report. A palette with no origin is the default palette.
+
+- **A photographed subject (a place, food, an object) takes its colour from the photograph.** The interface stays neutral: ink and paper sampled from the photo's own darks and lights, buttons in ink. Add an accent only when the brand already owns one. Software and type-led pages pick one hue as below.
+- **Never the tasteful default:** a near-black or cream ground with one warm ember, amber, terracotta or oxide accent. Every blind run reached for it, and people read it as generated.
 
 - Build it with `python3 scripts/palette.py "<hex>"`, which makes the ramps in OKLCH and measures every pair.
 - Neutrals share one hue and carry most of the page. Roles and contrast values are in `seenry-craft`.
