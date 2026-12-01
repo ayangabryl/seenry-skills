@@ -9,7 +9,7 @@ Material decides whether a page feels real. Generated gradients and stock illust
 Before styling, decide what the main visual is:
 
 1. **The product itself on a stage** (best for software): a real, cropped UI with plausible data, built as HTML/CSS so it stays sharp, set on a ground with light and material: a generated render or photograph behind or around it, an atmospheric gradient field, or a full brand-color field. The UI alone on the page background is not a finished hero.
-2. **The subject** (for physical products, places, food, people): real photography supplied by the user, else a licensed photograph found with `seenry-assets` (`assets.py images`; Unsplash or Pexels by hand) and chosen for a specific composition, colour temperature and crop. Generate only when nothing licensed fits.
+2. **The subject** (for physical products, places, food, people): real photography supplied by the user; otherwise a generated photograph, art-directed for the exact subject, light, colour and crop the page needs (free stock rarely fits that well). Use a licensed photo (`seenry-assets`) only when a specific real place or product must appear as itself.
 3. **Type-led** (for tools, docs, editorial): no hero image; the headline, a precise grid and one detail carry the identity.
 4. **A crafted brand visual** (Raycast's diagonal light, Resend's rendered cube, Vercel's triangle): one abstract object with material and light, used in one place. Only when there is a way to produce it at quality (supplied asset, 3D render, carefully built CSS/SVG/canvas).
 

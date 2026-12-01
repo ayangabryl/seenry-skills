@@ -4,6 +4,7 @@
 
 - **Colour from the photograph** (`seenry` step 5, `references/look.md`, `seenry-identity`, `references/imagery.md`, `scripts/art_prompt.mjs`, bans): a photographed subject takes its colour from the photo and the interface stays neutral; an accent comes only when the brand owns one. Image jobs in natural colour no longer need an accent or a brand prop, so no invented red blanket or ember duvet is added to carry one. New ban: a warm ember, amber, terracotta or oxide accent on near-black or cream.
 - **Clean type that fits** (`references/look.md`, bans): a serif with a sans is fine when it fits the brand and stays clean: regular or medium weight at display size, no hairlines, italic accent words or swashes. A serif headline is no longer "set light".
+- **Generated before stock** (`seenry` step 4, `references/imagery.md`): the person's own photos first, otherwise a generated photograph art-directed for the page. Licensed stock only when a specific real place or product must appear as itself; the free search returned off-subject, low-resolution results.
 - **`canvas.mjs --help`** (`seenry-canvas`): prints the usage and exits. It used to fall through to `open`, start a server and a sync, and push an empty canvas online.
 
 ## 3.10.0
