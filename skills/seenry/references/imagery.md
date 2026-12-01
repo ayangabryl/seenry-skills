@@ -9,7 +9,7 @@ Material decides whether a page feels real. Generated gradients and stock illust
 Before styling, decide what the main visual is:
 
 1. **The product itself on a stage** (best for software): a real, cropped UI with plausible data, built as HTML/CSS so it stays sharp, set on a ground with light and material: a generated render or photograph behind or around it, an atmospheric gradient field, or a full brand-color field. The UI alone on the page background is not a finished hero.
-2. **The subject** (for physical products, places, food, people): real photography supplied by the user, or licensed stock chosen for a specific composition, color temperature and crop.
+2. **The subject** (for physical products, places, food, people): real photography supplied by the user, else a licensed photograph found with `seenry-assets` (`assets.py images`; Unsplash or Pexels by hand) and chosen for a specific composition, colour temperature and crop. Generate only when nothing licensed fits.
 3. **Type-led** (for tools, docs, editorial): no hero image; the headline, a precise grid and one detail carry the identity.
 4. **A crafted brand visual** (Raycast's diagonal light, Resend's rendered cube, Vercel's triangle): one abstract object with material and light, used in one place. Only when there is a way to produce it at quality (supplied asset, 3D render, carefully built CSS/SVG/canvas).
 
@@ -20,6 +20,7 @@ For software, combine 1 and 4: the stage art is the crafted visual and the produ
 - None of the image [bans](bans.md): stock people at laptops, isometric blobs, a gradient mesh behind every section.
 - Use one visual language across the page: same crop style, same corner radius, same frame, same lighting.
 - Compose every image into the layout with a technique from [image composition](image-composition.md): type on a calm field, a cut-out in front of the type, product UI over the image, an edge blended into the ground. A boxed photo floating in an empty band reads as stock however good the photo is.
+- **The first-screen image stops a scroller.** One subject, close and large (about half the frame or more), in light with contrast (low sun, blue hour, a lamp in a dark room), in true colour unless the brand needs a grade. The field for type is the subject's own sky, wall or shadow. A small subject far off in an empty field under flat grey light is the default every blind run produced; `image.mjs` refuses it for the hero.
 - The first-screen image carries the page and holds 8 or more in `scripts/photo_check.mjs --page` in place; regenerate it with the prompt it writes, up to three times. Other images keep their floor.
 - Generate the hero for its composition. When the subject should overlap type, cards or the next section, generate it on a transparent background at the slot's ratio and compose it into the layout, rather than boxing a scene behind the content.
 - Product UI mockups use the real design system, real copy and consistent data (names, dates, amounts that add up).
@@ -33,7 +34,7 @@ For software, combine 1 and 4: the stage art is the crafted visual and the produ
 | Field | Decides |
 | --- | --- |
 | `palette` | Shadow, highlight and the one accent as hex, from the page tokens |
-| `grade` | `monochrome`, `duotone`, `desaturated-one-accent`, or `full-color` with a reason |
+| `grade` | `full-color` (the default for a photograph), or `monochrome`, `duotone`, `desaturated-one-accent` when the brand calls for a grade |
 | `concept` | The idea the image carries, not the literal scene |
 | `light`, `light_reason` | One light, and why it belongs to this brand |
 | `texture`, `texture_reason` | Grain, halftone, torn paper, collage or none, and why |

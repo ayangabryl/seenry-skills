@@ -17,7 +17,7 @@ Three references the page is held to. With none, the agent's own default becomes
 
 ## Pulling from the library
 
-1. `get_level_bar` when the Seenry MCP lists that tool: pass the section (`Hero`) and two industry words. It returns rated references first, one per brand.
+1. `get_level_bar` when the Seenry MCP lists that tool: pass the section (`Hero`) and the product's category words in `q` (`hotel cabins`, `sleep app`, `bakery`). References in that category come first, then rated ones fill a thin category, one per brand. Off-category ones are a craft floor, never the look.
 2. Otherwise `search_curated_references` for rated picks, then `search_sections` with `element: "Hero"` and one industry word, and `list_sites` with a leader's name.
 3. Open each candidate at full size with its `inspect` or `get_screenshot` call. A thumbnail hides what decides the level.
 4. Keep three that pass all four:

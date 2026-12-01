@@ -132,3 +132,12 @@ test('on a linked computer the first call prints the person\'s taste, and never 
   assert.ok(!away.out.includes('Their taste'));
   assert.match(away.out, /Never \(references\/bans\.md\)/);
 });
+
+test('a place brief gets the place style, and the words every brief uses never pull in software styles', () => {
+  const slugs = brief => matchStyles(brief).map(s => s.slug);
+  assert.equal(slugs('landing page for Hytte, my cabin rentals')[0], 'place-photographic');
+  assert.ok(!slugs('landing page for Hytte, my cabin rentals').some(s => ['product-stage', 'image-interlock', 'app-shell'].includes(s)));
+  assert.equal(slugs('landing page for Lull, my sleep app')[0], 'mobile-app-landing');
+  assert.ok(!slugs('landing page for Lull, my sleep app').includes('app-shell'));
+  assert.equal(slugs('a dashboard for my app')[0], 'app-shell');
+});

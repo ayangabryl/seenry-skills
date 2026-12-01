@@ -94,8 +94,8 @@ ${namedIntent(patternsPath, 'photo')}Each candidate will be used as: ${flag('use
 
 Score each candidate 1-10 (8 = a professional shoot for a premium brand; 5 = acceptable stock; 3 = obviously generated):
 - realism: would a viewer believe this is a photograph (or a deliberate high-end render)? Subtract for AI tells: garbled or fake text on labels, warped geometry, melted edges, impossible reflections, plastic skin, extra fingers, over-smooth surfaces, HDR glow. Mechanical, technical and anatomical subjects (watch movements, engines, circuit boards, instruments, hands, food, architecture) must make physical sense to an expert in that field: parts that connect and could work, the right count and placement of components, plausible finishing. A specialist customer spots a fake mechanism at once, so implausible mechanical detail caps realism at 4 however polished it looks; when a faithful subject cannot be generated, recommend a crop, angle or subject that does not expose the mechanism.
-- light: one clear, soft, motivated light source; controlled shadows; no flat or muddy light.
-- composition: subject placement, crop and negative space suited to the slot; product fills the frame enough to read at phone size.
+- light: one clear, motivated light source with contrast; controlled shadows. Flat, grey or overcast light with no shadows scores 5 or less on the first screen.
+- composition: subject placement, crop and negative space suited to the slot; the subject fills the frame enough to read at phone size. On the first screen a small, far-off subject in a large empty field scores 5 or less.
 - premium: styling, props, surface and color grade at the level of the references; no clichés (sunset circles, floating objects, gradient blobs, coffee beans scattered everywhere, steam wisps, bokeh fairy lights).
 - fit: matches the brand and the slot.
 - concept: is this a directed image with its own angle (an unexpected scale, crop, object or staging), or the first picture anyone would generate for this category? 9-10 directed, 5 the default category scene. It does not lower overall on its own; it breaks ties between variants.
