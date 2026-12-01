@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.11.1
+
+- **No app panel on a place's first screen** (`seenry` step 5, bans, place style): only software adds a product view marked `data-seenry-product`. A place, shop or service shows its one real control, such as a booking or order bar, and no charts, boards or app panels. Blind runs for a cabin rental had built price charts and timetables to satisfy the product-view check.
+
 ## 3.11.0
 
 - **Colour from the photograph** (`seenry` step 5, `references/look.md`, `seenry-identity`, `references/imagery.md`, `scripts/art_prompt.mjs`, bans): a photographed subject takes its colour from the photo and the interface stays neutral; an accent comes only when the brand owns one. Image jobs in natural colour no longer need an accent or a brand prop, so no invented red blanket or ember duvet is added to carry one. New ban: a warm ember, amber, terracotta or oxide accent on near-black or cream.
