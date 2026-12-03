@@ -266,14 +266,16 @@ export async function collectHero() {
   const candidates = first.slice(0, 6).map(p => ({...p, ...stats.get(p.url), returns: painted.filter(q => q.top >= vh && q.url === p.url && q.w >= 120).length}));
   const motifs = [...document.querySelectorAll('[data-seenry-motif]')].filter(el => { if (!visible(el)) return false; const r = el.getBoundingClientRect(); return r.top + scrollY >= vh && r.width >= 120 && r.height >= 60 && (el.matches('img, svg, canvas, video') || el.querySelector('img, svg, canvas, video') || /url\(/.test(getComputedStyle(el).backgroundImage)); }).length;
   const gradient = [...document.body.querySelectorAll('*')].slice(0, 3000).some(el => { const r = el.getBoundingClientRect(); return r.top < vh && r.width * r.height >= vw * vh * 0.1 && /gradient\(/.test(getComputedStyle(el).backgroundImage); });
-  return {vw, vh, height: document.documentElement.scrollHeight, candidates, motifs, gradient};
+  const product = [...document.querySelectorAll('[data-seenry-product]')].some(el => visible(el) && el.getBoundingClientRect().top + scrollY < vh);
+  return {vw, vh, height: document.documentElement.scrollHeight, candidates, motifs, gradient, product};
 }
 
+const FULL_BLEED = 0.85;
 const RASTER = /\.(png|jpe?g|webp|avif)(?:[?#].*)?$/i;
 /** What blocks, in one line each. `own(url)` says whether the file is the project's own (on the canvas: a file that
  *  exists in the canvas folder). sketch: the hero must hold a real image. full: it must come back below the hero. */
 export function judgeHero(data, {sketch = false, full = false, own = () => true} = {}) {
-  const out = {noImage: [], noReturn: [], notes: []};
+  const out = {noImage: [], small: [], noReturn: [], notes: []};
   const real = c => RASTER.test(c.url) && !c.flat && !c.missing && own(c.url);
   const hero = (data.candidates || []).find(real) || null, name = u => decodeURIComponent(String(u).split('/').pop().split(/[?#]/)[0]);
   if ((sketch || full) && !hero) {
@@ -283,6 +285,10 @@ export function judgeHero(data, {sketch = false, full = false, own = () => true}
       : c.flat ? `${name(c.url)} is a flat block or a plain gradient (${c.colours} colours, ${Math.round((c.texture || 0) * 100)}% textured), a placeholder (needs 1 generated or own image)`
       : `${name(c.url)} is not a photograph or generated image file (needs png, jpg, webp or avif)`);
   }
+  // A sketch without a product view lets its photograph be the page, as an agency does: a photo boxed under a band of
+  // white or beside a column reads as a template however good the photo is. Software keeps its product view instead.
+  if (sketch && hero && !data.product && hero.share < FULL_BLEED)
+    out.small.push(`the hero image ${name(hero.url)} fills ${Math.round(hero.share * 100)}% of the first screen (needs ${FULL_BLEED * 100}% or more): run it edge to edge behind the whole first screen and set the headline and control on its quiet part (sky, snow, wall, cloth)`);
   if (full && hero && data.height >= data.vh * 2.5) {
     const n = (hero.returns || 0) + (data.motifs || 0);
     if (!n) out.noReturn.push(`the hero image ${name(hero.url)} returns 0 times below the first screen (needs 1 or more): bring it back in a new crop behind a lower section and in the closing, or mark the element that carries its motif data-seenry-motif`);

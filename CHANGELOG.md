@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.13.0
+
+- **The photograph is the page** (`seenry` step 5, `seenry-canvas`, `scripts/execution_bar.mjs`, `canvas.mjs verify`): a sketch without a product view runs its photograph edge to edge behind the whole first screen, with the headline and control on its quiet part. `verify` blocks one whose photograph fills under 85% of the first screen; boxing the photo under a band of white read as a template in the 3.12 runs.
+- **No app screens on a consumer app's first screen** (`seenry` step 5 and rule 3, `seenry-canvas`): only a tool people work in (a dashboard, editor, developer or business tool) shows a product view. An app people use for themselves (sleep, fitness, food, travel) shows the moment it gives them, and its screens come further down. Every 3.12 run for a sleep app put a phone full of stats in the hero.
+- **Not too perfect** (`scripts/photo_check.mjs`, `scripts/art_prompt.mjs`, `references/imagery.md`): a flawless, symmetrical subject with evenly repeated texture caps realism at 6, and prompts keep a real day's small accidents. The photo check no longer marks a natural-colour photograph down as stock when the page takes its colours from it.
+
 ## 3.12.0
 
 - **Your taste is the bar** (`scripts/level.mjs`, `seenry` step 2, unattended pick): `level.mjs` saves up to three of the sites and pictures the person loves in their Seenry taste into `.seenry/level/`, where `check.mjs` already hands them to the critic. Pages are judged against work the person chose, not the model's own idea of good. An unattended pick takes the option closest to that level, else the plainest, no longer the one furthest from the default.

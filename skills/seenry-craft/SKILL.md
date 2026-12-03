@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.12.0"
+  version: "3.13.0"
 ---
 
 # Seenry Craft
