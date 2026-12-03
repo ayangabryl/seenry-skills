@@ -156,7 +156,7 @@ export function composePrompt(raw) {
       : `Grade: ${GRADE_TEXT[j.grade]}; shadows ${p.shadows}, highlights ${p.highlights}; the only saturated colour is ${p.accent}, carried by ${clean(j.prop)}.${j.grade_reason ? ` (${reason(j.grade_reason)})` : ''}`,
     `Light: ${clean(j.light)} (${reason(j.light_reason)}).`,
     clean(j.texture).toLowerCase() === 'none' ? `No added texture (${reason(j.texture_reason)}).` : `Texture: ${clean(j.texture)} (${reason(j.texture_reason)}).`,
-    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${isHero(j) ? ' The subject is close and large, about half the frame or more.' : ''} Photographed plainly and true to life, as a real photographer would on an ordinary day: a normal lens, light as it was, nothing staged or cinematic.${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
-    `Exclude: ${j.exclude || 'text, letters, logos, watermarks, extra fingers, HDR glow, cinematic grading, rim light, lens flare, steam wisps, perfect styling'}.`,
+    `Composition${j.ratio ? ` ${j.ratio}` : ''}: used as ${clean(j.placement.slot)}.${isHero(j) ? ' The subject is close and large, about half the frame or more.' : ''} Photographed plainly and true to life, as a real photographer would on an ordinary day: a normal lens, light as it was, nothing staged or cinematic, with the small accidents of a real day left in (a crumb, a crease, an uneven edge, one shadow out of place).${NOTHING.test(field) ? '' : ` Empty field for type or UI: ${field}.`} ${MODE_TEXT[j.placement.mode]}`,
+    `Exclude: ${j.exclude || 'text, letters, logos, watermarks, extra fingers, HDR glow, cinematic grading, rim light, lens flare, steam wisps, perfect styling, flawless symmetry, evenly repeated texture, catalogue lighting'}.`,
   ].join(' ');
 }

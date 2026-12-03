@@ -3551,6 +3551,7 @@ async function verify(names) {
         const hero = bar.judgeHero(await page.evaluate(bar.collectHero), {sketch: f.sketch, full: !f.sketch, own});
         await context.close();
         for (const m of hero.noImage) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'hero-image', selector: 'img', message: `No generated or own image in the hero: ${m}. ${pending ? `Images are still generating. Run: node ${imageScript} --wait   then verify again.` : `Write one art-directed job for it in ${jobs} (fields: node ${imageScript} --template), run: node ${imageScript} --batch ${jobs} --background   then place the file in the hero as an <img> or a background and run verify again.`}`});
+        for (const m of hero.small || []) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'hero-size', selector: 'img', message: `The photograph is boxed in: ${m}. Then run: node ${relative(process.cwd(), fileURLToPath(import.meta.url))} verify ${f.id}`});
         for (const m of hero.noReturn) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'idea-return', selector: 'section', message: `The idea stops at the hero: ${m}. Then run: node ${relative(process.cwd(), fileURLToPath(import.meta.url))} verify ${f.id}`});
         for (const m of hero.notes) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'idea-return', selector: 'section', message: m});
       }

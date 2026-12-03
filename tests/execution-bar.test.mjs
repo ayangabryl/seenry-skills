@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {judgeExecution, hueFamilies, teardownProblems, KINDS, INVENTORY_FLOOR} from '../skills/seenry/scripts/execution_bar.mjs';
+import {judgeExecution, judgeHero, hueFamilies, teardownProblems, KINDS, INVENTORY_FLOOR} from '../skills/seenry/scripts/execution_bar.mjs';
 
 const product = extra => ({el: 'div.app', w: 1100, h: 600, kinds: KINDS.slice(0, 14), vis: ['chart: curve', 'mini: ticks', 'mini: bars'], ...extra});
 const page = extra => ({width: 1440, product: product(), chart: true, hues: [[264, 900000]], productHues: [[264, 40000]], head: {size: 68, weight: 300, lines: 2, text: 'Know your lowest week'}, ...extra});
@@ -83,4 +83,18 @@ test('one grid: a wider block blocks, a centred or left-aligned one inside it do
   assert.deepEqual(judgeExecution(page([...base, block('Quote', 320, 1120), block('Text', 128, 760), block('Wide', 80, 1360, 'the gallery runs wider than the text')])).offGrid, []);
   assert.equal(judgeExecution(page([...base, block('Odd', 200, 1000)])).offGrid.length, 1);
   assert.deepEqual(judgeExecution({...page([...base, block('Moves', 80, 1360)]), page: {vw: 390, grid: [...base, block('Moves', 0, 390)]}}).offGrid, []);
+});
+
+const heroData = (share, extra) => ({vw: 1440, vh: 900, height: 900, motifs: 0, candidates: [{url: 'http://x/img/hero.jpg', share, colours: 400, texture: 0.4, flat: false}], ...extra});
+
+test('a sketch whose photograph is boxed in under a band of white is blocked', () => {
+  const r = judgeHero(heroData(0.62), {sketch: true});
+  assert.equal(r.small.length, 1);
+  assert.match(r.small[0], /fills 62% of the first screen \(needs 85% or more\)/);
+});
+
+test('a full-bleed photograph passes, and a product view keeps its own layout', () => {
+  assert.deepEqual(judgeHero(heroData(1), {sketch: true}).small, []);
+  assert.deepEqual(judgeHero(heroData(0.5, {product: true}), {sketch: true}).small, []);
+  assert.deepEqual(judgeHero(heroData(0.5), {full: true}).small, []);
 });

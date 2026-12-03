@@ -4,7 +4,7 @@ description: "Designs screens as live HTML on a local canvas, where the person p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.12.0"
+  version: "3.13.0"
 ---
 
 # Seenry Canvas
@@ -95,7 +95,7 @@ Look at the references in `refs/` at full size (chosen by the research in `seenr
 
 Start each direction's hero image before you write any markup, so it generates while you draw: one job per direction in `img/jobs.json` (`node ../seenry/scripts/image.mjs --template` prints the fields), then `image.mjs --batch .seenry/canvas/img/jobs.json --background`. The person's own images come first.
 
-Name the files with `plan` (`plan 02-home.options/quiet.html 02-home.options/ledger.html`): each shows as a placeholder and fills in when its file is written. Build each direction as a sketch: its first screen only, one viewport tall, with real copy, the real type and color, and its image in place. A sketch is the decision, not a wireframe. In its head:
+Name the files with `plan` (`plan 02-home.options/quiet.html 02-home.options/ledger.html`): each shows as a placeholder and fills in when its file is written. Build each direction as a sketch: its first screen only, one viewport tall, with real copy, the real type and color, and its photograph edge to edge behind the whole screen. A sketch is the decision, not a wireframe. In its head:
 
 ```html
 <meta name="seenry-fidelity" content="sketch">
@@ -105,7 +105,7 @@ Name the files with `plan` (`plan 02-home.options/quiet.html 02-home.options/led
 <meta name="seenry-cost" content="Today's habits sit lower">
 ```
 
-Take one principle from each of two or three references (how image and type overlap, the density, where space sits) and compose your own layout around the product's idea; copy one reference's structure only when the person asks to replicate it. Mark a product view `data-seenry-product`: a product shown on a page is a whole app, a dozen kinds of UI and two kinds of visualisation in one hue, and `verify` counts it.
+Take one principle from each of two or three references (how image and type overlap, the density, where space sits) and compose your own layout around the product's idea; copy one reference's structure only when the person asks to replicate it. Only a tool people work in shows a product view; an app people use for themselves (sleep, fitness, food, travel) shows the moment it gives them on the first screen. Mark a product view `data-seenry-product`: a product shown on a page is a whole app, a dozen kinds of UI and two kinds of visualisation in one hue, and `verify` counts it.
 
 **Done when** every sketch holds its idea line and its image.
 
