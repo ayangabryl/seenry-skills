@@ -8,7 +8,7 @@
  *  Needs this computer linked to Seenry (seenry-canvas link). Uploaded and library pictures are downloaded; a site is
  *  captured at 1440×900 with render_page.mjs. Posts on social sites are skipped (a login wall is not their work).
  *  Pictures already in .seenry/level/ are kept: the person put them there. Prints what it saved and where from. */
-import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync} from 'node:fs';
 import {join, resolve, dirname} from 'node:path';
 import {homedir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -57,8 +57,14 @@ async function main() {
   } catch { config = null; }
   if (!config?.token || !/^https?:\/\//.test(config.server || '')) { console.log('This computer is not linked to Seenry, so there is no taste to take a level from. Use the references step instead.'); return 0; }
   const server = config.server.replace(/\/+$/, ''), auth = {authorization: `Bearer ${config.token}`};
-  let text = '';
-  try { const r = await fetch(server + '/api/account/taste.md', {headers: auth, signal: AbortSignal.timeout(10000)}); if (r.status === 200) text = await r.text(); } catch { /* offline */ }
+  let text = '', failure = '';
+  for (let attempt = 0; attempt < 2 && !text; attempt++) {
+    try {
+      const r = await fetch(server + '/api/account/taste.md', {headers: auth, signal: AbortSignal.timeout(15000)});
+      if (r.status === 200) { text = await r.text(); failure = ''; } else failure = `HTTP ${r.status}`;
+    } catch (e) { failure = e.name === 'TimeoutError' ? 'no answer in 15s' : e.message; }
+  }
+  if (failure) { console.log(`Could not read their taste from Seenry (${failure}). Run this again; if it still fails, use the references step instead.`); return 0; }
   const items = lovedItems(text).slice(0, max);
   if (!items.length) { console.log('Their taste lists no sites or pictures to hold the page to. Use the references step instead.'); return 0; }
   mkdirSync(levelDir, {recursive: true});
@@ -88,4 +94,6 @@ async function main() {
   return 0;
 }
 
-if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) process.exit(await main());
+// Compared as real paths: the skills are often run through a symlink (~/.claude/skills -> ~/.agents/skills).
+const real = p => { try { return realpathSync(p); } catch { return resolve(p); } };
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) process.exit(await main());

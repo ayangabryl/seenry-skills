@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.1
+
+- **`level.mjs` through a symlink** (`seenry` step 2): the script did nothing and printed nothing when run as `~/.claude/skills/seenry/scripts/level.mjs`, a symlink to `~/.agents/skills`. Its entry check now compares real paths.
+- **A failed taste read says so** (`scripts/level.mjs`): it retries once, then reports that Seenry could not be reached, instead of claiming the taste lists nothing.
+
 ## 3.13.0
 
 - **The photograph is the page** (`seenry` step 5, `seenry-canvas`, `scripts/execution_bar.mjs`, `canvas.mjs verify`): a sketch without a product view runs its photograph edge to edge behind the whole first screen, with the headline and control on its quiet part. `verify` blocks one whose photograph fills under 85% of the first screen; boxing the photo under a band of white read as a template in the 3.12 runs.

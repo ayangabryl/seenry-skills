@@ -4,7 +4,7 @@ description: "Designs screens as live HTML on a local canvas, where the person p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.13.0"
+  version: "3.13.1"
 ---
 
 # Seenry Canvas
