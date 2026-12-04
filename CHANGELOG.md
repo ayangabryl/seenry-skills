@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.14.0
+
+- **The taste is enforced, not only printed** (`scripts/taste.mjs`, `scripts/page_check.mjs`, `check.mjs`, `start.mjs`): `start.mjs` saves the person's taste to `.seenry/taste.md`, and `check.mjs` holds the page to it. Every default habit on their Never list maps to the checks that catch it in code (the board's, and new ones for equal cards, everything boxed or centred, the stock page order, glow blobs, icons in tinted circles, tilted screenshots, invented quotes and links that go nowhere); the rest go to the critic. The gate prints how many were checked in code and how many only the critic can judge. Their Allowed list lifts the matching board bans. "What they chose" (typefaces, light or dark, headline size, motion) is printed as advice.
+- **The page tells a story** (`references/page-story.md`, `seenry` step 7, `page_check.mjs`, `critic.mjs`): before the full page, `.seenry/story.md` lists each section with its role (hook, problem, how, proof, objections, offer, close) and what it adds. `check.mjs` blocks two sections doing one job, the problem after the product, proof after the offer, a page whose sections differ from its story, and a section heading that repeats the hero's line. The critic gets a story score, the conversion test, and a page does not pass below 8 on it.
+- **One photograph, one place** (`page_check.mjs`, `execution_bar.mjs`, `review_board.mjs`, `seenry` rule 1, bans): the same view of a photograph in two sections, or a recoloured or darkened copy of it, blocks. The hero's world returns below as a new photograph of it or a close detail of another part, marked `data-seenry-motif`. The note that asked for the hero image in three places is gone: it produced pages showing one picture over and over.
+- **Learn from every complaint** (`scripts/learn.mjs`, `seenry` rule 11): when the person calls a result bad, the agent records their words and the lesson before fixing. Lessons live beside the canvas link, follow the person across projects, print on every later task and go to the critic; a lesson they keep can turn an advisory check into a blocker.
+- **The critic knows the person** (`critic.mjs`): it receives the taste, the story and the lessons, lists what the page does against them in `taste_misses`, and caps the score when a page repeats a mistake the person already called out.
+- **Like for like** (`seenry` step 2, `level.mjs`): the person's level sets the register; two of the library's best of the same kind of page sit beside it. A loved post saved with its picture is held as that picture; a post without one is named as skipped.
+- **Proof** (`seenry` rule 4): a fictional company's invented quotes are listed under Assumed and lead with proof from the product itself; for a real company they block.
+
 ## 3.13.1
 
 - **`level.mjs` through a symlink** (`seenry` step 2): the script did nothing and printed nothing when run as `~/.claude/skills/seenry/scripts/level.mjs`, a symlink to `~/.agents/skills`. Its entry check now compares real paths.

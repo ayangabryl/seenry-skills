@@ -24,6 +24,7 @@ import {teardownProblems} from './execution_bar.mjs';
 import {pairBlocks} from './judge_pair.mjs';
 import {motionDocProblems} from './motion_doc.mjs';
 import {shortBlockers} from './blockers.mjs';
+import {loadTaste, tastePlan, readLessons, lessonsFile} from './taste.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -187,7 +188,11 @@ const software = /\b(saas|software|app|apps|platform|tool|dashboard|api|sdk|plug
 const patternFile = join(dir, 'refs', 'patterns.md');
 const refUrl = existsSync(patternFile) ? (readFileSync(patternFile, 'utf8').match(/https?:\/\/[^\s)>\]]+/) || [])[0] || '' : '';
 const allowFrom = text => ((text.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').trim();
-const allowed = [existsSync(patternFile) ? allowFrom(readFileSync(patternFile, 'utf8')) : '', allowFrom(levelText)].filter(Boolean).join(',');
+// The person's taste (saved by start.mjs as .seenry/taste.md): its Allowed list lifts the board's matching bans, and
+// page_check.mjs below enforces its Never list and the page's story.
+const tasteText = native ? '' : await loadTaste(dir);
+const plan = tastePlan(tasteText);
+const allowed = [existsSync(patternFile) ? allowFrom(readFileSync(patternFile, 'utf8')) : '', allowFrom(levelText), [...plan.allowBoard].join(',')].filter(Boolean).join(',');
 const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, '--studio', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
 // Native apps have no DOM to inspect: their screenshots are laid out as the board and the critic and motion judge do the review.
 const board = native
@@ -294,6 +299,27 @@ if (missing.length) {
 }
 detail(board.stdout.replace(/\n$/, ''));
 if (stack.warn) console.log(`\n■ stack (a warning, not a blocker)  ${stack.warn}.`);
+// Taste and story, in code: the same photograph twice, a heading that repeats the hero, a story where two sections do
+// one job, and every habit on the person's Never list that code can see. Every page passed the board before this and
+// some still read as padded templates nobody would buy from.
+const pageCheckOut = join(review, 'page-check.json');
+if (!native) {
+  rmSync(pageCheckOut, {force: true});
+  const story = join(dir, 'story.md');
+  const pc = spawnSync(process.execPath, [join(here, 'page_check.mjs'), target, '--dir', dir, '--json', pageCheckOut, '--story', story, ...(briefFile ? ['--brief', briefFile] : []), ...(appSurface ? ['--app', '--no-story'] : []), ...(pw ? ['--playwright', pw] : [])], {encoding: 'utf8', timeout: 240000});
+  if (!existsSync(pageCheckOut)) console.log(`\n■ taste and story  did not run (${String(pc.stderr || pc.stdout || '').trim().split('\n').pop()?.slice(0, 200) || `exit ${pc.status}`}): the Never list and the story are unchecked this round.`);
+  else {
+    const r = JSON.parse(readFileSync(pageCheckOut, 'utf8'));
+    const story1 = new Set(['repeatedImage', 'heroEcho', 'storyMissing', 'storyRole', 'storyOrder', 'storyParts']);
+    console.log(`\n■ ${r.coverage}`);
+    blockers += r.blockers.length;
+    const area = k => k === 'repeatedImage' ? 'images' : story1.has(k) ? 'story' : 'taste';
+    items.push(...r.blockers.map(b => ({rank: story1.has(b.key) ? 1 : 3, text: `${area(b.key)}: ${b.text}`, ...(b.fix ? {fix: b.fix} : {})})));
+    detail(`\n■ taste and story ×${r.blockers.length}`);
+    for (const b of r.blockers) detail(`  ${b.text}${b.fix ? `\n    ${b.fix}` : ''}`);
+    for (const n of r.notes) console.log(`  advice (not a blocker): ${n}`);
+  }
+}
 // Photographs must pass photo_check.mjs before the critic is asked; weak imagery is the most-cited gap.
 if (studio && !/^https?:/.test(target) && existsSync(target)) {
   const html = readFileSync(target, 'utf8');
@@ -434,7 +460,7 @@ const critic = sameBoard
   ? (copyFileSync(join(dir, sameBoard.criticFile), out), {status: 0, stdout: `Board unchanged since round ${sameBoard.round}: reusing its critic verdict (${sameBoard.critic.overall}/10). Change what the page shows before the next round.\n`, stderr: ''})
   : (existsSync(join(dir, 'identity.html')) && spawnSync(process.execPath, [join(here, 'render_page.mjs'), join(dir, 'identity.html'), join(review, 'identity.png'), ...(pw ? ['--playwright', pw] : [])], {stdio: 'ignore'}),
     await runAsync([join(here, 'critic.mjs'), '--board', join(review, 'board.png'), '--first', join(review, 'first.png'), ...(existsSync(join(review, 'identity.png')) ? ['--identity', join(review, 'identity.png')] : []),
-  '--out', out, ...scrollArgs, ...(flag('brief') ? ['--brief', flag('brief')] : []), ...(levelText ? ['--level', levelFile] : []), ...(levelImages.length ? ['--level-refs', levelImages.join(',')] : []), ...(refs ? ['--refs', refs] : []), ...(existsSync(join(dir, 'refs', 'kept.md')) ? ['--kept', join(dir, 'refs', 'kept.md')] : []), ...(existsSync(join(dir, 'decisions.md')) ? ['--decisions', join(dir, 'decisions.md')] : []), ...(existsSync(join(dir, 'refs', 'patterns.md')) ? ['--patterns', join(dir, 'refs', 'patterns.md')] : [])]));
+  '--out', out, ...scrollArgs, ...(flag('brief') ? ['--brief', flag('brief')] : []), ...(levelText ? ['--level', levelFile] : []), ...(levelImages.length ? ['--level-refs', levelImages.join(',')] : []), ...(refs ? ['--refs', refs] : []), ...(existsSync(join(dir, 'refs', 'kept.md')) ? ['--kept', join(dir, 'refs', 'kept.md')] : []), ...(existsSync(join(dir, 'decisions.md')) ? ['--decisions', join(dir, 'decisions.md')] : []), ...(existsSync(join(dir, 'refs', 'patterns.md')) ? ['--patterns', join(dir, 'refs', 'patterns.md')] : []), ...(existsSync(join(dir, 'taste.md')) ? ['--taste', join(dir, 'taste.md')] : []), ...(existsSync(join(dir, 'story.md')) ? ['--story', join(dir, 'story.md')] : []), ...(readLessons().length ? ['--lessons', lessonsFile()] : [])]));
 process.stdout.write(critic.stdout);
 if (critic.status !== 0) { for (const c of runAsync.children) try { c.kill(); } catch {} process.stderr.write(critic.stderr); console.log('\nThe critic did not run. Fix the cause above and rerun; do not substitute your own review.'); process.exit(critic.status === 2 ? 2 : 1); }
 const verdict = JSON.parse(readFileSync(out, 'utf8'));
@@ -453,11 +479,13 @@ if (choreoRun) {
 // The page has to hold up beside the references it kept, not only score well in general.
 const impact = Number.isFinite(verdict.scores.impact) ? verdict.scores.impact : null;
 const execution = Number.isFinite(verdict.scores.execution) ? verdict.scores.execution : null;
-const referenceFit = verdict.scores.reference_fit ?? null, copied = String(verdict.copies_reference || '').trim(), designMet = verdict.scores.overall >= goal && (impact === null || impact >= 8) && (execution === null || execution >= 8) && (referenceFit === null || referenceFit >= (named ? 8 : 7)) && !copied && (quick || craft === null || craft >= 8) && (quick || choreo === null || choreo >= 8.5);
+const storyScore = Number.isFinite(verdict.scores.story) ? verdict.scores.story : null;
+const referenceFit = verdict.scores.reference_fit ?? null, copied = String(verdict.copies_reference || '').trim(), designMet = verdict.scores.overall >= goal && (impact === null || impact >= 8) && (execution === null || execution >= 8) && (storyScore === null || storyScore >= 8) && (referenceFit === null || referenceFit >= (named ? 8 : 7)) && !copied && (quick || craft === null || craft >= 8) && (quick || choreo === null || choreo >= 8.5);
 if (craft !== null && craft < 8) console.log(quick ? `\nCraft ${craft}/10 at full size (advice in quick mode): apply the detail fixes that do not flatten the identity; never trade the identity's scale or device for tidiness.` : `\nCraft ${craft}/10 at full size: apply the detail fixes above too; a page does not pass below 8 on craft.`);
 if (choreo !== null && choreo < 8.5) console.log(`\nChoreography ${choreo}/10: apply the choreography fixes above${quick ? ' in this round, the scenes first' : '; a page does not pass below 8.5 on choreography'}. Build the held scenes and the entrance sequence; a uniform fade-up on every block is not choreography.${quick ? ` Then confirm with \`node ${join(here, 'choreography.mjs')} <url> --identity ${join(dir, 'identity.md')}\` (about a minute) and fix again once if scenes still score under 8.` : ''}`);
 if (impact !== null && impact < 8) console.log(`\nImpact ${impact}/10: the page is correct but would not stop a scroller${levelText || levelImages.length ? ' at the level reference\'s strength' : ''}. Apply the impact fixes first: a larger subject composed into the layout, the product at real scale beside it, a committed color field. A page does not pass below 8 on impact.`);
 if (execution !== null && execution < 8) console.log(`\nExecution ${execution}/10: the idea is there and the finish is not. Build, in this order: the material at real size (for a product, the view as a whole app: chrome, metric cards that each carry their own mini visual, a second chart form in the one hue, a selected state; for any other page, the work, goods or place itself shown large and art-directed), image and layout meeting in depth, one moment in every section down to the footer on one grid, then logos as marks and a two-line headline. A page does not pass below 8 on execution.`);
+if (storyScore !== null && storyScore < 8) console.log(`\nStory ${storyScore}/10: a visitor would not be moved to act. Apply the story fixes first, in .seenry/story.md and then the page: the problem before the product, one job per section, proof before the offer, one clear action on the first screen and at the close. A page does not pass below 8 on story.`);
 if (unattended) console.log(`\nUnattended run (${unattended}): no person approved these screens. Report them as not approved.`);
 else if (skippedLine) console.log(skippedLine);
 const clarity = Number.isFinite(verdict.scores.clarity) ? verdict.scores.clarity : null;

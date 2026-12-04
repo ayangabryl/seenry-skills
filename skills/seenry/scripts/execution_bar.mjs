@@ -289,10 +289,14 @@ export function judgeHero(data, {sketch = false, full = false, own = () => true}
   // white or beside a column reads as a template however good the photo is. Software keeps its product view instead.
   if (sketch && hero && !data.product && hero.share < FULL_BLEED)
     out.small.push(`the hero image ${name(hero.url)} fills ${Math.round(hero.share * 100)}% of the first screen (needs ${FULL_BLEED * 100}% or more): run it edge to edge behind the whole first screen and set the headline and control on its quiet part (sky, snow, wall, cloth)`);
+  // The idea comes back below as the same world, never as the same picture: people read the hero photograph shown
+  // again as the only picture the page has. A new image of that world (another moment, another subject) or a close
+  // detail of another part of the hero carries it, marked data-seenry-motif. page_check.mjs (check.mjs) blocks a
+  // return that shows the same view.
   if (full && hero && data.height >= data.vh * 2.5) {
     const n = (hero.returns || 0) + (data.motifs || 0);
-    if (!n) out.noReturn.push(`the hero image ${name(hero.url)} returns 0 times below the first screen (needs 1 or more): bring it back in a new crop behind a lower section and in the closing, or mark the element that carries its motif data-seenry-motif`);
-    else if (n === 1) out.notes.push(`the hero image or its motif returns once below the first screen; pages that hold one idea to the footer bring it back in three places`);
+    if (!n) out.noReturn.push(`the hero's world never returns below the first screen (0 returns, needs 1 or more): give a lower section a new photograph of the same world (another moment, another subject: image.mjs) or a close detail of another part of ${name(hero.url)}, and mark it data-seenry-motif. Never the same view of the hero photograph again`);
+    if (hero.returns) out.notes.push(`${name(hero.url)} appears again below the first screen ${hero.returns} time(s); check.mjs blocks any return that shows the same view (a close detail of another part is fine)`);
   }
   return {...out, hero: hero ? name(hero.url) : null};
 }

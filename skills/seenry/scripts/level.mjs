@@ -30,10 +30,12 @@ export function lovedItems(tasteText) {
   const out = [];
   for (const line of (end < 0 ? rest : rest.slice(0, end))) {
     if (!line.startsWith('- ')) continue;
-    const url = (line.match(/<([^>\s]+)>/) || [])[1];
+    // A post saved with its picture lists it as ", picture <…>": that picture is the work, not the post's page.
+    const shown = (line.match(/, picture <([^>\s]+)>/) || [])[1];
+    const url = shown || (line.match(/<([^>\s]+)>/) || [])[1];
     if (!url) continue;
     const name = line.slice(2).split(/[:,]/)[0].trim();
-    const picture = /an image they uploaded|, picture </.test(line);
+    const picture = !!shown || /an image they uploaded/.test(line);
     if (!picture) {
       let host = '';
       try { host = new URL(url).hostname; } catch { continue; }
@@ -65,7 +67,9 @@ async function main() {
     } catch (e) { failure = e.name === 'TimeoutError' ? 'no answer in 15s' : e.message; }
   }
   if (failure) { console.log(`Could not read their taste from Seenry (${failure}). Run this again; if it still fails, use the references step instead.`); return 0; }
-  const items = lovedItems(text).slice(0, max);
+  const all = lovedItems(text), items = all.slice(0, max);
+  const posts = (text.match(/^- .*<https?:\/\/(?:www\.)?(?:x\.com|twitter\.com|instagram\.com|threads\.net|tiktok\.com|linkedin\.com)\/[^>]*>(?!.*, picture <).*$/gim) || []).map(l => l.slice(2).split(/[:,]/)[0].trim());
+  if (posts.length) console.log(`Skipped ${posts.length} post(s) saved without a picture (${posts.join(', ')}): a login wall is not their work. Ask them to add the picture itself on their Seenry taste page.`);
   if (!items.length) { console.log('Their taste lists no sites or pictures to hold the page to. Use the references step instead.'); return 0; }
   mkdirSync(levelDir, {recursive: true});
   markWorkDir(levelDir);
@@ -90,7 +94,7 @@ async function main() {
   }
   if (!saved.length) { console.log('Nothing could be saved. Use the references step instead.'); return 0; }
   writeFileSync(join(levelDir, 'SOURCES.md'), `# The person's level\n\nFrom "Sites and images they love" in their Seenry taste, ${new Date().toISOString().slice(0, 10)}.\n\n${saved.map(s => `- ${s}`).join('\n')}\n`);
-  console.log(`Saved ${saved.length} as the level (check.mjs judges the page against them):\n${saved.map(s => `  ${s}`).join('\n')}\nOpen each at full size, then write ${join(dir, 'level.md')} as references/level-reference.md says.`);
+  console.log(`Saved ${saved.length} as the level (check.mjs judges the page against them):\n${saved.map(s => `  ${s}`).join('\n')}\nOpen each at full size, then write ${join(dir, 'level.md')} as references/level-reference.md says.\nTheir level sets the register, not the category: also save two of the library's best of the same kind of page (Seenry MCP get_level_bar with the product's category words) to .seenry/canvas/refs/, so the page is compared like for like.`);
   return 0;
 }
 
