@@ -20,8 +20,8 @@ import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {tastePlan, choices, readLessons, loadTaste} from './taste.mjs';
 
-export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyRole', 'storyOrder', 'storyParts', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
-export const ADVICE_KEYS = ['heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
+export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
+export const ADVICE_KEYS = ['storyRole', 'storyOrder', 'heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
 export const PAGE_KEYS = [...BLOCK_KEYS, ...ADVICE_KEYS];
 export const FICTIONAL = /\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i;
 
@@ -46,7 +46,7 @@ export async function collectPage() {
   const bandOf = el => bands.findIndex(b => b === el || b.contains(el));
   const heroBand = bands.findIndex(b => pageTop(b) < vh * 0.5 && b.getBoundingClientRect().height > vh * 0.3 && b.tagName !== 'NAV');
   const kind = el => el.matches('footer, [role=contentinfo]') ? 'footer' : el.matches('nav') ? 'nav' : 'section';
-  const parts = [...document.querySelectorAll('[data-seenry-part]')].filter(vis).map(el => ({name: el.getAttribute('data-seenry-part'), band: bandOf(el), top: Math.round(pageTop(el))}));
+  const parts = [...document.querySelectorAll('[data-seenry-part]')].filter(vis).map(el => ({name: el.getAttribute('data-seenry-part'), band: bandOf(el), top: Math.round(pageTop(el)), chrome: !!el.closest('footer, nav, [role=contentinfo]') || el.matches('footer, nav')}));
   const bandList = bands.map((b, i) => ({i, kind: kind(b), label: label(b), top: Math.round(pageTop(b)), height: Math.round(b.getBoundingClientRect().height), part: b.getAttribute('data-seenry-part') || '', heading: text(b.querySelector('h1,h2,h3') || document.createElement('i')).slice(0, 80), chars: text(b).length}));
 
   // Images, with a 64-bit difference hash so a recoloured or darkened copy matches its original, and the part of the
@@ -98,7 +98,9 @@ export async function collectPage() {
   const equalRows = [];
   for (const parent of document.body.querySelectorAll('*')) {
     if (parent.children.length < 3 || !vis(parent) || parent.closest('nav, footer, [data-seenry-product]')) continue;
-    const kids = [...parent.children].filter(k => vis(k) && boxed(k) && text(k).length >= 20 && k.getBoundingClientRect().width >= 160);
+    // A card led by a photograph (a cabin, a product, an article) is an item to choose between, not a feature card.
+    const photoLed = k => [...k.querySelectorAll('img, picture, video')].some(m => { const a = m.getBoundingClientRect(), b = k.getBoundingClientRect(); return a.width * a.height >= b.width * b.height * 0.3; });
+    const kids = [...parent.children].filter(k => vis(k) && boxed(k) && text(k).length >= 20 && k.getBoundingClientRect().width >= 160 && !photoLed(k));
     const rows = {};
     for (const k of kids) { const t = Math.round(k.getBoundingClientRect().top / 8); (rows[t] = rows[t] || []).push(k); }
     for (const row of Object.values(rows)) {
@@ -134,7 +136,8 @@ export async function collectPage() {
       if (glow && w >= 200 && h >= 200) blobs.push(label(el) + (pseudo || ''));
     }
     const s = getComputedStyle(el);
-    if (!el.closest('[data-seenry-product]') && r.width >= 28 && r.width <= 80 && Math.abs(r.width - r.height) < 4 && parseFloat(s.borderRadius) >= r.width * 0.4 && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) && el.querySelector('svg, img, i') && text(el).length <= 2) circles.push(label(el));
+    // A decorative icon disc: not a round button or link, not an avatar (a photo), not inside a product view.
+    if (!el.closest('[data-seenry-product], a, button, [role=button], label') && r.width >= 28 && r.width <= 80 && Math.abs(r.width - r.height) < 4 && parseFloat(s.borderRadius) >= r.width * 0.4 && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) && el.querySelector('svg, i') && !el.querySelector('img') && text(el).length <= 2) circles.push(label(el));
     const m = s.transform.match(/matrix\(([-\d.e]+), ([-\d.e]+)/);
     let angle = m ? Math.atan2(Number(m[2]), Number(m[1])) * 180 / Math.PI : 0;
     if (!angle && s.rotate && s.rotate !== 'none') angle = parseFloat(s.rotate) * (/rad/.test(s.rotate) ? 180 / Math.PI : /turn/.test(s.rotate) ? 360 : 1);
@@ -142,8 +145,13 @@ export async function collectPage() {
   }
 
   // Quotes from people, and links that go nowhere.
-  const quotes = [...document.querySelectorAll('blockquote, q, [class*=testimonial i], [class*=quote i], [class*=review i]')]
-    .filter(el => vis(el) && text(el).length >= 30 && !el.closest('[data-seenry-source]') && !el.parentElement?.closest('blockquote, q, [class*=testimonial i], [class*=quote i], [class*=review i]'))
+  const quoteClass = el => [...el.classList].some(c => /(^|[-_])(testimonials?|quotes?|reviews?)($|[-_])/i.test(c) && !/(^|[-_])(get|request|form|btn|button)([-_]|$)/i.test(c));
+  const isQuote = el => el.matches('blockquote, q') || quoteClass(el);
+  // A testimonial is a quote credited to a person (a cite, a caption, an author line, "— Name"). A pull quote of the
+  // brand's own line, or a customer's message inside a product demo, is not one.
+  const credited = el => { const box = el.closest('figure') || el.parentElement || el; return !!box.querySelector('cite, figcaption, [class*=author i], [class*=byline i], [class*=attribution i], [class*=person i], [class*=name i]') || /(^|\n)\s*[—–]\s*\p{Lu}/u.test(box.innerText || ''); };
+  const quotes = [...document.querySelectorAll('blockquote, q, [class]')]
+    .filter(el => isQuote(el) && vis(el) && !el.closest('form, [data-seenry-product]') && text(el).length >= 30 && !el.closest('[data-seenry-source]') && ![...(function* () { for (let p = el.parentElement; p; p = p.parentElement) yield p; })()].some(isQuote) && credited(el))
     .map(el => ({el: label(el), text: text(el).slice(0, 60)}));
   const dead = [];
   for (const a of document.querySelectorAll('a')) {
@@ -162,7 +170,7 @@ export async function collectPage() {
     const marks = [...b.querySelectorAll('img, svg')].filter(el => { const r = el.getBoundingClientRect(); return vis(el) && r.height <= 80 && r.width <= 240 && r.height >= 12; });
     if (marks.length >= 4 && t.length < 300) return 'logos';
     if ([...b.querySelectorAll('details')].length >= 3 || [...b.querySelectorAll('[aria-expanded]')].length >= 3 || /\b(faq|frequently asked|questions)\b/i.test(text(b.querySelector('h2, h3') || document.createElement('i')))) return 'faq';
-    if (b.querySelector('blockquote, q, [class*=testimonial i]')) return 'testimonials';
+    if (b.querySelector('blockquote, q') || [...b.querySelectorAll('[class]')].some(quoteClass)) return 'testimonials';
     if (b.querySelectorAll('ol > li').length >= 3 || [...b.querySelectorAll('li, h3, h4')].filter(el => /^(0?[1-9]|step\s*\d)\b/i.test(text(el))).length >= 3) return 'steps';
     if (equalRows.some(r => r.band === i)) return 'features';
     return kind(b);
@@ -206,20 +214,23 @@ export function judgeStory(story, data) {
   const fix = 'Write it as references/page-story.md says, then build the page from it';
   if (!story.rows.length) return [{key: 'storyMissing', text: 'the page has no story (.seenry/story.md lists 0 sections, needs one row per section: <section> | <role> | <what it adds>)', fix}];
   const unknown = story.rows.filter(r => !r.role);
-  if (unknown.length) out.push({key: 'storyRole', text: `story roles not recognised: ${unknown.map(r => `${r.part} (“${r.roleWord}”)`).join(', ')} (use one of ${Object.keys(ROLES).join(', ')})`});
+  if (unknown.length) out.push({key: 'storyFormat', text: `story roles not recognised: ${unknown.map(r => `${r.part} (“${r.roleWord}”)`).join(', ')} (use one of ${Object.keys(ROLES).join(', ')})`});
   const seen = {};
   for (const r of story.rows.filter(r => r.role)) (seen[r.role] = seen[r.role] || []).push(r.part);
-  for (const [role, list] of Object.entries(seen)) if (list.length > 1) out.push({key: 'storyRole', text: `${list.length} sections do the same job (${role}): ${list.join(', ')}. Merge them into one, or give each a different job; a visitor reads a repeat as padding`});
+  // What the story says is judged by the person and the critic: a cabin page books before it proves, a calm product page
+  // can show how in two scenes. These are advice; a lesson the person kept (learn.mjs --check storyRole) makes them block.
+  for (const [role, list] of Object.entries(seen)) if (list.length > 1) out.push({key: 'storyRole', advice: true, text: `${list.length} sections do the same job (${role}): ${list.join(', ')}. Merge them, or give each a different job; a visitor reads a repeat as padding`});
   const at = role => story.rows.findIndex(r => r.role === role);
-  if (at('problem') >= 0 && at('how') >= 0 && at('problem') > at('how')) out.push({key: 'storyOrder', text: 'the problem comes after the product (name what the visitor is stuck with before showing how it is solved)'});
-  if (at('proof') >= 0 && at('offer') >= 0 && at('proof') > at('offer')) out.push({key: 'storyOrder', text: 'proof comes after the offer (show it works before asking for the money or the sign-up)'});
+  if (at('problem') >= 0 && at('how') >= 0 && at('problem') > at('how')) out.push({key: 'storyOrder', advice: true, text: 'the problem comes after the product (name what the visitor is stuck with before showing how it is solved)'});
+  if (at('proof') >= 0 && at('offer') >= 0 && at('proof') > at('offer')) out.push({key: 'storyOrder', advice: true, text: 'proof comes after the offer (show it works before asking for the money or the sign-up)'});
   const thin = story.rows.filter(r => (r.adds.match(/[\p{L}\p{N}]+/gu) || []).length < 4);
-  if (thin.length) out.push({key: 'storyRole', text: `story rows that do not say what the section adds: ${thin.map(r => r.part).join(', ')} (one sentence each, 4 words or more)`});
+  if (thin.length) out.push({key: 'storyFormat', text: `story rows that do not say what the section adds: ${thin.map(r => r.part).join(', ')} (one sentence each, 4 words or more)`});
   if (data) {
     const name = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    if (data.parts.length) {
-      const page = data.parts.map(p => name(p.name)), told = story.rows.map(r => name(r.part));
-      const notTold = data.parts.filter(p => !told.includes(name(p.name))).map(p => p.name), notBuilt = story.rows.filter(r => r.role !== 'hook' && !page.includes(name(r.part))).map(r => r.part);
+    const sections = data.parts.filter(p => !p.chrome);
+    if (sections.length) {
+      const page = sections.map(p => name(p.name)), told = story.rows.map(r => name(r.part));
+      const notTold = sections.filter(p => !told.includes(name(p.name))).map(p => p.name), notBuilt = story.rows.filter(r => r.role !== 'hook' && !page.includes(name(r.part))).map(r => r.part);
       if (notTold.length || notBuilt.length) out.push({key: 'storyParts', text: `the page and its story list different sections${notTold.length ? `; on the page, not in the story: ${notTold.join(', ')}` : ''}${notBuilt.length ? `; in the story, not on the page: ${notBuilt.join(', ')}` : ''} (data-seenry-part names must match the story's section names)`});
     } else {
       const sections = data.bands.filter(b => b.kind === 'section').length;
@@ -244,7 +255,8 @@ const isSerif = f => SERIF.test(f) && !/sans/i.test(f), isMono = f => /mono|code
 /** {blockers: [{key, text, fix?}], notes: [string]} */
 export function judgePage(data, {plan = tastePlan(''), story = null, lessons = [], app = false, fictional = false} = {}) {
   const blockers = [], notes = [];
-  const on = key => !plan.allowPage.has(key) && (plan.page.has(key) || !['equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'].includes(key));
+  const appOff = new Set(app ? ['equalCards', 'boxedEverything', 'stockOrder', 'allCentred'] : []);
+  const on = key => !appOff.has(key) && !plan.allowPage.has(key) && (plan.page.has(key) || !['equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'].includes(key));
   const enforced = new Set(lessons.filter(l => l.status === 'kept' && l.check).map(l => l.check));
   const advise = (key, text) => enforced.has(key) ? blockers.push({key, text: `${text} (a lesson they kept)`}) : notes.push(text);
 
@@ -260,10 +272,11 @@ export function judgePage(data, {plan = tastePlan(''), story = null, lessons = [
     // One file in two sections is the same picture again when the two placements show mostly the same part of it: their
     // visible source regions overlap by half or more, or one holds the other and is under three times its size. A close
     // detail (a third of the frame or less) reads as a new picture.
-    const same = o => o.name === name ? sameView(o.region, img.region) : hash && o.hash && o.url !== img.url && distance(o.hash, hash) <= 5;
+    const textured = h => { const ones = (h.match(/1/g) || []).length; return ones >= 12 && ones <= 52; };
+    const same = o => o.name === name ? sameView(o.region, img.region) : hash && o.hash && o.url !== img.url && textured(hash) && textured(o.hash) && distance(o.hash, hash) <= 5;
     const hit = seen.find(o => o.band !== img.band && same(o));
     if (hit && !blockers.some(b => b.key === 'repeatedImage' && b.text.includes(name))) blockers.push({key: 'repeatedImage', text: `the same photograph is shown twice: ${name} in ${where(img.band)} ${hit.name === name ? `shows the same view as` : 'is a recoloured copy of'} ${hit.name} in ${where(hit.band)}`, fix: 'Give that section its own image: a new photograph of the same world (another moment, another subject), generated with image.mjs, or at most a close detail of another part of it marked data-seenry-motif'});
-    const like = !hit && hash && seen.find(o => o.band !== img.band && o.hash && o.url !== img.url && distance(o.hash, hash) <= 10);
+    const like = !hit && hash && textured(hash) && seen.find(o => o.band !== img.band && o.hash && textured(o.hash) && o.url !== img.url && distance(o.hash, hash) <= 10);
     if (like) notes.push(`${name} in ${where(img.band)} looks very like ${like.name} in ${where(like.band)} (same composition and light); a visitor may read it as the same picture again: change the subject, the framing or the time of day`);
     if (!seen.some(o => o.url === img.url && o.band === img.band)) seen.push({...img, name, hash});
   }
@@ -273,7 +286,7 @@ export function judgePage(data, {plan = tastePlan(''), story = null, lessons = [
     const words = content(h.text);
     if (words.length >= 2 && words.filter(w => hero.has(w)).length / words.length >= 0.8) blockers.push({key: 'heroEcho', text: `“${h.text}” repeats the hero's own line (“${data.heroWords.slice(0, 80)}”)`, fix: 'Each section heading says something the hero has not: what the visitor gets from this section'});
   }
-  if (story) for (const s of judgeStory(story, data)) blockers.push(s);
+  if (story) for (const s of judgeStory(story, data)) if (s.advice) advise(s.key, s.text); else blockers.push(s);
 
   if (on('equalCards') && data.equalRows.length) blockers.push({key: 'equalCards', text: `three or more equal cards in a row: ${data.equalRows.slice(0, 3).map(r => `${r.n} in ${r.el}`).join(', ')} (on their Never list)`, fix: 'Show the one thing that matters large, or one image with the points beside it; never equal boxes'});
   const sections = data.boxedBands.filter(b => data.bands[b.i]?.kind === 'section' && b.i !== data.heroBand);

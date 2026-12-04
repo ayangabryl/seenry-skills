@@ -32,7 +32,8 @@ const run = (page, story) => {
 const padded = run('padded', 'story-padded.md');
 const keys = padded.blockers.map(b => b.key);
 assert.equal(padded.code, 1, padded.log);
-for (const k of ['repeatedImage', 'heroEcho', 'storyRole', 'equalCards', 'deadLink']) assert.ok(keys.includes(k), `${k} missing:\n${padded.log}`);
+for (const k of ['repeatedImage', 'heroEcho', 'equalCards', 'deadLink']) assert.ok(keys.includes(k), `${k} missing:\n${padded.log}`);
+assert.ok(padded.notes.some(n => /2 sections do the same job \(how\): How it works, Overnight/.test(n)), 'a repeated role is advice');
 const told = run('told', 'story-told.md');
 assert.equal(told.code, 0, told.log);
 assert.deepEqual(told.blockers, []);

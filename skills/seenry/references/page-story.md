@@ -1,6 +1,6 @@
 # Page story
 
-Write `.seenry/story.md` before the full page (step 7). A page is an argument a visitor reads top to bottom, and every section has to move them one step nearer to acting. Pages that passed every visual check still failed on this: two sections explaining the product, a heading repeating the hero, proof after the price, the hero photograph shown three times. `check.mjs` reads this file and blocks those.
+Write `.seenry/story.md` before the full page (step 7). A page is an argument a visitor reads top to bottom, and every section has to move them one step nearer to acting. Pages that passed every visual check still failed on this: two sections explaining the product, a heading repeating the hero, proof after the price, the hero photograph shown three times. `check.mjs` blocks a missing story, a page that differs from it, a heading repeating the hero and a photograph shown twice; it advises on repeated roles and order, and the critic scores the story.
 
 ## Format
 
@@ -24,7 +24,7 @@ The Section names match each section's `data-seenry-part` on the page. Mark ever
 
 ## Roles
 
-Each role once. A second section with the same role is padding: merge them, or give one a different job.
+Each role once, as a rule. A second section with the same role usually reads as padding: merge them, or give one a different job. Keep two only when each shows something the other cannot, and say what in "What it adds".
 
 | Role | Its job |
 | --- | --- |
@@ -39,7 +39,7 @@ Each role once. A second section with the same role is padding: merge them, or g
 
 ## Rules
 
-- **Problem before product, proof before offer.** `check.mjs` blocks the reverse order.
+- **Problem before product, proof before offer**, for a product. A place or shop can put booking or buying first: the visitor came to do that.
 - **Six to eight sections.** Fewer for a simple product; more needs a reason in "What it adds".
 - **Each heading says what the section adds.** A heading whose words are already in the hero's line is blocked.
 - **One image per place.** The hero photograph appears once. Its world returns as a new photograph (another moment, another subject) or a close detail of another part of it, marked `data-seenry-motif`. The same view twice is blocked.

@@ -83,6 +83,7 @@ const page = (over = {}) => ({
   images: [], hashes: {}, heroWords: 'Fall asleep on time. Lull dims your evening one step at a time.', headings: [], heroControl: true,
   equalRows: [], boxedBands: [], centred: 0, total: 1000, blobs: [], circles: [], tilted: [], quotes: [], dead: [], fonts: ['Inter'], ground: 0.9, h1Size: 48, animated: false, ...over,
 });
+const H = '01'.repeat(32), H4 = '10' + '01'.repeat(31);
 const img = (url, band, region = {x: 0, y: 0, w: 1, h: 1}) => ({url, band, region, w: 1200, h: 700});
 const keys = r => r.blockers.map(b => b.key);
 
@@ -94,10 +95,12 @@ test('the same view of one photograph in two sections blocks; a close detail of 
   assert.deepEqual(keys(inside), ['repeatedImage'], 'a band of the same view held inside it is still the same picture');
   const detail = judgePage(page({images: [img('http://x/a.jpg', 0), img('http://x/a.jpg', 1, {x: 0.6, y: 0.5, w: 0.3, h: 0.3})]}));
   assert.deepEqual(keys(detail), []);
-  const twoStates = judgePage(page({images: [img('http://x/room.jpg', 1), img('http://x/room-late.jpg', 1)], hashes: {'http://x/room.jpg': '0'.repeat(64), 'http://x/room-late.jpg': '0'.repeat(60) + '1111'}}));
+  const twoStates = judgePage(page({images: [img('http://x/room.jpg', 1), img('http://x/room-late.jpg', 1)], hashes: {'http://x/room.jpg': H, 'http://x/room-late.jpg': H4}}));
   assert.deepEqual(keys(twoStates), [], 'two states of one scene in one section are one image');
-  const copy = judgePage(page({images: [img('http://x/room.jpg', 0), img('http://x/room-late.jpg', 2)], hashes: {'http://x/room.jpg': '0'.repeat(64), 'http://x/room-late.jpg': '0'.repeat(60) + '1111'}}));
+  const copy = judgePage(page({images: [img('http://x/room.jpg', 0), img('http://x/room-late.jpg', 2)], hashes: {'http://x/room.jpg': H, 'http://x/room-late.jpg': H4}}));
   assert.match(copy.blockers[0].text, /is a recoloured copy of/);
+  const blank = judgePage(page({images: [img('http://x/a.png', 0), img('http://x/b.png', 2)], hashes: {'http://x/a.png': '0'.repeat(64), 'http://x/b.png': '0'.repeat(62) + '11'}}));
+  assert.deepEqual(keys(blank), [], 'two mostly white screenshots hash alike and say nothing about the picture');
   const astro = judgePage(page({images: [img('http://x/_astro/dusk.D2dz0JnE_aJl0j.webp', 0), img('http://x/_astro/dusk.D2dz0JnE_12umbb.webp', 2)]}));
   assert.deepEqual(keys(astro), ['repeatedImage'], 'resized copies count as their source file');
   const thumb = judgePage(page({images: [img('http://x/cabin.jpg', 0), {...img('http://x/cabin.jpg', 2), w: 120, h: 90}]}));
@@ -120,7 +123,14 @@ test('the story: each role once, problem before product, proof before offer, the
   const parts = judgeStory(parseStory('| Hero | hook | The promise and the one action |\n| Mornings | proof | What changes by week three, measured |'), page());
   assert.ok(parts.some(f => f.key === 'storyParts' && /on the page, not in the story: Tonight, Start/.test(f.text) && /in the story, not on the page: Mornings/.test(f.text)));
   assert.equal(judgeStory(parseStory(''), page())[0].key, 'storyMissing');
-  assert.ok(judgeStory(parseStory('| Hero | banner | The promise and the one action |'), null).some(f => /not recognised: Hero \(“banner”\)/.test(f.text)));
+  assert.ok(judgeStory(parseStory('| Hero | banner | The promise and the one action |'), null).some(f => f.key === 'storyFormat' && /not recognised: Hero \(“banner”\)/.test(f.text)));
+  // Repeats and order are advice (a cabin page books before it proves), unless the person kept a lesson about them.
+  const padded = page({parts: [{name: 'Hero'}, {name: 'How it works'}, {name: 'Tonight'}, {name: 'Pricing'}, {name: 'Stories'}]});
+  assert.deepEqual(judgePage(padded, {story: twice}).blockers.map(b => b.key), []);
+  assert.ok(judgePage(padded, {story: twice}).notes.some(n => /same job \(how\)/.test(n)));
+  assert.deepEqual([...new Set(judgePage(padded, {story: twice, lessons: [{status: 'kept', check: 'storyRole'}]}).blockers.map(b => b.key))], ['storyRole']);
+  const footer = page({parts: [{name: 'Hero'}, {name: 'Tonight'}, {name: 'Start'}, {name: 'Footer', chrome: true}]});
+  assert.deepEqual(judgeStory(ok, footer), [], 'the footer is not a story section');
 });
 
 test('Never items block only when they are on the list; invented quotes are advice for a fictional company', () => {

@@ -310,7 +310,7 @@ if (!native) {
   if (!existsSync(pageCheckOut)) console.log(`\n■ taste and story  did not run (${String(pc.stderr || pc.stdout || '').trim().split('\n').pop()?.slice(0, 200) || `exit ${pc.status}`}): the Never list and the story are unchecked this round.`);
   else {
     const r = JSON.parse(readFileSync(pageCheckOut, 'utf8'));
-    const story1 = new Set(['repeatedImage', 'heroEcho', 'storyMissing', 'storyRole', 'storyOrder', 'storyParts']);
+    const story1 = new Set(['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'storyRole', 'storyOrder']);
     console.log(`\n■ ${r.coverage}`);
     blockers += r.blockers.length;
     const area = k => k === 'repeatedImage' ? 'images' : story1.has(k) ? 'story' : 'taste';

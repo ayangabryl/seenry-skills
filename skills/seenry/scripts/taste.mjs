@@ -9,6 +9,7 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
+import {markWorkDir} from './workdir.mjs';
 
 export const configDir = () => process.env.SEENRY_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'seenry');
 
@@ -25,7 +26,9 @@ export async function fetchTaste({timeout = 2500} = {}) {
 /** Saves the taste beside the work (.seenry/taste.md) so the checks read the same file the agent was given. */
 export function saveTaste(dir, text) {
   if (!text) return '';
+  // The file holds private upload addresses: the work folder ignores itself, so it is never committed.
   mkdirSync(dir, {recursive: true});
+  markWorkDir(dir);
   const file = join(dir, 'taste.md');
   writeFileSync(file, text.endsWith('\n') ? text : text + '\n');
   return file;
