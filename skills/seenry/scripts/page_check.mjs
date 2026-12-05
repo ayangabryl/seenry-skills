@@ -15,14 +15,14 @@
  *  Advises, without blocking, on "What they chose" (typefaces, light or dark, headline size, motion) and on a first
  *  screen with no action outside the navigation; a lesson the person kept (learn.mjs --check) makes that advice block.
  *  Prints how many Never items were checked in code, how many only the critic can judge. Exit 1 on any blocker. */
-import {existsSync, readFileSync, writeFileSync, realpathSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync, realpathSync, mkdirSync} from 'node:fs';
 import {resolve, join, dirname} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {tastePlan, choices, readLessons, loadTaste} from './taste.mjs';
-import {parseStudy, studied} from './study.mjs';
+import {parseStudy, studied, followed, pairSheet, measureScreen} from './study.mjs';
 
-export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'studyMissing', 'storyFollows', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
+export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'studyMissing', 'storyFollows', 'followsFit', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
 export const ADVICE_KEYS = ['storyRole', 'storyOrder', 'heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
 export const PAGE_KEYS = [...BLOCK_KEYS, ...ADVICE_KEYS];
 export const FICTIONAL = /\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i;
@@ -261,6 +261,20 @@ export function judgeStory(story, data) {
   return out;
 }
 
+/** Each section against the studied screen it follows, measured the same way on its first screen: a section far wordier
+ *  than its model, or with far less to look at, is copied in name only. measured: {part: {words, media}}. */
+export function judgeFollows(story, sites, measured, dir = '.seenry') {
+  const out = [];
+  for (const r of story?.rows || []) {
+    const ref = followed(sites, r.follows, dir), ours = measured[r.part];
+    if (!ref || !ours || !Number.isFinite(ref.row.words) || !Number.isFinite(ref.row.media)) continue;
+    const said = `${r.part} follows ${ref.site.name} ${ref.row.screen} (${ref.row.words} words, ${ref.row.media}% picture: ${ref.row.shows})`;
+    if (ref.row.media >= 40 && ours.media < ref.row.media - 30) out.push({key: 'followsFit', text: `${said} but its first screen is ${ours.media}% picture: show the thing as large as the screen it follows does`});
+    if (ours.words > Math.max(ref.row.words * 1.6, ref.row.words + 40)) out.push({key: 'followsFit', text: `${said} but says ${ours.words} words on its first screen: cut to what the screen it follows says, and let the picture carry the rest`});
+  }
+  return out;
+}
+
 // ── Judging ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const STOP = new Set('a an and the of to in on at for with your you our we is are be it its this that by from as or into than then so not no one more less get every each all just'.split(' '));
 const content = s => (String(s).toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).filter(w => !STOP.has(w));
@@ -363,22 +377,42 @@ async function main() {
   if (!module) { console.error('Playwright not found. Install it (npm i -D playwright && npx playwright install chromium) or pass --playwright.'); return 2; }
   const chromium = module.chromium || module.default?.chromium;
   const browser = await chromium.launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
-  let data;
+  let data, followSheet = '';
+  const measured = {};
+  const studyPath = flag('study', join(dir, 'study.md'));
+  const study = args.includes('--no-study') ? undefined : existsSync(studyPath) ? parseStudy(readFileSync(studyPath, 'utf8')) : null;
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
     const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
     await page.goto(url, {waitUntil: 'load', timeout: 60000});
     await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 200)); });
     data = await page.evaluate(collectPage);
+    // Each section's first screen beside the studied screen it follows, measured the same way.
+    if (study?.length && story?.rows.length) {
+      const pairs = [], shots = join(dir, 'review', 'follow');
+      mkdirSync(shots, {recursive: true});
+      for (const [i, r] of story.rows.entries()) {
+        const ref = followed(studied(study), r.follows, dir);
+        const top = await page.evaluate(name => { const el = [...document.querySelectorAll('[data-seenry-part]')].find(e => e.getAttribute('data-seenry-part').toLowerCase() === name.toLowerCase()); return el ? el.getBoundingClientRect().top + scrollY : null; }, r.part);
+        if (top === null || !ref) continue;
+        await page.evaluate(y => scrollTo(0, y), top);
+        await page.waitForTimeout(250);
+        const file = join(shots, `${String(i + 1).padStart(2, '0')}.jpg`);
+        await page.screenshot({path: file, type: 'jpeg', quality: 78});
+        measured[r.part] = await page.evaluate(measureScreen);
+        pairs.push([`${r.part}  ←  ${ref.site.name} ${ref.row.screen}`, ref.image, file]);
+      }
+      if (pairs.length) { followSheet = join(dir, 'review', 'follow.jpg'); await pairSheet(page, pairs, followSheet); }
+    }
   } finally { await browser.close(); }
   const brief = flag('brief') && existsSync(flag('brief')) ? readFileSync(flag('brief'), 'utf8') : existsSync(join(dir, 'brief.md')) ? readFileSync(join(dir, 'brief.md'), 'utf8') : '';
-  const studyPath = flag('study', join(dir, 'study.md'));
-  const study = args.includes('--no-study') ? undefined : existsSync(studyPath) ? parseStudy(readFileSync(studyPath, 'utf8')) : null;
   const result = judgePage(data, {plan, story, study, lessons: readLessons(), app: args.includes('--app'), fictional: FICTIONAL.test(brief)});
-  if (flag('json')) writeFileSync(flag('json'), JSON.stringify({...result, coverage: coverage(plan), kinds: data.kinds, fonts: data.fonts}, null, 2));
+  if (study?.length && !args.includes('--app')) result.blockers.push(...judgeFollows(story, studied(study), measured, dir));
+  if (flag('json')) writeFileSync(flag('json'), JSON.stringify({...result, coverage: coverage(plan), kinds: data.kinds, fonts: data.fonts, ...(followSheet ? {follow: followSheet} : {})}, null, 2));
   console.log(coverage(plan));
   for (const b of result.blockers) console.log(`  ✗ ${b.text}${b.fix ? `\n    ${b.fix}` : ''}`);
   for (const n of result.notes) console.log(`  · ${n}`);
+  if (followSheet) console.log(`  Look at ${followSheet}: each section (right) beside the studied screen it follows (left). A section that does not do that screen's job at its proportions is not done.`);
   console.log(result.blockers.length ? `${result.blockers.length} blocker(s) from the taste and story check.` : 'Taste and story: no blockers.');
   return result.blockers.length ? 1 : 0;
 }

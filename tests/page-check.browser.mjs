@@ -23,7 +23,7 @@ writeFileSync(join(dir, 'told.html'), `<!doctype html><html><head><style>${css}<
 <section data-seenry-part="How it works"><h2>It matches while you sleep</h2><p>Every payment is paired with its invoice by the morning.</p></section>
 <section data-seenry-part="Start" id="start"><h2>Try it on last month</h2><a href="#start">Start free</a></section></main></body></html>`);
 writeFileSync(join(dir, 'story-told.md'), `| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise and the one action |\n| The problem | problem | beta.io 3 | Four days lost to spreadsheets every month |\n| How it works | how | alpha.com 2 | Payments matched to invoices overnight |\n| Start | close | beta.io 9 | Try it on last month's books, free |`);
-const site = name => `## ${name}\n\n| Screen | Largest line | Words | Picture | Shows | Why it works |\n| --- | --- | --- | --- | --- | --- |\n` + [1, 2, 3].map(n => `| ${n} | Line | 20 | 60% | The product's real screen at full width | One line names the job, the product shows it |`).join('\n') + `\n\nThe flow in one line: headline and button, then the product itself, then logos\n`;
+const site = name => `## ${name}\n\n| Screen | Largest line | Words | Picture | Shows | Why it works |\n| --- | --- | --- | --- | --- | --- |\n` + [1, 2, 3].map(n => `| ${n} | Line | 20 | 10% | One heading and a sentence on a plain ground | One line names the job and nothing competes |`).join('\n') + `\n\nThe flow in one line: headline and button, then the product itself, then logos\n`;
 writeFileSync(join(dir, 'study.md'), `# Study\n\n${site('alpha.com')}\n${site('beta.io')}`);
 
 const run = (page, story, study) => {
@@ -46,4 +46,5 @@ assert.equal(st.status, 0, st.stdout + st.stderr);
 const table = readFileSync(join(sd, 'study.md'), 'utf8');
 assert.match(table, /\| 1 \| Close the month in a day\. \(64px\) \| \d+ \| \d+% \| … \| … \|/, table);
 assert.ok(existsSync(join(sd, 'study', 'padded-html', 'sheet.jpg')) && existsSync(join(sd, 'study', 'padded-html', '01.jpg')), st.stdout);
+assert.ok(existsSync(join(dir, 'review', 'follow.jpg')), 'each section beside the screen it follows');
 console.log('page check: ok');

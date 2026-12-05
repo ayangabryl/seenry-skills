@@ -10,8 +10,8 @@ import {spawnSync} from 'node:child_process';
 const config = mkdtempSync(join(tmpdir(), 'seenry-taste-config-'));
 process.env.SEENRY_CONFIG_DIR = config;
 const {parseTaste, tastePlan, choices, readLessons, writeLessons, lessonsText, saveTaste, loadTaste, NEVER_CHECKS} = await import('../skills/seenry/scripts/taste.mjs');
-const {judgePage, judgeStory, judgeStudy, parseStory, coverage, PAGE_KEYS} = await import('../skills/seenry/scripts/page_check.mjs');
-const {parseStudy, studied, studyTable, FILL} = await import('../skills/seenry/scripts/study.mjs');
+const {judgePage, judgeStory, judgeStudy, judgeFollows, parseStory, coverage, PAGE_KEYS} = await import('../skills/seenry/scripts/page_check.mjs');
+const {parseStudy, studied, studyTable, followed, FILL} = await import('../skills/seenry/scripts/study.mjs');
 
 const TASTE = `# Taste
 
@@ -154,6 +154,18 @@ test('a landing page is planned from a filled study, and each section names the 
   // An old three-column story still parses, and a page without a hook (an app screen) needs no study.
   assert.equal(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Hero | hook | The promise and the action |').rows[0].adds, 'The promise and the action');
   assert.deepEqual(judgeStudy(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Rooms | place | The rooms at full size, one line each |'), null), []);
+});
+
+test('a section copied in name only blocks: far wordier, or far less to see, than the screen it follows', () => {
+  const sites = studied(parseStudy(studyTable('alpha.com', 'https://alpha.com', [{n: 1, head: 'A', words: 30, media: 90}, {n: 2, head: 'B', words: 70, media: 5}, {n: 3, head: 'C', words: 20, media: 50}]).split(FILL).join('the app itself, huge, cropped off the edge')));
+  assert.equal(followed(sites, 'Alpha, screen 2').row.words, 70);
+  assert.equal(followed(sites, 'beta.io 2'), null);
+  const story = parseStory('| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise, the action and the product |\n| Questions | objections | alpha.com 2 | Two doubts answered in a line each |\n| Morning | how | alpha.com 3 | The check-in card large under one line |');
+  const out = judgeFollows(story, sites, {Hero: {words: 25, media: 40}, Questions: {words: 100, media: 0}, Morning: {words: 90, media: 60}});
+  assert.equal(out.length, 2);
+  assert.match(out[0].text, /Hero follows alpha.com 1 .* 40% picture/);
+  assert.match(out[1].text, /Morning .* says 90 words/);
+  assert.deepEqual(judgeFollows(story, sites, {Hero: {words: 30, media: 85}}), [], 'close to its model passes');
 });
 
 test('Never items block only when they are on the list; invented quotes are advice for a fictional company', () => {

@@ -10,7 +10,7 @@ node scripts/study.mjs <url> <url> <url>
 
 Pick one product in the same category and two of the best products anywhere: the person's own loved sites first (their taste), then the library's best (`search_curated_references`, `get_level_bar`), then products the brief names. Never the same three for every task. The script saves each page screen by screen at 1440×900 (`.seenry/study/<site>/01.jpg …`), one contact sheet per site, and a table in `study.md` with the largest line, the words and the share of picture on every screen. A site that blocks scripts: save its library capture (Seenry MCP `get_screenshot`) and run `study.mjs --capture <file> --name "<site>"`.
 
-Then open every screen at full size and fill in the two columns the script leaves, and the flow line:
+Then read each contact sheet and fill in the two columns the script leaves, and the flow line, in 12 words or fewer per cell. Open a screen at full size only when its detail matters: the ones your sections will follow. Footer and legal screens can say just that ("footer, plain links, nothing to learn").
 
 | Column | Write |
 | --- | --- |
@@ -25,6 +25,8 @@ What admired pages share is the plan, not a look. Measured on four of them (two 
 - **The problem is one line**, set against the product in the same screen ("It took hours. Now it is one search."), never an essay section of its own.
 - **Proof is early and visual**: customer logos or press on screen two, one quote with a face, one big number. Not a table of invented people.
 - **Words vary with the job.** The studied pages run 25 to 105 words a screen; the count is not the problem, a screen of words with nothing to see is.
+
+`check.mjs` then shoots each section's first screen beside the screen it follows (`.seenry/review/follow.jpg`) and blocks a section with far less to see (30 points less picture than a screen that is 40% or more picture) or far more words (over 1.6 times, and 40 more). Look at that sheet every round: a section that names a screen but does not do its job at its proportions is copied in name only.
 
 ## 2. Write the story from the study
 

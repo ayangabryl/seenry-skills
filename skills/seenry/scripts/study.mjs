@@ -19,7 +19,7 @@ import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {markWorkDir} from './workdir.mjs';
 
-const W = 1440, H = 900, MAX_SCREENS = 14;
+const W = 1440, H = 900, MAX_SCREENS = 12;
 export const FILL = '…';
 
 /** Runs in the page, scrolled to one screen. Must stay self-contained. */
@@ -56,6 +56,13 @@ export function measureScreen() {
   return {words, head: head.text, headSize: Math.round(head.size), media, actions};
 }
 
+/** Runs in the page: accepts a cookie banner like a visitor would (buttons only, never links), including banners that
+ *  arrive late or sit in an open shadow root. */
+function dismiss() {
+  const all = (root, out = []) => { for (const el of root.querySelectorAll('*')) { if (el.matches('button,[role=button]')) out.push(el); if (el.shadowRoot) all(el.shadowRoot, out); } return out; };
+  for (const b of all(document)) if (/^(accept( all)?( cookies)?|allow( all)?( cookies)?|i agree|agree|got it|ok(ay)?)$/i.test((b.innerText || b.textContent || '').trim())) b.click();
+}
+
 const hostOf = url => { try { const u = new URL(url); return u.hostname.replace(/^www\./, '') || basename(decodeURIComponent(u.pathname)); } catch { return basename(url); } };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site';
 const cell = s => String(s).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
@@ -86,7 +93,7 @@ export function parseStudy(text = '') {
     if (!/^\s*\|/.test(raw)) continue;
     const c = raw.replace(/^\s*\||\|\s*$/g, '').split('|').map(x => x.trim());
     if (c.length < 6 || !/^\d+$/.test(c[0])) continue;
-    site.rows.push({screen: Number(c[0]), shows: c[4], why: c[5]});
+    site.rows.push({screen: Number(c[0]), words: parseInt(c[2], 10), media: parseInt(c[3], 10), shows: c[4], why: c[5]});
   }
   return sites;
 }
@@ -101,6 +108,25 @@ async function loadPlaywright(pwPath) {
   else for (const base of [process.cwd(), resolve(process.cwd(), '..')]) { try { module = await import(pathToFileURL(createRequire(join(base, 'noop.js')).resolve('playwright')).href); break; } catch {} }
   if (!module) try { module = await import('playwright'); } catch {}
   return module ? module.chromium || module.default?.chromium : null;
+}
+
+/** The studied screen a story row follows ("flighty.com 4", "Flighty, screen 4"): {site, row, image} or null. */
+export function followed(sites, follows = '', dir = '.seenry') {
+  const f = String(follows).toLowerCase(), n = Number((f.match(/(\d+)/) || [])[1]);
+  const site = sites.find(s => f.includes(s.name.toLowerCase()) || f.includes(s.name.toLowerCase().replace(/\.[a-z]+$/, '')));
+  const row = site?.rows.find(r => r.screen === n);
+  return site && row ? {site, row, image: join(dir, 'study', slug(site.name), `${String(n).padStart(2, '0')}.jpg`)} : null;
+}
+
+/** Rows of [label, studied screen, our screen], side by side, for the agent to look at. */
+export async function pairSheet(page, pairs, out) {
+  const html = out.replace(/\.jpg$/, '.html');
+  const cellOf = f => f && existsSync(f) ? `<img src="${pathToFileURL(f).href}">` : '<div class="none">not captured</div>';
+  writeFileSync(html, `<!doctype html><style>body{margin:0;background:#888;font:600 15px system-ui;color:#fff;padding:8px}h3{margin:14px 0 6px}div.r{display:grid;grid-template-columns:720px 720px;gap:8px}img{width:720px;display:block}.none{height:450px;background:#555;display:grid;place-items:center}</style>${pairs.map(([label, a, b]) => `<h3>${label.replace(/</g, '&lt;')}</h3><div class="r">${cellOf(a)}${cellOf(b)}</div>`).join('')}`);
+  await page.setViewportSize({width: 1470, height: 900});
+  await page.goto(pathToFileURL(html).href);
+  await page.waitForFunction(() => [...document.images].every(i => i.complete));
+  await page.screenshot({path: out, fullPage: true, type: 'jpeg', quality: 78});
 }
 
 async function sheetOf(page, files, out) {
@@ -121,7 +147,7 @@ async function studyUrl(browser, url, dir) {
     await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 60000});
     await page.waitForTimeout(2500);
     // A cookie banner sits on every screen and hides the design: accept it like a visitor would (buttons only, never links).
-    await page.evaluate(() => { for (const b of document.querySelectorAll('button,[role=button]')) if (/^(accept( all)?( cookies)?|allow all( cookies)?|i agree|agree|got it|ok(ay)?)$/i.test((b.innerText || '').trim())) b.click(); }).catch(() => {});
+    await page.evaluate(dismiss).catch(() => {});
     await page.waitForTimeout(400);
     // Scroll once to the end so lazy images and reveals have run, then shoot each screen on the way down again.
     await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.7) { scrollTo(0, y); await new Promise(r => setTimeout(r, 150)); } scrollTo(0, 0); });
@@ -131,6 +157,7 @@ async function studyUrl(browser, url, dir) {
     for (let n = 1, y = 0; y < height && n <= MAX_SCREENS; n++, y += H) {
       await page.evaluate(y => scrollTo(0, y), y);
       await page.waitForTimeout(700);
+      await page.evaluate(dismiss).catch(() => {});
       const file = join(folder, `${String(n).padStart(2, '0')}.jpg`);
       await page.screenshot({path: file, type: 'jpeg', quality: 82});
       files.push(file);
@@ -181,7 +208,7 @@ async function main() {
   if (!chromium) { console.error('Playwright not found. Install it (npm i -D playwright && npx playwright install chromium) or pass --playwright.'); return 2; }
   const browser = await chromium.launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
   const studyFile = join(dir, 'study.md');
-  if (!existsSync(studyFile)) writeFileSync(studyFile, `# Study\n\nHow real landing pages flow, screen by screen. Open each contact sheet and every screen at full size, then replace each ${FILL} with what a visitor sees there and why it works. The story (story.md) names the screen each of its sections follows.\n\n`);
+  if (!existsSync(studyFile)) writeFileSync(studyFile, `# Study\n\nHow real landing pages flow, screen by screen. Read each contact sheet, then replace each ${FILL} with what a visitor sees there and why it works, 12 words or fewer; open at full size the screens your sections will follow. The story (story.md) names the screen each of its sections follows.\n\n`);
   let failed = 0;
   try {
     const jobs = flag('capture') ? [() => studyCapture(browser, flag('capture'), flag('name') || basename(flag('capture')), dir)] : urls.map(u => () => studyUrl(browser, u, dir));
