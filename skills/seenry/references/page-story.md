@@ -35,7 +35,8 @@ What admired pages share is the plan, not a look. Measured on four of them (two 
 
 - **Real screens in a real device.** Design the app screen as its own page and render it with the mockup kit (`assets/mockup/README.md`: `mockup_screen.mjs` at 3×, framed with `device.css`). Never draw a phone from divs: the frame, the screen's type and its density all read as fake.
 - **One idea per screen.** A phone screen shows one state at a glance (tonight's plan, this morning's answer), body 17px, readable at the size it appears.
-- **Bento for several features.** One tile per feature, each with its own small graphic or working miniature of the real thing, then a title and one grey line. Tiles differ in size, one dark among light, images bleeding to the edges, never three equal cards of icon and text.
+- **Bento for several features.** One tile per feature, each with its own graphic made from the product doing that step (its real screen before and after, the room it changes, the notifications it holds back), never an icon, then a title and one grey line. Tiles differ in size, one dark among light, images bleeding to the edges, never three equal cards of icon and text.
+- **A signature from the product's own idea.** One visible rule that only this product would have, carried through the page: an app that dims the evening darkens each tile a step, in the order of its evening.
 - **Composed, never floating.** A device stands in a photograph of the moment it serves, over a row of image tiles, or crosses the edge of a picture; a UI card lifts out of the screen at most once.
 
 ## 2. Write the story from the study
