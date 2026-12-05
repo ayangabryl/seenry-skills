@@ -114,7 +114,8 @@ test('on a linked computer the first call prints the person\'s taste, and never 
   const config = mkdtempSync(join(tmpdir(), 'seenry-start-linked-')), token = 'seenry_canvas_' + 'x'.repeat(43);
   const link = url => writeFileSync(join(config, 'canvas-sync.json'), JSON.stringify({server: url, token}));
   // The server lives in this process, so the script runs without blocking it.
-  const start = args => new Promise(done => { const child = spawn(process.execPath, [script, ...args], {env: {...process.env, SEENRY_CONFIG_DIR: config}}); let out = ''; child.stdout.on('data', c => { out += c; }); child.on('close', status => done({status, out})); });
+  const work = mkdtempSync(join(tmpdir(), 'seenry-start-work-'));
+  const start = args => new Promise(done => { const child = spawn(process.execPath, [script, ...args], {cwd: work, env: {...process.env, SEENRY_CONFIG_DIR: config}}); let out = ''; child.stdout.on('data', c => { out += c; }); child.on('close', status => done({status, out})); });
   try {
     link(`http://127.0.0.1:${server.address().port}`);
     const linked = await start(['pricing page for a saas product']);
@@ -123,6 +124,7 @@ test('on a linked computer the first call prints the person\'s taste, and never 
     assert.match(linked.out, /Their taste, from their Seenry account[\s\S]*Light pages[\s\S]*Carousels that move on their own[\s\S]*linear\.app/);
     assert.ok(linked.out.indexOf('Their taste') > linked.out.indexOf('Never (references/bans.md)'), 'after the bans, before the steps');
     assert.ok(!linked.out.includes(token));
+    assert.equal(readFileSync(join(work, '.seenry', 'taste.md'), 'utf8'), file, 'saved beside the work, where check.mjs reads it');
     assert.equal(JSON.parse((await start(['pricing page', '--json'])).out).taste, file.trim());
     assert.ok(!(await start(['pricing page', '--no-taste'])).out.includes('Their taste'));
   } finally { await new Promise(r => server.close(r)); }

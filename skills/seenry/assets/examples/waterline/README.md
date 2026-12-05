@@ -34,7 +34,7 @@ Every section has one moment of its own:
 | Sources | 5 input cards flow into 1 coloured output card that holds the image |
 | Proof | A quote on the deep field with 1 measured before and after |
 | Pricing | 1 table, 1 highlighted column, no cards |
-| Closing | The hero image returns whole; the footer sits inside it |
+| Closing | The hero image returns whole; the footer sits inside it (now blocked) |
 
 One grid: every block runs from 128 to 1312 at 1440; only the images bleed. One movement carries the idea, the app rising out of the water ([MOTION.md](MOTION.md)); the headline and body text are in place at first paint.
 
@@ -44,7 +44,7 @@ One grid: every block runs from 128 to 1312 at 1440; only the images bleed. One 
 | --- | --- |
 | Image and interface meet in depth | The image in front (here), the interface translucent at its top and melting into the page, cards fanned with connectors, or the subject cut out in front of the headline. Pick what your image allows |
 | The product is a whole app | Your product's own views and data, never this sidebar and these four cards |
-| The image returns below | As a ground (behind the section, bled or masked) in a new crop each time, in your own order. A texture (sea, grass, sky) can return in several tiles; a photographed object cannot, so give those tiles their own images or product moments |
+| The image returns below | As a new image of the same world or a close detail, marked `data-seenry-motif`. This screen predates 3.14 and repeats the sea; do not copy that |
 
 ## The layered image
 

@@ -85,7 +85,9 @@ export function collectExecution() {
     if (has('select, input[type=date], [role=combobox]') || named(/date|range|filter|picker|select|dropdown/) || all.some(el => /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b.{0,12}[–-]/i.test(text(el)) && text(el).length < 30)) kinds.add('date or filter control');
     if ([...root.querySelectorAll('svg')].filter(s => visible(s) && s.getBoundingClientRect().width <= 24).length >= 3) kinds.add('icons');
     const r = root.getBoundingClientRect();
-    product = {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis]};
+    // A phone screen is one idea at a glance (the mockup kit's rule), not a desktop app's whole inventory.
+    const phone = !!root.closest('.device, [data-seenry-device]') || !!root.querySelector('.device, [data-seenry-device]') || (r.width < 520 && r.height > r.width * 1.6);
+    product = {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis], phone};
   }
   // Hues: every painted colour that is not an image, weighted by the area it covers.
   const hues = [], productHues = [], stage = stages[0] || null;
@@ -190,7 +192,7 @@ export function hueFamilies(hues, floor = 0.06) {
 export function judgeExecution(data, {allow = []} = {}) {
   const allowed = new Set(allow), thinProduct = [], notes = [];
   const p = data.product;
-  if (p) {
+  if (p && !p.phone) {
     const missing = KINDS.filter(k => !p.kinds.includes(k));
     if (p.kinds.length < INVENTORY_FLOOR) thinProduct.push(`${p.el} shows ${p.kinds.length} kinds of UI, needs ${INVENTORY_FLOOR} (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
     if (p.vis.length < VIS_FLOOR) thinProduct.push(`${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${VIS_FLOOR}: give each metric card its own mini visual and the main chart a second form beside it`);
@@ -289,10 +291,14 @@ export function judgeHero(data, {sketch = false, full = false, own = () => true}
   // white or beside a column reads as a template however good the photo is. Software keeps its product view instead.
   if (sketch && hero && !data.product && hero.share < FULL_BLEED)
     out.small.push(`the hero image ${name(hero.url)} fills ${Math.round(hero.share * 100)}% of the first screen (needs ${FULL_BLEED * 100}% or more): run it edge to edge behind the whole first screen and set the headline and control on its quiet part (sky, snow, wall, cloth)`);
+  // The idea comes back below as the same world, never as the same picture: people read the hero photograph shown
+  // again as the only picture the page has. A new image of that world (another moment, another subject) or a close
+  // detail of another part of the hero carries it, marked data-seenry-motif. page_check.mjs (check.mjs) blocks a
+  // return that shows the same view.
   if (full && hero && data.height >= data.vh * 2.5) {
     const n = (hero.returns || 0) + (data.motifs || 0);
-    if (!n) out.noReturn.push(`the hero image ${name(hero.url)} returns 0 times below the first screen (needs 1 or more): bring it back in a new crop behind a lower section and in the closing, or mark the element that carries its motif data-seenry-motif`);
-    else if (n === 1) out.notes.push(`the hero image or its motif returns once below the first screen; pages that hold one idea to the footer bring it back in three places`);
+    if (!n) out.noReturn.push(`the hero's world never returns below the first screen (0 returns, needs 1 or more): give a lower section a new photograph of the same world (another moment, another subject: image.mjs) or a close detail of another part of ${name(hero.url)}, and mark it data-seenry-motif. Never the same view of the hero photograph again`);
+    if (hero.returns) out.notes.push(`${name(hero.url)} appears again below the first screen ${hero.returns} time(s); check.mjs blocks any return that shows the same view (a close detail of another part is fine)`);
   }
   return {...out, hero: hero ? name(hero.url) : null};
 }

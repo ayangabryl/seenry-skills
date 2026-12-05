@@ -14,7 +14,7 @@ Every page, of any kind (product, studio, portfolio, shop, clinic, editorial):
 | --- | --- |
 | Real material | The product, the work, the goods or the place itself, at real size and art-directed. Never thumbnails in equal cards |
 | Image and layout | Meet in depth, as your image allows: the image in front, the UI or type melting into it, cards fanned with connectors. Never a panel on a picture |
-| Every section | One moment in each section below the hero: the hero image in a new crop or role, a product or work moment, or one measured number. The image may return as a ground (behind the section, bled or masked into it) in a new crop each time; two pictures of it in flow, or one crop in sibling tiles, are blocked. Pricing, questions and closing use the page's device, not default cards |
+| Every section | One moment in each section below the hero: a new image of the hero's world (another moment or subject, or a close detail of another part), a product or work moment, or one measured number. The same view of a photograph in two sections is blocked. Pricing, questions and closing use the page's device, not default cards |
 | One grid | Every block shares the page's left and right edges, is centred inside them, or bleeds. Any other width carries `data-seenry-inset="<reason>"`: every width difference has a stated reason |
 | One hue system | One saturated hue outside the images; a state is a weight, a fill or the one highlight |
 | Headline | Two lines, 60 to 76px at 1440, light or regular weight |
@@ -35,7 +35,7 @@ A level reference that does otherwise sets its own floor: add `multiHue` or `big
 
 | Command | Blocks on | Warns on |
 | --- | --- | --- |
-| `canvas.mjs verify` | A sketch with no idea line or no real image in its hero; a full page whose hero image or motif never returns below the hero; a product view under 12 kinds of UI or 2 of visualisation; one crop in 3 sibling tiles; a block off the grid with no reason | A second hue; a headline over 2 lines or 80px; a section of only equal cards |
+| `canvas.mjs verify` | A sketch with no idea line or no real image in its hero; a full page whose hero's world never returns below the hero (marked `data-seenry-motif`); a product view under 12 kinds of UI or 2 of visualisation; one crop in 3 sibling tiles; a block off the grid with no reason | A second hue; a headline over 2 lines or 80px; a section of only equal cards |
 | `check.mjs` | The same on the built page; a page that moves with no `MOTION.md` reasons or no reduced-motion CSS | |
 | Either, with `--studio` or unattended | A teardown with blanks (studio); a reskin or a visibly less finished screen (blind judge); the blind critic's `execution` under 8 | |
 
