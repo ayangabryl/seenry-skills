@@ -81,7 +81,7 @@ export function parseStudy(text = '') {
     if (!site) continue;
     const src = raw.match(/^Source:\s*(\S+)/);
     if (src) site.source = src[1];
-    const flow = raw.match(/^The flow in one line:\s*(.*)$/);
+    const flow = raw.match(/^\**The flow in one line\b[^:]*:\**\s*(.*)$/i);
     if (flow) site.flow = flow[1].trim();
     if (!/^\s*\|/.test(raw)) continue;
     const c = raw.replace(/^\s*\||\|\s*$/g, '').split('|').map(x => x.trim());

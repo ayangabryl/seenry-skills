@@ -225,7 +225,8 @@ export function judgeStudy(story, study) {
   if (sites.length < 2) return [{key: 'studyMissing', text: study?.length ? `the study is not done: ${sites.length} of ${study.length} site(s) filled in (needs 2 or more, every screen's Shows and Why it works, and the flow line)` : 'the page was planned without studying how real landing pages flow (.seenry/study.md is missing)', fix}];
   const names = sites.flatMap(s => [s.name, s.name.replace(/\.[a-z]+$/, '')]).map(n => n.toLowerCase());
   const loose = story.rows.filter(r => !names.some(n => r.follows.toLowerCase().includes(n)));
-  if (loose.length) return [{key: 'storyFollows', text: `story sections that do not name the studied screen they follow: ${loose.map(r => r.part).join(', ')} (a Follows column with a studied site and screen, e.g. “${sites[0].name} 2”)`, fix: 'Add the column to story.md and rebuild any section that follows nothing you studied'}];
+  const unfinished = study.filter(s => !sites.includes(s)).map(s => s.name);
+  if (loose.length) return [{key: 'storyFollows', text: `story sections that do not name a studied screen: ${loose.map(r => `${r.part}${r.follows ? ` (“${r.follows}”)` : ''}`).join(', ')}. Filled-in sites: ${sites.map(s => s.name).join(', ')}${unfinished.length ? `; not counted until every screen, Shows, Why it works and the flow line are filled: ${unfinished.join(', ')}` : ''}`, fix: 'Name a filled-in site and screen in the Follows column, or finish that site in study.md'}];
   return [];
 }
 

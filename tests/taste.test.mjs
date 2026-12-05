@@ -141,6 +141,7 @@ test('a landing page is planned from a filled study, and each section names the 
   assert.equal(studied(parseStudy(blank)).length, 0, 'the script leaves the looking to the agent');
   const done = blank.split(FILL).join('the product grid of real items, three rows');
   assert.equal(studied(parseStudy(done)).length, 2);
+  assert.equal(parseStudy(done.replace(/The flow in one line:/g, '**The flow in one line (from the sheet):**'))[0].flow.length > 0, true, 'a note before the colon still reads');
   const story = parseStory('| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise, the action and the product under it |\n| Library | how | beta 2 | The product itself at full width under one line |\n| Close | close | | The line and the button again, nothing else |');
   assert.equal(story.rows[1].follows, 'beta 2');
   assert.equal(story.rows[0].adds, 'The promise, the action and the product under it', 'Follows is not part of what it adds');
