@@ -10,7 +10,8 @@ import {spawnSync} from 'node:child_process';
 const config = mkdtempSync(join(tmpdir(), 'seenry-taste-config-'));
 process.env.SEENRY_CONFIG_DIR = config;
 const {parseTaste, tastePlan, choices, readLessons, writeLessons, lessonsText, saveTaste, loadTaste, NEVER_CHECKS} = await import('../skills/seenry/scripts/taste.mjs');
-const {judgePage, judgeStory, parseStory, coverage, PAGE_KEYS} = await import('../skills/seenry/scripts/page_check.mjs');
+const {judgePage, judgeStory, judgeStudy, parseStory, coverage, PAGE_KEYS} = await import('../skills/seenry/scripts/page_check.mjs');
+const {parseStudy, studied, studyTable, FILL} = await import('../skills/seenry/scripts/study.mjs');
 
 const TASTE = `# Taste
 
@@ -131,6 +132,27 @@ test('the story: each role once, problem before product, proof before offer, the
   assert.deepEqual([...new Set(judgePage(padded, {story: twice, lessons: [{status: 'kept', check: 'storyRole'}]}).blockers.map(b => b.key))], ['storyRole']);
   const footer = page({parts: [{name: 'Hero'}, {name: 'Tonight'}, {name: 'Start'}, {name: 'Footer', chrome: true}]});
   assert.deepEqual(judgeStory(ok, footer), [], 'the footer is not a story section');
+});
+
+test('a landing page is planned from a filled study, and each section names the screen it follows', () => {
+  const screens = [1, 2, 3].map(n => ({n, head: `Line ${n}`, headSize: 48, words: 20, media: 60}));
+  const blank = studyTable('alpha.com', 'https://alpha.com', screens) + '\n' + studyTable('beta.io', 'https://beta.io', screens);
+  assert.equal(parseStudy(blank).length, 2);
+  assert.equal(studied(parseStudy(blank)).length, 0, 'the script leaves the looking to the agent');
+  const done = blank.split(FILL).join('the product grid of real items, three rows');
+  assert.equal(studied(parseStudy(done)).length, 2);
+  const story = parseStory('| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise, the action and the product under it |\n| Library | how | beta 2 | The product itself at full width under one line |\n| Close | close | | The line and the button again, nothing else |');
+  assert.equal(story.rows[1].follows, 'beta 2');
+  assert.equal(story.rows[0].adds, 'The promise, the action and the product under it', 'Follows is not part of what it adds');
+  assert.deepEqual(judgeStudy(story, null).map(b => b.key), ['studyMissing']);
+  assert.deepEqual(judgeStudy(story, parseStudy(blank)).map(b => b.key), ['studyMissing']);
+  const loose = judgeStudy(story, parseStudy(done));
+  assert.deepEqual(loose.map(b => b.key), ['storyFollows']);
+  assert.match(loose[0].text, /Close/);
+  assert.doesNotMatch(loose[0].text, /Hero|Library/);
+  // An old three-column story still parses, and a page without a hook (an app screen) needs no study.
+  assert.equal(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Hero | hook | The promise and the action |').rows[0].adds, 'The promise and the action');
+  assert.deepEqual(judgeStudy(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Rooms | place | The rooms at full size, one line each |'), null), []);
 });
 
 test('Never items block only when they are on the list; invented quotes are advice for a fictional company', () => {

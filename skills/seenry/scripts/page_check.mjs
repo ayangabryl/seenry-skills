@@ -2,7 +2,8 @@
 /** The whole page against the person's taste and the page's story, in code: no model, a few seconds.
  *
  *  node page_check.mjs <url | file.html> [--dir .seenry] [--story .seenry/story.md] [--taste .seenry/taste.md]
- *                      [--brief brief.md] [--json out.json] [--app] [--no-story] [--playwright <path>]
+ *                      [--study .seenry/study.md] [--brief brief.md] [--json out.json] [--app] [--no-story] [--no-study]
+ *                      [--playwright <path>]
  *
  *  Blocks what passed every earlier gate and still made a page nobody would buy from:
  *  - the same photograph (or a recoloured copy of it) in two sections;
@@ -19,8 +20,9 @@ import {resolve, join, dirname} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {tastePlan, choices, readLessons, loadTaste} from './taste.mjs';
+import {parseStudy, studied} from './study.mjs';
 
-export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
+export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'studyMissing', 'storyFollows', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
 export const ADVICE_KEYS = ['storyRole', 'storyOrder', 'heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
 export const PAGE_KEYS = [...BLOCK_KEYS, ...ADVICE_KEYS];
 export const FICTIONAL = /\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i;
@@ -194,19 +196,37 @@ export const ROLES = {
 };
 const roleOf = word => { const w = String(word).toLowerCase().replace(/[*_`]/g, '').trim(); return Object.keys(ROLES).find(k => ROLES[k].includes(w)) || ''; };
 
-/** Rows "<section> | <role> | <what it adds>" (a list or a table), plus the Reader and Promise lines. */
+/** Rows "<section> | <role> | [<follows> |] <what it adds>" (a list or a table), plus the Reader and Promise lines.
+ *  A header row naming a Follows column (the studied screen the section is modelled on) places it; else it is empty. */
 export function parseStory(text = '') {
   const rows = [], meta = {};
+  let follows = -1;
   for (const raw of String(text).split('\n')) {
     const m = raw.match(/^\s*(Reader|Promise):\s*(.+)$/i);
     if (m) { meta[m[1].toLowerCase()] = m[2].trim(); continue; }
     const line = raw.replace(/^\s*(?:\d+[.)]|[-*])\s+/, '').trim();
     if (!/\|/.test(line)) continue;
     const cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-    if (cells.length < 3 || /^:?-+:?$/.test(cells[0]) || /^(section|part)$/i.test(cells[0])) continue;
-    rows.push({part: cells[0].replace(/[*_`]/g, ''), roleWord: cells[1], role: roleOf(cells[1]), adds: cells.slice(2).join(' | ')});
+    if (/^(section|part)$/i.test(cells[0])) { follows = cells.findIndex(c => /^(follows|from|modelled on|like)$/i.test(c)); continue; }
+    if (cells.length < 3 || /^:?-+:?$/.test(cells[0])) continue;
+    const rest = cells.slice(2).filter((_, i) => i + 2 !== follows);
+    rows.push({part: cells[0].replace(/[*_`]/g, ''), roleWord: cells[1], role: roleOf(cells[1]), follows: follows >= 2 ? cells[follows] || '' : '', adds: rest.join(' | ')});
   }
   return {rows, ...meta};
+}
+
+/** A landing page is planned from real pages, not from the list of roles: the study (study.mjs) must be filled in for
+ *  two sites or more, and each section must name the studied screen it follows ("<site> 2"). Pages planned from
+ *  roles alone passed every check and still read as the same essay. */
+export function judgeStudy(story, study) {
+  if (!story?.rows.length || !story.rows.some(r => r.role === 'hook')) return [];
+  const fix = 'node scripts/study.mjs <url> <url> <url>: three landing pages, one in the category and two of the best products anywhere; look at every screen, fill in Shows, Why it works and the flow line (references/page-story.md)';
+  const sites = study ? studied(study) : [];
+  if (sites.length < 2) return [{key: 'studyMissing', text: study?.length ? `the study is not done: ${sites.length} of ${study.length} site(s) filled in (needs 2 or more, every screen's Shows and Why it works, and the flow line)` : 'the page was planned without studying how real landing pages flow (.seenry/study.md is missing)', fix}];
+  const names = sites.flatMap(s => [s.name, s.name.replace(/\.[a-z]+$/, '')]).map(n => n.toLowerCase());
+  const loose = story.rows.filter(r => !names.some(n => r.follows.toLowerCase().includes(n)));
+  if (loose.length) return [{key: 'storyFollows', text: `story sections that do not name the studied screen they follow: ${loose.map(r => r.part).join(', ')} (a Follows column with a studied site and screen, e.g. “${sites[0].name} 2”)`, fix: 'Add the column to story.md and rebuild any section that follows nothing you studied'}];
+  return [];
 }
 
 export function judgeStory(story, data) {
@@ -253,7 +273,7 @@ const SERIF = /serif|georgia|times|garamond|playfair|lora|merriweather|fraunces|
 const isSerif = f => SERIF.test(f) && !/sans/i.test(f), isMono = f => /mono|code|courier|consolas|menlo/i.test(f);
 
 /** {blockers: [{key, text, fix?}], notes: [string]} */
-export function judgePage(data, {plan = tastePlan(''), story = null, lessons = [], app = false, fictional = false} = {}) {
+export function judgePage(data, {plan = tastePlan(''), story = null, study = undefined, lessons = [], app = false, fictional = false} = {}) {
   const blockers = [], notes = [];
   const appOff = new Set(app ? ['equalCards', 'boxedEverything', 'stockOrder', 'allCentred'] : []);
   const on = key => !appOff.has(key) && !plan.allowPage.has(key) && (plan.page.has(key) || !['equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'].includes(key));
@@ -287,6 +307,7 @@ export function judgePage(data, {plan = tastePlan(''), story = null, lessons = [
     if (words.length >= 2 && words.filter(w => hero.has(w)).length / words.length >= 0.8) blockers.push({key: 'heroEcho', text: `“${h.text}” repeats the hero's own line (“${data.heroWords.slice(0, 80)}”)`, fix: 'Each section heading says something the hero has not: what the visitor gets from this section'});
   }
   if (story) for (const s of judgeStory(story, data)) if (s.advice) advise(s.key, s.text); else blockers.push(s);
+  if (story && study !== undefined && !app) blockers.push(...judgeStudy(story, study));
 
   if (on('equalCards') && data.equalRows.length) blockers.push({key: 'equalCards', text: `three or more equal cards in a row: ${data.equalRows.slice(0, 3).map(r => `${r.n} in ${r.el}`).join(', ')} (on their Never list)`, fix: 'Show the one thing that matters large, or one image with the points beside it; never equal boxes'});
   const sections = data.boxedBands.filter(b => data.bands[b.i]?.kind === 'section' && b.i !== data.heroBand);
@@ -350,7 +371,9 @@ async function main() {
     data = await page.evaluate(collectPage);
   } finally { await browser.close(); }
   const brief = flag('brief') && existsSync(flag('brief')) ? readFileSync(flag('brief'), 'utf8') : existsSync(join(dir, 'brief.md')) ? readFileSync(join(dir, 'brief.md'), 'utf8') : '';
-  const result = judgePage(data, {plan, story, lessons: readLessons(), app: args.includes('--app'), fictional: FICTIONAL.test(brief)});
+  const studyPath = flag('study', join(dir, 'study.md'));
+  const study = args.includes('--no-study') ? undefined : existsSync(studyPath) ? parseStudy(readFileSync(studyPath, 'utf8')) : null;
+  const result = judgePage(data, {plan, story, study, lessons: readLessons(), app: args.includes('--app'), fictional: FICTIONAL.test(brief)});
   if (flag('json')) writeFileSync(flag('json'), JSON.stringify({...result, coverage: coverage(plan), kinds: data.kinds, fonts: data.fonts}, null, 2));
   console.log(coverage(plan));
   for (const b of result.blockers) console.log(`  ✗ ${b.text}${b.fix ? `\n    ${b.fix}` : ''}`);

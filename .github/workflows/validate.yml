@@ -32,6 +32,7 @@ jobs:
       - run: node --test tests/style-briefs.test.mjs tests/start.test.mjs tests/blockers.test.mjs tests/level.test.mjs tests/art-prompt.test.mjs tests/taste.test.mjs
       - run: node --check skills/seenry/scripts/page_check.mjs
       - run: node --check skills/seenry/scripts/learn.mjs
+      - run: node --check skills/seenry/scripts/study.mjs
       - run: node --check skills/seenry/scripts/start.mjs
       - run: node --check skills/seenry/scripts/check.mjs
       - name: Validate motion judgment protocol without model calls

@@ -1,8 +1,8 @@
 // page_check.mjs on real pages: a padded page (the hero photo again below, a heading that repeats the hero, two
-// sections with one job, three equal cards, a dead link) blocks; the same page told as a story with its own images
+// sections with one job, three equal cards, a dead link, no study of real pages) blocks; the same page told as a story with its own images
 // passes. node tests/page-check.browser.mjs --playwright <index.mjs>
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, copyFileSync, readFileSync} from 'node:fs';
+import {mkdtempSync, writeFileSync, copyFileSync, readFileSync, existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -22,19 +22,28 @@ writeFileSync(join(dir, 'told.html'), `<!doctype html><html><head><style>${css}<
 <section data-seenry-part="The problem"><h2>Month end eats four days</h2><p>Spreadsheets, bank exports and chasing receipts until the numbers agree.</p></section>
 <section data-seenry-part="How it works"><h2>It matches while you sleep</h2><p>Every payment is paired with its invoice by the morning.</p></section>
 <section data-seenry-part="Start" id="start"><h2>Try it on last month</h2><a href="#start">Start free</a></section></main></body></html>`);
-writeFileSync(join(dir, 'story-told.md'), `| Section | Role | What it adds |\n| --- | --- | --- |\n| Hero | hook | The promise and the one action |\n| The problem | problem | Four days lost to spreadsheets every month |\n| How it works | how | Payments matched to invoices overnight |\n| Start | close | Try it on last month's books, free |`);
+writeFileSync(join(dir, 'story-told.md'), `| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise and the one action |\n| The problem | problem | beta.io 3 | Four days lost to spreadsheets every month |\n| How it works | how | alpha.com 2 | Payments matched to invoices overnight |\n| Start | close | beta.io 9 | Try it on last month's books, free |`);
+const site = name => `## ${name}\n\n| Screen | Largest line | Words | Picture | Shows | Why it works |\n| --- | --- | --- | --- | --- | --- |\n` + [1, 2, 3].map(n => `| ${n} | Line | 20 | 60% | The product's real screen at full width | One line names the job, the product shows it |`).join('\n') + `\n\nThe flow in one line: headline and button, then the product itself, then logos\n`;
+writeFileSync(join(dir, 'study.md'), `# Study\n\n${site('alpha.com')}\n${site('beta.io')}`);
 
-const run = (page, story) => {
+const run = (page, story, study) => {
   const out = join(dir, page + '.json');
-  const r = spawnSync(process.execPath, [resolve('skills/seenry/scripts/page_check.mjs'), join(dir, page + '.html'), '--dir', dir, '--taste', '/dev/null', '--story', join(dir, story), '--json', out, '--playwright', process.argv[index + 1]], {encoding: 'utf8', timeout: 120000});
+  const r = spawnSync(process.execPath, [resolve('skills/seenry/scripts/page_check.mjs'), join(dir, page + '.html'), '--dir', dir, '--taste', '/dev/null', '--story', join(dir, story), '--study', join(dir, study), '--json', out, '--playwright', process.argv[index + 1]], {encoding: 'utf8', timeout: 120000});
   return {code: r.status, log: r.stdout + r.stderr, ...JSON.parse(readFileSync(out, 'utf8'))};
 };
-const padded = run('padded', 'story-padded.md');
+const padded = run('padded', 'story-padded.md', 'no-study.md');
 const keys = padded.blockers.map(b => b.key);
 assert.equal(padded.code, 1, padded.log);
-for (const k of ['repeatedImage', 'heroEcho', 'equalCards', 'deadLink']) assert.ok(keys.includes(k), `${k} missing:\n${padded.log}`);
+for (const k of ['repeatedImage', 'heroEcho', 'equalCards', 'deadLink', 'studyMissing']) assert.ok(keys.includes(k), `${k} missing:\n${padded.log}`);
 assert.ok(padded.notes.some(n => /2 sections do the same job \(how\): How it works, Overnight/.test(n)), 'a repeated role is advice');
-const told = run('told', 'story-told.md');
+const told = run('told', 'story-told.md', 'study.md');
 assert.equal(told.code, 0, told.log);
 assert.deepEqual(told.blockers, []);
+// study.mjs saves a page screen by screen, a contact sheet and a table left for the agent to fill in.
+const sd = join(dir, 'study-out');
+const st = spawnSync(process.execPath, [resolve('skills/seenry/scripts/study.mjs'), 'file://' + join(dir, 'padded.html'), '--dir', sd, '--playwright', process.argv[index + 1]], {encoding: 'utf8', timeout: 120000});
+assert.equal(st.status, 0, st.stdout + st.stderr);
+const table = readFileSync(join(sd, 'study.md'), 'utf8');
+assert.match(table, /\| 1 \| Close the month in a day\. \(64px\) \| \d+ \| \d+% \| … \| … \|/, table);
+assert.ok(existsSync(join(sd, 'study', 'padded-html', 'sheet.jpg')) && existsSync(join(sd, 'study', 'padded-html', '01.jpg')), st.stdout);
 console.log('page check: ok');
