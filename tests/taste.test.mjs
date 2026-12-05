@@ -134,29 +134,34 @@ test('the story: each role once, problem before product, proof before offer, the
   assert.deepEqual(judgeStory(ok, footer), [], 'the footer is not a story section');
 });
 
-test('a landing page is planned from a filled study, and each section names the screen it follows', () => {
+test('a landing page is planned after studying how the best are made, and decides its own signature', () => {
   const screens = [1, 2, 3].map(n => ({n, head: `Line ${n}`, headSize: 48, words: 20, media: 60}));
   const blank = studyTable('alpha.com', 'https://alpha.com', screens) + '\n' + studyTable('beta.io', 'https://beta.io', screens);
   assert.equal(parseStudy(blank).length, 2);
+  assert.match(blank, /How it is made/);
   assert.equal(studied(parseStudy(blank)).length, 0, 'the script leaves the looking to the agent');
-  const done = blank.split(FILL).join('the product grid of real items, three rows');
-  assert.equal(studied(parseStudy(done)).length, 2);
-  assert.equal(parseStudy(done.replace(/The flow in one line:/g, '**The flow in one line (from the sheet):**'))[0].flow.length > 0, true, 'a note before the colon still reads');
-  const story = parseStory('| Section | Role | Follows | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise, the action and the product under it |\n| Library | how | beta 2 | The product itself at full width under one line |\n| Close | close | | The line and the button again, nothing else |');
+  const sites = blank.split(FILL).join('a bento of tiles, each a tiny working miniature');
+  assert.equal(studied(parseStudy(sites)).length, 2);
+  assert.equal(studied(parseStudy(sites.replace(/^Signature: .*$/m, `Signature: ${FILL}`))).length, 1, 'each site needs its signature');
+  assert.equal(parseStudy(sites.replace(/The flow in one line:/g, '**The flow in one line (from the sheet):**'))[0].flow.length > 0, true, 'a note before the colon still reads');
+  const ours = `## Our page\n\nSignature: the evening dimming, one step per section\nProduct shown as: the app screen at 3x in a device in a bedside photograph\n\n`;
+  const story = parseStory('| Section | Role | Learned from | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | alpha.com 1 | The promise, the action and the product under it |\n| Library | how | beta 2 | The product itself at full width under one line |\n| Close | close | | The line and the button again, nothing else |');
   assert.equal(story.rows[1].follows, 'beta 2');
-  assert.equal(story.rows[0].adds, 'The promise, the action and the product under it', 'Follows is not part of what it adds');
+  assert.equal(story.rows[0].adds, 'The promise, the action and the product under it', 'Learned from is not part of what it adds');
   assert.deepEqual(judgeStudy(story, null).map(b => b.key), ['studyMissing']);
   assert.deepEqual(judgeStudy(story, parseStudy(blank)).map(b => b.key), ['studyMissing']);
-  const loose = judgeStudy(story, parseStudy(done));
-  assert.deepEqual(loose.map(b => b.key), ['storyFollows']);
-  assert.match(loose[0].text, /Close/);
-  assert.doesNotMatch(loose[0].text, /Hero|Library/);
+  const undecided = judgeStudy(story, parseStudy(sites));
+  assert.deepEqual(undecided.map(b => b.key), ['studyMissing']);
+  assert.match(undecided[0].text, /Our page/);
+  assert.deepEqual(judgeStudy(story, parseStudy(`# Study\n\n${ours}${sites}`)), [], 'a row with no screen named is fine');
+  const named = judgeStudy(parseStory('| Section | Role | Learned from | What it adds |\n| --- | --- | --- | --- |\n| Hero | hook | gamma.com 1 | The promise, the action and the product under it |'), parseStudy(`# Study\n\n${ours}${sites}`));
+  assert.deepEqual(named.map(b => [b.key, b.advice]), [['storyFollows', true]], 'naming a screen nobody studied is advice');
   // An old three-column story still parses, and a page without a hook (an app screen) needs no study.
   assert.equal(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Hero | hook | The promise and the action |').rows[0].adds, 'The promise and the action');
   assert.deepEqual(judgeStudy(parseStory('| Section | Role | What it adds |\n| --- | --- | --- |\n| Rooms | place | The rooms at full size, one line each |'), null), []);
 });
 
-test('a section copied in name only blocks: far wordier, or far less to see, than the screen it follows', () => {
+test('a section far wordier, or with far less to see, than the screen it learned from is flagged', () => {
   const sites = studied(parseStudy(studyTable('alpha.com', 'https://alpha.com', [{n: 1, head: 'A', words: 30, media: 90}, {n: 2, head: 'B', words: 70, media: 5}, {n: 3, head: 'C', words: 20, media: 50}]).split(FILL).join('the app itself, huge, cropped off the edge')));
   assert.equal(followed(sites, 'Alpha, screen 2').row.words, 70);
   assert.equal(followed(sites, 'beta.io 2'), null);

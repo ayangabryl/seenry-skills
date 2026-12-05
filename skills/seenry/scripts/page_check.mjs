@@ -20,10 +20,10 @@ import {resolve, join, dirname} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {tastePlan, choices, readLessons, loadTaste} from './taste.mjs';
-import {parseStudy, studied, followed, pairSheet, measureScreen} from './study.mjs';
+import {parseStudy, studied, decided, followed, pairSheet, measureScreen} from './study.mjs';
 
-export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'studyMissing', 'storyFollows', 'followsFit', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
-export const ADVICE_KEYS = ['storyRole', 'storyOrder', 'heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
+export const BLOCK_KEYS = ['repeatedImage', 'heroEcho', 'storyMissing', 'storyFormat', 'storyParts', 'studyMissing', 'equalCards', 'boxedEverything', 'stockOrder', 'allCentred', 'glowBlobs', 'iconCircles', 'tiltedShot', 'inventedQuote', 'deadLink'];
+export const ADVICE_KEYS = ['storyFollows', 'followsFit', 'storyRole', 'storyOrder', 'heroControl', 'typefaces', 'pages', 'headlines', 'motion'];
 export const PAGE_KEYS = [...BLOCK_KEYS, ...ADVICE_KEYS];
 export const FICTIONAL = /\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i;
 
@@ -207,7 +207,7 @@ export function parseStory(text = '') {
     const line = raw.replace(/^\s*(?:\d+[.)]|[-*])\s+/, '').trim();
     if (!/\|/.test(line)) continue;
     const cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-    if (/^(section|part)$/i.test(cells[0])) { follows = cells.findIndex(c => /^(follows|from|modelled on|like)$/i.test(c)); continue; }
+    if (/^(section|part)$/i.test(cells[0])) { follows = cells.findIndex(c => /^(follows|from|learned from|modelled on|like)$/i.test(c)); continue; }
     if (cells.length < 3 || /^:?-+:?$/.test(cells[0])) continue;
     const rest = cells.slice(2).filter((_, i) => i + 2 !== follows);
     rows.push({part: cells[0].replace(/[*_`]/g, ''), roleWord: cells[1], role: roleOf(cells[1]), follows: follows >= 2 ? cells[follows] || '' : '', adds: rest.join(' | ')});
@@ -215,18 +215,18 @@ export function parseStory(text = '') {
   return {rows, ...meta};
 }
 
-/** A landing page is planned from real pages, not from the list of roles: the study (study.mjs) must be filled in for
- *  two sites or more, and each section must name the studied screen it follows ("<site> 2"). Pages planned from
- *  roles alone passed every check and still read as the same essay. */
+/** A landing page is planned after studying how the best ones are made, not from a list of roles: the study
+ *  (study.mjs) must be filled in for two sites or more, and the page must decide its own signature and how it shows its
+ *  product. Naming the studied screen a section learned from is advice; copying sections is not the point. */
 export function judgeStudy(story, study) {
   if (!story?.rows.length || !story.rows.some(r => r.role === 'hook')) return [];
-  const fix = 'node scripts/study.mjs <url> <url> <url>: three landing pages, one in the category and two of the best products anywhere; look at every screen, fill in Shows, Why it works and the flow line (references/page-story.md)';
+  const fix = 'node scripts/study.mjs <url> <url> <url>: three landing pages, one in the category and two of the best products anywhere; fill in Shows, How it is made, each Signature and flow line, then Our page (references/page-story.md)';
   const sites = study ? studied(study) : [];
-  if (sites.length < 2) return [{key: 'studyMissing', text: study?.length ? `the study is not done: ${sites.length} of ${study.length} site(s) filled in (needs 2 or more, every screen's Shows and Why it works, and the flow line)` : 'the page was planned without studying how real landing pages flow (.seenry/study.md is missing)', fix}];
+  if (sites.length < 2) return [{key: 'studyMissing', text: study?.length ? `the study is not done: ${sites.length} of ${study.length} site(s) filled in (needs 2 or more: every screen's Shows and How it is made, the Signature and the flow line)` : 'the page was planned without studying how the best landing pages are made (.seenry/study.md is missing)', fix}];
+  if (!decided(study.ours)) return [{key: 'studyMissing', text: 'the study does not decide the page\'s own move: fill in "Our page" in study.md, its Signature (one of its own, not a studied site\'s) and Product shown as (the technique and why)', fix}];
   const names = sites.flatMap(s => [s.name, s.name.replace(/\.[a-z]+$/, '')]).map(n => n.toLowerCase());
-  const loose = story.rows.filter(r => !names.some(n => r.follows.toLowerCase().includes(n)));
-  const unfinished = study.filter(s => !sites.includes(s)).map(s => s.name);
-  if (loose.length) return [{key: 'storyFollows', text: `story sections that do not name a studied screen: ${loose.map(r => `${r.part}${r.follows ? ` (“${r.follows}”)` : ''}`).join(', ')}. Filled-in sites: ${sites.map(s => s.name).join(', ')}${unfinished.length ? `; not counted until every screen, Shows, Why it works and the flow line are filled: ${unfinished.join(', ')}` : ''}`, fix: 'Name a filled-in site and screen in the Follows column, or finish that site in study.md'}];
+  const loose = story.rows.filter(r => r.follows && !names.some(n => r.follows.toLowerCase().includes(n)));
+  if (loose.length) return [{key: 'storyFollows', advice: true, text: `story sections that name a screen not in the filled study: ${loose.map(r => `${r.part} (“${r.follows}”)`).join(', ')}`}];
   return [];
 }
 
@@ -322,7 +322,7 @@ export function judgePage(data, {plan = tastePlan(''), story = null, study = und
     if (words.length >= 2 && words.filter(w => hero.has(w)).length / words.length >= 0.8) blockers.push({key: 'heroEcho', text: `“${h.text}” repeats the hero's own line (“${data.heroWords.slice(0, 80)}”)`, fix: 'Each section heading says something the hero has not: what the visitor gets from this section'});
   }
   if (story) for (const s of judgeStory(story, data)) if (s.advice) advise(s.key, s.text); else blockers.push(s);
-  if (story && study !== undefined && !app) blockers.push(...judgeStudy(story, study));
+  if (story && study !== undefined && !app) for (const s of judgeStudy(story, study)) if (s.advice) advise(s.key, s.text); else blockers.push(s);
 
   if (on('equalCards') && data.equalRows.length) blockers.push({key: 'equalCards', text: `three or more equal cards in a row: ${data.equalRows.slice(0, 3).map(r => `${r.n} in ${r.el}`).join(', ')} (on their Never list)`, fix: 'Show the one thing that matters large, or one image with the points beside it; never equal boxes'});
   const sections = data.boxedBands.filter(b => data.bands[b.i]?.kind === 'section' && b.i !== data.heroBand);
@@ -407,7 +407,7 @@ async function main() {
   } finally { await browser.close(); }
   const brief = flag('brief') && existsSync(flag('brief')) ? readFileSync(flag('brief'), 'utf8') : existsSync(join(dir, 'brief.md')) ? readFileSync(join(dir, 'brief.md'), 'utf8') : '';
   const result = judgePage(data, {plan, story, study, lessons: readLessons(), app: args.includes('--app'), fictional: FICTIONAL.test(brief)});
-  if (study?.length && !args.includes('--app')) result.blockers.push(...judgeFollows(story, studied(study), measured, dir));
+  if (study?.length && !args.includes('--app')) result.notes.push(...judgeFollows(story, studied(study), measured, dir).map(f => f.text));
   if (flag('json')) writeFileSync(flag('json'), JSON.stringify({...result, coverage: coverage(plan), kinds: data.kinds, fonts: data.fonts, ...(followSheet ? {follow: followSheet} : {})}, null, 2));
   console.log(coverage(plan));
   for (const b of result.blockers) console.log(`  ✗ ${b.text}${b.fix ? `\n    ${b.fix}` : ''}`);

@@ -85,7 +85,9 @@ export function collectExecution() {
     if (has('select, input[type=date], [role=combobox]') || named(/date|range|filter|picker|select|dropdown/) || all.some(el => /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b.{0,12}[–-]/i.test(text(el)) && text(el).length < 30)) kinds.add('date or filter control');
     if ([...root.querySelectorAll('svg')].filter(s => visible(s) && s.getBoundingClientRect().width <= 24).length >= 3) kinds.add('icons');
     const r = root.getBoundingClientRect();
-    product = {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis]};
+    // A phone screen is one idea at a glance (the mockup kit's rule), not a desktop app's whole inventory.
+    const phone = !!root.closest('.device, [data-seenry-device]') || !!root.querySelector('.device, [data-seenry-device]') || (r.width < 520 && r.height > r.width * 1.6);
+    product = {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis], phone};
   }
   // Hues: every painted colour that is not an image, weighted by the area it covers.
   const hues = [], productHues = [], stage = stages[0] || null;
@@ -190,7 +192,7 @@ export function hueFamilies(hues, floor = 0.06) {
 export function judgeExecution(data, {allow = []} = {}) {
   const allowed = new Set(allow), thinProduct = [], notes = [];
   const p = data.product;
-  if (p) {
+  if (p && !p.phone) {
     const missing = KINDS.filter(k => !p.kinds.includes(k));
     if (p.kinds.length < INVENTORY_FLOOR) thinProduct.push(`${p.el} shows ${p.kinds.length} kinds of UI, needs ${INVENTORY_FLOOR} (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
     if (p.vis.length < VIS_FLOOR) thinProduct.push(`${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${VIS_FLOOR}: give each metric card its own mini visual and the main chart a second form beside it`);

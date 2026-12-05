@@ -70,22 +70,27 @@ const cell = s => String(s).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 /** The table appended to study.md for one site. */
 export function studyTable(name, source, screens, {sheet = ''} = {}) {
   const lines = [`## ${name}`, '', `Source: ${source}${sheet ? `  ·  Contact sheet: ${sheet}` : ''}`, '',
-    '| Screen | Largest line | Words | Picture | Shows | Why it works |', '| --- | --- | --- | --- | --- | --- |'];
+    '| Screen | Largest line | Words | Picture | Shows | How it is made |', '| --- | --- | --- | --- | --- | --- |'];
   for (const s of screens) lines.push(`| ${s.n} | ${cell(s.head || '(no text)')}${s.headSize ? ` (${s.headSize}px)` : ''} | ${s.words ?? '?'} | ${s.media ?? '?'}% | ${FILL} | ${FILL} |`);
   const words = screens.map(s => s.words).filter(Number.isFinite).sort((a, b) => a - b);
   if (words.length) lines.push('', `Median ${words[Math.floor(words.length / 2)]} words a screen over ${screens.length} screens.`);
-  lines.push('', 'The flow in one line: ' + FILL, '');
+  lines.push('', 'Signature: ' + FILL, 'The flow in one line: ' + FILL, '');
   return lines.join('\n');
 }
 
-/** [{name, source, rows: [{screen, shows, why}], flow}] from study.md. */
+/** [{name, source, rows: [{screen, words, media, shows, how}], signature, flow}] from study.md, with .ours: the page's
+ *  own {signature, product} from its "## Our page" section. */
 export function parseStudy(text = '') {
-  const sites = [];
-  let site = null;
+  const sites = [], ours = {signature: '', product: ''};
+  let site = null, inOurs = false;
+  const line = (raw, label) => (raw.match(new RegExp(`^\\**${label}\\b[^:]*:\\**\\s*(.*)$`, 'i')) || [])[1]?.trim();
   for (const raw of String(text).split('\n')) {
     const h = raw.match(/^##\s+(.+?)\s*$/);
-    if (h) { site = {name: h[1], source: '', rows: [], flow: ''}; sites.push(site); continue; }
+    if (h) { inOurs = /^our page$/i.test(h[1]); site = inOurs ? null : {name: h[1], source: '', rows: [], signature: '', flow: ''}; if (site) sites.push(site); continue; }
+    if (inOurs) { ours.signature = line(raw, 'Signature') ?? ours.signature; ours.product = line(raw, 'Product shown as') ?? ours.product; continue; }
     if (!site) continue;
+    const sig = line(raw, 'Signature');
+    if (sig !== undefined) site.signature = sig;
     const src = raw.match(/^Source:\s*(\S+)/);
     if (src) site.source = src[1];
     const flow = raw.match(/^\**The flow in one line\b[^:]*:\**\s*(.*)$/i);
@@ -93,14 +98,17 @@ export function parseStudy(text = '') {
     if (!/^\s*\|/.test(raw)) continue;
     const c = raw.replace(/^\s*\||\|\s*$/g, '').split('|').map(x => x.trim());
     if (c.length < 6 || !/^\d+$/.test(c[0])) continue;
-    site.rows.push({screen: Number(c[0]), words: parseInt(c[2], 10), media: parseInt(c[3], 10), shows: c[4], why: c[5]});
+    site.rows.push({screen: Number(c[0]), words: parseInt(c[2], 10), media: parseInt(c[3], 10), shows: c[4], how: c[5]});
   }
+  sites.ours = ours;
   return sites;
 }
 
 const filled = s => s && s !== FILL && (s.match(/[\p{L}\p{N}]+/gu) || []).length >= 3;
-/** Sites whose every screen says what it shows and why it works, and whose flow line is written. */
-export const studied = sites => sites.filter(s => s.rows.length >= 3 && s.rows.every(r => filled(r.shows) && filled(r.why)) && filled(s.flow));
+/** Sites whose every screen says what it shows and how it is made, with their signature and flow written. */
+export const studied = sites => sites.filter(s => s.rows.length >= 3 && s.rows.every(r => filled(r.shows) && filled(r.how)) && filled(s.signature) && filled(s.flow));
+/** The page's own signature and how it shows its product, both decided after the study. */
+export const decided = ours => filled(ours?.signature) && filled(ours?.product);
 
 async function loadPlaywright(pwPath) {
   let module = null;
@@ -208,7 +216,7 @@ async function main() {
   if (!chromium) { console.error('Playwright not found. Install it (npm i -D playwright && npx playwright install chromium) or pass --playwright.'); return 2; }
   const browser = await chromium.launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
   const studyFile = join(dir, 'study.md');
-  if (!existsSync(studyFile)) writeFileSync(studyFile, `# Study\n\nHow real landing pages flow, screen by screen. Read each contact sheet, then replace each ${FILL} with what a visitor sees there and why it works, 12 words or fewer; open at full size the screens your sections will follow. The story (story.md) names the screen each of its sections follows.\n\n`);
+  if (!existsSync(studyFile)) writeFileSync(studyFile, `# Study\n\nHow the best landing pages are made, screen by screen: not their sections to copy, the moves behind them. Read each contact sheet, open at full size the screens worth learning from, then replace each ${FILL}, 12 words or fewer: what a visitor sees, how it is made (how the product is drawn, the layout, the graphic or photograph, the type), each site's signature (the move that is only theirs) and its flow.\n\n## Our page\n\nSignature: ${FILL}\nProduct shown as: ${FILL}\n\n`);
   let failed = 0;
   try {
     const jobs = flag('capture') ? [() => studyCapture(browser, flag('capture'), flag('name') || basename(flag('capture')), dir)] : urls.map(u => () => studyUrl(browser, u, dir));
@@ -222,7 +230,7 @@ async function main() {
     }
   } finally { await browser.close(); }
   const sites = parseStudy(readFileSync(studyFile, 'utf8')), done = studied(sites);
-  console.log(`\n${studyFile}: ${sites.length} site(s), ${done.length} filled in. Look at every screen, fill in "Shows", "Why it works" and the flow line, then write story.md: each section names the screen it follows (e.g. "${sites[0]?.name || 'site'} 2").`);
+  console.log(`\n${studyFile}: ${sites.length} site(s), ${done.length} filled in. Look at every screen, fill in Shows, How it is made, each Signature and flow line, then decide Our page: a signature of its own (never one of theirs) and how it shows the product.`);
   return failed && !sites.length ? 1 : 0;
 }
 
