@@ -16,6 +16,11 @@ test('one chart in a box is a thin product view', () => {
   assert.match(thinProduct[1], /1 kind of visualisation/);
 });
 
+test('a phone screen is one idea at a glance, not a desktop app inventory', () => {
+  const r = judgeExecution({product: {el: 'div.tonight', w: 320, h: 690, kinds: ['list', 'icons'], vis: ['line'], phone: true}, hues: [], head: {size: 64, lines: 2}});
+  assert.deepEqual(r.thinProduct, []);
+});
+
 test('a second hue across the page is a note, and the level reference can allow it', () => {
   const data = page({hues: [[190, 700000], [8, 120000]], productHues: []});
   assert.match(judgeExecution(data).notes[0], /2 saturated hue families.*teal.*red.*\[multiHue\]/);

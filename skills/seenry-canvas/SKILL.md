@@ -4,7 +4,7 @@ description: "Designs screens as live HTML on a local canvas, where the person p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.13.1"
+  version: "3.14.0"
 ---
 
 # Seenry Canvas
@@ -130,7 +130,7 @@ node <skill>/scripts/canvas.mjs render <screen> --mode both
 node <skill>/scripts/canvas.mjs verify
 ```
 
-`verify` is rule checks only, in seconds: overflow, clipped text, contrast, small text and tap targets, broken links, typed values; for a sketch, the idea line and the hero image; for the picked page, that the image or its motif (`data-seenry-motif`) returns below the hero. No model judges the screens: the person does. Each message names what is missing and the command that fixes it. Look at every render and fix what looks wrong; `tree <screen>` gives exact positions and the variable behind a style.
+`verify` is rule checks only, in seconds: overflow, clipped text, contrast, small text and tap targets, broken links, typed values; for a sketch, the idea line and the hero image; for the picked page, that the hero's world returns below the hero as a new image or a close detail marked `data-seenry-motif` (never the same view of the hero photograph). No model judges the screens: the person does. Each message names what is missing and the command that fixes it. Look at every render and fix what looks wrong; `tree <screen>` gives exact positions and the variable behind a style.
 
 Stop after two rounds of render, look and fix. If something still fails, show the screens and name what is left in one line; the person's eye is worth more than a third round of yours.
 
@@ -148,7 +148,7 @@ With nobody to review (told to choose yourself, "auto-pick", a headless or unatt
 
 ### 7. Screens
 
-Run `round "<the pick and their note>"`, then extend the picked sketch to the full page. With a project, write it in the project's code (`seenry` step 7) and keep the sketch here: `compare <sketch> <url>` shows the build beside it. With no project, or when the person asks to see the whole page first, extend it here and remove its `seenry-fidelity` line. The idea goes to the footer: the hero image comes back in lower sections in new crops, and `verify` blocks a full page where it never does.
+Run `round "<the pick and their note>"`, then extend the picked sketch to the full page. With a project, write it in the project's code (`seenry` step 7) and keep the sketch here: `compare <sketch> <url>` shows the build beside it. With no project, or when the person asks to see the whole page first, extend it here and remove its `seenry-fidelity` line. Write `.seenry/story.md` first (`seenry` step 7). The idea goes to the footer as new images of the hero's world, never the hero photograph again, and `verify` blocks a full page where it never returns.
 
 **On the canvas, build each full page live, one part per save.** Name its parts first: `plan 03-pricing/01-plans.html --parts "Nav,Hero,Plan cards,Footer"`. The canvas shows an empty page with Seenry's cursor waiting; it never draws a part before you write it. Then write its shell: the `<head>` with `tokens.css`, `components.css`, the fonts and every style the page will need, and an empty `<body>` holding only a `<!-- next -->` marker. Then add the parts in reading order, one edit each, inserting before the marker: the navigation, the headline, the lede, the product view, each section, the footer. Give each part's root element `data-seenry-part="Plan cards"`, the same name as in the plan. Each save lands in place within a fraction of a second: the part appears where you wrote it, Seenry's cursor moves to it, and the feed reads "Added Plan cards to Pricing". Keep styles in the shell: a save that changes the `<head>` reloads the screen instead of patching it. Change a part with an edit to that part alone, never by rewriting the file.
 

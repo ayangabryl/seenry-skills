@@ -57,6 +57,12 @@ TEARDOWN = """# Teardown
 - Buttons: 40px with an icon tile of 28px.
 """
 
+# The taste and story check, stubbed: no blockers, one coverage line.
+PAGE_CHECK = """import {writeFileSync} from 'node:fs';
+const a = process.argv, out = a[a.indexOf('--json') + 1];
+writeFileSync(out, JSON.stringify({blockers: [], notes: [], coverage: 'Taste: stubbed'}));
+"""
+
 @unittest.skipUnless(NODE, 'Node is unavailable')
 class CheckGate(unittest.TestCase):
     def setUp(self):
@@ -67,10 +73,11 @@ class CheckGate(unittest.TestCase):
         for p in [self.scripts, self.project/'.seenry/research', self.project/'.seenry/refs', self.project/'.seenry/explore']:
             p.mkdir(parents=True)
         shutil.copyfile(ROOT/'skills/seenry/scripts/check.mjs',self.scripts/'check.mjs')
-        for name in ('motion_contract.mjs','history.mjs','workdir.mjs','execution_bar.mjs','judge_pair.mjs','model_cli.mjs','motion_doc.mjs','blockers.mjs'):
+        for name in ('motion_contract.mjs','history.mjs','workdir.mjs','execution_bar.mjs','judge_pair.mjs','model_cli.mjs','motion_doc.mjs','blockers.mjs','taste.mjs'):
             dep=ROOT/'skills/seenry/scripts'/name
             if dep.exists(): shutil.copyfile(dep,self.scripts/name)
         (self.scripts/'review_board.mjs').write_text(BOARD)
+        (self.scripts/'page_check.mjs').write_text(PAGE_CHECK)
         (self.scripts/'screens.mjs').write_text(BOARD)
         (self.scripts/'critic.mjs').write_text(CRITIC)
         (self.scripts/'motion_judge.mjs').write_text(MOTION)

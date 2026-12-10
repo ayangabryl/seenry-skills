@@ -297,7 +297,7 @@ test('verify blocks a sketch whose hero holds a gradient, a flat block or a miss
   assert.deepEqual(sketchIssues(dir), []);
 });
 
-test('verify blocks a full page whose hero image never returns below the hero', {skip}, () => {
+test('verify blocks a full page whose hero world never returns below, and flags the hero photo shown again', {skip}, () => {
   const {dir} = sketchProject();
   mkdirSync(join(dir, '03-home'));
   const lower = '<section><h2>Moves</h2><p>Delay a purchase order.</p></section><section><h2>Pricing</h2><p>Three bands.</p></section>';
@@ -309,11 +309,12 @@ test('verify blocks a full page whose hero image never returns below the hero', 
   const found = JSON.parse(run('verify', '03-home', '--json', '--dir', dir).stdout).issues.filter(i => ['idea', 'hero-image', 'idea-return'].includes(i.kind));
   const stops = found.filter(i => i.frame === '03-home/stops');
   assert.equal(stops.length, 1); assert.equal(stops[0].severity, 'error'); assert.equal(stops[0].kind, 'idea-return');
-  assert.match(stops[0].message, /^The idea stops at the hero: the hero image sea\.jpg returns 0 times below the first screen \(needs 1 or more\)/);
-  assert.match(stops[0].message, /data-seenry-motif/);
+  assert.match(stops[0].message, /^The idea stops at the hero: the hero's world never returns below the first screen \(0 returns, needs 1 or more\)/);
+  assert.match(stops[0].message, /Never the same view of the hero photograph again/);
   assert.match(stops[0].message, /Then run: node \S*canvas\.mjs verify 03-home\/stops$/);
   for (const name of ['returns', 'motif']) assert.ok(!found.some(i => i.frame === `03-home/${name}` && i.severity === 'error'), JSON.stringify(found));
-  assert.ok(found.some(i => i.frame === '03-home/returns' && i.severity === 'warn' && /returns once/.test(i.message)));
+  // The hero photograph again is flagged here and blocked by check.mjs when it shows the same view.
+  assert.ok(found.some(i => i.frame === '03-home/returns' && i.severity === 'warn' && /appears again below the first screen 1 time\(s\); check\.mjs blocks/.test(i.message)));
   assert.ok(!found.some(i => i.frame === '03-home/plain'), 'a screen with no idea line is not a page from this path');
 });
 

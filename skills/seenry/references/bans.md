@@ -8,7 +8,7 @@ The habits that make a page read as generated. Never do these, unless the person
 - The default stack: hero, logo strip, three feature cards, steps, testimonials, FAQ, closing band. Each section takes the form its content needs.
 - Three equal cards in a row, or the middle one scaled up.
 - Every block at the same weight. Something leads; the rest supports it.
-- The same section header three times (title left, small note right).
+- Two sections doing one job, a heading repeating the hero, or one section header three times.
 - Everything centred because nothing was decided.
 - Rewriting a whole screen to fix one part. Patch the part.
 
@@ -27,7 +27,7 @@ The habits that make a page read as generated. Never do these, unless the person
 - Stock people pointing at laptops, isometric 3D blobs, a handshake, a globe.
 - Icons in tinted circles, emoji as UI icons, sparkles for AI.
 - A screenshot floating at an angle with a soft grey shadow.
-- A small boxed photo alone in an empty band.
+- One photograph shown twice on a page, or a small boxed photo alone in an empty band.
 - A hero photo that reads as generated: a small far-off subject in an empty field, or cinematic glow, steam, rim light, flare, perfect props.
 - The tasteful AI default: an ember, amber or oxide accent on near-black or cream, or a hairline display face with italic accent words.
 - More than a headline, one line and one control on the first screen. No eyebrows, prices, captions, stats, or app panels for a place or shop.
