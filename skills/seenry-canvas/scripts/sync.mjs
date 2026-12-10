@@ -13,6 +13,8 @@
  *  node sync.mjs push   [dir]            push the canvas once (only files whose content changed are uploaded)
  *  node sync.mjs watch  [dir]            push on every change and pull feedback as it arrives, until stopped
  *  node sync.mjs pull   [dir]            write feedback sent online into the canvas, exactly as Send to agent does
+ *  node sync.mjs studio-pull <canvas_id> [file.seenry.json]  pull a live Canvas v2 doc into Git (.seenry.json)
+ *  node sync.mjs studio-push <canvas_id> [file.seenry.json]  push a Git-tracked .seenry.json back to Seenry Canvas v2 (3-way merge)
  *  node sync.mjs status [dir]            show the link, this canvas online and feedback waiting to be pulled
  *  node sync.mjs unlink                  forget this machine here and on the server
  *
@@ -656,6 +658,32 @@ async function watch(config) {
   }
 }
 
+async function studioPull(config) {
+  const id = positional[0];
+  if (!id) { console.error('Usage: node sync.mjs studio-pull <canvas_id> [design.seenry.json]'); process.exit(2); }
+  const outPath = resolve(positional[1] || `${id}.seenry.json`);
+  const data = await api(config, `/api/canvas/sync/studio/${encodeURIComponent(id)}`);
+  const payload = { ...data.doc, _seenrySync: { canvasId: data.id, version: data.version, pulledAt: Date.now(), url: data.url } };
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n');
+  if (json) console.log(JSON.stringify({ file: outPath, id: data.id, version: data.version, url: data.url }, null, 2));
+  else console.log(`Pulled "${data.title}" (v${data.version}) -> ${outPath}\n${data.url}`);
+}
+
+async function studioPush(config) {
+  const id = positional[0];
+  const inPath = resolve(positional[1] || `${id}.seenry.json`);
+  if (!id || !existsSync(inPath)) { console.error(`Usage: node sync.mjs studio-push <canvas_id> <file.seenry.json> (missing ${inPath})`); process.exit(2); }
+  const raw = JSON.parse(readFileSync(inPath, 'utf8'));
+  const baseVersion = raw?._seenrySync?.version;
+  const { _seenrySync: _meta, ...doc } = raw;
+  const res = await api(config, `/api/canvas/sync/studio/${encodeURIComponent(id)}`, { method: 'PUT', body: { title: doc.title, doc, ...(baseVersion ? { baseVersion } : {}) } });
+  const nextDoc = res.doc || doc;
+  writeFileSync(inPath, JSON.stringify({ ...nextDoc, _seenrySync: { canvasId: id, version: res.version, pushedAt: Date.now(), url: res.url } }, null, 2) + '\n');
+  if (json) console.log(JSON.stringify({ file: inPath, id, version: res.version, merged: Boolean(res.merged), url: res.url }, null, 2));
+  else console.log(`Pushed ${inPath} -> Seenry Canvas v${res.version}${res.merged ? ' (3-way merged)' : ''}\n${res.url}`);
+}
+
 const needsCanvas = () => { if (!existsSync(join(dir))) { console.error(`No canvas at ${dir}. Pass the folder, e.g. node sync.mjs ${command} .seenry/canvas`); process.exit(2); } };
 try {
   if (command === 'link') await link();
@@ -664,6 +692,8 @@ try {
   else if (command === 'taste') await taste();
   else if (command === 'push') { needsCanvas(); await push(requireConfig()); }
   else if (command === 'pull') { needsCanvas(); await pull(requireConfig()); }
+  else if (command === 'studio-pull') await studioPull(requireConfig());
+  else if (command === 'studio-push') await studioPush(requireConfig());
   else if (command === 'watch') { needsCanvas(); await watch(requireConfig()); }
   else if (command === 'status') await status();
   else if (command === 'unlink') {
@@ -671,7 +701,7 @@ try {
     if (config?.token) { try { await api(config, '/api/canvas/sync/unlink', {method: 'POST', body: {}}); } catch (error) { if (error.status !== 401) console.error(`Could not reach Seenry (${error.message}); forgetting the token here anyway. Unlink it on the Canvases page.`); } }
     rmSync(configFile(), {force: true}); rmSync(libraryKeyFile(), {force: true}); rmSync(pendingFile(), {force: true});
     console.log(config?.token ? 'Unlinked this machine.' : 'This machine was not linked.');
-  } else { console.error('Usage: node sync.mjs link|library|instructions|taste|push|watch|pull|status|unlink [dir]'); process.exit(2); }
+  } else { console.error('Usage: node sync.mjs link|library|instructions|taste|push|watch|pull|studio-pull|studio-push|status|unlink [dir]'); process.exit(2); }
 } catch (error) {
   console.error(error.message || String(error));
   process.exit(LIMITED.has(error.status) ? 3 : 1);

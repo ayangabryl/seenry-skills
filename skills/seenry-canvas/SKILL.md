@@ -9,7 +9,21 @@ metadata:
 
 # Seenry Canvas
 
-This skill puts a product's options on a local canvas for the person to pick, mocks whole pages there when there is no project yet or when asked, then checks the built product against them. It is the agent's design tool, the way Figma is a designer's.
+This skill puts a product's options on the Seenry Canvas so the person can inspect, edit, comment, play interactive flows, and pick a direction before you build it in code.
+
+## Mode Selection — Canvas v2 MCP First (Default)
+
+When the **Seenry MCP server** (`https://mcp.seenry.design/mcp`) is connected, **ALWAYS prefer the live Canvas v2 MCP workflow (0 credits)** over local `.seenry/canvas/*.html` files:
+
+1. **Create or open canvas:** `canvas_list` or `canvas_create` (with Google Fonts + initial Light/Dark semantic variables). Give the user the live studio URL immediately so they can watch you design in real time.
+2. **Ground in real references (optional):** `canvas_build_moodboard` (3 credits) drops 3–8 curated references + craft notes + palette/type variables onto a CSS Grid research wall, or `get_design_kit` (5 credits, with optional `brand_hex` / `existing_css`) generates ready-to-apply tokens.
+3. **Import existing UI (Code-to-Design):** When redesigning an existing page or localhost route, call `canvas_import_url` (0 credits, passing `url` or raw `html`) to convert it into editable Auto Layout / CSS Grid layers first.
+4. **Build fast with live presence:** Use `canvas_set_variables`, `canvas_upsert_frame`, `canvas_add_child`, `canvas_patch_node`, `canvas_delete_node`, or **`canvas_batch_ops`** (up to 60 atomic mutations in 1 call for 5×–10× faster builds). Always pass `agent_name`, bind `fillVar`/`strokeVar` so detached tokens stay 0, use Auto Layout / CSS Grid, reusable `component`/`instance` nodes with `codeConnect` and `variants` (`hover`/`active`/`disabled`), rich inline `runs`, and `linkToFrameId` for clickable flows.
+5. **Audit & visually verify before showing the user:** ALWAYS call **`canvas_audit`** (WCAG 2.1 contrast, detached tokens, tap targets, overflow, 0–100 score) and **`canvas_screenshot`** (rendered PNG pixels) and fix every error before asking the human to review.
+6. **Close the loop & export code:** Read picks/comments with `canvas_get_feedback`, reply/resolve with `canvas_resolve_comment`, and pull clean React+Tailwind + Code Connect imports + `tokens.css` with **`canvas_export_code`**.
+7. **Git-native sync (optional):** Teams versioning `.seenry.json` in Git can run `node <skill>/scripts/sync.mjs studio-pull <canvas_id> design.seenry.json` and `studio-push <canvas_id> design.seenry.json`.
+
+> **Offline / Local HTML Fallback:** Use the local `node <skill>/scripts/canvas.mjs` HTML workflow below only when Seenry MCP is unavailable or the user explicitly asks for an offline local HTML canvas.
 
 ## Hand-off
 
@@ -200,6 +214,16 @@ If asked which you would choose, answer from how the product is used (how often,
 | "Build it" | After the pick: step 9 |
 | "Just build it", "skip the canvas", "no options", "straight in code" | No canvas: one direction, built in the code (`seenry` route) |
 | "Does the build match?" | `compare` each screen |
+
+## Live Cloud Canvas (MCP Collaborative Mode)
+
+When connected to `https://mcp.seenry.design/mcp` (via OAuth 2.1 or API key) and working on a cloud Seenry Canvas (`seenry://canvas/<id>`), design **live section-by-section** so the person watches your cursor and layers assemble in real time (all `canvas_*` tools cost 0 credits):
+
+1. **Set variables first** (`canvas_set_variables`): define semantic Light & Dark color, spacing, and radius tokens (`color/bg`, `color/surface`, `color/ink`, `color/muted`, `color/accent`, `color/border`, `space/2`, `space/4`, `space/6`, `radius/md`, `radius/lg`) before drawing frames.
+2. **Place the artboard shell** (`canvas_upsert_frame`): start with the outer Auto Layout frame (`layout.mode: "vertical"`, `fillVar: "color/surface"`, `strokeVar: "color/border"`, `fonts: ["Inter", ...]`) and pass your real `agent_name` (e.g. `"Claude Code"`, `"T3 Code"`, `"Cursor"`) and a clear `status` (`"laying out shell"`).
+3. **Stream one section per call** (`canvas_add_child`): add Header, Hero, Metrics, Cards, Charts, and Footer one section per `canvas_add_child` call (`status: "building Hero Stack"`, `"building Metrics Row"`) using Auto Layout (`paddingX`/`paddingY`/`paddingSides`, `gapVar`, `strokeSides`, `backdropBlur`, inline SVG icons). Never freeze for 20 seconds and dump one uneditable blob.
+4. **Fix every craft lint warning before handing back**: every `canvas_upsert_frame`, `canvas_add_child`, and `canvas_patch_node` returns `autoLayoutAndTokensLint` (`detachedCount`, `contrastIssues`, `placeholderIssues`, `warnings`). Immediately fix WCAG AA contrast failures, detached raw fills, tiny type (`< 11px`), or placeholder copy using `canvas_patch_node` (never rewrite the whole frame for a small fix).
+5. **Close the human loop**: call `canvas_get_feedback` (`agent_status: "waiting"`) to read pending picks and comment pins, apply edits with `canvas_patch_node` / `canvas_delete_node`, and reply + resolve each addressed pin with `canvas_resolve_comment`.
 
 ## Tone
 
