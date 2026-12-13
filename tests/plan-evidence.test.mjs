@@ -30,3 +30,18 @@ test('recover only exact prompt labels and unquoted known keys, never guesses or
  assert.deepEqual(checkArt('{\n ink: function(){return "red"}\n}').choices,{});
  assert.deepEqual(checkArt({voice:'book (unexpected)',layout:'axis centered'}).choices,{});
 });
+
+import {reviseArt} from '../skills/seenry/scripts/art-direction.mjs';
+import {preserve,chooseMedium} from '../skills/seenry/scripts/design-guard.mjs';
+test('limit proposed revisions to requested keys and refuse invalid changes',()=>{
+ const plan={paper:'black',ink:'neutral',accent:'lime',voice:'grotesk',weight:500,scale:'poster',rhythm:'regular',emphasis:'title',layout:'axis'};
+ const result=reviseArt(plan,{accent:'red',weight:700},['accent']);
+ assert.deepEqual(result.plan,{...plan,accent:'red'});
+ assert.deepEqual(result.ignored,['weight']);
+ for(const keys of [[],['weight'],['__proto__'],['constructor'],['voice']])assert.throws(()=>reviseArt(plan,{accent:'blue',voice:'book'},keys));
+ assert.throws(()=>reviseArt(plan,{accent:'red;'},['accent']));
+ assert.equal(preserve({voice:'book'},{weight:600}).status,'conflict');
+ assert.deepEqual(chooseMedium('listen',[]),{medium:'read',rejected:true});
+ assert.deepEqual(chooseMedium('listen',['listen']),{medium:'listen',rejected:false});
+ assert.throws(()=>chooseMedium('run',['/file']));
+});

@@ -1,3 +1,4 @@
+import {fields as vocabulary,preserve,chooseMedium} from './design-guard.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 export const artPrompt=`
@@ -23,13 +24,6 @@ const pigments={
 };
 // Treat successful parsing and usable design decisions as separate outcomes.
 // Keep the evidence local. Never attribute a filled-in choice to the model.
-const vocabulary={
- paper:Object.keys(papers),ink:['neutral','plum','blue','red','green','brown'],
- accent:Object.keys(pigments).filter(k=>!['plum','brown'].includes(k)),
- voice:['grotesk','book','mono'],weight:[400,500,600,700,800],
- scale:['compact','measured','poster'],rhythm:['tight','regular','spacious'],
- emphasis:['title','data','action'],layout:['axis','centered','split']
-};
 export function checkArt(input){
  let data=input;
  if(typeof data==='string'){
@@ -58,6 +52,15 @@ export function checkArt(input){
 }
 // Use the facts of the project when a small model cannot produce a complete plan.
 // Prefer the existing design system in a real app. These choices are for standalone previews.
+export function reviseArt(before,proposal,scope){
+ const old=checkArt(before),next=checkArt(proposal);
+ if(!old.complete)throw Error('Incomplete approved plan');
+ if(!scope.length||scope.some(k=>typeof k!=='string'||!Object.hasOwn(next.choices,k)))throw Error('Missing requested choice');
+ const changes=Object.fromEntries(scope.map(k=>[k,next.choices[k]]));
+ const result=preserve(old.choices,changes);
+ if(result.status==='conflict')throw Error(result.reason);
+ return {...result,ignored:result.locked.filter(k=>Object.hasOwn(next.choices,k)&&next.choices[k]!==old.choices[k])};
+}
 export function completeArt(raw,direction,spec={}){
  const audit=checkArt(raw);
  const kind=direction.visitorPath?.journey||spec.kind||direction.surface;
@@ -148,7 +151,23 @@ export function alternatePrompt(first,direction){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [direction,plan,required]=process.argv.slice(2);
  const read=async file=>JSON.parse(await readFile(file,'utf8'));
- if(direction==='--check'){
+ if(direction==='--revise'){
+  try{
+   const result=reviseArt(await readFile(plan,'utf8'),await readFile(required,'utf8'),process.argv.slice(5));
+   console.error(JSON.stringify({ignored:result.ignored}));
+   console.log(JSON.stringify(result.plan));
+  }catch(err){console.error(err.message);process.exitCode=2}
+ }else if(direction==='--medium'){
+  const inventory=await read(required);
+  const available=[];
+  const {stat}=await import('node:fs/promises');
+  for(const [key,path] of Object.entries(inventory)){
+   if(typeof path!=='string'||!path)continue;
+   const file=await stat(path).catch(()=>null);
+   if(file?.isFile()&&file.size>0)available.push(key);
+  }
+  console.log(JSON.stringify(chooseMedium(plan,available)));
+ }else if(direction==='--check'){
   const audit=checkArt(await readFile(plan,'utf8'));
   console.log(JSON.stringify(audit));
   if(!audit.complete)process.exitCode=2;

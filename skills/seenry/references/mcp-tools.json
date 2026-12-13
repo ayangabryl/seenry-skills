@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
     {
@@ -27,6 +27,292 @@
               "component",
               "pricing"
             ]
+          },
+          "revision": {
+            "description": "For a targeted edit only. Include known approved presets, scope listing only user-requested keys, and proposed changes. Omit unknown fields. No free text.",
+            "type": "object",
+            "properties": {
+              "approved": {
+                "type": "object",
+                "properties": {
+                  "paper": {
+                    "type": "string",
+                    "enum": [
+                      "white",
+                      "ivory",
+                      "sand",
+                      "mist",
+                      "blush",
+                      "midnight",
+                      "charcoal",
+                      "black"
+                    ]
+                  },
+                  "ink": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "plum",
+                      "blue",
+                      "red",
+                      "green",
+                      "brown"
+                    ]
+                  },
+                  "accent": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "red",
+                      "lime",
+                      "amber",
+                      "orange",
+                      "green",
+                      "blue",
+                      "yellow",
+                      "pink",
+                      "cyan",
+                      "purple"
+                    ]
+                  },
+                  "voice": {
+                    "type": "string",
+                    "enum": [
+                      "grotesk",
+                      "book",
+                      "mono"
+                    ]
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 400
+                      },
+                      {
+                        "type": "number",
+                        "const": 500
+                      },
+                      {
+                        "type": "number",
+                        "const": 600
+                      },
+                      {
+                        "type": "number",
+                        "const": 700
+                      },
+                      {
+                        "type": "number",
+                        "const": 800
+                      }
+                    ]
+                  },
+                  "scale": {
+                    "type": "string",
+                    "enum": [
+                      "compact",
+                      "measured",
+                      "poster"
+                    ]
+                  },
+                  "rhythm": {
+                    "type": "string",
+                    "enum": [
+                      "tight",
+                      "regular",
+                      "spacious"
+                    ]
+                  },
+                  "emphasis": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "data",
+                      "action"
+                    ]
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "axis",
+                      "centered",
+                      "split"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "scope": {
+                "minItems": 1,
+                "maxItems": 9,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "paper",
+                    "ink",
+                    "accent",
+                    "voice",
+                    "weight",
+                    "scale",
+                    "rhythm",
+                    "emphasis",
+                    "layout"
+                  ]
+                }
+              },
+              "changes": {
+                "type": "object",
+                "properties": {
+                  "paper": {
+                    "type": "string",
+                    "enum": [
+                      "white",
+                      "ivory",
+                      "sand",
+                      "mist",
+                      "blush",
+                      "midnight",
+                      "charcoal",
+                      "black"
+                    ]
+                  },
+                  "ink": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "plum",
+                      "blue",
+                      "red",
+                      "green",
+                      "brown"
+                    ]
+                  },
+                  "accent": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "red",
+                      "lime",
+                      "amber",
+                      "orange",
+                      "green",
+                      "blue",
+                      "yellow",
+                      "pink",
+                      "cyan",
+                      "purple"
+                    ]
+                  },
+                  "voice": {
+                    "type": "string",
+                    "enum": [
+                      "grotesk",
+                      "book",
+                      "mono"
+                    ]
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 400
+                      },
+                      {
+                        "type": "number",
+                        "const": 500
+                      },
+                      {
+                        "type": "number",
+                        "const": 600
+                      },
+                      {
+                        "type": "number",
+                        "const": 700
+                      },
+                      {
+                        "type": "number",
+                        "const": 800
+                      }
+                    ]
+                  },
+                  "scale": {
+                    "type": "string",
+                    "enum": [
+                      "compact",
+                      "measured",
+                      "poster"
+                    ]
+                  },
+                  "rhythm": {
+                    "type": "string",
+                    "enum": [
+                      "tight",
+                      "regular",
+                      "spacious"
+                    ]
+                  },
+                  "emphasis": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "data",
+                      "action"
+                    ]
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "axis",
+                      "centered",
+                      "split"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "approved",
+              "scope",
+              "changes"
+            ],
+            "additionalProperties": false
+          },
+          "evidence": {
+            "description": "Optional. List only verified local materials by capability. listen audio, inspect images, run tested example, compare numeric data, read text. Never send files or paths.",
+            "type": "object",
+            "properties": {
+              "requested": {
+                "type": "string",
+                "enum": [
+                  "listen",
+                  "inspect",
+                  "run",
+                  "compare",
+                  "read"
+                ]
+              },
+              "available": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "listen",
+                    "inspect",
+                    "run",
+                    "compare",
+                    "read"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "requested",
+              "available"
+            ],
+            "additionalProperties": false
           },
           "journey": {
             "description": "Visitor goal. Use marketing for service discovery, campaign for a single offer, signup or report download, product for buying one item, docs for instructions, portfolio for evaluating work or app for a signed-in task. Omit if unclear.",

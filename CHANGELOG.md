@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.16.0
+
+- Preserve approved choices during focused revisions. Check media availability locally and fall back to text.
+
 ## 3.15.3
 
 - Publish Canvas sync status atomically so a simultaneous status read never sees an empty file.
