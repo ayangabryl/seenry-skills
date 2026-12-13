@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.15.1
+
+- Match direct build and options behavior across text and JSON. Infer a visitor path from local task evidence.
+
 ## 3.15.0
 
 - Scope each page to its visitor goal. Bind approved content and check navigation, native form ownership and chosen values locally.

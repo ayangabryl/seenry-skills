@@ -39,13 +39,14 @@ export function journey(input){
  const {steps,title}=input;
  const kind=resolveJourney(input);
  if(!['marketing','campaign','product','docs','portfolio','app'].includes(kind)||!Array.isArray(steps)||!steps.length)throw Error('Provide a journey and approved steps');
- const expected={heading:title,text:[],links:{},images:[],flow:{order:[],forms:[],targets:[],strict:true}};
+ const expected={heading:title,text:[],links:{},images:[],flow:{order:[],sections:[],forms:[],targets:[],strict:true}};
  const flow=expected.flow;
  const nav=[],actions=new Set();
  const sections=steps.map((step,i)=>{
   const {heading,body,image,code,href,action,fields,method,label}=step;
   const id='step-'+(i+1);
   flow.order.push('#'+id);
+  flow.sections.push({id,heading,body,code,href,label,image});
   if(kind==='marketing'){
    nav.push('<a href="#'+id+'">'+text(heading)+'</a>');
    flow.targets.push('#'+id);
@@ -67,7 +68,7 @@ export function journey(input){
    if(!['get','post'].includes(method)||!Array.isArray(fields))throw Error('Specify the native form method and fields');
    const names=new Set();
    markup+='<form action="'+path(action)+'" method="'+method+'">'+fields.map(f=>field(f,names)).join('')+'<button type="submit">'+text(label)+'</button></form>';
-   flow.forms.push({action,method,fields,label});
+   flow.forms.push({action,method,fields,label,id});
    actions.add(method+' '+action);
   }
   return markup+'</section>';

@@ -18,6 +18,12 @@ try {
   const [request]=await Promise.all([page.waitForRequest('https://example.invalid/bag'),page.click('button')]);
   assert.equal(request.postData(),'size=200g');
   for(const mutate of [
+    ()=>document.querySelector('option:last-child').textContent='100g',
+    ()=>document.querySelector('label').firstChild.textContent='Quantity',
+    ()=>document.querySelector('form').noValidate=true,
+    ()=>document.querySelector('button').formNoValidate=true,
+    ()=>document.querySelector('section').append(document.querySelector('form')),
+    ()=>{const [a,b]=document.querySelectorAll('p');[a.innerText,b.innerText]=[b.innerText,a.innerText]},
     ()=>document.body.append(document.querySelector('select')),
     ()=>document.querySelector('option:last-child').disabled=true,
     ()=>document.querySelector('form').action='/other',

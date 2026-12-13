@@ -42,7 +42,7 @@ test('the mode says where the pick is built: in the project\'s framework, or on 
   const empty = mkdtempSync(join(tmpdir(), 'seenry-mode-'));
   mkdirSync(join(empty, '.seenry'));
   assert.deepEqual(projectMode(empty), {project: false, framework: '', evidence: ''});
-  const out = run(['pricing page for a saas product'], empty).stdout;
+  const out = run(['--options','pricing page for a saas product'], empty).stdout;
   assert.match(out, /Mode: empty folder: full page on canvas\./);
   assert.match(out, /Skip the canvas when the person says "just build it", "no options", "skip the canvas", "straight in code", or their project instructions say so/);
   assert.match(out, /MOTION\.md and check\.mjs still run/);
@@ -50,7 +50,7 @@ test('the mode says where the pick is built: in the project\'s framework, or on 
   const next = mkdtempSync(join(tmpdir(), 'seenry-mode-'));
   writeFileSync(join(next, 'package.json'), JSON.stringify({dependencies: {next: '15.0.0', react: '19.0.0'}}));
   assert.equal(projectMode(next).framework, 'Next.js', 'the meta-framework, not the library under it');
-  const built = run(['pricing page for a saas product'], next);
+  const built = run(['--options','pricing page for a saas product'], next);
   assert.match(built.stdout, /Mode: project found \(package\.json\): build the pick in Next\.js\. Step 7 writes the full page straight in its code, not on the canvas/);
   assert.ok(built.stdout.split('\n').length <= 50, `${built.stdout.split('\n').length} lines`);
   assert.equal(JSON.parse(run(['--json', 'pricing'], next).stdout).mode.framework, 'Next.js');
@@ -79,7 +79,7 @@ test('the command prints matches, bans and steps, short', () => {
   assert.match(r.stdout, /^Styles that fit/);
   assert.match(r.stdout, /dark-technical/);
   assert.match(r.stdout, /Never \(references\/bans\.md\)/);
-  assert.match(r.stdout, /Steps \(SKILL\.md\)/);
+  assert.match(r.stdout, /Build in code by default/);
   assert.ok(r.stdout.split('\n').length <= 50, `${r.stdout.split('\n').length} lines`);
   assert.doesNotMatch(r.stdout, /## Identity/, 'without --style no brief is printed whole');
 });
@@ -103,7 +103,9 @@ test('with no words it reads .seenry/brief.md, and says so when there is none', 
   assert.match(run([], dir).stdout, /studio-portfolio/);
   const json = JSON.parse(run(['--json', 'restaurant booking'], dir).stdout);
   assert.equal(json.matches[0].slug, 'place-photographic');
-  assert.equal(json.steps.length, 9);
+  assert.equal(json.action, 'build');
+  assert.equal(json.steps.length, 3);
+  assert.equal(JSON.parse(run(['--json','--options','restaurant booking'],dir).stdout).steps.length,9);
 });
 
 test('on a linked computer the first call prints the person\'s taste, and never waits on a server that is away', async () => {
@@ -140,4 +142,15 @@ test('a place brief gets the place style, and the words every brief uses never p
   assert.equal(slugs('landing page for Lull, my sleep app')[0], 'mobile-app-landing');
   assert.ok(!slugs('landing page for Lull, my sleep app').includes('app-shell'));
   assert.equal(slugs('a dashboard for my app')[0], 'app-shell');
+});
+
+test('short JSON respects direct builds, opt-in and explicit scope',()=>{
+ const args=['--json','--no-taste','--suggested','product','API quickstart for checkout'];
+ const a=JSON.parse(run(args).stdout);
+ assert.equal(a.visitor.journey,'docs');
+ assert.equal(a.action,'build');
+ assert.ok(a.steps.every(step=>!step.includes('<canvas>')));
+ assert.equal(JSON.parse(run([...args,'--options']).stdout).action,'options');
+ assert.equal(JSON.parse(run([...args,'--options','--direct']).stdout).action,'build');
+ assert.deepEqual(JSON.parse(run([...args,'--no-steps']).stdout).steps,[]);
 });
