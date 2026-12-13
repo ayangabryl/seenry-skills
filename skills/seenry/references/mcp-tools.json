@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
     {
@@ -27,6 +27,91 @@
               "component",
               "pricing"
             ]
+          },
+          "appearancePlan": {
+            "description": "Optional standalone palette check. Give a trusted accessible baseline from the brief, available model suggestions and keys fixed by the user. Six-digit hex only. For targeted edits use revision instead. Never send raw content.",
+            "type": "object",
+            "properties": {
+              "base": {
+                "type": "object",
+                "properties": {
+                  "paper": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ink": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "button": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 900
+                  }
+                },
+                "required": [
+                  "paper",
+                  "ink",
+                  "button",
+                  "label",
+                  "weight"
+                ],
+                "additionalProperties": false
+              },
+              "proposal": {
+                "type": "object",
+                "properties": {
+                  "paper": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ink": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "button": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 900
+                  }
+                },
+                "additionalProperties": false
+              },
+              "locked": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "paper",
+                    "ink",
+                    "button",
+                    "label",
+                    "weight"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "base"
+            ],
+            "additionalProperties": false
           },
           "revision": {
             "description": "For a targeted edit only. Include known approved presets, scope listing only user-requested keys, and proposed changes. Omit unknown fields. No free text.",

@@ -70,3 +70,30 @@ test('run all three entry points through a linked agent skill',t=>{
  writeFileSync(join(root,'path.json'),JSON.stringify({kind:'campaign',title:'Workshops',steps:[{heading:'June',body:'Register now',label:'Register',href:'/register'}]}));
  assert.equal(run('journey','path.json','--kind').trim(),'campaign');
 });
+
+import {adapt,heroCSS,contrast} from '../skills/seenry/scripts/adaptive.mjs';
+import {intent} from '../skills/seenry/scripts/intent.mjs';
+test('adaptive styling rejects drift and protects explicit choices',()=>{
+ const base={paper:'#ffffff',ink:'#191919',button:'#2255aa',label:'#ffffff',weight:500};
+ const result=adapt({base,locked:['ink'],proposal:{ink:'#222222',button:'red;}',label:'#000000',paper:'FAFAFA',weight:450}});
+ assert.deepEqual(result.plan,{...base,weight:450,paper:'#FAFAFA'});
+ assert.equal(result.mode,'repaired');
+ assert.equal(result.source.ink,'locked');
+ assert.equal(result.reasons.label,'outside direction');
+ assert.equal(adapt({base,proposal:null}).mode,'baseline');
+ assert.throws(()=>adapt({base:{...base,ink:'red'}}));
+ assert.equal(contrast('#000000','#ffffff'),21);
+ assert.match(heroCSS(result,{art:'left'}),/order:-1/);
+ assert.throws(()=>heroCSS({...result,plan:{...base,weight:'1;}'}}));
+ assert.equal(intent('Single music release campaign with one audio excerpt to play').journey,'campaign');
+});
+test('repair the smallest failing color subset and stop on conflicting baseline',()=>{
+ const base={paper:'#ffffff',ink:'#757575',button:'#222222',label:'#ffffff',weight:500};
+ const result=adapt({base,proposal:{...base,ink:'#808080',weight:510}});
+ assert.equal(result.reasons.ink,'contrast');
+ assert.equal(result.plan.weight,510);
+ assert.equal(result.plan.ink,base.ink);
+ assert.equal(adapt({base,proposal:base}).mode,'retained');
+ const conflict=adapt({base:{...base,button:'#ffffff'}});
+ assert.equal(conflict.status,'conflict');assert.throws(()=>heroCSS(conflict));
+});

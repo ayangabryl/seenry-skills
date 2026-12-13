@@ -1,6 +1,7 @@
 // Keep raw briefs on the client. Return only a public task label and evidence IDs.
 // A named deliverable or transaction is stronger than an industry keyword.
 const rules = [
+ ['campaign','release',/\b(?:music|album|record|single) release (?:campaign|landing page)\b/],
  ['campaign','acquisition',/\b(waitlist|lead capture|lead magnet|single offer|campaign landing|event registration|webinar signup|newsletter signup|landing page for (?:a |an )?(?:webinar|workshop))\b/],
  ['campaign','conversion',/\b(sign ?ups?|join|enrol\w*|register|reserv\w*|book|claim|inscription|inscrib\w*)\b.{0,70}\b(event|webinar|session|lesson|workshop|seminar|class|waitlist|free|atelier|taller|clase)\b/],
  ['campaign','resource',/\b(download\w*|get|claim|descarga\w*)\b.{0,54}\b(ebook|e-book|report|pdf|whitepaper|checklist|map|guide|kit)\b/],

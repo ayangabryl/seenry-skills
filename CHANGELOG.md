@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.17.0
+
+- Validate color and weight suggestions against the brief and measured contrast, retain safe choices and report replacements. Recognize single-release campaigns.
+
 ## 3.16.2
 
 - Run plan, composition and journey commands through symlinked agent installs.

@@ -1,3 +1,4 @@
+import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 // Local project only. No uploads. Run from the project that supplies Playwright.
 import {createRequire} from 'node:module';
@@ -26,12 +27,17 @@ try{
    const inertActions=[...document.querySelectorAll('.cta,.btn,[role=button]')].filter(el=>el.getClientRects().length&&!el.closest('button,a[href]')&&!el.querySelector('button,a[href]')&&el.tabIndex<0).length;
    return {inertActions,width:innerWidth,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clipped:clipped.length,overlaps,missingFonts:[...document.fonts].filter(f=>f.status==='error').length,keyboard:'unchecked',hierarchy:'unchecked',contrastFailures:null};
   });
+  const heroIssues=await page.evaluate(inspectHeroes);
+  if(heroIssues.length){
+   data.briefMismatches=heroIssues.length;
+   console.error('Hero checks at '+width+'px (keep private)',heroIssues);
+  }
   const staged=await page.evaluate(()=>!!document.body.dataset.seenryRole);
   const hasEvidence=expected&&Object.keys(expected).some(k=>['flow','alignment','elements','heading','text','links','images','printedTitles','headingFont','font','copy'].includes(k)&&Object.keys(expected[k]||{}).length);
   if(staged||hasEvidence){
    const issues=await page.evaluate(checkBrief,expected||{});
    if(expected?.printedTitles)issues.push(...await printedIssues(page,expected.printedTitles));
-   if(hasEvidence||issues.length)data.briefMismatches=issues.length;
+   if(hasEvidence||issues.length)data.briefMismatches=(data.briefMismatches||0)+issues.length;
    if(issues.length)console.error('Local checks at '+width+'px (keep private)',issues);
   }
   await page.screenshot({path:dir+'/'+width+'.png',fullPage:true});

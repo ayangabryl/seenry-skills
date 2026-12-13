@@ -4,7 +4,7 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.16.2"
+  version: "3.17.0"
 ---
 
 # Seenry
@@ -22,6 +22,8 @@ Build in the project by default. Inspect the existing interface and real content
 **Build in two passes.** Read the implementation guidance from design_direction. Keep exact strings, names, amounts, image paths and link destinations local. Implement semantic content and actions in the project first. Apply typography and layout separately. Treat returned CSS as role examples and preserve existing tokens. Check type with the loaded font and actual longest labels. Check words printed inside images against nearby labels. Prefer native controls, then wire and test one interaction at a time. Avoid rewriting working markup during a style change.
 
 For standalone pages with foundationCSS, save the structured direction as direction.json. Run `node scripts/compose.mjs direction.json`. Give content only the exact copy, data and paths. Keep art instructions out of the copy. Use style separately for keyboard and hover rules. Review trusted fragments before assembly.
+
+**Adapt to observed failures.** For a new standalone hero with missing choices, broken layouts or failed contrast, keep the verified structure. Use [adaptive styling](references/adaptive.md) before asking for another full rewrite. Set a baseline from real art and the brief. Validate any model suggestions locally with `node scripts/adapt.mjs base.json proposal.json --css`. Never run model CSS or paste this over an existing app. Honor hard constraints. For UI actions use the project icon library or licensed inline SVG, never a text glyph that can become emoji. Check both states in Chromium and WebKit. Report what the baseline supplied.
 
 **Verify model decisions.** Give the model a plain-language summary of the actual task and visual constraints. Keep raw manifest JSON out of the art prompt. Run `node scripts/art-direction.mjs --check plan.json` on each response. Exit 2 means missing or invalid choices. Retry once with only the missing fields and merge valid answers. If still incomplete, run `node scripts/art-direction.mjs --complete direction.json plan.json path.json > resolved.json` (omit path.json when absent). Keep the fallback field list on stderr local. Use resolved.json for compilation and disclose when defaults filled gaps. Respect project tokens and explicit choices. Never claim a default is a model decision.
 
