@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.16.2
+
+- Run plan, composition and journey commands through symlinked agent installs.
+
 ## 3.16.1
 
 - Read single literal preset changes locally before asking a model to generate a plan.

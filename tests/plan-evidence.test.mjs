@@ -53,3 +53,20 @@ test('only propose a literal preset for a single clear edit',()=>{
  assert.deepEqual(explicitEdit('Use a black background.'),{paper:'black'});
  for(const brief of ['Not a red accent','Use red or blue for the accent','Set the accent to red and change the weight','Use a black background on the footer','Make it elegant','Use 450 weight',null])assert.equal(explicitEdit(brief),null);
 });
+
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,symlinkSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+test('run all three entry points through a linked agent skill',t=>{
+ const root=mkdtempSync(join(tmpdir(),'seenry-revision-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const folder=join(root,'agent');
+ symlinkSync(resolve('skills/seenry'),folder,process.platform==='win32'?'junction':'dir');
+ const run=(script,...args)=>execFileSync(process.execPath,[join(folder,'scripts',script+'.mjs'),...args],{cwd:root,encoding:'utf8'});
+ assert.match(run('art-direction'),/Choose typography/);
+ writeFileSync(join(root,'input.json'),JSON.stringify({implementation:{markup:'<main></main>',foundationCSS:'main{}'}}));
+ assert.ok(JSON.parse(run('compose','input.json')));
+ writeFileSync(join(root,'path.json'),JSON.stringify({kind:'campaign',title:'Workshops',steps:[{heading:'June',body:'Register now',label:'Register',href:'/register'}]}));
+ assert.equal(run('journey','path.json','--kind').trim(),'campaign');
+});

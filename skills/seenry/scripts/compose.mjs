@@ -1,7 +1,8 @@
 // Local aid for small models. Accept trusted project fragments only. No network calls.
 import {artPrompt} from './art-direction.mjs';
 import {readFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {realpathSync} from 'node:fs';
 export function phases(direction){
  const {markup,foundationCSS}=direction.implementation;
  if(!markup||!foundationCSS)throw Error('No matching composition. Use the project components.');
@@ -21,7 +22,11 @@ export function assemble(direction,fragment,states='',font=''){
  const marker=['menu','article','transit','gallery','pricing','programme','dashboard'].includes(role)?' data-seenry-role="'+role+'"':'';
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title><style>'+face+foundationCSS+states+'</style><body'+marker+'>'+fragment+'</body></html>';
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+function isMain(){
+ try{return !!process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))}
+ catch{return false}
+}
+if(isMain()){
  const [file,html,css,font]=process.argv.slice(2);
  const result=JSON.parse(await readFile(file,'utf8')),direction=result.structuredContent??result;
  console.log(html?assemble(direction,await readFile(html,'utf8'),css?await readFile(css,'utf8'):'',font):JSON.stringify(phases(direction)));

@@ -1,6 +1,7 @@
 // Local semantic pass. Project data owns copy, actions and field values. No model HTML.
 import {readFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {realpathSync} from 'node:fs';
 
 function text(value) {
  if(typeof value!=='string'||!value.trim())throw Error('Missing approved text');
@@ -100,7 +101,11 @@ export function spacingCSS(raw){
  return rules.join('\n');
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+function isMain(){
+ try{return !!process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))}
+ catch{return false}
+}
+if(isMain()){
  const raw=await readFile(process.argv[2],'utf8');
  if(process.argv.includes('--spacing')){console.log(spacingCSS(raw));}
  else{

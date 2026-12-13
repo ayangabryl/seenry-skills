@@ -1,6 +1,7 @@
 import {fields as vocabulary,preserve,chooseMedium,explicitEdit} from './design-guard.mjs';
 import {readFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {realpathSync} from 'node:fs';
 export const artPrompt=`
 Choose typography and composition for the actual content. Output one JSON object with exactly these keys. Pick one listed value per field.
 idea: a single specific design decision and why it helps
@@ -148,7 +149,11 @@ export function alternatePrompt(first,direction){
   .replace(/^rhythm:.*$/m,'rhythm: '+options(['regular','spacious','tight']))
   +'\nUse the alternative scale and spacing listed. Preserve explicit brief constraints.';
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+function isMain(){
+ try{return !!process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))}
+ catch{return false}
+}
+if(isMain()){
  const [direction,plan,required]=process.argv.slice(2);
  const read=async file=>JSON.parse(await readFile(file,'utf8'));
  if(direction==='--edit'){
