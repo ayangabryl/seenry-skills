@@ -27,7 +27,7 @@ try{
    return {inertActions,width:innerWidth,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clipped:clipped.length,overlaps,missingFonts:[...document.fonts].filter(f=>f.status==='error').length,keyboard:'unchecked',hierarchy:'unchecked',contrastFailures:null};
   });
   const staged=await page.evaluate(()=>!!document.body.dataset.seenryRole);
-  const hasEvidence=expected&&Object.keys(expected).some(k=>['heading','text','links','images','printedTitles','headingFont','font','copy'].includes(k)&&Object.keys(expected[k]||{}).length);
+  const hasEvidence=expected&&Object.keys(expected).some(k=>['alignment','elements','heading','text','links','images','printedTitles','headingFont','font','copy'].includes(k)&&Object.keys(expected[k]||{}).length);
   if(staged||hasEvidence){
    const issues=await page.evaluate(checkBrief,expected||{});
    if(expected?.printedTitles)issues.push(...await printedIssues(page,expected.printedTitles));

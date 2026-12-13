@@ -4,7 +4,7 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.14.0"
+  version: "3.14.1"
 ---
 
 # Seenry
@@ -16,6 +16,10 @@ Build in the project by default. Inspect the existing interface and real content
 For standalone pages with foundationCSS, save the structured direction as direction.json. Run `node scripts/compose.mjs direction.json`. Give content only the exact copy, data and paths. Keep art instructions out of the copy. Use style separately for keyboard and hover rules. Review trusted fragments before assembly.
 
 **Make two visual directions locally.** Give art the original brief and roles. Use `node scripts/art-direction.mjs direction.json first.json --alternate` for a fresh second pass with the same brief. Do not show the first JSON to the model. Check that the two results actually differ. Keep explicit constraints in required.json using the same fields, for example {"accent":"blue","emphasis":"data"}. Compile each with `node scripts/art-direction.mjs direction.json plan.json required.json` and append its CSS after the state rules in a separate candidate file. Use `node scripts/compose.mjs direction.json main.html candidate.css [local-variable-font-path]` for each preview. Keep content identical. Set the real title, language and supported font weights. Review both renders. Reject lost copy, false artwork, poor contrast or broken actions. Choose by subject fit, readability of the longest line and hierarchy. Patch the winner in the real stack. Do not ask for a pick unless requested. If candidates fail, keep working project styles. In existing apps use scoped components and their tokens. Never send local plans or code to MCP.
+
+For a full landing page, plan the actual story from the brief. Give small models one section or behavior at a time. Share a single font and spacing system. Lock names, headings, links, media paths and IDs before styling. Integrate real interactions, then check the entire page including the footer. Never deliver a hero alone. Test every link and keyboard action. Check audio by playing, pausing and seeking.
+
+For alignment, include only requested relationships in the local manifest. Example `{"elements":{"#detail h2":{"text":"Two dials","weight":500}},"alignment":[{"first":"#detail img","second":"#detail .copy","desktop":"before","phone":"stacked","gap":16}]}`. Target single visible elements. Use before for left of, above for vertical order, stacked for either vertical order, left or right for matching edges, center for matching horizontal centers. Gap is a minimum in pixels. Default breakpoint is 800px. Verify at intermediate sizes too.
 
 For a precise brief, derive a temporary local JSON file yourself with the applicable keys, for example `{"heading":"Orders","text":["£40"],"links":{"/orders":"All orders"},"images":["/cover.webp"],"font":"Inter","headingFont":"Inter","printedTitles":{"/cover.webp":"Blue Hour"}}`. Use printedTitles for required text on same-origin covers and posters. Tesseract is optional. If unavailable or inconclusive inspect the pixels locally. Never trust alt text alone or rename the product to match the wrong artwork. Compare the visible crop and caption as well. Use headingFont for the first declared h1 family and font for a loaded web font. Use copy only for a strict allowlist of words. Pass its filename to `node scripts/measure.mjs <local-url> <file>`. Keep stderr, the file and screenshots private. Send only observed numeric counts and status fields. Remove the temporary file after checking. Without the script, check locally with browser tools. Never request extra steps from the user.
 

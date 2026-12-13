@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.1
+
+- Check section alignment, scoped text and rendered font weights. Review complete landing pages and their interactions.
+
 ## 3.14.0
 
 - Give compact models two separate visual directions, a shared content pass and a local CSS compiler for comparison before delivery.
