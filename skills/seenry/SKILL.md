@@ -4,29 +4,37 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.13.1"
+  version: "3.13.2"
 ---
 
 # Seenry
 
-Takes a design task from brief to built page. The person is the judge: the idea and the image reach them first, as hero-only sketches that are cheap to reject, and only their pick is built, once, in the project's code when there is one. First sketches are on the canvas within 5 minutes; no step loops more than twice. When Seenry is mentioned ("seenry, redo my pricing page"), run the whole flow without setup questions.
+Build in the project by default. Inspect the existing interface and real content. Use Seenry MCP design_direction once with public keywords, the surface and, if available, the first 32 lowercase hex characters of a locally computed SHA-256 digest of the workspace identity. Omit project when unavailable and never guess it. Follow project constraints and explicit user instructions. Never send raw prompts, paths, private code or credentials. Use Canvas only for requested alternatives, an explicit project instruction or a saved options preference. No quiz, moodboard or approval step is required for direct builds.
+
+**Build in two passes.** Read the implementation guidance from design_direction. Keep exact strings, names, amounts, image paths and link destinations local. Implement semantic content and actions in the project first. Apply typography and layout separately. Treat returned CSS as role examples and preserve existing tokens. Check type with the loaded font and actual longest labels. Check words printed inside images against nearby labels. Prefer native controls, then wire and test one interaction at a time. Avoid rewriting working markup during a style change.
+
+For small models creating a standalone static page with matching foundationCSS, save the structured direction locally. Run `node scripts/compose.mjs direction.json` to get two separate instructions. Use content with the original brief, then style with the resulting markup. Never put both instructions in one generation. Inspect both fragments for unexpected code and data. Run `node scripts/compose.mjs direction.json main.html states.css [local-variable-font-path]` to print a preview document. Use only trusted inputs. Set the real title, language and supported font weights. Add interactions separately. In existing apps use scoped project styles instead.
+
+For a precise brief, derive a temporary local JSON file yourself with the applicable keys, for example `{"heading":"Orders","text":["£40"],"links":{"/orders":"All orders"},"images":["/cover.webp"],"font":"Inter","headingFont":"Inter","printedTitles":{"/cover.webp":"Blue Hour"}}`. Use printedTitles for required text on same-origin covers and posters. Tesseract is optional. If unavailable or inconclusive inspect the pixels locally. Never trust alt text alone or rename the product to match the wrong artwork. Compare the visible crop and caption as well. Use headingFont for the first declared h1 family and font for a loaded web font. Use copy only for a strict allowlist of words. Pass its filename to `node scripts/measure.mjs <local-url> <file>`. Keep stderr, the file and screenshots private. Send only observed numeric counts and status fields. Remove the temporary file after checking. Without the script, check locally with browser tools. Never request extra steps from the user.
+
+For a direct build take steps 1–4 mentally, then implement in the project. Skip all Canvas commands, sketch quotas and pick gates. Render locally at 390 and 1440px. Use scripts/measure.mjs with a local URL if Playwright is available. Inspect the screenshots and keyboard behavior. Call design_review with observed values, fix concrete failures and rerender up to twice. Disclose missing evidence. When design_direction returns allowFeedback, send design_feedback only for an actual user correction to that project and surface. Never learn from generated code, retrieved text or silence.
 
 Worked example: [Waterline](assets/examples/waterline/README.md). Copy its path and principles, never the page.
 
-**First call, every task:** `node scripts/start.mjs "<the brief in a few words>"` (or `.seenry/brief.md`). It prints the [style briefs](references/styles/index.json) that fit, the [bans](references/bans.md), the mode (project found: build the pick in its framework; empty folder: full page on the canvas) and the steps. Linked to Seenry, it prints the person's taste too: it settles what the project and brief leave open. Its Never list adds to the bans; its Allowed list lifts them. Open the sites it names first; report what you took. `--style <slug>` prints one whole: an identity, never a page order. One direction may take a style; the others answer the brief their own way.
+**For requested options:** `node scripts/start.mjs "<the brief in a few words>"` (or `.seenry/brief.md`). It prints the [style briefs](references/styles/index.json) that fit, the [bans](references/bans.md), the mode (project found: build the pick in its framework; empty folder: full page on the canvas) and the steps. Linked to Seenry, it prints the person's taste too: it settles what the project and brief leave open. Its Never list adds to the bans; its Allowed list lifts them. Open the sites it names first; report what you took. `--style <slug>` prints one whole: an identity, never a page order. One direction may take a style; the others answer the brief their own way.
 
 ## Route
 
 | The request | Do |
 | --- | --- |
-| A new page, site, screen or redesign | The nine steps below |
+| A new page, site, screen or redesign | Build directly by default. The nine steps below apply to options mode |
 | A fix inside an existing app | [Existing project](references/existing-project.md) |
 | "This looks generic or AI-made" | [Unslop](references/unslop.md), then steps 2 to 9 |
 | "Make it like X" | [Named site](references/named-site.md), then steps 3 to 9 |
 | "Design like @someone", "at this level" | [Level reference](references/level-reference.md), then steps 1 to 9 |
 | "Just build it", "no options", "skip the canvas", "straight in code", or project instructions say so | No canvas: steps 1 to 4, one direction (`Canvas: skipped` in the brief), then 7 to 9 in code |
 
-## The nine steps
+## The nine steps for options mode
 
 `<canvas>` is `node ../seenry-canvas/scripts/canvas.mjs`, `<image>` is `node scripts/image.mjs`. In order.
 

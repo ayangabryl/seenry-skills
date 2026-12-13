@@ -1,6 +1,6 @@
 # Seenry skills
 
-Agent skills that make an AI work like a design studio. The agent puts two or three hero sketches on a local canvas, the person picks, and the pick is built once, straight in the project's code, with exact craft values and real references from the optional Seenry MCP. "Just build it" skips the canvas. Mention Seenry in any agent ("seenry, redo my pricing page") and it runs the whole flow.
+Build directly in your project with Seenry. A connected agent can request design guidance and check its implementation locally. Ask for options or select them in your preferences to compare sketches on the canvas.
 
 | Skill | Use it for |
 | --- | --- |
@@ -18,7 +18,7 @@ Agent skills that make an AI work like a design studio. The agent puts two or th
 | [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows, Expo and Reanimated motion, modern Swift |
 | [seenry-video](skills/seenry-video/SKILL.md) | Product films as code, from studied references to a mastered MP4 |
 
-## How it works
+## When you request options
 
 1. **Brief from real material.** Real copy, prices, screenshots and photographs. Proof is never invented; anything assumed is listed for the owner.
 2. **Build the default, then leave it.** The agent builds the page any model would make for this brief and puts it on the canvas, so every option can show how it differs.

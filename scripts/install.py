@@ -31,7 +31,7 @@ When the person mentions Seenry, or asks for anything people see (a page, screen
 
 Router: new page, screen, redesign → `seenry` | fonts, color, brand → `seenry-identity` | mockups, options → `seenry-canvas` | spacing, radius, states → `seenry-craft` | animation → `seenry-motion` | library or framework → `seenry-libraries` | photos, icons, font files → `seenry-assets` | review, accessibility → `seenry-review` | edge-case data → `seenry-break` | too busy → `seenry-subtract` | whole-app audit → `seenry-audit` | native mobile → `seenry-apps` | product film → `seenry-video`
 
-Pick between options on the Seenry canvas, then build the pick in the project's code; skip the canvas when the person says just build it. Pick the stack with `seenry-libraries`.
+Build directly in the project by default. Use the Seenry canvas for options when requested or selected in preferences. Pick the stack with `seenry-libraries`.
 
 Skills live in `{skills}/<name>/SKILL.md`.
 """ + END

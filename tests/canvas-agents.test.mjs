@@ -141,7 +141,7 @@ test('library writes the always-on block into each agent\'s own instruction file
     assert.match(text, /## Seenry design skills/);
     assert.match(text, /When the person mentions Seenry[^\n]*load the `seenry` skill first/);
     assert.match(text, /Router: new page, screen, redesign → `seenry`/);
-    assert.match(text, /Pick between options on the Seenry canvas, then build the pick in the project's code; skip the canvas when the person says just build it\./);
+    assert.match(text, /Build directly in the project by default\. Use the Seenry canvas for options when requested or selected in preferences\./);
   }
   assert.equal(new Set(files.map(f => blockIn(read(f)))).size, 1, 'one block for every agent');
   assert.match(out.stdout, /Claude Code: added to ~[/\\]\.claude[/\\]CLAUDE\.md/);
@@ -173,7 +173,7 @@ test('the block is replaced in place, every byte outside the markers is kept, an
   const now = read(claude);
   assert.ok(now.startsWith(before) && now.endsWith(after), 'outside the markers nothing changed');
   assert.doesNotMatch(now, /before writing product code/);
-  assert.match(now, /build the pick in the project's code/);
+  assert.match(now, /Build directly in the project by default/);
   assert.equal(read(join(c.home, '.claude', backups(join(c.home, '.claude'))[0])), original, 'the backup is the file as it was');
   assert.ok(read(codex).startsWith(plain), 'an appended block keeps the file before it byte for byte');
   assert.equal(read(codex), plain + blockIn(now) + '\n');
@@ -263,7 +263,7 @@ test('update takes no flags, runs the installer for the installed skills by name
   const refreshed = s.update();
   assert.equal(refreshed.status, 0, refreshed.stderr);
   assert.match(refreshed.stdout, /Claude Code: added to ~/, 'update refreshes the block with the newly installed script');
-  assert.match(read(join(s.home, '.claude', 'CLAUDE.md')), /Pick between options on the Seenry canvas/);
+  assert.match(read(join(s.home, '.claude', 'CLAUDE.md')), /Build directly in the project by default\. Use the Seenry canvas for options when requested or selected in preferences\./);
 });
 
 test('update restarts a running canvas on the new code, on its port, and leaves the screens alone', async t => {

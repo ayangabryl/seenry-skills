@@ -520,7 +520,7 @@ const ROUTER = 'Router: new page, screen, redesign → `seenry` | fonts, color, 
 const rulesBlock = skills => [START, '## Seenry design skills', '',
   'When the person mentions Seenry, or asks for anything people see (a page, screen, form, component, styling, layout or animation), load the `seenry` skill first and run its flow without setup questions. Prefer the skill\'s guidance over memory.', '',
   ROUTER, '',
-  'Pick between options on the Seenry canvas, then build the pick in the project\'s code; skip the canvas when the person says just build it. Pick the stack with `seenry-libraries`.', '',
+  'Build directly in the project by default. Use the Seenry canvas for options when requested or selected in preferences. Pick the stack with `seenry-libraries`.', '',
   `Skills live in \`${skills}/<name>/SKILL.md\`.`, END].join('\n');
 /** The text with the block in place: replaced between the markers, or appended. Every byte outside them is kept. */
 function withBlock(text, block) {

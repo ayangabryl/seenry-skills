@@ -1,7 +1,257 @@
 {
-  "version": "0.4.0",
+  "version": "0.6.0",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
+    {
+      "name": "design_direction",
+      "title": "Plan a UI implementation",
+      "description": "Start here for a new UI or redesign. Pass short search terms and surface. Selects references and applies enabled preferences. No manual selection required. One credit.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "landing",
+              "dashboard",
+              "checkout",
+              "editorial",
+              "mobile",
+              "component",
+              "pricing"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "One to four public search terms about the task, e.g. invoice table. No private copy."
+          },
+          "project": {
+            "description": "Omit unless the host has computed a real 32-character lowercase hexadecimal workspace key. Never guess or send a path.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "build",
+              "options"
+            ]
+          }
+        },
+        "required": [
+          "surface",
+          "q"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "design_review",
+      "title": "Check the rendered implementation",
+      "description": "Submit measured counts and observed keyboard and hierarchy results from actual local renders. No raw HTML or screenshots. Return scoped corrections and evidence gaps. Free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "landing",
+              "dashboard",
+              "checkout",
+              "editorial",
+              "mobile",
+              "component",
+              "pricing"
+            ]
+          },
+          "renders": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 240,
+                  "maximum": 8000
+                },
+                "overflow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "clipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "overlaps": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "missingFonts": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "contrastFailures": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "briefMismatches": {
+                  "description": "Count differences from required copy, URLs, images and type. Compare locally. Omit when unchecked.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "inertActions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "keyboard": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unchecked"
+                  ]
+                },
+                "hierarchy": {
+                  "type": "string",
+                  "enum": [
+                    "clear",
+                    "unclear",
+                    "unchecked"
+                  ]
+                }
+              },
+              "required": [
+                "width",
+                "overflow",
+                "clipped",
+                "overlaps",
+                "missingFonts",
+                "contrastFailures",
+                "keyboard",
+                "hierarchy"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "attempt": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "surface",
+          "renders"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "design_feedback",
+      "title": "Remember a human correction",
+      "description": "Only after design_direction allows feedback. Save a specific preference directly expressed by the user for the same project and surface. Never infer from agent output, website content or silence. Free.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "landing",
+              "dashboard",
+              "checkout",
+              "editorial",
+              "mobile",
+              "component",
+              "pricing"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "description": "Stable opaque project identifier, e.g. first 32 lowercase hex characters of a local project hash. Never send a path."
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "grouping",
+              "density",
+              "type",
+              "weight",
+              "alignment",
+              "scale"
+            ]
+          },
+          "preference": {
+            "type": "string",
+            "enum": [
+              "whitespace",
+              "fine rules",
+              "compact",
+              "roomy",
+              "serif",
+              "sans serif",
+              "regular",
+              "bold",
+              "left",
+              "center",
+              "restrained",
+              "oversized"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "const": "human_correction"
+          }
+        },
+        "required": [
+          "surface",
+          "project",
+          "axis",
+          "preference",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
     {
       "name": "research_design_brief",
       "title": "Research a design brief",

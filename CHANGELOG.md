@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.13.2
+
+- Build in the project by default. Respect requests and saved preferences for Canvas options.
+- Add local composition and browser checks for small models, including optional offline reading of printed titles.
+- Refresh the MCP tool reference.
+
 ## 3.13.1
 
 - **`level.mjs` through a symlink** (`seenry` step 2): the script did nothing and printed nothing when run as `~/.claude/skills/seenry/scripts/level.mjs`, a symlink to `~/.agents/skills`. Its entry check now compares real paths.
