@@ -4,14 +4,14 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.16.0"
+  version: "3.16.1"
 ---
 
 # Seenry
 
 Build in the project by default. Inspect the existing interface and real content. Use Seenry MCP design_direction once with public keywords, the surface and, if available, the first 32 lowercase hex characters of a locally computed SHA-256 digest of the workspace identity. Omit project when unavailable and never guess it. Follow project constraints and explicit user instructions. Never send raw prompts, paths, private code or credentials. Use Canvas only for requested alternatives, an explicit project instruction or a saved options preference. No quiz, moodboard or approval step is required for direct builds.
 
-**Targeted edits.** For an existing design change only what the user specified. Skip new directions. For known preset values pass revision with approved, scope and changes to design_direction, e.g. {"approved":{"accent":"green","weight":400},"scope":["accent"],"changes":{"accent":"blue"}}. Use only actual requested changes. On conflict preserve the original. For local complete plans use `node scripts/art-direction.mjs --revise approved.json changes.json accent > candidate.json` with the actual changed keys after the filenames. Prefer literal user values over model guesses. Exit 2 means keep the original. Verify changed and unchanged computed styles at both widths before replacing an approved plan. Keep custom project tokens outside presets.
+**Targeted edits.** For an existing design change only what the user specified. Skip new directions. For known preset values pass revision with approved, scope and changes to design_direction, e.g. {"approved":{"accent":"green","weight":400},"scope":["accent"],"changes":{"accent":"blue"}}. Use only actual requested changes. On conflict preserve the original. Use the local start.mjs edit hint only when it matches the current request exactly. For a single literal change to a complete standalone preset, run `node scripts/art-direction.mjs --edit approved.json request.txt > candidate.json` locally with just that request. If unsupported, never overwrite approved.json. For other local complete plans use `node scripts/art-direction.mjs --revise approved.json changes.json accent > candidate.json` with the actual changed keys after the filenames. Prefer literal user values over model guesses. Exit 2 means keep the original. Verify changed and unchanged computed styles at both widths before replacing an approved plan. Keep custom project tokens outside presets.
 
 **Use real material.** When the task calls for sound, imagery, a tested example or figures, choose listen, inspect, run or compare. Use read for text. Only include capabilities you have verified in evidence.available with evidence.requested. For local files check `node scripts/art-direction.mjs --medium listen inventory.json` using trusted local paths such as {"listen":"./study.mp3"}. Confirm subject, playback or behavior separately. Follow the returned medium and use text when missing. Never send the inventory or paths to MCP.
 

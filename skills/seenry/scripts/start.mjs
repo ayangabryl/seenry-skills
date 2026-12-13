@@ -12,6 +12,7 @@
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
+import {explicitEdit} from './design-guard.mjs';
 import {intent,buildMode} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -126,6 +127,7 @@ async function main(args) {
   if (slug && !index.some(s => s.slug === slug)) { console.error(`No style "${slug}". The shelf: ${index.map(s => s.slug).join(', ')}`); return 2; }
   const matches = slug ? index.filter(s => s.slug === slug) : matchStyles(brief, index);
   const mine = args.includes('--no-taste') ? '' : await taste();
+  const edit=explicitEdit(brief);
   const visitor=intent(brief,flag('suggested'));
   const action=buildMode(args,brief,mine);
   const directSteps=[
@@ -134,7 +136,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -150,6 +152,7 @@ async function main(args) {
   }
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
+  if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());

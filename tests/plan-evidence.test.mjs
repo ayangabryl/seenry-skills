@@ -45,3 +45,11 @@ test('limit proposed revisions to requested keys and refuse invalid changes',()=
  assert.deepEqual(chooseMedium('listen',['listen']),{medium:'listen',rejected:false});
  assert.throws(()=>chooseMedium('run',['/file']));
 });
+
+import {explicitEdit} from '../skills/seenry/scripts/design-guard.mjs';
+test('only propose a literal preset for a single clear edit',()=>{
+ assert.deepEqual(explicitEdit('Please set the accent colour to pink.'),{accent:'pink'});
+ assert.deepEqual(explicitEdit('Use a 500 weight for the headline and leave everything else.'),{weight:500});
+ assert.deepEqual(explicitEdit('Use a black background.'),{paper:'black'});
+ for(const brief of ['Not a red accent','Use red or blue for the accent','Set the accent to red and change the weight','Use a black background on the footer','Make it elegant','Use 450 weight',null])assert.equal(explicitEdit(brief),null);
+});

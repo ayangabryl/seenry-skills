@@ -1,4 +1,4 @@
-import {fields as vocabulary,preserve,chooseMedium} from './design-guard.mjs';
+import {fields as vocabulary,preserve,chooseMedium,explicitEdit} from './design-guard.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 export const artPrompt=`
@@ -151,7 +151,14 @@ export function alternatePrompt(first,direction){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [direction,plan,required]=process.argv.slice(2);
  const read=async file=>JSON.parse(await readFile(file,'utf8'));
- if(direction==='--revise'){
+ if(direction==='--edit'){
+  try{
+   const patch=explicitEdit(await readFile(required,'utf8'));
+   if(!patch)throw Error('No single unambiguous preset edit. Preserve the approved plan and review the brief.');
+   const result=reviseArt(await readFile(plan,'utf8'),patch,Object.keys(patch));
+   console.log(JSON.stringify(result.plan));
+  }catch(err){console.error(err.message);process.exitCode=2}
+ }else if(direction==='--revise'){
   try{
    const result=reviseArt(await readFile(plan,'utf8'),await readFile(required,'utf8'),process.argv.slice(5));
    console.error(JSON.stringify({ignored:result.ignored}));

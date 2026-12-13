@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.16.1
+
+- Read single literal preset changes locally before asking a model to generate a plan.
+
 ## 3.16.0
 
 - Preserve approved choices during focused revisions. Check media availability locally and fall back to text.
