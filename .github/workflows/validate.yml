@@ -56,6 +56,7 @@ jobs:
       - name: Exercise geometry, icons and rendered evidence
         shell: bash
         run: |
+          node tests/journey.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/confirmation-burst.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/ink-compare.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/pointer-tilt.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"

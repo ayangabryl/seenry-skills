@@ -4,12 +4,16 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.14.1"
+  version: "3.15.0"
 ---
 
 # Seenry
 
 Build in the project by default. Inspect the existing interface and real content. Use Seenry MCP design_direction once with public keywords, the surface and, if available, the first 32 lowercase hex characters of a locally computed SHA-256 digest of the workspace identity. Omit project when unavailable and never guess it. Follow project constraints and explicit user instructions. Never send raw prompts, paths, private code or credentials. Use Canvas only for requested alternatives, an explicit project instruction or a saved options preference. No quiz, moodboard or approval step is required for direct builds.
+
+**Choose the visitor path locally.** Include journey with design_direction when clear. Decide from the desired outcome. Use marketing for service discovery across audiences, campaign for one targeted offer (including a report download), product for purchasing an item, docs for instructions, portfolio for evaluating work, app for a signed-in task. Omit it if unclear. Follow visitorPath when applicable. Scope facts to that task before generation. Keep required legal links. For each image identify the supplied file or separately generated original and verify its subject and crop. If missing, use the project's asset workflow or disclose the gap.
+
+**Protect content and behavior.** For a small model building standalone native HTML, derive a local file from verified content, in the requested order. Run `node scripts/journey.mjs path.json` for semantic markup and again with `--expected` for local measure.mjs evidence. See [visitor checks](references/journey.md). Keep project components in existing apps. Change to a non-default option and check the actual payload and outcome with an intercepted local request. Never submit a real order. Fix failures and recheck both widths. Report unverified behavior.
 
 **Build in two passes.** Read the implementation guidance from design_direction. Keep exact strings, names, amounts, image paths and link destinations local. Implement semantic content and actions in the project first. Apply typography and layout separately. Treat returned CSS as role examples and preserve existing tokens. Check type with the loaded font and actual longest labels. Check words printed inside images against nearby labels. Prefer native controls, then wire and test one interaction at a time. Avoid rewriting working markup during a style change.
 

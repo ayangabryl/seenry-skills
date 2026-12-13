@@ -28,6 +28,18 @@
               "pricing"
             ]
           },
+          "journey": {
+            "description": "Visitor goal. Use marketing for service discovery, campaign for a single offer, signup or report download, product for buying one item, docs for instructions, portfolio for evaluating work or app for a signed-in task. Omit if unclear.",
+            "type": "string",
+            "enum": [
+              "marketing",
+              "campaign",
+              "product",
+              "docs",
+              "portfolio",
+              "app"
+            ]
+          },
           "q": {
             "type": "string",
             "minLength": 2,

@@ -41,7 +41,7 @@ export function checkBrief(expected) {
  }
  const titles=[...document.querySelectorAll('h1')].filter(visible);
  if(expected.heading&&(titles.length!==1||clean(titles[0].innerText)!==expected.heading))issues.push('Use exactly one h1 with exact text '+JSON.stringify(expected.heading));
- for(const value of expected.text||[])if(!text.includes(value))issues.push('Restore exact visible text '+JSON.stringify(value));
+ for(const value of expected.text||[])if(!text.includes(clean(value)))issues.push('Restore exact visible text '+JSON.stringify(value));
  for(const [href,label] of Object.entries(expected.links||{})){
   const links=[...root.querySelectorAll('a[href]')].filter(a=>visible(a)&&a.getAttribute('href')===href);
   if(!links.some(a=>!label||clean(a.innerText)===label))issues.push('Use href '+href+(label?' with exact link text '+JSON.stringify(label):''));
@@ -49,6 +49,45 @@ export function checkBrief(expected) {
  for(const path of expected.images||[]){
   if(![...root.querySelectorAll('img')].some(img=>visible(img)&&img.getAttribute('src')===path&&img.naturalWidth>0))issues.push('Load the image at '+path);
   if(text.includes(path))issues.push('Remove '+path+' from visible copy. Keep the img src.');
+ }
+ if(expected.flow){
+  const {order=[],targets=[],forms=[],strict=false}=expected.flow;
+  let previous;
+  for(const selector of order){
+   const nodes=[...document.querySelectorAll(selector)].filter(visible);
+   if(nodes.length!==1){issues.push('Restore one visible step '+selector);continue}
+   const current=nodes[0];
+   if(previous&&(!(previous.compareDocumentPosition(current)&4)||current.getBoundingClientRect().top+1<previous.getBoundingClientRect().top))issues.push('Restore visitor order at '+selector);
+   previous=current;
+  }
+  const links=[...document.querySelectorAll('a[href]')].filter(visible);
+  for(const target of targets){
+   const node=document.getElementById(target.slice(1));
+   if(!node||!visible(node)||!links.some(a=>a.getAttribute('href')===target&&a.innerText.trim()))issues.push('Restore working navigation to '+target);
+  }
+  if(strict){
+   const allowed=new Set([...targets,...Object.keys(expected.links||{})]);
+   if(links.some(a=>!allowed.has(a.getAttribute('href'))))issues.push('Remove unrelated destinations');
+   if(document.forms.length!==forms.length)issues.push('Check unexpected or missing forms');
+  }
+  const remaining=[...document.forms].filter(visible);
+  for(const spec of forms){
+   const index=remaining.findIndex(f=>f.getAttribute('action')===spec.action&&f.method===spec.method&&f.action===new URL(spec.action,location.href).href);
+   if(index<0){issues.push('Restore the form destination and method for '+spec.action);continue}
+   const form=remaining.splice(index,1)[0];
+   const controls=[...form.elements].filter(c=>!c.matches(':disabled'));
+   const submit=controls.find(c=>c.type==='submit'&&visible(c)&&(!spec.label||clean(c.innerText||c.value)===spec.label));
+   if(!submit||submit.hasAttribute('formaction')||submit.hasAttribute('formmethod'))issues.push('Restore the submit action for '+spec.action);
+   for(const field of spec.fields){
+    const matches=controls.filter(c=>c.name===field.name&&c.form===form);
+    const c=matches[0];
+    const mismatch=matches.length!==1||c.type!==(field.options?'select-one':field.type)||
+     (field.type==='hidden'?c.value!==field.value:!visible(c)||!c.required||![...c.labels].some(l=>visible(l)))||
+     field.options?.some(v=>![...c.options].some(o=>o.value===v&&!o.matches(':disabled')));
+    if(mismatch)issues.push('Restore the enabled field '+field.name+' in '+spec.action);
+   }
+   if(strict&&controls.some(c=>c.name&&!spec.fields.some(f=>f.name===c.name)))issues.push('Unexpected submitted field in '+spec.action);
+  }
  }
  if(expected.copy){
   const words=s=>clean(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];

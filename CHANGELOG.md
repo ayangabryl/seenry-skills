@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.15.0
+
+- Scope each page to its visitor goal. Bind approved content and check navigation, native form ownership and chosen values locally.
+
 ## 3.14.1
 
 - Check section alignment, scoped text and rendered font weights. Review complete landing pages and their interactions.
