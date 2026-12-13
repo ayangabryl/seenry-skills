@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.15.3
+
+- Publish Canvas sync status atomically so a simultaneous status read never sees an empty file.
+
 ## 3.15.2
 
 - Reject incomplete model plans before composing CSS. Provide an explicit fallback with per-field attribution.

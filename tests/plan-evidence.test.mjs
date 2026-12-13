@@ -24,3 +24,9 @@ test('preserve valid fields and keep explicit project settings ahead of suggesti
  assert.equal(resolveArt(result.plan,direction,{paper:'mist'}).paper,'#eef2f4');
  assert.deepEqual(completeArt(result.plan,direction).fallbackFields,[]);
 });
+test('recover only exact prompt labels and unquoted known keys, never guesses or arbitrary code',()=>{
+ const raw='{\n voice: "book (Georgia)",\n layout: "axis (aligned edges)",\n ink: "red, green"\n}';
+ assert.deepEqual(checkArt(raw).choices,{voice:'book',layout:'axis'});
+ assert.deepEqual(checkArt('{\n ink: function(){return "red"}\n}').choices,{});
+ assert.deepEqual(checkArt({voice:'book (unexpected)',layout:'axis centered'}).choices,{});
+});

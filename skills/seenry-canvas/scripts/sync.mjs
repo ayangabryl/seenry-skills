@@ -24,7 +24,7 @@
  * Plain Node 18+, no packages.
  */
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, chmodSync, rmSync, realpathSync, openSync, readSync, closeSync, copyFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, mkdirSync, chmodSync, rmSync, realpathSync, openSync, readSync, closeSync, copyFileSync} from 'node:fs';
 import {join, resolve, extname, basename, dirname, relative, sep, delimiter, isAbsolute} from 'node:path';
 import {homedir, hostname} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -629,7 +629,17 @@ async function watch(config) {
   const debounce = Number(flag('debounce', 1500)), asked = Number(flag('pull-every', 10000));
   const every = () => Math.max(asked, serverPoll * 1000 || 10000);
   // canvas.mjs reads this record to say "Synced to Seenry" and to stop the watch with the canvas.
-  const record = join(dir, '.sync.json'), mark = url => { try { writeFileSync(record, JSON.stringify({pid: process.pid, server: config.server, url: url || ''})); } catch {} };
+  const record = join(dir, '.sync.json');
+  // The local server reads this while push resolves. Never expose a truncated record.
+  const mark = url => {
+    const temp = record + '.' + process.pid + '.tmp';
+    try {
+      writeFileSync(temp, JSON.stringify({pid: process.pid, server: config.server, url: url || ''}), {flag: 'wx'});
+      renameSync(temp, record);
+    } catch {
+      try { rmSync(temp, {force: true}); } catch {}
+    }
+  };
   const clear = () => { try { if (JSON.parse(readFileSync(record, 'utf8')).pid === process.pid) rmSync(record, {force: true}); } catch {} };
   mark(); process.on('exit', clear); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));
   console.log(`Watching ${dir}. Changes push to ${config.server}; online feedback is pulled into the canvas. Ctrl-C to stop.`);

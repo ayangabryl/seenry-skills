@@ -33,13 +33,24 @@ const vocabulary={
 export function checkArt(input){
  let data=input;
  if(typeof data==='string'){
-  try{data=JSON.parse(data.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))}
-  catch{data=null}
+  const raw=data.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
+  try{data=JSON.parse(raw)}
+  catch{
+   // Some small models omit quotes around field names. Only repair known keys
+   // at the beginning of lines. Never evaluate code or guess missing values.
+   const quoted=raw.replace(/^(\s*)(idea|paper|ink|accent|voice|weight|scale|rhythm|emphasis|layout)\s*:/gm,'$1"$2":');
+   try{data=JSON.parse(quoted)}catch{data=null}
+  }
  }
  const parsed=!!data&&typeof data==='object'&&!Array.isArray(data);
  const choices={},missing=[];
  for(const [key,allowed] of Object.entries(vocabulary)){
-  const value=parsed?data[key]:undefined;
+  let value=parsed?data[key]:undefined;
+  if(typeof value==='string'){
+   // Accept the exact annotated labels shown to the model in artPrompt.
+   if(key==='voice'&&['grotesk (project variable sans)','book (Georgia)','mono (system monospace)'].includes(value))value=value.split(' ')[0];
+   if(key==='layout'&&['axis (aligned edges)','centered (balanced masthead)','split (title beside content)'].includes(value))value=value.split(' ')[0];
+  }
   if(allowed.includes(value))choices[key]=value;
   else missing.push(key);
  }
