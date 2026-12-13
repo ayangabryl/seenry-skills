@@ -21,6 +21,52 @@ const pigments={
  blue:['#153e98','#95beff'],yellow:['#684e00','#ffe74d'],pink:['#972662','#ff9edd'],cyan:['#005668','#57e9ed'],
  purple:['#512c97','#c8aaff'],brown:['#503422','#e7c6ab']
 };
+// Treat successful parsing and usable design decisions as separate outcomes.
+// Keep the evidence local. Never attribute a filled-in choice to the model.
+const vocabulary={
+ paper:Object.keys(papers),ink:['neutral','plum','blue','red','green','brown'],
+ accent:Object.keys(pigments).filter(k=>!['plum','brown'].includes(k)),
+ voice:['grotesk','book','mono'],weight:[400,500,600,700,800],
+ scale:['compact','measured','poster'],rhythm:['tight','regular','spacious'],
+ emphasis:['title','data','action'],layout:['axis','centered','split']
+};
+export function checkArt(input){
+ let data=input;
+ if(typeof data==='string'){
+  try{data=JSON.parse(data.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))}
+  catch{data=null}
+ }
+ const parsed=!!data&&typeof data==='object'&&!Array.isArray(data);
+ const choices={},missing=[];
+ for(const [key,allowed] of Object.entries(vocabulary)){
+  const value=parsed?data[key]:undefined;
+  if(allowed.includes(value))choices[key]=value;
+  else missing.push(key);
+ }
+ return {parsed,choices,missing,complete:missing.length===0};
+}
+// Use the facts of the project when a small model cannot produce a complete plan.
+// Prefer the existing design system in a real app. These choices are for standalone previews.
+export function completeArt(raw,direction,spec={}){
+ const audit=checkArt(raw);
+ const kind=direction.visitorPath?.journey||spec.kind||direction.surface;
+ const steps=Array.isArray(spec.steps)?spec.steps:[];
+ const dense=kind==='app'||kind==='dashboard'||steps.some(s=>s.fields?.length>1);
+ const reading=kind==='docs'||kind==='editorial'||steps.some(s=>s.code);
+ const illustrated=steps.some(s=>s.image?.src);
+ const long=String(spec.title||'').length>28;
+ const display=!long&&!dense&&!reading&&!illustrated&&['campaign','portfolio'].includes(kind);
+ const action=steps.some(s=>s.action||s.href);
+ const fallback={
+  paper:'white',ink:'neutral',accent:illustrated?'neutral':reading||dense?'blue':'green',
+  voice:'grotesk',weight:500,scale:dense||reading||long?'compact':display?'poster':'measured',
+  rhythm:dense?'tight':illustrated||display?'spacious':'regular',
+  emphasis:dense?'data':action?'action':'title',
+  layout:illustrated&&!dense&&!reading?'split':'axis'
+ };
+ return {plan:{...fallback,...audit.choices},modelFields:Object.keys(audit.choices),fallbackFields:audit.missing};
+}
+
 // Model output is data, never executable CSS. Match whole words such as "tomato-red".
 function choice(raw,options,fallback){
  const words=String(raw).toLowerCase().split(/[^a-z]+/);
@@ -91,10 +137,23 @@ export function alternatePrompt(first,direction){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [direction,plan,required]=process.argv.slice(2);
  const read=async file=>JSON.parse(await readFile(file,'utf8'));
- if(!direction)console.log(artPrompt);
+ if(direction==='--check'){
+  const audit=checkArt(await readFile(plan,'utf8'));
+  console.log(JSON.stringify(audit));
+  if(!audit.complete)process.exitCode=2;
+ }else if(direction==='--complete'){
+  const d=await read(plan);
+  const evidence=completeArt(await readFile(required,'utf8'),d.structuredContent??d,process.argv[5]?await read(process.argv[5]):{});
+  console.error(JSON.stringify({modelFields:evidence.modelFields,fallbackFields:evidence.fallbackFields}));
+  console.log(JSON.stringify(evidence.plan));
+ }else if(!direction)console.log(artPrompt);
  else{
   const d=await read(direction);
   const source=d.structuredContent??d;
-  console.log(required==='--alternate'?alternatePrompt(await read(plan),source):artCSS(await read(plan),source,required?await read(required):{}));
+  const audit=checkArt(await readFile(plan,'utf8'));
+  if(!audit.complete){
+   console.error('Incomplete design choices: '+audit.missing.join(', ')+'. Retry the missing choices or use --complete. No CSS emitted.');
+   process.exitCode=2;
+  }else console.log(required==='--alternate'?alternatePrompt(audit.choices,source):artCSS(audit.choices,source,required?await read(required):{}));
  }
 }

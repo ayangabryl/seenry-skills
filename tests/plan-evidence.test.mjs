@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkArt,completeArt,resolveArt} from '../skills/seenry/scripts/art-direction.mjs';
+test('valid page JSON is not evidence of a visual decision',()=>{
+ const echo=JSON.stringify({kind:'product',steps:[{heading:'Desk clock'}]});
+ const audit=checkArt(echo);
+ assert.equal(audit.parsed,true);
+ assert.equal(audit.complete,false);
+ assert.equal(audit.missing.length,9);
+ for(const raw of [echo,'broken',null,[],{layout:'axis or split',paper:'white;color:red',weight:'400'}]){
+  const result=completeArt(raw,{}, {kind:'product',steps:[{image:{src:'/one.png'}}]});
+  assert.deepEqual(result.modelFields,[]);
+  assert.equal(result.plan.layout,'split');
+  assert.ok(checkArt(result.plan).complete);
+ }
+});
+test('preserve valid fields and keep explicit project settings ahead of suggestions',()=>{
+ const direction={explicit:{pages:'dark'},implementation:{role:'dashboard'}};
+ const result=completeArt('```json\n{"paper":"white","ink":"blue","scale":"massive"}\n```',direction,{kind:'app'});
+ assert.deepEqual(result.modelFields,['paper','ink']);
+ assert.equal(result.fallbackFields.length,7);
+ assert.equal(result.plan.scale,'compact');
+ assert.equal(resolveArt(result.plan,direction).paper,'#202122');
+ assert.equal(resolveArt(result.plan,direction,{paper:'mist'}).paper,'#eef2f4');
+ assert.deepEqual(completeArt(result.plan,direction).fallbackFields,[]);
+});

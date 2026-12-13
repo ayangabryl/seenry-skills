@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.15.2
+
+- Reject incomplete model plans before composing CSS. Provide an explicit fallback with per-field attribution.
+
 ## 3.15.1
 
 - Match direct build and options behavior across text and JSON. Infer a visitor path from local task evidence.

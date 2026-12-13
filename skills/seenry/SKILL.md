@@ -4,7 +4,7 @@ description: "Designs and builds a web page, site, dashboard or product screen f
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.15.1"
+  version: "3.15.2"
 ---
 
 # Seenry
@@ -18,6 +18,8 @@ Build in the project by default. Inspect the existing interface and real content
 **Build in two passes.** Read the implementation guidance from design_direction. Keep exact strings, names, amounts, image paths and link destinations local. Implement semantic content and actions in the project first. Apply typography and layout separately. Treat returned CSS as role examples and preserve existing tokens. Check type with the loaded font and actual longest labels. Check words printed inside images against nearby labels. Prefer native controls, then wire and test one interaction at a time. Avoid rewriting working markup during a style change.
 
 For standalone pages with foundationCSS, save the structured direction as direction.json. Run `node scripts/compose.mjs direction.json`. Give content only the exact copy, data and paths. Keep art instructions out of the copy. Use style separately for keyboard and hover rules. Review trusted fragments before assembly.
+
+**Verify model decisions.** Give the model a plain-language summary of the actual task and visual constraints. Keep raw manifest JSON out of the art prompt. Run `node scripts/art-direction.mjs --check plan.json` on each response. Exit 2 means missing or invalid choices. Retry once with only the missing fields and merge valid answers. If still incomplete, run `node scripts/art-direction.mjs --complete direction.json plan.json path.json > resolved.json` (omit path.json when absent). Keep the fallback field list on stderr local. Use resolved.json for compilation and disclose when defaults filled gaps. Respect project tokens and explicit choices. Never claim a default is a model decision.
 
 **Make two visual directions locally.** Give art the original brief and roles. Use `node scripts/art-direction.mjs direction.json first.json --alternate` for a fresh second pass with the same brief. Do not show the first JSON to the model. Check that the two results actually differ. Keep explicit constraints in required.json using the same fields, for example {"accent":"blue","emphasis":"data"}. Compile each with `node scripts/art-direction.mjs direction.json plan.json required.json` and append its CSS after the state rules in a separate candidate file. Use `node scripts/compose.mjs direction.json main.html candidate.css [local-variable-font-path]` for each preview. Keep content identical. Set the real title, language and supported font weights. Review both renders. Reject lost copy, false artwork, poor contrast or broken actions. Choose by subject fit, readability of the longest line and hierarchy. Patch the winner in the real stack. Do not ask for a pick unless requested. If candidates fail, keep working project styles. In existing apps use scoped components and their tokens. Never send local plans or code to MCP.
 
