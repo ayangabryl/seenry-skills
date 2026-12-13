@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.0
+
+- Give compact models two separate visual directions, a shared content pass and a local CSS compiler for comparison before delivery.
+
 ## 3.13.2
 
 - Build in the project by default. Respect requests and saved preferences for Canvas options.

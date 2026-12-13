@@ -1,12 +1,14 @@
 // Local aid for small models. Accept trusted project fragments only. No network calls.
+import {artPrompt} from './art-direction.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 export function phases(direction){
  const {markup,foundationCSS}=direction.implementation;
  if(!markup||!foundationCSS)throw Error('No matching composition. Use the project components.');
  return {
+  art:artPrompt,
   content:'Write only semantic HTML. '+markup+' No CSS, script, invented text or footer. The first two tags must be <main><h1>. Keep all user strings and root-relative paths exactly as written. The period after a name ends a sentence and is not part of the name.',
-  style:'Return two CSS rules only. First a:hover with text-decoration-thickness and text-underline-offset. Then a:focus-visible with outline and outline-offset. No other selectors or properties. Do not change layout or type.\nExisting CSS: '+foundationCSS+'\nComposition: '+direction.composition
+  style:'For interaction states only, write CSS. First a:hover with text-decoration-thickness and text-underline-offset. Then a:focus-visible with outline and outline-offset. No other selectors or properties. Apply visual decisions separately with art-direction.mjs.\nExisting CSS: '+foundationCSS+'\nComposition: '+direction.composition
  };
 }
 export function assemble(direction,fragment,states='',font=''){
