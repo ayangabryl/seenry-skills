@@ -4,52 +4,53 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.17.0"
+  version: "4.0.0"
 ---
 
 # Seenry Motion
 
-Motion explains a change: where something came from, that the input was heard, what state this is. Everything else stays still.
+Motion explains a change: where something came from, that input was heard, or what state changed. Everything else stays still.
 
 ## Hand-off
 
 | Reads | Leaves | Next |
 | --- | --- | --- |
-| The built screen and, if there is one, `HANDOFF.md` | The motion in code, `MOTION.md`, a passing `motion_score.mjs` run | `seenry-review` (motion review) |
+| The built screen and `HANDOFF.md` if present | Motion in code, `MOTION.md`, passing `motion_score.mjs` run | `seenry-review` (motion review) |
 
 ## 1. Should it move at all?
 
 | How often a person triggers it | Decision |
 | --- | --- |
-| Keyboard shortcut, command menu, typing, anything 100+ times a day | No motion. Stop here. |
-| Tens of times a day (hover, list navigation, tab switching) | 120ms tint or the indicator only, or nothing |
-| Occasionally (menu, dialog, sheet, toast, accordion) | The values below |
-| Rarely or once (onboarding, success, a marketing page) | Room for one signature moment |
+| Keyboard shortcut, command menu, typing, 100+ times/day | No motion. Instant change. |
+| Tens of times/day (hover, list navigation, tabs) | 120ms tint or indicator only, or nothing |
+| Occasionally (menu, dialog, sheet, toast, accordion) | Measured values below |
+| Rarely or once (onboarding, success, studio landing) | Room for one concept-native signature moment |
 
-Then name what the motion explains in one word: **feedback, origin, state, continuity**. If no word fits, it does not move. Data a person is reading never moves for style. When the answer is no, say so in one line and ship the instant change.
+Name what the motion explains in one word: **feedback, origin, state, continuity**. If none fits, it stays still. Data people read never moves for style.
 
 ## 2. Exact values
 
-Reuse the project's tokens when they hold these numbers; never invent a curve.
+Reuse project tokens holding these curves; never invent one.
 
 | Element | Enter | Exit | Curve | Starts from |
 | --- | --- | --- | --- | --- |
 | Press | 80ms | 120ms | out | `scale: 0.97` |
-| Hover tint, colour | 120ms | 120ms | fade | colour only, never position; no hover shadow, lift or scale unless the person asks |
+| Hover tint, colour | 120ms | 120ms | fade | colour only; zero hover lift, shadow or scale unless requested |
 | Tooltip | 120ms after 400ms dwell | 80ms | out | `opacity: 0; scale: 0.97`, trigger side |
 | Menu, dropdown, popover | 180ms | 100ms | out | `opacity: 0; scale: 0.96; translate: 0 -4px`, trigger corner |
 | Dialog | 240ms | 140ms | out | `opacity: 0; scale: 0.96`, centre |
 | Sheet, drawer | 280ms | 180ms | out | `translate: 0 100%`, its own edge |
 | Toast | 240ms | 140ms | out | `opacity: 0; translate: 0 16px` |
-| Tab indicator | 180ms | n/a | move | `clip-path` to the new tab |
+| Tab indicator | 180ms | n/a | move | `clip-path` to new tab |
 | Tab or view content | 120ms | 0ms | fade | `opacity: 0`, no travel |
 | Accordion | 240ms | 180ms | move | height 0 |
 | Icon swap, checkbox, toggle | 120–160ms | 80ms | out | `opacity: 0; scale: 0.9` |
 | Number | 160ms (400ms rolling digits) | n/a | out | 60% of a glyph, `tabular-nums` |
 | List insert, reorder | 180ms | 80ms | move | `opacity: 0; translate: 0 4px` |
-| Page, shared element | 280ms | 240ms | move | the source rectangle |
+| Page, shared element | 280ms | 240ms | move | source rectangle or View Transitions API |
 | Staggered group | 300ms each | together | out | delays 0, 40, 70, 90ms; `translate: 0 8px` |
-| Scroll reveal, hero | 600ms | n/a | out | `translate: 0 16px`, once |
+| Scroll reveal, hero | 450–600ms | n/a | out | `opacity: 0; translate: 0 12px` or `blur(4px)` → sharp, once |
+| Pointer-intent row preview | 180ms | 120ms | out | `opacity: 0; scale: 0.97` strictly on fine-pointer hover |
 
 ```css
 --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* out: enter, exit, press */
@@ -57,25 +58,26 @@ Reuse the project's tokens when they hold these numbers; never invent a curve.
 --ease-fade: cubic-bezier(0.2, 0, 0.2, 1);   /* fade: opacity and colour alone */
 ```
 
-- **Spring** only for something dragged and released: Motion `{ type: "spring", stiffness: 500, damping: 42 }`, or `--spring-snappy` at 400ms in CSS. `linear` only for progress, loops and scroll-linked motion.
-- **Exit is faster than enter**, about 60%, and never staggered.
-- **Properties:** `translate`, `scale`, `rotate`, `opacity`, `clip-path`, `filter` (blur 4px at most). Never `width`, `height`, `top`, `left`, `margin`, `padding` (accordion height is the exception). Never `transition: all`, `ease-in`, or an entrance from `scale(0)`.
-- **Origin:** anchored surfaces grow from the trigger; dialogs from the centre; sheets and toasts from their edge and back out the same way.
-- **Product UI stays at or under 300ms.** Longer needs a reason written in `MOTION.md`.
+- **Spring** only for dragged/released gestures: Motion `{ type: "spring", stiffness: 500, damping: 42 }`, or `--spring-snappy` at 400ms in CSS. `linear` only for progress, loops and scroll-linked scrub.
+- **Exit is faster than enter** (~60%) and never staggered.
+- **Composite-only properties:** `translate`, `scale`, `rotate`, `opacity`, `clip-path`, `filter` (`blur <= 4px`). Never animate `width`, `height`, `top`, `left`, `margin`, `padding` (accordion exception), `transition: all`, `ease-in`, or `scale(0)`.
+- **Origin:** anchored surfaces grow from trigger; dialogs from centre; sheets/toasts from their edge.
+- **Studio signatures (one per site, never stacked):** optical blur-to-sharp & typographic `clip-path` mask reveals (`Emil Kowalski`), pointer-intent preview plates on quiet `1px` index rows (`Dennis Snellenberg`), scroll-progressive ink opacity (`Lué Studio`), scrubbable live CSS parameter tokens (`Rauno Freiberg`), native View Transitions (`document.startViewTransition`) — see [choreography](references/choreography.md#studio-motion-signatures).
+- **Product UI stays <= 300ms.** Longer requires a written reason in `MOTION.md`.
 
 ## 3. Build steps
 
-1. **Gate it** with section 1. Write the frequency and the one-word reason.
-2. **Find the recipe.** Surfaces and navigation: [recipes](references/recipes.md). Feedback, numbers, lists, loading, AI text, stagger, scroll: [recipes-state](references/recipes-state.md). Start from the recipe and keep its values.
-3. **Pick the tool.** A project with a framework takes the maintained library through `seenry-libraries` (Base UI transitions, Sonner, Vaul, NumberFlow, Motion); each recipe names it and its settings. A page with no build step uses the recipe's CSS. Never add a second animation library.
-4. **Several things moving on one event?** Read [choreography](references/choreography.md) and write the timeline first. One entrance per container; content attached to a panel does not animate separately.
-5. **Make it interruptible.** Transitions or springs for anything triggered twice; keyframes only for one-shot entrances, the error shake and loops. State changes at once; the latest input wins.
-6. **Keyboard and reduced motion ship with it.** Paste the setup block from [recipes](references/recipes.md#setup-tokens-keyboard-reduced-motion): key presses resolve in 0ms, `prefers-reduced-motion` keeps a 100ms fade and drops travel. Hover motion sits inside `@media (hover: hover) and (pointer: fine)`. One infinite loop at most, and it stops when the work stops.
-7. **Write `MOTION.md`, then run the stop gate.**
+1. **Gate it** with section 1: write frequency and one-word reason.
+2. **Pick the recipe:** [recipes](references/recipes.md) (surfaces/nav) and [recipes-state](references/recipes-state.md) (feedback, numbers, lists, loading, AI text, stagger, scroll).
+3. **Pick the tool:** Framework projects use maintained libraries via `seenry-libraries` (Base UI, Sonner, Vaul, NumberFlow, Motion); zero-build pages use recipe CSS. Never install a second animation library.
+4. **Coordinate groups:** Read [choreography](references/choreography.md) and write the timeline first. One entrance per container; attached content rides with its panel.
+5. **Keep it interruptible:** Transitions or springs for repeatable triggers; keyframes only for one-shot entrances, error shakes and loops. Latest input wins immediately.
+6. **Ship keyboard & reduced motion:** Apply [setup block](references/recipes.md#setup-tokens-keyboard-reduced-motion): key presses resolve in 0ms, `prefers-reduced-motion` drops travel/blur to a 100ms fade, hover motion sits inside `@media (hover: hover) and (pointer: fine)`, at most one idle loop (stopped when work stops).
+7. **Write `MOTION.md`, then pass the stop gate.**
 
 ## 4. Output: `MOTION.md`
 
-One file beside the page: a row per moving thing and one line naming the signature moment (the movement that carries the idea; "none" for a small component).
+Beside the page: one line naming the signature moment (`none` for a small component) and one row per moving element.
 
 ```markdown
 Signature moment: the menu grows out of the Account button.
@@ -86,44 +88,42 @@ Signature moment: the menu grows out of the Account button.
 | Menu rows | n/a | Nothing | 0ms | n/a | Attached to the panel | Same |
 ```
 
-A row with no "Explains" is a movement to delete. Fill the last two columns in words (`Same`, `100ms fade`), never `none` or a dash. List what you kept still on purpose.
+Delete any row with no "Explains". Write reduced motion in words (`Same`, `100ms fade`), never `-` or `none`. Note what stayed still deliberately.
 
 ## 5. Stop gate
 
-Do not report the work finished until every box is ticked.
-
 ```
-- [ ] node scripts/motion_score.mjs <page or src dir>   → no errors, score 80 or more
-- [ ] MOTION.md has a row per moving thing, each with a reason and a reduced-motion state
-- [ ] Rapid repeat: trigger, reverse and re-trigger within 150ms; nothing flashes, stacks or sticks
-- [ ] Keyboard: every control works by key with no transition after a key press; Escape closes from anywhere and focus returns to the trigger
-- [ ] prefers-reduced-motion: no travel or scale, state still clear
-- [ ] Played once at 10% speed (DevTools → Animations) and once on a phone
+- [ ] node scripts/motion_score.mjs <page or src dir>   → 0 errors, score >= 80
+- [ ] MOTION.md covers every moving element with reason + reduced-motion state
+- [ ] Rapid repeat (<150ms): reverse & re-trigger cleanly without flash, stack or stick
+- [ ] Keyboard: 0ms on keypress, Escape closes and returns focus to trigger
+- [ ] prefers-reduced-motion: zero travel/scale/blur, every state clear
+- [ ] Verified at 10% speed (DevTools → Animations) and on mobile viewport
 ```
 
-The script prints the measured and the allowed value per finding: `ease-in`, a duration over the limit for the element type, `transition: all`, `scale(0)`, layout properties, ungated hover motion, more than one infinite loop, no reduced-motion branch. `--browser --playwright <path>` also presses keys on the built page and reports movement they start. Fix the finding; never rename a class to dodge it. Anything you could not check is reported as unchecked, never as passed.
+`motion_score.mjs` catches `ease-in`, over-budget durations, `transition: all`, `scale(0)`, layout properties, ungated hover motion, multiple loops and missing reduced motion (`--browser --playwright <path>` tests keyboard triggers). Report anything unchecked honestly.
 
 ## When the person says
 
 | They say | You do | Read |
 | --- | --- | --- |
-| "Animate this", "add a transition" | Sections 1 to 5 | [recipes](references/recipes.md), [recipes-state](references/recipes-state.md) |
-| "What could animate here?", "make it feel alive" | Hunt, gate, report five to seven at most, with rejections | [gate](references/gate.md#finding-motion-to-add) |
+| "Animate this", "add a transition" | Sections 1–5 | [recipes](references/recipes.md), [recipes-state](references/recipes-state.md) |
+| "What could animate here?", "make it feel alive" | Hunt, gate, propose 5–7 max with rejections | [gate](references/gate.md#finding-motion-to-add) |
 | "Too much animation", "feels slow" | `seenry-subtract` | [gate](references/gate.md#removing-motion) |
-| Stagger, sequence, hero entrance, "these should move together" | Cast, relate, write the timeline | [choreography](references/choreography.md) |
-| Drag, swipe, sheet, carousel, "doesn't follow my finger" | Track 1:1, spring on release | [fluid](references/fluid.md) |
-| "It's janky", "drops frames" | Name the cause, then fix | [performance](references/performance.md) |
-| "What's it called when…" | The term, then close alternates | [vocabulary](references/vocabulary.md) |
-| Scroll scene, AI or material effect, signature moment | Score the scene, pick the effect | [expressive](references/expressive.md) |
-| "Make it like this video" | Study the playback first | [replication](references/replication.md) |
-| "Review this motion", "audit the animations" | `seenry-review`, `seenry-audit` | [motion standards](../seenry-review/references/motion-standards.md) |
+| Stagger, sequence, hero reveal, studio motion | Cast, relate, write timeline | [choreography](references/choreography.md) |
+| Drag, swipe, sheet, carousel | Track 1:1, spring on release | [fluid](references/fluid.md) |
+| "It's janky", "drops frames" | Diagnose cause, fix | [performance](references/performance.md) |
+| "What's it called when…" | Exact term + alternates | [vocabulary](references/vocabulary.md) |
+| Scroll scene, AI/material signature moment | Score scene, choose effect | [expressive](references/expressive.md) |
+| "Make it like this video" | Study playback frames first | [replication](references/replication.md) |
+| "Review this motion", "audit animations" | `seenry-review`, `seenry-audit` | [motion standards](../seenry-review/references/motion-standards.md) |
 
 ## More files
 
 | Read when | File |
 | --- | --- |
-| Checking behaviour by hand, the model judge | [verification](references/verification.md) |
-| Designing a control no library has | [interaction craft](references/interaction-craft.md) |
-| Asked why a value is what it is (measured from shipped products) | [production motion](references/production-motion.md) |
+| Manual verification & model judge | [verification](references/verification.md) |
+| Bespoke controls no library owns | [interaction craft](references/interaction-craft.md) |
+| Measured values from shipped products | [production motion](references/production-motion.md) |
 | React Native or Expo | [Expo motion](../seenry-apps/references/expo-motion.md) |
-| `animate`, `choreograph`, `transitions-dev` or another motion skill is installed | [companions](../seenry/references/companions.md): this skill keeps the gate, `MOTION.md` and the score |
+| Companion motion skills installed | [companions](../seenry/references/companions.md) |

@@ -6,10 +6,12 @@
  *
  *  node execution_bar.mjs <url | file.html> [--teardown .seenry/teardown.md] [--allow multiHue,bigHead] [--json] [--playwright path]
  *
- *  Product inventory: inside the largest element marked data-seenry-product, the distinct kinds of UI present, from a
- *  fixed catalogue (KINDS). Under 12 kinds, or under 2 kinds of visualisation, is a thin product view.
+ *  Product inventory (archetype-aware): inside the largest element marked data-seenry-product, the distinct kinds of UI
+ *  present from KINDS. Floors vary by ARCHETYPES (studio/editorial/archive: 0; commerce: 4; product: 7 + 1 vis; dashboard:
+ *  10 + 2 vis), so editorial/studio pages are never forced into fake SaaS mockups.
  *  Hues: saturated colours of everything that is not an image, weighted by area and grouped into hue families.
- *  Headline: the first h1 at 1200px or wider: more than two lines, or over 80px.
+ *  Headline (archetype-aware): the first h1 at 1200px or wider — studio/editorial allows bold display scale up to 320px
+ *  (RXK 120px, Pangram 145px, Dennis Snellenberg 216px, Bürocratik 284px); product up to 160px; dashboard up to 120px.
  *  Whole page: one image crop repeated in three sibling tiles, sections of only equal cards, and one grid: a block
  *  wider than the edges most blocks share needs data-seenry-inset="<reason>" (three sections once sat 96px wide
  *  because a section's padding shorthand overrode the frame's side padding). */
@@ -19,7 +21,15 @@ import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 
 export const KINDS = ['side navigation', 'tabs or segmented control', 'search', 'breadcrumb or top bar', 'avatars', 'status or sync line', 'primary action', 'secondary action', 'count badge', 'keyboard hint', 'metric cards', 'chart', 'mini visual', 'legend', 'value axis', 'tooltip or selected state', 'toggle', 'list or table rows', 'date or filter control', 'icons'];
-export const INVENTORY_FLOOR = 12, VIS_FLOOR = 2, HEAD_LINES = 2, HEAD_SIZE = 80;
+export const ARCHETYPES = {
+  editorial: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
+  studio: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
+  archive: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
+  commerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220},
+  product: {inventoryFloor: 7, visFloor: 1, headLines: 2, headMaxSize: 160},
+  dashboard: {inventoryFloor: 10, visFloor: 2, headLines: 2, headMaxSize: 120},
+};
+export const INVENTORY_FLOOR = ARCHETYPES.product.inventoryFloor, VIS_FLOOR = ARCHETYPES.product.visFloor, HEAD_LINES = 2, HEAD_SIZE = ARCHETYPES.studio.headMaxSize;
 
 // Runs inside the page; must stay self-contained.
 export function collectExecution() {
@@ -172,7 +182,13 @@ export function collectExecution() {
   const gridBlocks = [...document.querySelectorAll('header, section, footer, main > div, body > div, article')].filter(el => topLevel(el) && visible(el) && el.getBoundingClientRect().height >= 80);
   const blockName = el => ((el.querySelector('h1, h2, h3') || {}).innerText || el.id || (typeof el.className === 'string' ? el.className.split(/\s+/)[0] : '') || el.tagName.toLowerCase()).trim().replace(/\s+/g, ' ').slice(0, 40);
   const grid = gridBlocks.map(el => ({name: blockName(el), reason: el.getAttribute('data-seenry-inset') || (el.querySelector('[data-seenry-inset]') || {getAttribute: () => ''}).getAttribute('data-seenry-inset') || '', edges: extent(el)}));
-  return {width: innerWidth, product, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
+  const archetypeEl = document.documentElement.hasAttribute('data-seenry-archetype')
+    ? document.documentElement
+    : document.body.hasAttribute('data-seenry-archetype')
+      ? document.body
+      : document.querySelector('[data-seenry-archetype]');
+  const archetype = (archetypeEl?.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
+  return {width: innerWidth, archetype, product, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
 }
 
 const FAMILY = h => h < 15 || h >= 345 ? 'red' : h < 45 ? 'orange' : h < 70 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal' : h < 265 ? 'blue' : h < 300 ? 'violet' : 'pink';
@@ -186,14 +202,22 @@ export function hueFamilies(hues, floor = 0.06) {
   return groups.map(g => ({hue: Math.round(((g.sum / g.weight) + 360) % 360), share: g.weight / total})).filter(g => g.share >= floor).map(g => ({...g, name: FAMILY(g.hue)})).sort((a, b) => b.share - a.share);
 }
 
-/** thinProduct blocks; hues and headline are notes unless the level reference allows them (multiHue, bigHead). */
-export function judgeExecution(data, {allow = []} = {}) {
+/** Archetype-aware execution bar: editorial/studio pages allow bold >80px display scale (RXK 120px, Pangram 145px,
+ *  Dennis Snellenberg 216px, Bürocratik 284px) and never force SaaS widget floors; product/dashboard pages check
+ *  authentic interface density without demanding cluttered 12-widget fake mockups. */
+export function judgeExecution(data, {allow = [], archetype: explicitArchetype = ''} = {}) {
   const allowed = new Set(allow), thinProduct = [], notes = [];
+  const rawArch = String(explicitArchetype || data.archetype || '').trim().toLowerCase();
+  const archetype = Object.hasOwn(ARCHETYPES, rawArch)
+    ? rawArch
+    : (data.product ? 'product' : 'studio');
+  const bar = ARCHETYPES[archetype];
   const p = data.product;
-  if (p) {
+  if (p && bar.inventoryFloor > 0) {
     const missing = KINDS.filter(k => !p.kinds.includes(k));
-    if (p.kinds.length < INVENTORY_FLOOR) thinProduct.push(`${p.el} shows ${p.kinds.length} kinds of UI, needs ${INVENTORY_FLOOR} (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
-    if (p.vis.length < VIS_FLOOR) thinProduct.push(`${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${VIS_FLOOR}: give each metric card its own mini visual and the main chart a second form beside it`);
+    if (p.kinds.length < bar.inventoryFloor) thinProduct.push(`${p.el} shows ${p.kinds.length} kinds of UI, needs ${bar.inventoryFloor} for ${archetype} archetype (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
+    const wantsVis = bar.visFloor > 0 && (archetype === 'dashboard' || data.chart || p.kinds.includes('chart'));
+    if (wantsVis && p.vis.length < bar.visFloor) thinProduct.push(`${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${bar.visFloor}`);
   }
   // Inside the product view a second hue shows at a far smaller share (a red line, green deltas), so its floor is 2%.
   const page = hueFamilies(data.hues || []), inProduct = hueFamilies(data.productHues || [], 0.02);
@@ -202,8 +226,8 @@ export function judgeExecution(data, {allow = []} = {}) {
   if (families.length > 1 && !allowed.has('multiHue')) notes.push(`${families.length} saturated hue families outside the images (${families.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): a one-hue page marks a state with weight, fill or the one highlight, never a second hue (needs 1) [multiHue]`);
   const h = data.head;
   if (h && data.width >= 1200 && !allowed.has('bigHead')) {
-    if (h.lines > HEAD_LINES) notes.push(`the headline "${h.text}" runs ${h.lines} lines (needs ${HEAD_LINES} or fewer): shorten it or widen its column [bigHead]`);
-    if (h.size > HEAD_SIZE) notes.push(`the headline is ${h.size}px (needs ${HEAD_SIZE}px or less; the references sit at 60 to 76px in a light or regular weight) [bigHead]`);
+    if (h.lines > bar.headLines) notes.push(`the headline "${h.text}" runs ${h.lines} lines (needs ${bar.headLines} or fewer for ${archetype}): shorten it or widen its column [bigHead]`);
+    if (h.size > bar.headMaxSize) notes.push(`the headline is ${h.size}px (exceeds ${bar.headMaxSize}px ceiling for ${archetype}) [bigHead]`);
   }
   // Below the hero. The same crop in three sibling tiles blocks; a section of only equal cards is a note.
   const template = (data.page?.sameCrop || []).map(c => `${c.where} shows ${c.image} at the same crop in ${c.tiles} tiles (needs 1): give each tile its own crop (object-position and scale), or its own image, with a different mini UI in each`);
@@ -225,7 +249,7 @@ export function judgeExecution(data, {allow = []} = {}) {
     offGrid.push(`Section "${b.name}" is ${b.edges.right - b.edges.left} wide (${b.edges.left} to ${b.edges.right}); the grid is ${grid.right - grid.left} (${grid.left} to ${grid.right}). Align it or add data-seenry-inset with the reason.`);
   }
   }
-  return {thinProduct, template, offGrid, notes, families};
+  return {archetype, thinProduct, template, offGrid, notes, families};
 }
 
 /** The hero image and where it returns. Runs inside the page; must stay self-contained. An image counts as the hero
@@ -334,7 +358,7 @@ if (isMain) {
     await page.goto(/^https?:/.test(target) ? target : pathToFileURL(resolve(target)).href, {waitUntil: 'networkidle'});
     const data = await page.evaluate(collectExecution);
     await browser.close();
-    Object.assign(out, {product: data.product, head: data.head, ...judgeExecution(data, {allow: String(flag('allow', '')).split(',').map(s => s.trim()).filter(Boolean)})});
+    Object.assign(out, {product: data.product, head: data.head, ...judgeExecution(data, {archetype: flag('archetype', ''), allow: String(flag('allow', '')).split(',').map(s => s.trim()).filter(Boolean)})});
   }
   if (args.includes('--json')) console.log(JSON.stringify(out, null, 2));
   else {

@@ -1,6 +1,6 @@
 # Motion standards
 
-The bar for a motion review. Default to flagging; approval is earned. A transition that runs but feels slow, comes from the wrong place, fires too often or drops frames is a regression, not a pass. Exact values come from `seenry-motion` ([build sequence](../../seenry-motion/SKILL.md#the-build-sequence), [gate](../../seenry-motion/references/gate.md), [performance](../../seenry-motion/references/performance.md)); copy them, never approximate.
+The bar for a motion review. Default to flagging; approval is earned. A transition that runs but feels slow, comes from the wrong place, fires too often or drops frames is a regression, not a pass. Exact values come from `seenry-motion` ([build steps](../../seenry-motion/SKILL.md#3-build-steps), [gate](../../seenry-motion/references/gate.md), [performance](../../seenry-motion/references/performance.md)); copy them, never approximate.
 
 ## Contents
 

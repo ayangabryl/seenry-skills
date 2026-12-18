@@ -2,19 +2,20 @@
 
 ## Identity
 
-The whole working app is the hero, at real size, standing on a quiet lit field like an object on a plinth. Nothing illustrates the product: it is shown, with one believable morning of data.
+The working software owns the opening at true scale, staged dead-flat over a monochrome architectural plate or razor `1px` grid — never tilted with glowing shadows. Believable data and ~70% breathing room prove the product without generic feature-card fluff.
 
 ## Type
 
-- Headline: two lines, 52–72px at 1440, weight 400–510, line-height 1.0–1.1, tracking −2%. Inter Display or Geist; fallback system-ui.
-- Section heads 48px, lede 24px, body 16px; product UI 13–14px; Geist Mono for identifiers.
+- Headline: 56–76px at 1440 (`3.5×–5×`), weight 400–520, line-height 0.98–1.08, tracking −0.03em in `Hedvig Letters Serif`, `Funnel Display`, `Geist` or `Instrument Sans`.
+- Section heads 40–52px; body 15–16px; UI 13–14px; identifiers 11–13px `Geist Mono`.
 
 ## Colour roles
 
-- Ground: near-black or white, one neutral ramp on a single hue angle.
-- Stage: a lit neutral field under the app, never a brand tint.
-- Accent: one hue, on state only.
-- Images: monochrome, graded to the ground.
+- Ground: warm paper or matte obsidian on one neutral ramp.
+- Stage: monochrome sweep or paper step — never a gradient card.
+- Accent: zero or one razor hue for active state and primary action.
+- Elevation: `1px` hairlines replace drop shadows; `0–6px` or `12px` frames.
+- Images: monochrome architectural textures graded to ground.
 
 ## Imagery
 
@@ -34,30 +35,29 @@ The whole working app is the hero, at real size, standing on a quiet lit field l
 
 ## How image and interface meet
 
-The app spans 83–92% of the page and stands in the lit band; the section edge cuts it, or it fades into the ground over 120px. Real markup, never a screenshot.
+The flat product surface spans 85–92% width inside a `1px` hairline frame over the quiet stage, or melts cleanly into the ground along its bottom edge. Live markup beats static screenshots.
 
 ## Below the hero
 
-- **Panel pair**: two real panels overlapping, the rear one fading out, heading left, lede right.
-- **Capability index**: a label left, six plain links with a plus sign in two ruled columns.
-- **Hairline cells**: five cells divided by 1px rules inside page-wide rails; no boxes.
-- **Customer tabs**: logo marks as tabs; the chosen one shows one measured figure and one photograph.
-- **Scale curve**: four figures over one rising curve with a fine vertical hatch.
-- **Unequal quotes**: one wide tile, one narrow in the accent.
+- **Asymmetric specimen**: tight left statement beside a full-scale interactive panel on a `1px` grid.
+- **Ruled capability index**: two columns of plain actions under `1px` top rules, zero cards.
+- **Empirical proof strip**: real measured numbers or footnotes in tabular mono beside live output.
+- **Contact-sheet workflow**: horizontal edge-to-edge sequence of real states ending in `+N`.
+- **Closing stage**: focused primary action anchored in generous negative space.
 
 ## Phone
 
-Headline 36–40px. One pane of the app at full size, never the window scaled down. Panel pairs become one panel; index and cells stack.
+Headline 36–42px; show one crisp working pane at 1:1 reading size (never scaled-down desktop); index and cells stack cleanly.
 
 ## Never
 
-- The app at half width beside the headline.
-- One chart in a box as the product.
-- A tilted or perspective screenshot.
-- Icon-in-a-rounded-square feature cards.
-- A breadcrumb, a date toggle and a KPI with a delta as the hero.
-- A second accent hue.
+- Untuned `Inter` defaults or timid 1.5×–2× headline scale.
+- Tilted perspective mockups or blurred SaaS shadows.
+- Three equal centered icon-in-circle cards.
+- A bare chart box standing in for a real interface.
+- Eyebrow pills above every section or AI buzzwords (*Elevate*, *Unlock*).
+- More than one saturated accent hue.
 
 ## Seen in
 
-Linear `51936621b48340b3af54ddd41d9496c7`; Attio `f73e4f74639e472a8eb81c1757d74891`; Midday `4758c441259e4b2d86e7d49174c766bf`.
+Midday `4758c441259e4b2d86e7d49174c766bf`; Linear `51936621b48340b3af54ddd41d9496c7`; Spiral `aaa89096b73645088c5cfaf0fd6e258`; Vercel `157690cfadcb49e5be01e6b2e5402966`.

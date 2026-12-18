@@ -1,33 +1,28 @@
 # Composition
 
-Default avoided: a headline on the left, one chart card on the right, on off-white with a single accent.
+Cliché killed: a centered SaaS hero with a pill eyebrow, logo strip, three icon-in-circle cards, repeated title-left/note-right headers, glassmorphism cards and shadowed pricing boxes.
 
 ## Home · Waterline
 
-Idea: cash under the waterline. The floor is the sea level, so the forecast sinks into the wave.
+Idea: cash under the waterline. The floor is sea level, so the flat working forecast sinks directly into the wave.
 
 | From | Principle, with its number | Here |
 | --- | --- | --- |
-| reference-a | The image in front of the lower 45% of the app | The same sea painting is drawn behind and in front of the app; the front copy is masked to the wave and covers the app's lower 28% |
-| reference-b | 4 metric cards, each with a different mini visual; a mirrored row of sticks under the main chart | 4 cards: a sparkline, a tick scale, week blocks, a stacked bar. Money in and out as mirrored sticks under the cash curve |
-| reference-c | A flat painted sky over the top 50%, a 2-line light headline at 62px | Cobalt sky to 50%, a 2-line headline at 68px, weight 300 |
+| reference-a | Foreground image interlocking the app's lower third | `sea.jpg` renders behind and masked in front of the app along the wave edge (`pointer-events: none`) |
+| reference-b | Flat working product stage with real mini visuals and tabular figures | `1px`-rimmed app holding 4 distinct mini visuals, labeled cash curve and mirrored in/out sticks |
+| reference-c | Warm archival paper (`0` shadows), `1px` hairlines, varied section rhythm | Hairline top bar, asymmetric 2-col hero, stacked left Moves, right-offset hairline Sources, abyss Proof, centered Pricing ledger |
 
-One hue (cobalt in five steps) on white; the weeks under the floor are the only solid fill.
+One hue (cobalt in five steps) on warm archival paper; zero pill eyebrows, zero repeated section badges, zero drop-shadow card soup.
 
-## Home · Moves (the second section)
+## Section rhythm (zero consecutive repeats)
 
-| From | Principle, with its number | Here |
+| Section | Alignment & skeleton | Material & return |
 | --- | --- | --- |
-| reference-a | The hero image at the bottom of 3 tiles, each with a different mini UI | The sea at the bottom 34% of 3 tiles: a purchase order moved from W9 to W11, a trigger to forecast to move chain, a budget curve |
-| reference-b | 4 two-tone statistics in 1 row | 4 figures with the unit in the hue |
+| Hero | `1px` hairline nav + 1.35:1 asymmetric serif display beside aside | Flat app stage interlocked with `sea.jpg` |
+| Moves | Stacked left statement + 1:1.6 asymmetric plates + 4 open figures under `1px` top rules | 3 distinct bottom crops of `sea.jpg` |
+| Sources | Indented right-column manifesto (33% offset) + unified `1px`-divided horizontal pipeline | Fresh crop of `sea.jpg` inside output plate |
+| Proof | Deep abyss split: serif quote + plain typographic cite left, opaque `1px` bar block right | Dark masked crop of `sea.jpg` (zero glass blur, zero fake avatar circle) |
+| Pricing | Centered heading + single sharp `1px`-ruled ledger (`Scale` tinted calmly, zero badges) | Clean warm paper and hairline precision |
+| Closing | Centered full-bleed horizon statement + single CTA + `1px` footer | Full `sea.jpg` returning whole |
 
-## Home · Sources, proof, pricing, closing
-
-| Section | From | Principle, with its number | Here |
-| --- | --- | --- | --- |
-| Sources | reference-b | Inputs joined to 1 output by connectors | 5 source cards in a row end in 1 cobalt card holding the forecast and the sea |
-| Proof | reference-a | 1 dark field, 1 quote, 1 figure | The quote on the deepest blue over the sea at 50%, with 2 days against 11 weeks as bars |
-| Pricing | reference-c | 1 table, 1 marked column | 3 revenue bands in 1 table, the middle column tinted |
-| Closing | reference-c | The hero image again at full width | The whole sea with a 2-line headline; the footer sits in the water |
-
-Not a reskin: the layout follows reference-a, the product view's density follows reference-b, and the image subject (a sea) and the palette's use (a breach filled solid) are this product's own.
+Not a reskin: structure, typography, paper ground, zero-shadow hairline restraint and the sea subject belong strictly to this product.

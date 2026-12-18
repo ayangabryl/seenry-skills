@@ -2,23 +2,24 @@
 
 ## Identity
 
-Large quiet photographs speak and the type whispers: one light serif line over a full-bleed still life, then long silences. Nothing is boxed; price and action are small and exact.
+Museum-grade silence and materiality: 80–85% untouched archival paper, warm ivory or mineral stone frames one commanding photograph or serif statement. Nothing is boxed, zero drop shadows appear, and price, provenance and action stay quiet and exact.
 
 ## Type
 
-- Headline: two lines, 64–84px at 1440, weight 300, line-height 1.05–1.1. Cormorant Garamond or Newsreader; fallbacks Garamond, Georgia.
-- Object names 18px serif; navigation, body and prices 13–14px Hanken Grotesk, fallback system-ui; labels 12px.
+- Headline: 64–96px at 1440 (`4×–6×`), weight 300–400, line-height 1.0–1.08, tracking −0.03em in `Cormorant Garamond`, `EB Garamond` or `Newsreader`.
+- Object names 18–20px serif; nav and prices 13–14px `Hanken Grotesk` or `Instrument Sans`; indices 11–12px `Geist Mono`.
 
 ## Colour roles
 
-- Ground: off-white or pale grey. Ink: near-black.
-- Interface accent: none; the only saturated colour is the object's own, inside the photographs.
-- Rules: 1px ink hairlines in place of gaps.
-- Images: desaturated around that one colour, in one soft light.
+- Ground: warm ivory, linen, celadon or espresso charcoal.
+- Ink: deep near-black or reversed cream at WCAG AA+.
+- Accent: none — photographs supply all chroma.
+- Rules: `1px` spine or hairlines; zero drop shadows.
+- Images: soft window light graded to ground; `0–2px` plate edges.
 
 ## Imagery
 
-The owner's photographs come first; these are stand-ins, listed under "Assumed".
+The house's own photographs come first; these stand-ins go under "Assumed".
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "1:1",
@@ -36,30 +37,30 @@ The owner's photographs come first; these are stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The headline sits directly on the photograph's soft area, no panel or scrim. Photographs meet edge to edge; actions are white pills 44px tall inside each photograph's lower-left corner.
+Type rests directly on a calm area of the plate or across an open margin beside a `1px` vertical spine. Actions stay understated — one hairline link or single quiet pill.
 
 ## Below the hero
 
-- **Edge-to-edge diptych**: two photographs meeting without a gutter, one pill inside each.
-- **Hairline mosaic**: tiles ruled by 1px lines, one macro tile two columns by two rows beside single objects; name in serif, material beneath.
-- **Object row**: four pieces on the ground colour, name left and price right on one baseline.
-- **Half and half**: a collection name and two lines centred on one half, a macro on the other.
-- **Portrait triptych**: three full-height portraits wearing the piece, side by side.
-- **Wordmark footer**: the name across the full page width on ink.
+- **Vertical spine manifesto**: `1px` left spine with rotated colophon and asymmetrical indented serif prose.
+- **Unequal museum plates**: two unbordered photos of distinct scales separated by wide paper.
+- **Edge-to-edge diptych**: two plates meeting flush without gutters, one quiet action each.
+- **Object baseline row**: pieces on open ground, name left and tabular price right.
+- **Hairline mosaic**: `1px`-ruled cells pairing a double-height macro beside single plates.
+- **Full-width wordmark**: monumental house mark anchored across matte ink.
 
 ## Phone
 
-Headline 36–44px. The diptych stacks; the mosaic becomes the macro tile, then two-up. Prices stay on the name's baseline.
+Headline 38–48px; diptych and plates stack cleanly with vertical silence; prices hold the object-name baseline.
 
 ## Never
 
-- Sale stickers or coloured badges.
-- Shadows under product tiles.
-- Gold gradients or foil effects.
-- Star ratings near the headline.
+- Sale stickers, timers or colored promo badges.
+- Drop shadows, cards or glassmorphism over photos.
+- Gold gradients, foil or cinematic AI flare.
+- Star ratings near the opening frame.
 - Corners over 4px on photographs.
-- Letter-spaced uppercase serif.
+- Letter-spaced all-caps serif headings.
 
 ## Seen in
 
-Fred Home `6ee06dfbde6a45b19d0de30d8369a99b`; Ace & Tate `6a903df1a6204135984201bf166a5eec`; 18GEMS `7b18585f188f48ae9512b7e0b3a2231d`.
+DAIKUHARA `97012fcd5ced4f66b8877e8da84ca0da`; Bang & Olufsen `cd130d3ce79141bdac3cbb3db10e0e90`; The Obsidian Assembly `2071a76a2c974da9aa81cf1e8c9fae3f`.

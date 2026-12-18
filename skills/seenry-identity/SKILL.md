@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.17.0"
+  version: "4.0.0"
 ---
 
 # Seenry Identity
@@ -41,7 +41,16 @@ You are a brand studio's type and color lead. You know what the first, obvious c
 5. **Every font has a known license.** `identity.mjs` records it; premium faces are comped with trials and licensed before shipping.
 6. **Tuned, never default.** Display tracking, optical sizes, numerals and real italics are set in the tokens.
 
-## Workflow
+## Direct-build fast path (no canvas)
+
+When `seenry` builds directly in project code without Canvas options, never skip identity work or fall back to raw `Inter` and default blue. Run this 60-second pass before writing components:
+
+1. **Kill the cliché:** Write one line in `.seenry/studio-brief.md` naming the obvious font and obvious color any model would pick for this domain, and reject both unless the brand already owns them.
+2. **Pick a proven studio pairing (100% OFL / self-hosted):** Select from [Studio DNA](../seenry/references/studio-dna.md) or [type catalog](references/type.md) (`Hedvig Letters Serif + Sans`, `EB Garamond / Instrument Serif + Instrument Sans`, `Funnel Display + Instrument Sans`, `Geist`, `Switzer / General Sans + Newsreader` — paired with `Geist Mono` for tabular archival indices). Never ship untuned `Inter` or `system-ui` on a brand surface. Fetch WOFF2 + license via `node scripts/identity.mjs fetch`.
+3. **Commit bimodal scale & optical tuning:** Expressive display (`3.4×–12×` H1:body, `-0.025em` to `-0.045em` tracking, `0.95–1.08` leading) OR deliberate `1.0×` Swiss monoscale — never `1.5×–2.0×`.
+4. **Lock 1 Paper + 1 Ink + 0–1 Razor Accent:** Sample from real material or warm archival paper (`#f4f3ed`, `#f5f5f0`, `#f6f5f1`, `#fafafa`) ↔ matte darkroom charcoal (`#121212`–`#181818`). Generate OKLCH tokens via `node scripts/identity.mjs ramp`, verify WCAG AA+ contrast, and write directly into the project's `tokens.css` or Tailwind `@theme`.
+
+## Workflow (Canvas options & full brand studies)
 
 ```
 - [ ] 1. The idea and the clichés

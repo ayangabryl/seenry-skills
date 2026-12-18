@@ -2,20 +2,20 @@
 
 ## Identity
 
-The numbers are the picture. Every chart is a designed object in the page's one hue (sticks with a mirrored row, stacked blocks, a tick scale, a dot swarm), and each states one finding in words.
+Empirical evidence is the aesthetic: sharp `1px` laboratory grids, single-hue visualizations (sticks, tick scales, signal traces, blocks) and quiet footnotes replace vague claims. Every chart states one concrete finding with zero card-shadow clutter.
 
 ## Type
 
-- Headline: two lines, 54–64px at 1440, weight 400–500, line-height 1.0–1.1, tracking −2%. Geist or Inter Display; fallback system-ui.
-- Figures 40–56px, the unit at half opacity; labels 12–14px; tabular figures in columns.
+- Headline: two lines, 48–64px at 1440 (`3.4×–4.5×` body), weight 400–520, line-height 1.0–1.08, tracking −0.025em to −0.04em in `Funnel Display`, `Geist` or `Instrument Sans`.
+- Key figures 40–56px tabular; body 14–16px; telemetry, axis ticks and footnotes 11–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- One hue in five steps carries every mark.
-- Highlight: one colour, for the selected or current mark only.
-- Time: past dim, now lit, forecast hatched.
-- Series differ by form and step, never by a rainbow.
-- Images: monochrome in the hue.
+- Ground: crisp lab white or matte obsidian; zero muddy slate.
+- Structure: `1px` hairlines (`0–4px` radii) dividing telemetry cells cleanly; zero drop shadows.
+- Marks: one hue in tonal steps; time shown by opacity or hatching.
+- Signal: one highlight strictly for the active reading or breach.
+- Images: monochrome technical plates graded to the ground.
 
 ## Imagery
 
@@ -29,35 +29,35 @@ The numbers are the picture. Every chart is a designed object in the page's one 
   "placement": {"slot": "behind the dashboard, full-bleed", "field": "upper 40%, calm, for the headline", "mode": "bleed"},
   "prop": "the brightest cluster of lights", "exclude": "text, people, charts, a second hue"},
  {"out": ".seenry/canvas/img/<direction>-near.jpg", "extends": "hero",
-  "subject": "the same field close, <a few of its lights> out of focus",
-  "placement": {"slot": "the ground under the closing figure", "field": "the centre, dark, for one number", "mode": "bleed"}}]
+  "subject": "the same field close, <a few of its lights> forming one clear line",
+  "placement": {"slot": "the ground of the closing statement", "field": "centre, dark, for the figure and action", "mode": "tile"}}]
 ```
 
 ## How image and interface meet
 
-The dashboard is translucent across its metric cards, solid by the main chart, and fades into the ground over 120px. Each metric card holds a different mini form; one tooltip is open.
+Live signal traces and tables sit in sharp `1px` cells under a 3-item header; photographic ground stays calm behind the headline or closing band, never under numerals.
 
 ## Below the hero
 
-- **One chart, one finding**: full width, the breach filled, the finding written beside its mark.
-- **Small multiples**: six to twelve tiny charts on one scale, ruled, one lit.
-- **Ledger with sticks**: table rows with inline sticks, one row opened.
-- **Dumbbell rows**: before and after as two marks joined per row.
-- **Fanned panels**: three overlapping panels joined to the action by thin lines.
-- **Method note**: source, date and how each figure is computed, ruled and small.
+- **Live signal strip**: full-width `1px`-ruled telemetry bar streaming real ticks and units below navigation.
+- **Finding-led chart cell**: one sentence stating the delta over a labeled single-hue chart.
+- **Empirical footnote rail**: quiet inline mono citations grounding every claim.
+- **Interactive parameter bench**: scrubbable values updating live chart state without jump.
+- **Comparative ledger**: aligned tabular rows with right-aligned figures, zero vertical grid clutter.
 
 ## Phone
 
-Headline 34–38px. Charts are redrawn for 390 with fewer marks, never scaled. Multiples go two across; the tooltip becomes a readout line under the chart.
+Headline 34–40px; charts crop cleanly with horizontal scroll inside their pane; figures remain tabular.
 
 ## Never
 
-- Default bars, or a bare line with no axis.
-- Teal, red and green together.
-- A pie or donut with more than two parts.
-- A KPI, a delta arrow and a sparkline as the hero.
-- A figure with no unit or date.
+- Rainbow multi-hue pie or donut charts.
+- Bare unlabeled SVG lines floating in boxes.
+- Four equal shadowed KPI cards with delta arrows.
+- Unsourced invented metrics (`99.9%`, `10x`).
+- Nested card boxes or pill clutter.
+- Untuned `Inter` defaults.
 
 ## Seen in
 
-Trend dashboard on a dusk landscape and Sendoq panels (owner's reference set, L1, L4); Linear `51936621b48340b3af54ddd41d9496c7`.
+Spiral `aaa89096b73645088c5cfaf0fd6e258`; Midday `4758c441259e4b2d86e7d49174c766bf`; Fey `3d5f9b4ab2ea4109a6bd656cd7f91751`.

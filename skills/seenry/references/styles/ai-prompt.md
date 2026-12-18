@@ -2,19 +2,20 @@
 
 ## Identity
 
-The hero is the prompt itself: one working input on an atmospheric ground under a single quiet headline. The ground is light, not illustration: aurora bands or a rising glow. Real outputs below are the proof.
+The working prompt is the architecture: one crisp live input framed by calm void and one disciplined light seam or `1px` grid — never purple aura blobs or sparkle clichés. Real inspectable outputs immediately below prove what the system builds.
 
 ## Type
 
-- Headline: one or two lines, 38–68px at 1440, weight 400–500, line-height 1.05–1.2, tracking −2%. Geist or Inter Display; fallback system-ui.
-- Prompt text 16–18px, chips 13–14px, body 14–15px.
+- Headline: one or two lines, 48–72px at 1440 (`3×–4.5×` body), weight 400–520, line-height 1.0–1.08, tracking −0.03em in `Geist`, `Funnel Display`, `Hedvig Letters Serif` or `Instrument Sans`.
+- Prompt 16–18px; body 14–15px; tool traces and parameter metadata 11–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Ground: near-black or near-white; the atmosphere carries the one hue.
-- Input: opaque or frosted, radius 10–16px, one filled send button in the hue.
-- Chips, tiles, logos: frosted steps of the ground.
-- Images: duotone, matched to the ground.
+- Ground: warm archival paper or matte obsidian; zero cold navy-slate.
+- Input: solid or clean hairline surface (`0` heavy shadows), one filled send button.
+- Structure: `1px` hairlines dividing examples and traces; zero glassmorphism blur soup.
+- Accent: one disciplined hue on active execution state and primary action.
+- Images: monochrome or duotone plates graded to the ground.
 
 ## Imagery
 
@@ -34,32 +35,29 @@ The hero is the prompt itself: one working input on an atmospheric ground under 
 
 ## How image and interface meet
 
-The input spans 43–51% of the page in the atmosphere's calmest band and takes the light behind it. Chips hang under it; logo tiles are glass on the same glow.
+The input spans 45–55% width in open space above a quiet light seam; live output plates sit flat below, captioned with the exact prompt that produced them.
 
 ## Below the hero
 
-- **Output shelf**: four to six real results under the input, each captioned with its prompt.
-- **Prompt on result**: the question as a chip laid over the dashboard, page or file it produced; one object.
-- **Question wall**: faint example prompts, one raised to full contrast.
-- **Source, chevron, result**: source card, prompt in a drawn chevron, result card.
-- **Unequal starts**: ways to begin in a two-thirds/one-third grid that flips each row.
-- **Tools in the field**: integration marks on the atmosphere, joined by hairlines.
-- **Closing**: the input again, focused.
+- **Contact-sheet outputs**: real artifacts laid edge-to-edge with exact mono prompt captions.
+- **Input-to-result trace**: split `1px` grid pairing one prompt left with live output and diffs right.
+- **Scrubbable parameter bench**: clickable constraints updating the preview without layout shift.
+- **Ruled capability index**: 2-column hairline list of real tools, zero icon cards.
+- **Closing prompt**: the working input returned clean in open paper.
 
 ## Phone
 
-Headline 30–36px. The input goes full width with two chips; the atmosphere crops to its seam; the shelf scrolls sideways.
+Headline 32–40px; input spans full width with two starter prompts; outputs scroll horizontally or stack cleanly.
 
 ## Never
 
-- A purple-to-pink blob.
-- Sparkle, robot or brain icons.
-- A fake chat of three bubbles.
-- A typewriter headline.
-- A dead input: it types, or it goes.
-- Outputs drawn as grey boxes.
-- A second saturated hue in the interface.
+- Purple, indigo or pink gradient mesh blobs.
+- Sparkle, robot or glowing-brain icons.
+- Fake chat bubbles or typewriter headlines.
+- A dead prompt box that does nothing.
+- AI buzzwords (*Supercharge*, *Unlock*, *Next-gen*).
+- Glassmorphism stacked over loud gradients.
 
 ## Seen in
 
-Dune, goop (owner's reference set, L7, L8); Anima `a1a3ff906a5141d68abe2013d580d665`; Basedash `6ac97bdec3b14693b76669df0d6c6624`.
+Vercel `157690cfadcb49e5be01e6b2e5402966`; Spiral `aaa89096b73645088c5cfaf0fd6e258`; Rauno Freiberg `55ccd30567286d84b610c2c791a04fdc`.

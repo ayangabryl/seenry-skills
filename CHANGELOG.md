@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.0.0
+
+### Studio Craft Overhaul (No AI Slop)
+
+- **Uniform v4.0.0 across all 13 canonical skills** (`seenry`, `seenry-identity`, `seenry-canvas`, `seenry-craft`, `seenry-motion`, `seenry-review`, `seenry-break`, `seenry-subtract`, `seenry-audit`, `seenry-libraries`, `seenry-assets`, `seenry-apps`, `seenry-video`).
+- **Complete `seenry/SKILL.md` rewrite** (~106 lines): replaced small-model preset compiler prose with the **5-Stage Studio Creative Direction Loop** directly in real project stacks (Study real studio pixels → Design system first → Architectural composition in real code → Purposeful motion & complete states → Visual, DOM & anti-slop loop up to 3 rounds), 10 Hard Studio Laws, compact Options mode, and crisp on-demand reference links.
+- **Empirical Studio DNA (`references/studio-dna.md`)**: codified findings from 36,643 scored Seenry assets and 25 verified 5★ studios (RXK Studio, Aino, The New Company, Bürocratik, Metalab, Lué Studio, Cosmos, Are.na, Midday, Spiral, Vercel, Linear, Bang & Olufsen, Memphis Milano, Fey, Rauno Freiberg, Studio Dumbar, Emil Kowalski) into 10 Studio Craft Laws, 5 Archetype Blueprints, and 100% OFL type pairings.
+- **MCP Studio Routing (`references/mcp-routing.md`) & `references/research.md`**: organized all 55 Seenry MCP tools across 4 workflow stages (Director, Research & Craft, Library, Canvas Studio) plus `?mode=build` (9 tools) and OAuth 2.1 + Bearer auth; documented the automated `asset_craft_scores` expressive-studio blindspot so agents prioritize human 4–5★ `search_curated_references` and raw pixels.
+- **Sharpened, reconciled core references**:
+  - `references/bans.md`: verifiable anti-slop rules across Layout, Color/Surface, Type, Imagery/Icons, and Copy/Proof (explicitly banning AI buzzwords like *Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams*, purple/indigo gradients, 3-col icon cards, glassmorphism, untuned `Inter` default, flat `1.5×–2.0×` scale) paired with a table of **Allowed Real Studio Idioms** (`11–12.5px` tabular mono archival indices/colophons, `88–284px` editorial mastheads, `1.0×` Swiss monoscale, `1px` architectural hairline grids, flat grid-locked pigments).
+  - `references/look.md` & `references/benchmarks.md`: removed the anti-expressive-type contradiction; replaced SaaS-only benchmarks with the measured 25-studio & product canon.
+  - `references/execution-bar.md` & `references/unslop.md`: archetype-aware studio floors (Editorial/Studio vs Product/Tool vs Commerce/Place) dropping rigid `HEAD_SIZE=80` and 12-widget fake-mockup traps; turned `unslop.md` into a 5-step Before → After Structural Teardown Protocol.
+  - `references/styles/*.md` (all 16 briefs): upgraded from toy local-image templates into framework-native **Studio Compositional Grammars** with real Seenry 5★ studio anchors, OFL pairings, zero-shadow hairline rules, and explicit anti-clichés.
+  - `references/stack.md`: removed Bento-grid promotion so every reference aligns 100% with `bans.md`.
+- **Sub-skill studio upgrades**:
+  - `seenry-identity`: added the **Direct-build fast path** for 60-second cliché-kill, intentional OFL/foundry pairings and OKLCH tokens directly in project CSS/Tailwind without forcing a local canvas.
+  - `seenry-craft` (`SKILL.md`, `references/typography.md`, `references/lines.md`): added studio grid, asymmetry & negative-space ratios; allowed `11–12.5px` tabular mono archival metadata and zero-shadow `1px` architectural hairline grids; removed Inter-first default framing.
+  - `seenry-canvas`: promoted **Canvas v2 MCP** as primary (replaced `fonts: ["Inter"]` with `["Hedvig Letters Serif", "Instrument Sans", "Geist Mono"]`), deduplicated cloud docs, moved offline CLI details to `references/local-canvas.md`, and placed `## Hand-off` at the top.
+  - `seenry-review`: fixed dead anchor (`#3-build-the-default` → `../seenry/references/bans.md`) and broken `motion-standards.md` anchor (`#3-build-steps`); elevated **Generic / AI-slop template** to a **High-on-sight blocker** (clean-but-bland SaaS templates never receive "Ship").
+  - `seenry-motion` (`SKILL.md`, `references/choreography.md`): added **Studio motion signatures** (page-load sequencing, optical blur-to-sharp & typographic clip reveals, pointer-intent row previews, native View Transitions, scroll restraint).
+  - `seenry-subtract`: linked `[bans](../seenry/references/bans.md)` cleanly.
+- **Rebuilt Waterline worked example (`skills/seenry/assets/examples/waterline/`)**: stripped pill eyebrows, repeated icon-pills, floating glassmorphic nav, frosted glass blur, empty circle avatar, radial dot-grid garnish, Tailwind `blue-700` drift, and heavy card drop shadows; rebuilt with 5 genuinely distinct section skeletons, sharp `4px` architectural plates, `1px` hairline ledger/pipeline, exact Klein-cobalt sky match (`oklch(0.468 0.256 265)`), crisp 8-step type scale, and live interactive tab/toggle controls passing the v4.0.0 zero-blocker studio gate.
+
 ## 3.17.0
 
 - Validate color and weight suggestions against the brief and measured contrast, retain safe choices and report replacements. Recognize single-release campaigns.

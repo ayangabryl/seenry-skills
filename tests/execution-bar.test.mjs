@@ -1,19 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {judgeExecution, judgeHero, hueFamilies, teardownProblems, KINDS, INVENTORY_FLOOR} from '../skills/seenry/scripts/execution_bar.mjs';
+import {judgeExecution, judgeHero, hueFamilies, teardownProblems, KINDS, ARCHETYPES, INVENTORY_FLOOR} from '../skills/seenry/scripts/execution_bar.mjs';
 
-const product = extra => ({el: 'div.app', w: 1100, h: 600, kinds: KINDS.slice(0, 14), vis: ['chart: curve', 'mini: ticks', 'mini: bars'], ...extra});
+const product = extra => ({el: 'div.app', w: 1100, h: 600, kinds: KINDS.slice(0, 10), vis: ['chart: curve', 'mini: ticks'], ...extra});
 const page = extra => ({width: 1440, product: product(), chart: true, hues: [[264, 900000]], productHues: [[264, 40000]], head: {size: 68, weight: 300, lines: 2, text: 'Know your lowest week'}, ...extra});
 
 test('a whole app in one hue with a two-line headline passes', () => {
-  assert.deepEqual(judgeExecution(page()), {thinProduct: [], template: [], offGrid: [], notes: [], families: [{hue: 264, share: 1, name: 'blue'}]});
+  assert.deepEqual(judgeExecution(page()), {archetype: 'product', thinProduct: [], template: [], offGrid: [], notes: [], families: [{hue: 264, share: 1, name: 'blue'}]});
 });
 
-test('one chart in a box is a thin product view', () => {
-  const {thinProduct} = judgeExecution(page({product: product({kinds: ['chart', 'value axis', 'legend', 'tabs or segmented control', 'tooltip or selected state', 'primary action'], vis: ['chart: bars']})}));
+test('one chart in a box is a thin product view, and dashboard enforces higher density', () => {
+  const {thinProduct} = judgeExecution(page({product: product({kinds: ['chart', 'value axis', 'legend', 'tabs or segmented control', 'tooltip or selected state', 'primary action'], vis: []})}));
   assert.equal(thinProduct.length, 2);
-  assert.match(thinProduct[0], new RegExp(`6 kinds of UI, needs ${INVENTORY_FLOOR}`));
-  assert.match(thinProduct[1], /1 kind of visualisation/);
+  assert.match(thinProduct[0], new RegExp(`6 kinds of UI, needs ${INVENTORY_FLOOR} for product`));
+  assert.match(thinProduct[1], /0 kinds of visualisation/);
+
+  const dash = judgeExecution(page({product: product({kinds: KINDS.slice(0, 8), vis: ['chart: bars']})}), {archetype: 'dashboard'});
+  assert.equal(dash.archetype, 'dashboard');
+  assert.equal(dash.thinProduct.length, 2);
+  assert.match(dash.thinProduct[0], new RegExp(`needs ${ARCHETYPES.dashboard.inventoryFloor} for dashboard`));
+});
+
+test('editorial and studio archetypes allow bold >80px display headlines (RXK 120px, Pangram 145px, Bürocratik 284px) without SaaS widget floors', () => {
+  for (const size of [88, 120, 145, 216, 284]) {
+    const result = judgeExecution({
+      width: 1440,
+      product: null,
+      chart: false,
+      hues: [],
+      productHues: [],
+      head: {size, weight: 400, lines: 2, text: 'Real studio typography'},
+    });
+    assert.equal(result.archetype, 'studio');
+    assert.deepEqual(result.thinProduct, []);
+    assert.deepEqual(result.notes, [], `${size}px studio headline should have 0 notes`);
+  }
 });
 
 test('a second hue across the page is a note, and the level reference can allow it', () => {
@@ -33,8 +54,8 @@ test('reds on both sides of zero degrees are one family', () => {
   assert.deepEqual(hueFamilies([[352, 100], [6, 100], [20, 50]]).map(f => f.name), ['red']);
 });
 
-test('a three-line or oversized headline is a note at desktop width only', () => {
-  const big = {size: 104, weight: 400, lines: 3, text: 'Mind the waterline on your cash.'};
+test('a three-line product headline or absurdly oversized headline is a note at desktop width only', () => {
+  const big = {size: 180, weight: 400, lines: 3, text: 'Mind the waterline on your cash.'};
   assert.equal(judgeExecution(page({head: big})).notes.length, 2);
   assert.deepEqual(judgeExecution(page({head: big}), {allow: ['bigHead']}).notes, []);
   assert.deepEqual(judgeExecution(page({head: big, width: 390})).notes, []);

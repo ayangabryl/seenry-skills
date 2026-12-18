@@ -2,20 +2,20 @@
 
 ## Identity
 
-A care service seen through one hand-made image: an ink-and-wash drawing or a daylit photograph of touch. Warm paper, one deep hue from that image and a quiet serif read as a person's practice, not a platform.
+A human practice felt through daylight, warm linen paper and calm editorial type — never clinical blue or wellness templates. One honest studio photograph or ink-and-wash plate carries warmth while booking and hours stay clear.
 
 ## Type
 
-- Headline: two lines, 56–60px at 1440, weight 300–500, line-height 1.0–1.1, tracking −2.5%. Fraunces 300 or Newsreader (serif), Figtree 500 (grotesk); fallbacks Georgia, system-ui.
-- Body 15–16px Figtree or Inter. Controls 4–10px radius, or pills.
+- Headline: two lines, 56–76px at 1440 (`3.5×–4.7×` body), weight 300–450, line-height 1.0–1.08, tracking −0.025em to −0.04em in `Hedvig Letters Serif`, `Newsreader` or `Fraunces` (upright only).
+- Body and schedules 15–16px `Hedvig Letters Sans`, `Instrument Sans` or `Figtree`; room codes 11.5–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Ground: warm paper; tiles a step darker.
-- Deep: one natural hue from the image (moss, clay, ink) for panels, buttons and footer.
-- Ink: near-black of that hue.
-- Product states: weights of the deep hue.
-- Images: desaturated toward paper.
+- Ground: warm linen or stone paper; subtle tonal step for schedule sheets.
+- Deep: one botanical, mineral or espresso ink from the space — never amber/terracotta-on-cream unless owned.
+- Ink: dark neutral at WCAG AA+ contrast.
+- Elevation: zero shadows; ~70% void and `1px` hairlines.
+- Images: natural daylight photos or ink-and-wash plates graded to paper.
 
 ## Imagery
 
@@ -28,38 +28,36 @@ A care service seen through one hand-made image: an ink-and-wash drawing or a da
   "texture": "watercolour paper grain", "texture_reason": "a hand made it",
   "placement": {"slot": "full-width band under the headline", "field": "top 40%: bare paper for a centred headline", "mode": "bleed"},
   "prop": "one garment in the deep hue", "exclude": "text, faces to camera, stethoscopes, clinical blue"},
- {"out": ".seenry/canvas/img/<direction>-portrait.jpg", "extends": "hero",
-  "subject": "one patient or carer from <a real use case>, three-quarter figure, the same ink and wash",
-  "placement": {"slot": "tall 3:4 tiles in a use-case row", "field": "none", "mode": "tile"}}]
+ {"out": ".seenry/canvas/img/<direction>-spot.png", "extends": "hero", "ratio": "1:1",
+  "subject": "one quiet object from the practice (<a linen towel, ceramic bowl, notebook>) drawn in the same ink line",
+  "placement": {"slot": "beside the closing note", "field": "none; sits in open paper", "mode": "cutout"}}]
 ```
 
 ## How image and interface meet
 
-The drawing passes behind the headline's lower edge and fades into the paper. Product moments sit in darker paper tiles, cropped by the tile edge, never floating.
+The headline sits in open warm paper over a full-bleed plate or drawing, with booking anchored on the same grid edge — never boxed inside tinted cards.
 
 ## Below the hero
 
-- **Statement paragraph**: one 28–32px paragraph across eight columns, its last clause in grey.
-- **Alternating product moments**: a paper tile one side, three lines the other, sides swapping; each tile one real cropped screen (a check-in, a journey, an insight list).
-- **Drawn use cases**: tall 3:4 drawn portraits in a row running off the right edge.
-- **Service index**: treatments as a ruled list with duration and price.
-- **Highlighted quote**: one 28px sentence, one phrase on a tinted ground.
-- **Closing wordmark**: the name at 300px, the drawing rising from the footer.
+- **Practitioner letter**: one portrait plate beside a `55ch` plain practice note.
+- **Ruled schedule ledger**: availability and fees on `1px` rows, tabular times right-aligned.
+- **Unboxed treatment index**: two asymmetrical service columns under top rules, zero icon cards.
+- **Location colophon**: address, transit note and hours set with architectural clarity.
+- **Closing booking row**: one direct action beside clear cancellation and deposit terms.
 
 ## Phone
 
-Headline 36–40px. The drawing crops to where the hands meet; tiles go full width, screen first; the use-case row scrolls sideways.
+Headline 36–44px; plate crops cleanly around the subject; booking stays reachable on screen one.
 
 ## Never
 
-- Stock portraits of clinicians.
-- Clinical blue or teal gradients.
-- Heart, cross or pulse-line icons.
-- Screenshots floating with shadows.
-- Pastel panels in several hues.
-- Icons in tinted circles.
-- Three equal benefit cards.
+- Stock smiling doctors, stethoscopes or clinical blue gradients.
+- Default terracotta/amber-on-cream AI palette with `01 /` eyebrows.
+- Three equal centered icon-in-circle cards.
+- Drop-shadowed cards or glassmorphism panels.
+- Invented patient reviews or fake statistics.
+- AI buzzwords (*Elevate wellness*, *Seamless care*).
 
 ## Seen in
 
-Nudge `54e03f61fe1141b4924793fdf5f6fcd1`; Hawthorne Skin & Beauty `ee5b645143aa4c789ab9099e54b308d9`; Amigo `a041530afadf4742af5c0ce3fe306e4b`.
+DAIKUHARA `97012fcd5ced4f66b8877e8da84ca0da`; Fey `3d5f9b4ab2ea4109a6bd656cd7f91751`; RXK Studio `20aff10239e144e5a99bf985431b409e`.

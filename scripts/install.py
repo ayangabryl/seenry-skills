@@ -16,10 +16,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('seenry', 'seenry-identity', 'seenry-canvas', 'seenry-craft', 'seenry-review', 'seenry-break', 'seenry-subtract', 'seenry-audit', 'seenry-libraries', 'seenry-assets', 'seenry-motion', 'seenry-apps', 'seenry-video')
-# Merged into the skills above in 3.0; archived on --replace so stale copies stop triggering.
+# Merged or retired in 3.0–4.0; archived on --replace so stale copies stop triggering.
 RETIRED = (
     'seenry-typography', 'seenry-color', 'seenry-layout', 'seenry-accessibility',
     'seenry-writing', 'seenry-polish', 'seenry-change-review', 'seenry-explain', 'seenry-stress', 'seenry-variants',
+    'seenry-branding', 'seenry-decks',
 )
 AGENTS = ('agents', 'codex', 'claude', 'cursor', 'antigravity')
 START, END = '<!-- seenry:start -->', '<!-- seenry:end -->'

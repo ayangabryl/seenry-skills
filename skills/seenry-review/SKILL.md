@@ -4,12 +4,12 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.17.0"
+  version: "4.0.0"
 ---
 
 # Seenry Review
 
-Judge what renders, not what the code intends. Every finding is visible, specific, ranked and comes with the smallest fix. Use the values in [seenry-craft](../seenry-craft/SKILL.md) as the standard: grid and spacing, type roles, concentric radii, color roles, states. A screen built as the default named in [seenry](../seenry/SKILL.md#3-build-the-default) is a finding on hierarchy, not on taste.
+Judge what renders, not what the code intends. Every finding is visible, specific, ranked and comes with the smallest fix. Use [seenry-craft](../seenry-craft/SKILL.md) and [Studio DNA](../seenry/references/studio-dna.md) as the standard: optical scale, negative space, surface restraint, grid rhythm, color roles and real states. A screen built as a generic AI/SaaS template ([bans](../seenry/references/bans.md)) is a **High-severity hierarchy and craft blocker**, never "just preference".
 
 If you built the surface yourself, say so and treat the verdict as self-review. A fresh agent context is better.
 
@@ -33,6 +33,9 @@ Report what you can show: a measurement, a screenshot, a failing check, a rule w
 - truncated content with no way to reach the full value; an error with no way to recover
 - a semantic color used against its meaning (danger color on a safe action)
 - placeholder material shipped as final (gradient standing in for an image, lorem ipsum, fake testimonials)
+- **generic / AI-slop template shipped as finished** (purple/indigo gradient meshes, 3-col centered icon-in-circle feature cards, decorative eyebrow pills above every heading, untuned `Inter` with flat `1.5×–2.0×` H1:body scale, nested drop-shadowed cards, AI buzzwords like *Elevate / Seamless / Supercharge / Unlock / All-in-one*). A clean-but-bland SaaS template NEVER gets a **Ship** verdict — block it and cite the studio structural fix!
+
+**Never false-flag real studio idioms:** intentional `11–12.5px` tabular monospace archival indices/colophons (`A002`, `01 · IST 22:09`), monumental `>80px` editorial mastheads (`88–284px`), `1px` zero-shadow architectural grids, and deliberate `1.0×` Swiss monoscale are verified studio craft ([Studio DNA](../seenry/references/studio-dna.md)), not defects.
 
 **Prefer the cheaper fix.** Propose the earliest that works: delete (a line space already carries, an animation that shouldn't exist), use the platform (native element, native focus ring), reuse a project token or component, correct a value, and only then add something new.
 

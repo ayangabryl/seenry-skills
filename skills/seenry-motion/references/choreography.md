@@ -16,6 +16,7 @@ Good choreography mostly cuts moving parts and runs the rest together. Sequence 
 - 4. Scale timing to the change
 - 5. Direction and exits
 - Interruption
+- Studio motion signatures
 - Idle invitations
 - Reduced motion
 - Tools
@@ -120,6 +121,16 @@ Each secondary motion hooks onto the lead's start, impact or settle, not onto a 
 - An idle loop resumes only after every reset finishes (`await Promise.all(...)`).
 - Gate an action on a finished buildup with a `useRef` flag, not state, so phases do not re-render.
 - Fast view switching can leave two `AnimatePresence` children mounted; give each a stable, unique `key` and check it.
+
+## Studio motion signatures
+
+Beyond standard UI transitions, benchmark design studios ([Studio DNA](../../seenry/references/studio-dna.md)) pick **one** concept-native motion signature and leave every surrounding gallery wall calm:
+
+1. **Page-load sequencing (never hide first-paint prose):** Headline and primary action render immediately legible at first paint; only the secondary focal artifact (product stage, photographic plate or architectural rule) settles cleanly over `450–650ms` with `--ease-out`.
+2. **Optical blur-to-sharp & typographic clip reveals (`Emil Kowalski` / `Rauno Freiberg`):** Pair `opacity: 0 → 1`, `translate: 0 8px → 0`, and subtle `filter: blur(4px) → blur(0)` (or `clip-path: inset(0 0 100% 0) → inset(0)` on masked display lines) over `320–450ms` with shrinking delays (`0, 40, 70ms`). Collapse to `100ms` fade under `prefers-reduced-motion`.
+3. **Pointer-intent row previews (`Dennis Snellenberg`):** Keep work indices razor-clean as `1px`-ruled typographic rows; reveal the preview plate strictly on `@media (hover: hover) and (pointer: fine)` with `180ms` opacity/scale `0.97 → 1` tracking pointer coordinates via `transform` only. On touch, render crisp inline thumbnails instead of dead hover states.
+4. **Native View Transitions (`document.startViewTransition` / Astro `<ClientRouter />`):** Use shared-element `view-transition-name` on archive plates entering their detail dossier (`240–280ms`, `--ease-move`) so navigation feels physical without JavaScript layout thrashing.
+5. **Scroll restraint (zero section-fade-up slop):** Never wire identical `opacity: 0; translateY(24px)` IntersectionObserver fade-ups onto every section (a #1 cause of invisible sections and sluggish feel). Reserve scroll choreography for one purposeful reading cue — such as progressive ink opacity on a manifesto (`Lué Studio`) or a quiet left-margin scroll-tick ruler (`Fey`) — with an immediate visible fallback so no content ever traps at `opacity: 0`.
 
 ## Idle invitations
 

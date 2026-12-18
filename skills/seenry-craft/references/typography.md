@@ -4,7 +4,7 @@ Type carries most of the perceived quality of an interface and is the quickest t
 
 ## Rules
 
-1. **What the leaders use, tuned.** Most leading product and fintech sites set one refined neo-grotesk for headline and body (Linear, Attio, Notion, Brex on Inter; Vercel on Geist; Stripe on Söhne), headlines 48–72px at weight 300–600 and -2% to -6% tracking ([measured](../../seenry/references/look.md#type-is-chosen-from-evidence)). Start there and measure the kept references with `../seenry/scripts/type_probe.mjs`; add a display face with character only when the identity is loud or editorial. Product UI stays quiet (one text face at 13–15px, mono for data) and carries the brand in its wordmark, titles, big figures and status marks. Untuned Inter or `system-ui` as the only face on a brand surface reads as a template. A serif is right when the concept is editorial, archival or craft; it is never a shortcut to "premium", and never an italic accent word inside a sans headline.
+1. **Voice first, tuned second.** 87.5% of benchmark design studios do **not** use Inter as their primary brand voice ([Studio DNA](../../seenry/references/studio-dna.md)). Pick an intentional self-hostable family (`Hedvig Letters Serif/Sans`, `Funnel Display`, `Instrument Sans/Serif`, `EB Garamond`, `Geist`, `Switzer`, `General Sans`, `Newsreader`, `Geist Mono`) and commit to bimodal optical scale: **3.4×–16×** expressive display (`48–240px`, `-0.025em` to `-0.05em` tracking, `0.95–1.08` leading) OR deliberate **1.0×** Swiss archival monoscale (`12.5–21px`). Never ship the timid `1.5×–2.0×` dead zone or untuned `Inter`/`system-ui` on a brand surface. Product UI stays quiet (`13–15px` UI face, `11–12.5px` tabular mono for real catalog codes, timestamps and telemetry). A serif belongs when the concept is editorial, warm, archival or craft — never as an italic accent word inside a sans headline.
 2. **Per component: ≤3 sizes, ≤3 weights.** Per page: ≤7 sizes. If you need a fourth size inside a component, you need color (text-2, text-3) or space instead.
 3. **Display is tight and medium, not heavy.** Headlines at 500–600 weight (400 is fine for large, clean grotesques like Geist), tracking −0.02 to −0.04em, line height 1.0–1.15. 700+ only for rounded or friendly faces built for it (Nunito, Open Runde, SF Rounded) or a brand that owns a heavy voice.
 4. **Body is 16px, 1.5 line height,** 60–75 characters per line. Product UI is 13–15px with 20px leading.
@@ -15,15 +15,14 @@ Type carries most of the perceived quality of an interface and is the quickest t
 
 Use the brand font if one exists. For a new product's identity (the headline voice, the palette), run `seenry-identity`: it shortlists open-source, Fontshare and premium faces, sets specimens with the real copy and fetches the files with their licenses. This table is the quick UI-face default by product type. All of these are free unless marked.
 
-| Product type | First choice | Alternatives | Pair with |
+| Product type | First choice (100% OFL / Free) | Alternatives | Pair with |
 | --- | --- | --- | --- |
-| Pro tool, dev tool, SaaS | Inter (Display cut for ≥ 24px) | Geist, Söhne (paid), Manrope | Geist Mono, JetBrains Mono |
-| Apple-platform app or Apple-feel web | SF Pro via `system-ui` / `-apple-system` | Inter | SF Mono via `ui-monospace` |
-| Friendly consumer, social, health, kids, games | Open Runde | Nunito, SF Pro Rounded (`ui-rounded`), Figtree | none |
-| Fintech, banking, trust | Inter | Söhne (paid), IBM Plex Sans, Geist | IBM Plex Mono |
-| Marketplace, travel, commerce | Inter | DM Sans, Plus Jakarta Sans, Figtree | none |
-| Creative, portfolio, agency | Geist | Satoshi, General Sans, Neue Montreal (paid) | Geist Mono |
-| Editorial, publishing, luxury (only these) | a sans for UI | + a text serif: Newsreader, Source Serif 4 | — |
+| Pro tool, dev tool, technical lab | `Geist` or `Funnel Display` + `Instrument Sans` | `Switzer`, `Söhne` (paid), tuned `Inter` | `Geist Mono`, `JetBrains Mono` |
+| Apple-platform app or Apple-feel web | SF Pro via `system-ui` / `-apple-system` | `Instrument Sans` | SF Mono via `ui-monospace` |
+| Warm minimal SaaS / consumer / practice | `Hedvig Letters Sans` + `Hedvig Letters Serif` | `Open Runde`, `Figtree`, `Nunito` | `Geist Mono` |
+| Fintech, banking, precision ledger | `Switzer` or `Geist` | `IBM Plex Sans`, `Söhne` (paid) | `Geist Mono`, `IBM Plex Mono` |
+| Commerce, studio, creative archive | `Instrument Sans` or `General Sans` | `Switzer`, `Hanken Grotesk`, `Neue Montreal` (paid) | `Geist Mono` |
+| Editorial, cultural, museum, publishing | `EB Garamond`, `Instrument Serif` or `Newsreader` | `Fraunces`, `Cormorant Garamond`, `Source Serif 4` | `Instrument Sans` + `Geist Mono` |
 
 Rounded faces (Open Runde, Nunito, SF Rounded) pair with the round radius family (16–32 + pill). Neutral grotesques (Inter, Geist, SF Pro) fit soft or sharp families.
 
@@ -37,7 +36,7 @@ A practical scale (px, size/line-height):
 
 | Role | Size / leading | Weight | Tracking |
 | --- | --- | --- | --- |
-| Display (hero) | 48–72 / 1.0–1.05 | 500–600 | −0.025 to −0.04em |
+| Display (hero) | 48–160 (studio mastheads up to 240) / 0.95–1.05 | 400–600 | −0.025 to −0.05em |
 | H1 (page) | 40–48 / 1.1 | 500–600 | −0.025em |
 | H2 (section) | 28–36 / 1.15 | 500–600 | −0.02em |
 | H3 (group) | 20–24 / 1.3 | 500–600 | −0.01em |
@@ -46,7 +45,8 @@ A practical scale (px, size/line-height):
 | Body | 16 / 1.5 | 400 | 0 |
 | UI | 14 / 20 | 400–500 | 0 |
 | Small UI | 13 / 20 | 400–500 | 0 |
-| Caption, label | 12 / 16 | 500 | 0 to +0.01em |
+| Caption, UI label | 13–14 / 18–20 | 500 | 0 |
+| Archival mono index / colophon | 11–12.5 / 14–16 | 400–500 | 0 to +0.02em (`tabular-nums`) |
 
 Phone display is about 55–65% of desktop: 64 → 38–40, 96 → 44–56. Use `clamp()` so display scales with the viewport between the two measured points.
 
@@ -97,11 +97,11 @@ Tracking scales inversely with size. Large text needs negative tracking; text be
 | Failure | Fix |
 | --- | --- |
 | 800-weight gradient-filled hero | 500–600 weight, solid text-1, tight tracking |
-| The fashionable default faces (Instrument Serif, Playfair, Fraunces, Space Grotesk, Clash Display, untuned Inter) | A pairing chosen from the concept, with the reason written down |
+| Trend defaults chosen without concept (untuned Inter, Space Grotesk, Clash Display, Playfair, or italic-accent serif gimmicks) | A pairing chosen from the concept, with the reason written down |
 | Italic serif accent word inside a sans headline | Remove; let the display face carry the whole line |
-| Supporting text at 11–12px and text-3 grey | ≥ 15px supporting copy, ≥ 13px metadata, text-2 contrast |
+| Supporting body prose at 11–12px and text-3 grey | ≥ 15px supporting copy, text-2 contrast (reserve `11–12.5px` tabular mono strictly for real archival catalog codes, timestamps and telemetry) |
 | Five weights on one page | 400 + 500 (+ 600 for titles) |
-| Labels in all-caps with wide tracking, eyebrows above titles | Sentence case 13/500 text-2; no eyebrows |
+| Decorative pill eyebrows or all-caps labels above every title | Drop eyebrows; keep UI labels sentence case and unboxed archival indices in `11–12.5px` mono only where provenance adds real meaning |
 | Body text at text-3 grey | text-2 minimum for anything people read |
 | Same size for card title and body, differentiated only by bold | step the title up one size or keep size and change color of the body |
 | Centered multi-line paragraphs | left-align anything over two lines |

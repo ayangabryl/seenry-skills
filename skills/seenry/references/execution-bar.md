@@ -1,42 +1,39 @@
 # The execution bar
 
-The measured difference between a page at its references' level and one that only has the idea. Worked example: [Waterline](../assets/examples/waterline/README.md).
+The measured gap between genuine studio-grade work and a clean-but-generic template. Worked example: [Waterline](../assets/examples/waterline/README.md).
 
-## Look, then sketch
+## Study pixels first
 
-Open the three references in `.seenry/canvas/refs/` at full size: how much product is shown, how image and interface meet, what returns below the hero. Then sketch; the person judges the sketches, and this bar is what the finished page is held to. With `--studio`, `canvas.mjs verify` also writes `.seenry/teardown.md` with a blank (`__`) per count to fill in.
+Open three real references at full size (`.seenry/canvas/refs/` or MCP `get_reference_context`): measure display-to-body scale, whitespace ratio, surface/shadow restraint, grid cadence, how media meets type, and what returns below the opening frame. With `--studio`, `canvas.mjs verify` writes `.seenry/teardown.md` with blanks (`__`) to fill in before building.
 
-## The bar
+## Universal studio floors
 
-Every page, of any kind (product, studio, portfolio, shop, clinic, editorial):
-
-| Part | Floor |
+| Part | Studio floor |
 | --- | --- |
-| Real material | The product, the work, the goods or the place itself, at real size and art-directed. Never thumbnails in equal cards |
-| Image and layout | Meet in depth, as your image allows: the image in front, the UI or type melting into it, cards fanned with connectors. Never a panel on a picture |
-| Every section | One moment in each section below the hero: the hero image in a new crop or role, a product or work moment, or one measured number. The image may return as a ground (behind the section, bled or masked into it) in a new crop each time; two pictures of it in flow, or one crop in sibling tiles, are blocked. Pricing, questions and closing use the page's device, not default cards |
-| One grid | Every block shares the page's left and right edges, is centred inside them, or bleeds. Any other width carries `data-seenry-inset="<reason>"`: every width difference has a stated reason |
-| One hue system | One saturated hue outside the images; a state is a weight, a fill or the one highlight |
-| Headline | Two lines, 60 to 76px at 1440, light or regular weight |
-| Motion | Every movement has a row in `MOTION.md` with the change it explains; one signature moment carries the idea; at most one idle loop; body text never arrives late (`seenry-motion`) |
-| Finish | Logos are marks in one colour; buttons and tabs are designed controls; one radius family |
-| Not a reskin | Layout, palette and image subject never all come from one reference, the Waterline example included |
+| **Singular concept** | One organizing idea carried hero to footer through typography, grid rhythm, media or motion — never a stitched template stack |
+| **Bimodal type scale** | Expressive display (`3.4×–16×` H1:body, tight `-0.025em` to `-0.05em` tracking, `0.95–1.10` leading) OR deliberate `1.0×` Swiss monoscale — never timid `1.5×–2.0×` |
+| **Negative space** | Target ~70% breathing room on editorial/landing surfaces; never crowd every viewport with chips, badges or text walls |
+| **Surface restraint** | `0` drop shadows on in-flow cards; separate with space, subtle paper tone shifts or `1px` hairlines; `<= 2` radius values |
+| **Color discipline** | `1 paper + 1 ink + 0–1 razor accent`; calibrated matte dark mode (`#121212–#181818`), zero purple/indigo gradient slop |
+| **Varied rhythm** | No two adjacent sections share identical grid, alignment or column count; every block respects one grid or names `data-seenry-inset="<reason>"` |
+| **Real material** | Full-scale art-directed photography plates or flat working product UI — never boxed stock, tilted mockups or icon-in-circle grids |
+| **Motion & finish** | Every motion justified in `MOTION.md` with `prefers-reduced-motion`; 1 signature moment; crisp vector marks; real states; zero AI buzzword copy |
+| **Not a reskin** | Layout, palette and imagery never all come from one reference (Waterline included) |
 
-Only when the page shows a product view (marked `data-seenry-product`):
+## Archetype-specific floors (never force one template on every brief)
 
-| Part | Floor |
-| --- | --- |
-| Product view | 12 or more kinds of UI: navigation, a top bar, avatars or a status, two actions, metric cards, a tooltip or selected state. 2 or more kinds of visualisation |
-| Chart form | A designed object (sticks with a mirrored row, stacked blocks, a filled curve), in the page hue with one highlight |
+| Archetype | What earns studio grade | What NOT to force |
+| --- | --- | --- |
+| **Editorial / Studio / Archive** | Fearless display scale (`88–284px` allowed!), asymmetric plate cadence, quiet `11–12.5px` tabular mono indices (`A002`, `01`), generous paper void | Never cap headlines at 80px; never force SaaS product mockups or marketing CTAs |
+| **Product / Tool / SaaS** | Flat full-resolution working interface (`data-seenry-product`) with believable consistent data, real chrome and designed visualizations in the page's hue | Never cram fake decorative widgets just to pad element counts; build the real views the product actually needs |
+| **Commerce / Place / Type-Led** | Full-bleed daylight/studio plates, tactile material focus, clear price/action on the baseline without ribbon clutter | Never add dashboards, charts or fake app panels onto a venue, shop or craft studio |
 
-A level reference that does otherwise sets its own floor: add `multiHue` or `bigHead` to the `Allow:` line in `.seenry/level.md`.
+A [level reference](level-reference.md) sets its own floors: add explicit overrides (`multiHue`, `bigHead`, `monoscale`) to `Allow:` in `.seenry/level.md`.
 
 ## How it is checked
 
-| Command | Blocks on | Warns on |
+| Command | Blocks on | Notes |
 | --- | --- | --- |
-| `canvas.mjs verify` | A sketch with no idea line or no real image in its hero; a full page whose hero image or motif never returns below the hero; a product view under 12 kinds of UI or 2 of visualisation; one crop in 3 sibling tiles; a block off the grid with no reason | A second hue; a headline over 2 lines or 80px; a section of only equal cards |
-| `check.mjs` | The same on the built page; a page that moves with no `MOTION.md` reasons or no reduced-motion CSS | |
-| Either, with `--studio` or unattended | A teardown with blanks (studio); a reskin or a visibly less finished screen (blind judge); the blind critic's `execution` under 8 | |
-
-Each message names the number it measured and the number it needs.
+| `measure.mjs` / `canvas.mjs verify` | Contrast failures, horizontal overflow, clipped/overlapping controls, missing fonts, broken keyboard focus, missing hero idea/material, slop tells (purple gradients, 3-col icon cards, eyebrow pill spam, buzzwords, hover lifts) | Allows genuine studio idioms: `11–12.5px` mono catalog indices, `>80px` editorial mastheads, `1px` architectural grids |
+| `check.mjs` | All desktop (`1440`), laptop (`1024`) and phone (`390`) craft & anti-slop blockers, `MOTION.md` / reduced-motion gaps | Quotes exact measured metrics for MCP `design_review` |
+| `--studio` or unattended | Unfilled teardown, reskin or visibly less finished screen (pair judge), blind studio critic `impact`/`execution < 8` (clean generic SaaS template hard-capped at `<= 6`) | Run up to 3 fix rounds, then report remaining gaps honestly |

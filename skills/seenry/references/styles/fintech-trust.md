@@ -2,20 +2,20 @@
 
 ## Identity
 
-Money shown calmly: a real ledger at working size, exact figures, one still picture of the customer's world. Trust comes from precision (cents, dates, footnotes) and restraint, never from shields and padlocks.
+Financial clarity through architectural precision: a dead-flat working ledger at real scale, exact tabular figures with dates and footnotes, and ~70% breathing room. Authority comes from zero-shadow hairline structure and verifiable numbers, never padlocks or neon gradients.
 
 ## Type
 
-- Headline: two lines, 48–52px at 1440, weight 300–500, line-height 1.1–1.15, tracking −1 to −2%. Switzer or Geist; fallback system-ui.
-- Body 16px. Amounts in tabular figures, cents at 60% size; ledger rows 14–15px.
+- Headline: two lines, 48–64px at 1440 (`3×–4×` body), weight 350–520, line-height 1.02–1.10, tracking −0.025em to −0.04em in `Switzer`, `Geist`, `Hedvig Letters Serif` or `Instrument Sans`.
+- Body 15–16px; ledger rows 13.5–15px; amounts, dates and footnotes in tabular `Geist Mono` or `IBM Plex Mono`.
 
 ## Colour roles
 
-- Ground: white or a pale cool neutral; one deep ink band holds the product.
-- Action: one hue, on buttons and the selected row only.
-- Money: gain and loss by sign and weight.
-- Controls: corners 1–4px.
-- Images: desaturated toward the cool neutral, one accent kept.
+- Ground: crisp white, warm paper or matte obsidian; one deep band holds key proof.
+- Structure: `1px` hairlines (`0` shadows) and sharp `2–6px` control corners.
+- Accent: one disciplined hue strictly for primary action and active selection.
+- Figures: gains and outflows marked by sign, alignment and weight — never garish red/green.
+- Images: calm architectural or landscape plates graded to the neutral ground.
 
 ## Imagery
 
@@ -35,30 +35,29 @@ Money shown calmly: a real ledger at working size, exact figures, one still pict
 
 ## How image and interface meet
 
-The product stands in the picture's foreground at real size; below, the ledger runs off the right edge of a deep band, unframed.
+The flat working ledger sits over calm monochrome ground or architectural photography; lower sections pair real account rows with exact dates and linked footnotes, never angled floating cards.
 
 ## Below the hero
 
-- **Ledger and selector**: the accounts table bleeding off the edge beside ruled rows, the active one open.
-- **Operator portrait**: one wide photograph of a real customer, the quote set inside it.
-- **Money flow**: an account chip with lines branching to rule rows, or amounts on arcs across a dotted globe.
-- **Unequal product tiles**: two thirds and a third, then full width; a different real surface in each.
-- **Lit figure rail**: four figures between two hairlines on the deep band, one lit, three dim.
-- **Disclosures as type**: superscripts in the copy resolve to a ruled small-print block.
+- **Ruled live ledger**: full-width semantic accounts table with right-aligned currency and active detail.
+- **Empirical figure rail**: verified numbers between `1px` hairlines with inline methodology footnotes.
+- **Asymmetric workflow split**: editorial decision left beside an interactive reconciliation panel right.
+- **Founder letter**: `52–58ch` plain security and custody statement on open paper.
+- **Disclosure colophon**: superscript notes resolved into a ruled small-print block.
 
 ## Phone
 
-Headline 28–34px. The ledger shows four full-width rows, amounts right-aligned, never scaled. Tiles stack; the portrait crops to the face, quote below.
+Headline 32–38px; ledger stacks rows with currency aligned right; figures stack two-by-two cleanly.
 
 ## Never
 
-- Red and green together.
-- Shields, padlocks or tick badges as proof.
-- A credit card floating at an angle.
+- Tilted 3D credit cards or glowing glassmorphism wallets.
+- Shield, padlock or tick-badge trust slop.
+- Garish red and green neon figures together.
 - Invented yields, volumes or customer logos.
-- Neon gradients.
-- Controls with corners over 8px.
+- Default blue gradients or control corners over 8px.
+- AI buzzwords (*Seamless finance*, *Supercharge treasury*).
 
 ## Seen in
 
-Mercury `959fef28230b4a05a8112ae66730c9ea`; Stripe `edbb225b221e486abb324e54280b4933`; Metronome `c0cea2d1e4944eb78a1f1b857df57182`.
+Midday `4758c441259e4b2d86e7d49174c766bf`; Fey `3d5f9b4ab2ea4109a6bd656cd7f91751`; Spiral `aaa89096b73645088c5cfaf0fd6e258`.

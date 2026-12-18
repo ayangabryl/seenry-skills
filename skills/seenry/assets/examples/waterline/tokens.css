@@ -114,30 +114,33 @@
 }
 
 
-/* Round 2: Waterline. One hue (cobalt) in five steps, white app surfaces, ink text. No second hue anywhere. */
+/* Round 3 (v4.0.0 Studio): Waterline. Warm archival paper, one cobalt hue in five steps, zero card drop shadows, crisp 1px hairlines. */
 [data-look="waterline"]{
-  --wl-sky: oklch(0.5 0.235 264);
-  --wl-deep: oklch(0.3 0.17 266);
-  --wl-abyss: oklch(0.2 0.11 267);
-  --wl-tint: oklch(0.93 0.035 264);
-  --wl-tint-2: oklch(0.86 0.07 264);
-  --wl-mid: oklch(0.68 0.15 264);
-  --wl-page: oklch(0.975 0.008 264);
+  --wl-sky: oklch(0.468 0.256 265);
+  --wl-deep: oklch(0.28 0.155 266);
+  --wl-abyss: oklch(0.18 0.095 267);
+  --wl-tint: oklch(0.935 0.025 264);
+  --wl-tint-2: oklch(0.865 0.06 264);
+  --wl-mid: oklch(0.66 0.14 264);
+  --wl-page: oklch(0.972 0.006 85);
   --wl-white: oklch(1 0 0);
-  --wl-ink: oklch(0.2 0.03 266);
-  --wl-ink-2: oklch(0.44 0.03 266);
-  --wl-ink-3: oklch(0.5 0.03 266);
-  --wl-line: oklch(0.2 0.03 266 / 0.1);
+  --wl-ink: oklch(0.19 0.02 266);
+  --wl-ink-2: oklch(0.42 0.02 266);
+  --wl-ink-3: oklch(0.48 0.02 266);
+  --wl-line: oklch(0.19 0.02 266 / 0.12);
+  --wl-line-strong: oklch(0.19 0.02 266 / 0.22);
   --wl-on-sky: oklch(1 0 0);
-  --wl-on-sky-2: oklch(0.96 0.02 264);
-  --wl-glass: oklch(1 0 0 / 0.14);
-  --wl-glass-line: oklch(1 0 0 / 0.22);
+  --wl-on-sky-2: oklch(0.96 0.015 264);
+  --wl-glass: oklch(1 0 0 / 0.12);
+  --wl-glass-line: oklch(1 0 0 / 0.24);
   --wl-edge: inset 0 0 0 var(--line-hair) var(--wl-line);
+  --wl-edge-strong: inset 0 0 0 var(--line-hair) var(--wl-line-strong);
   --wl-edge-glass: inset 0 0 0 var(--line-hair) var(--wl-glass-line);
-  --wl-shadow-app: 0 40px 80px -20px oklch(0.2 0.11 267 / 0.55);
-  --wl-shadow-pop: 0 10px 24px -6px oklch(0.2 0.11 267 / 0.28), 0 0 0 var(--line-hair) var(--wl-line);
+  --wl-radius-frame: 4px;
+  --wl-shadow-app: 0 0 0 var(--line-hair) oklch(0.18 0.095 267 / 0.24);
+  --wl-shadow-pop: 0 0 0 var(--line-hair) var(--wl-line-strong);
   --font-display: "Newsreader", Georgia, serif; --font-body: "Geist", system-ui, sans-serif;
-  --wl-hero-h: 1250px; --wl-app-w: 1100px; --wl-rail-w: 216px; --wl-moves-w: 264px; --wl-plot-h: 168px; --wl-stick-h: 44px; --wl-tile-h: 440px;
+  --wl-hero-h: 1180px; --wl-app-w: 1100px; --wl-rail-w: 216px; --wl-moves-w: 264px; --wl-plot-h: 168px; --wl-stick-h: 44px; --wl-tile-h: 440px;
   --size-68: 4.25rem; --size-52: 3.25rem;
   --tracking-display: -0.035em;
 }

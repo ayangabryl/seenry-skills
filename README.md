@@ -1,43 +1,43 @@
 # Seenry skills
 
-Build directly in your project with Seenry. A connected agent can request design guidance and check its implementation locally. Ask for options or select them in your preferences to compare sketches on the canvas.
+Studio-caliber design skills for AI coding agents (**v4.0.0**). Build directly in your real project stack (React, Next.js, Astro, Vite, Tailwind, SwiftUI, Expo) from studied independent-studio references, measured CSS evidence, and rendered visual verification — zero generic AI slop. Ask for options when you want side-by-side directions on the Seenry Canvas before building.
 
 | Skill | Use it for |
 | --- | --- |
-| [seenry](skills/seenry/SKILL.md) | Start here for any design task. The flow from brief to built product, and which skill to load when |
-| [seenry-identity](skills/seenry-identity/SKILL.md) | Type and color before any screen: the idea, the clichés named, typefaces from the best open-source (Inter, Geist, Open Runde, Nunito, Bricolage, Newsreader), Fontshare and premium foundries, specimens and color studies with the real copy, fonts fetched with their licenses |
-| [seenry-canvas](skills/seenry-canvas/SKILL.md) | Figma for AI agents: the agent designs screens on a local canvas, renders and reads them, verifies contrast, overflow, targets, links and token use, and compares the build with the approved design. A person can review on the same canvas |
-| [seenry-craft](skills/seenry-craft/SKILL.md) | Exact values for type, spacing, radius, shadows, color roles, icons, hit areas and component states |
-| [seenry-motion](skills/seenry-motion/SKILL.md) | Whether something should move, then how: one table of measured values, recipes for the common components, choreography, gestures, frame performance, a `MOTION.md` per screen and a script that scores the result |
-| [seenry-review](skills/seenry-review/SKILL.md) | Auditing a screen, reviewing a UI diff, a strict motion review with a Block or Approve verdict |
-| [seenry-break](skills/seenry-break/SKILL.md) | Breaking a component with realistic worst-case data behind a Demo / Worst case toggle, and the fix for each break |
-| [seenry-subtract](skills/seenry-subtract/SKILL.md) | Removing motion and decoration that do not earn their place; only deletes or reduces |
-| [seenry-audit](skills/seenry-audit/SKILL.md) | Surveying a whole app into ranked findings and self-contained plans another agent or a cheaper model can execute |
-| [seenry-libraries](skills/seenry-libraries/SKILL.md) | The right maintained library for a UI job before building by hand: about 115 packages by job (primitives, toasts, NumberFlow, motion, drag, tables, charts, editors, media, AI chat, React Native), each checked on npm for license and last release |
-| [seenry-assets](skills/seenry-assets/SKILL.md) | License-clear photos, icons and fonts, generated images when an image model is available, provenance for every file |
-| [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows, Expo and Reanimated motion, modern Swift |
+| [seenry](skills/seenry/SKILL.md) | Start here for any design task. The 5-stage Studio Creative Direction Loop from studied pixels to verified code, plus routing to every specialist skill |
+| [seenry-identity](skills/seenry-identity/SKILL.md) | Type and color before any screen: cliché-kill, intentional OFL/Fontshare/foundry studio pairings (`Instrument Sans`, `Newsreader`, `Hedvig Letters Serif`, `Geist`, `Plus Jakarta Sans`, `Geist Mono`), bimodal optical scale, OKLCH palettes, direct-build fast path or canvas specimens, and self-hosted font licenses |
+| [seenry-canvas](skills/seenry-canvas/SKILL.md) | Live collaborative design canvas for AI agents: Canvas v2 MCP (`canvas_*` tools, 0 credits) primary for co-design, moodboards, variables, `canvas_audit` and feedback, plus a zero-dependency local Node HTML canvas fallback (`canvas.mjs`) |
+| [seenry-craft](skills/seenry-craft/SKILL.md) | Exact values for type, spacing, asymmetric studio grids, negative-space ratios, concentric radius, `1px` architectural hairlines, tonal elevation, contrast, icons, hit areas and component states |
+| [seenry-motion](skills/seenry-motion/SKILL.md) | Whether something should move, then how: frequency gate, measured curves, studio motion signatures (page-load sequencing, optical clip/blur reveals, pointer-intent previews, View Transitions), recipes, choreography, gestures, `MOTION.md` and scoring |
+| [seenry-review](skills/seenry-review/SKILL.md) | Design critique, UI diff review, accessibility check and motion audit — treats generic AI-slop templates as a High-on-sight blocker while honoring real studio idioms |
+| [seenry-break](skills/seenry-break/SKILL.md) | Stress-testing a component or screen with realistic worst-case data behind a Demo / Worst case toggle, with a fix for every break |
+| [seenry-subtract](skills/seenry-subtract/SKILL.md) | Removing motion, cards, badges and decoration that do not earn their place; only deletes or reduces |
+| [seenry-audit](skills/seenry-audit/SKILL.md) | Whole-app survey into ranked findings and self-contained implementation plans another agent or cheaper model can execute |
+| [seenry-libraries](skills/seenry-libraries/SKILL.md) | The right maintained library for a UI job before building by hand (~115 packages by job: primitives, toasts, NumberFlow, motion, drag, tables, charts, editors, media, AI chat, React Native), checked on npm |
+| [seenry-assets](skills/seenry-assets/SKILL.md) | Art-directed photos, icons, textures and self-hosted fonts with license provenance for every file |
+| [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows (SwiftUI, UIKit, React Native, Expo, Flutter), Reanimated motion and modern Swift |
 | [seenry-video](skills/seenry-video/SKILL.md) | Product films as code, from studied references to a mastered MP4 |
 
-## When you request options
+## The 5-Stage Studio Creative Direction Loop
 
-1. **Brief from real material.** Real copy, prices, screenshots and photographs. Proof is never invented; anything assumed is listed for the owner.
-2. **Build the default, then leave it.** The agent builds the page any model would make for this brief and puts it on the canvas, so every option can show how it differs.
-3. **Compose from real references.** Ten or more real screens from the Seenry library, judged on a contact sheet. Each option, and each section of a long page, takes one principle from each of two or three references, with the numbers, and builds its own layout around the product's idea; copying one reference's structure happens only when the person asks to replicate. `canvas.mjs pair` puts a screen beside each reference to catch a reskin. Words, logos and images are never taken.
-4. **Type and color from an idea.** `seenry-identity` names the clichés, sets specimens of open-source, Fontshare and premium typefaces with the real copy, builds color studies from real sources, and writes the pick into `tokens.css` with each font's license.
-5. **Pick on the canvas, build in the code.** `node skills/seenry-canvas/scripts/canvas.mjs open` serves a pan-and-zoom canvas on `127.0.0.1`. Each flow is a section, each screen a live HTML frame at phone, tablet or desktop size, and options sit side by side. The person picks options, approves screens and pins comments on elements; the agent reads them with `canvas.mjs feedback`. With a project, the pick is then written straight in its code and `canvas.mjs compare` shows it beside the sketch; a whole page is drawn on the canvas only for an empty folder or when asked. "Just build it", "no options", "skip the canvas" or "straight in code" goes straight to code with one direction.
-6. **Pick the look, then design every screen in it.** One `tokens.css` that every screen links, so a change updates them all, and the same file moves into the product.
-7. **Build once and check once.** Craft values from `seenry-craft`, motion from `seenry-motion`, worst-case data from `seenry-break`, then a rendered audit at 1440 and 390 and a side-by-side with the approved screens. No scoring loop and no second model.
-8. **Take away, then plan.** `seenry-subtract` removes what does not earn its place; `seenry-audit` turns a whole app into plans a cheaper model can run.
+Grounded in empirical measurements across **36,643 scored Seenry assets** and **25 verified 5★ independent studios and product leaders** (RXK Studio, Aino, The New Company, Bürocratik, Metalab, Lué Studio, Cosmos, Are.na, Midday, Spiral, Vercel, Linear, Bang & Olufsen, Memphis Milano, Fey, Rauno Freiberg, Studio Dumbar, Emil Kowalski — codified in [Studio DNA](skills/seenry/references/studio-dna.md)):
 
-The canvas is organized the way design teams organize a Figma file: a generated cover with each section's status, Foundations read live from a tiered `tokens.css` (primitives, semantic variables with light and dark modes, text styles, effects, grids, fonts), component sheets with every variant and state, flows that play as a prototype, Dev Mode inspection that names each element's variables, handoff specs, an archive of decisions with their reasons, a change log, and `HANDOFF.md` for whoever builds it. A design system can be its own canvas that many products link to.
+1. **Study real studio pixels.** Open three full-size references via Seenry MCP (`design_direction`, `search_curated_references`, `get_level_bar`, `get_reference_context`, `get_tokens`): two in-category plus one independent studio or cultural craft anchor. Write a 20-line `.seenry/studio-brief.md` naming **The Cliché to Kill**, **Measured DNA**, **Singular Creative Concept**, **Palette Origin**, and **Type Pairing**.
+2. **Design system first.** Self-host intentional OFL or foundry typography (never untuned `Inter` default), commit to bimodal optical scale (`3.4×–12×` expressive display OR explicit `1.0×` Swiss monoscale — never timid `1.5×–2.0×`), enforce `1 paper + 1 ink + 0–1 razor accent` in OKLCH, and default to `0` drop shadows (`1px` hairlines and tonal steps).
+3. **Architectural composition in real code.** Build directly in the project's framework with varied section skeletons (no two adjacent sections share a grid, alignment or column count), ~70% breathing room, space and `1px` hairlines before boxed cards, full-bleed or clean-inset media plates, and authentic domain copy free of AI buzzwords or invented metrics.
+4. **Purposeful motion and complete states.** Pass every movement through the `seenry-motion` frequency gate, earn one signature studio moment, honor `prefers-reduced-motion`, and ship every interactive, focus, loading, empty and error state.
+5. **Visual, DOM and anti-slop loop.** Render at `1440×900`, `1024×768` and `390×844` (light and dark), inspect screenshots visually beside studied studio references, run `measure.mjs` / `check.mjs` + MCP `design_review`, and eliminate every slop tell across up to three rounds.
 
-The agent sees its own work with `render` (PNGs at each device and mode), `tree` (the layout with the variable behind each style), `verify` (rendered checks that fail on real problems), `diff` (what changed since the last round) `pair` (a screen beside the reference it traces) and `compare` (the built product against its design, pixel and style differences). Every command can print JSON.
+### When you request options (Canvas)
 
-The canvas needs only Node: no packages, no account, no Figma. The seeing commands use Playwright. It works with Claude Code, Codex, Cursor or any agent that can run a command. In a cloud session it writes a screenshot of the canvas instead, or a single HTML file that opens from disk.
+Ask for options ("show options", "mock up directions", "canvas") or enable them in your preferences to explore 2–3 distinct structural hero directions side by side before building the pick in code:
+
+- **Cloud Canvas v2 (primary, 0 credits):** `seenry-canvas` drives the live collaborative canvas directly over Seenry MCP (`canvas_create`, `canvas_set_variables`, `canvas_build_moodboard`, `canvas_batch_ops`, `canvas_audit`, `canvas_screenshot`, `canvas_get_feedback`, `canvas_export_code`).
+- **Offline local canvas (fallback):** `node skills/seenry-canvas/scripts/canvas.mjs open` serves a zero-dependency pan-and-zoom HTML canvas on `127.0.0.1` with live `tokens.css` foundations, `render`, `verify`, `pair`, and `compare`.
 
 ## Measured results
 
-These results measured Seenry 0.1, before the canvas. Seenry 2 has not been benchmarked yet; treat the numbers below as history, not as a claim about the current version. A blind benchmark on October 7, 2026 compared Seenry with Seenry MCP against two public design skills ([Emil Kowalski](https://github.com/emilkowalski/skills), [Jakub Krehel](https://github.com/jakubkrehel/skills)) and no skill. Each condition ran Codex (Sol 6.1) on the same prompts a typical user writes: 10 edits inside two existing apps and 8 new sites from a one-line request. Seven of the 18 tasks were held out: the skill was never tuned on them. Claude Opus judged screenshots blind, with labels shuffled per packet, 80 judgments per condition on a 10-point scale.
+These results measured Seenry 0.1, before the v4.0.0 studio overhaul and Canvas v2. Treat the numbers below as historical baseline, not a claim about v4.0.0. A blind benchmark on October 7, 2026 compared Seenry with Seenry MCP against two public design skills ([Emil Kowalski](https://github.com/emilkowalski/skills), [Jakub Krehel](https://github.com/jakubkrehel/skills)) and no skill. Each condition ran Codex (Sol 6.1) on 10 edits inside two existing apps and 8 new sites from a one-line prompt (7 held out). Claude Opus judged shuffled screenshots blind (80 judgments per condition, 10-point scale).
 
 | | Seenry + MCP | Emil | Jakub | No skill |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ These results measured Seenry 0.1, before the canvas. Seenry 2 has not been benc
 | New sites, tuned tasks (4) | **8.25** | 5.88 | 6.62 | 6.56 |
 | Held-out tasks (3 edits, 4 new sites) | **8.21** | 6.93 | 6.14 | 6.54 |
 
-Against Emil's skill, Seenry won 59 judgments, tied 15 and lost 6, and led 15 of 18 tasks. It lost a recipe screen and an empty state and tied settings. It is slower: about 17 minutes per new site against 6 to 7, and 6 minutes per edit against 3 to 4, because it researches references, explores directions and runs its own review. After that run, the review loop was sped up (parallel critic and motion judge, verdict reuse on unchanged boards). A timing rerun at commit e650259 took 11 to 13 minutes per new site (4 sites that took 14 to 19 before) and 2 to 3 minutes for two edits, and blind Opus judges preferred the new sites in 5 of 8 pairings against the earlier runs (7.75 against 7.38). Measured at commit ed2a30f. One model family judged the final round, and scores describe these prompts, not every project.
+Against Emil's skill, Seenry won 59 judgments, tied 15 and lost 6, leading 15 of 18 tasks. A later timing rerun at `e650259` took 11–13 minutes per new site and 2–3 minutes per edit (blind Opus preference 5/8, 7.75 vs 7.38; earlier run measured at `ed2a30f`).
 
 ## Install
 
@@ -54,7 +54,7 @@ Against Emil's skill, Seenry won 59 judgments, tied 15 and lost 6, and led 15 of
 npx skills add ayangabryl/seenry-skills -g -y
 ```
 
-With no `--agent`, the installer finds the agents on the computer (Claude Code, Codex, Cursor, Antigravity, Gemini CLI, GitHub Copilot, Kimi Code and more) and installs for all of them. [SETUP.md](SETUP.md) has the one-paste setup prompt.
+With no `--agent`, the installer detects installed agents (Claude Code, Codex, Cursor, Antigravity, Gemini CLI, GitHub Copilot, Kimi Code and more) and installs for all of them. [SETUP.md](SETUP.md) has the one-paste setup prompt.
 
 To update later, from any agent:
 
@@ -62,7 +62,7 @@ To update later, from any agent:
 node ~/.agents/skills/seenry-canvas/scripts/canvas.mjs update
 ```
 
-It runs `npx skills update` on the skills installed on disk, by name (Seenry's and the companions; a skill you removed is not brought back), prints each change from old to new version, refreshes the always-on Seenry block in each agent's instruction file, and restarts a running canvas on the new code. The person's canvases are not touched. Seenry older than 3.8.0 has no `update`: run `npx skills update -g -y` once, then `canvas.mjs update` restarts the canvas.
+It runs `npx skills update` on the skills installed on disk (preserving removed skills), prints version changes, refreshes the always-on Seenry block in each agent's instruction file, and restarts any running local canvas.
 
 Or clone and install locally (previews by default):
 
@@ -72,7 +72,7 @@ python3 scripts/install.py --apply
 
 Replacing an older Seenry install: run with `--replace --apply`. Retired skill folders are archived, and the printed manifest works with `--rollback`.
 
-Agents often skip an installed skill they were not told about. `--project <dir>` also writes a short Seenry index (about 130 words, between `<!-- seenry:start -->` and `<!-- seenry:end -->`) into the project's `AGENTS.md`, which Codex, Cursor and Claude Code read. If the project has a `CLAUDE.md` that does not import `@AGENTS.md`, it gets the same block, since Claude Code then skips `AGENTS.md`. Re-running replaces only the block; the dry run prints the diff.
+Agents often skip an installed skill they were not told about. `--project <dir>` writes a short Seenry router block (between `<!-- seenry:start -->` and `<!-- seenry:end -->`) into the project's `AGENTS.md` (and `CLAUDE.md` when it does not import `@AGENTS.md`):
 
 ```sh
 python3 scripts/install.py --project . --apply                      # skills and index; asks first when interactive
@@ -80,13 +80,11 @@ python3 scripts/install.py --project . --instructions-only --apply  # index only
 python3 scripts/install.py --project . --remove-instructions --apply
 ```
 
-`--no-instructions` skips the index. Global files (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`) change only with `--global-instructions`.
-
-The one-paste setup does this for every agent at user level: `canvas.mjs library` first writes the same block into each detected agent's own instruction file (Claude Code `~/.claude/CLAUDE.md`, Codex `~/.codex/AGENTS.md`, Gemini CLI and Antigravity `~/.gemini/GEMINI.md`, the GitHub Copilot CLI `~/.copilot/copilot-instructions.md`), with no link or Pro key needed. Agents that never load skills on their own then load `seenry` whenever the person mentions Seenry. Only the block changes, a backup is made first, a second run changes nothing, and `--no-instructions` skips it. [evals/always-on](evals/always-on) measures how often the agent loads the skill with and without the index.
+`--no-instructions` skips the index. Global files (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`) change only with `--global-instructions`. [evals/always-on](evals/always-on) measures skill activation with and without the index.
 
 ## Companion skills
 
-Seenry works alone, and also alongside specialist skills by other authors. Install them from their own repositories; Seenry never bundles them. [Companions](skills/seenry/references/companions.md) says which skill leads each step when both are installed (Seenry runs the brief, canvas, references and checks; a companion handles the one job it is best at), and that a missing companion never blocks.
+Seenry works alone and alongside specialist skills by other authors. Install them from their own repositories; Seenry never bundles them. [Companions](skills/seenry/references/companions.md) defines lead ownership when both are installed; a missing companion never blocks.
 
 ```sh
 npx skills add emilkowalski/skills --skill animate animate-expo animation-performance animation-vocabulary apple-design ask-emil ask-sonner break-ui choreograph emil-design-eng find-animation-opportunities gestures improve-animations learn-taste mobile-native pick-ui-library prototype remove-animations review-animations write-swift
@@ -99,19 +97,31 @@ Each repository keeps its own license and terms.
 
 ## Seenry MCP
 
-The read-only Seenry MCP at `https://mcp.seenry.design` serves captured websites and sections, measured CSS evidence, recordings, and iOS app screens and flows. It needs a Seenry key (Free: 50 credits once; Pro: 2,000 a month) sent as `Authorization: Bearer <key>`; the server does not offer OAuth sign-in. [.mcp.json](.mcp.json) reads the key from the `SEENRY_PRO_KEY` environment variable. On a computer linked to a verified Seenry account, `canvas.mjs library` adds the server with that computer's own key to every agent it finds: Claude Code through `claude mcp add`, and Codex, Cursor, Antigravity, Gemini CLI, GitHub Copilot and Kimi Code in their own user-level config file (never a project's; other servers kept, a backup made first, the key never printed). Any other agent gets the step to do by hand. Without MCP the skills fall back to the bundled benchmarks and ordinary browsing.
+The Seenry MCP server at `https://mcp.seenry.design` exposes **55 tools across 4 workflow stages** (see [MCP Studio Routing](skills/seenry/references/mcp-routing.md)):
 
-Every skill uses the Seenry MCP tool contract and prefer connected MCP tools. Scripted research uses the same endpoint and an existing `SEENRY_PRO_KEY`: run `node skills/seenry/scripts/research.mjs --brief BRIEF.md --family websites --terms "<focused query>"` from this repository, or the installed skill's absolute script path. The script makes at most three tool calls (planned maximum 11 credits), saves the source context and images it used, and stops on service, auth or quota errors. Without a key it writes an explicitly unresearched handoff for connected tools or permitted web research.
+- **Director (3):** `design_direction`, `design_review`, `design_feedback`
+- **Research & Craft (10):** `get_level_bar`, `research_design_brief`, `get_craft_contrast`, `get_design_kit`, `compare_measurements`, `get_reference_context`, `borrow_references`, and related craft tools
+- **Library (26):** curated 4–5★ studio references, full-page captures, sections, measured CSS tokens, motion recordings, and iOS app screens & flows
+- **Canvas Studio (16, 0 credits):** live collaborative boards, semantic variables, moodboards, batch frame authoring, `canvas_audit`, `canvas_screenshot`, human feedback, and code export
+
+Connect via `?mode=build` for a compact 9-tool build slice when minimizing tool schema overhead. The server supports **OAuth 2.1** sign-in in OAuth-capable MCP clients as well as API keys (`Authorization: Bearer <key>`, Free: 50 library credits once; Pro: 2,000/month; Canvas tools cost 0 credits). [.mcp.json](.mcp.json) reads `SEENRY_PRO_KEY` when using Bearer auth. Without MCP, the skills fall back cleanly to [Studio DNA](skills/seenry/references/studio-dna.md), [benchmarks](skills/seenry/references/benchmarks.md), and local captures via `render_page.mjs`.
+
+Scripted offline research uses the same endpoint with `SEENRY_PRO_KEY`:
+
+```sh
+node skills/seenry/scripts/research.mjs --brief BRIEF.md --family websites --terms "<focused query>"
+```
 
 ## Verify and contribute
 
 ```sh
 python3 scripts/validate.py
 python3 -m unittest discover -s tests
+node --test tests/suite-orchestration.test.mjs tests/level-flow.test.mjs tests/style-briefs.test.mjs tests/motion-skill.test.mjs tests/start.test.mjs
 node --test tests/canvas.test.mjs
 node tests/system-audit.browser.mjs --playwright /path/to/node_modules/playwright/index.mjs
 ```
 
-The checks cover package structure and the included tools. They do not certify visual quality: render the page at 1440 and 390, run the system audit, and look.
+Automated checks validate package structure, anchor hygiene, uniform versions and deterministic anti-slop gates. They never replace looking at rendered screenshots at `1440×900`, `1024×768` and `390×844` beside real studio work.
 
-Seenry is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md), including the Conventional Commits format. Adapted guidance retains its authors' notices in [skill licenses](skills/seenry/licenses/NOTICE.md). External references remain research sources; use their code and media only under their own terms.
+Seenry is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md), including Conventional Commits. Adapted guidance retains its authors' notices in [skill licenses](skills/seenry/licenses/NOTICE.md). External references remain research sources; use their code and media only under their own terms.

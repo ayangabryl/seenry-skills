@@ -2,31 +2,32 @@
 
 ## Identity
 
-The phone is the hero object with real screens: one device near life size, cropped by its panel, in a hand or on one colour field. The brand colour comes from the app's own interface.
+Show the lived human moment first, then stage crisp 1:1 app screens cleanly in true proportions — never tilted 3D phone mockups over purple gradients. Generous ~70% breathing room, restrained palette and sharp framing let the mobile craft speak immediately.
 
 ## Type
 
-- Headline: two or three lines, 48–64px at 1440; a grotesk at 700–800 (Hanken Grotesk, Manrope), line-height 1.0–1.2. Fallback system-ui.
-- Body 16–18px; in-screen text at the app's true 11–17px. Pill controls.
+- Headline: two lines, 56–76px at 1440 (`3.5×–4.7×` body), weight 400–550, line-height 0.98–1.08, tracking −0.03em in `Instrument Sans`, `Open Runde`, `Hedvig Letters Serif` or `General Sans`.
+- Body 15–17px; screen captions and store rating metadata 11.5–13px tabular `Geist Mono` or UI sans.
 
 ## Colour roles
 
-- Field: the app's signature colour, on panels with 20–28px radius.
-- Deep: one dark neutral for panels and buttons.
-- Ground: white or paper.
-- Screens keep the app's real colours.
-- Photographs: graded so the field colour is the only saturated thing.
+- Ground: warm archival paper or matte charcoal; zero stock gradient backdrops.
+- Accent: one signature hue sampled from the app or photography; zero rainbow pills.
+- Surfaces: `1px` hairlines or calm tonal wells (`0` heavy shadows) so real screens lead.
+- Controls: consistent pill or precision store actions with crisp contrast.
+- Images: candid natural photography of the real moment matching the ground's light.
 
 ## Imagery
 
 ```json
-[{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "2:1",
-  "subject": "a hand holding a phone at chest height in <the place this app is used: a market stall, a platform, a kitchen>, the blank screen facing the lens, shallow focus",
-  "concept": "<the idea line>: the app in the middle of life",
-  "palette": {"shadows": "<deep hex>", "highlights": "<ground hex>", "accent": "<field hex>"},
-  "grade": "desaturated-one-accent", "light": "late daylight from one side", "light_reason": "the app is used mid-errand",
-  "texture": "light 35mm grain", "texture_reason": "it keeps the photograph honest",
-  "placement": {"slot": "full hero panel, 1240 by 650", "field": "left 45%: dark and calm for the headline", "mode": "bleed"},
+[{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "4:5",
+  "subject": "a hand holding a phone in <the real place the app is used>, screen facing camera, natural candid angle",
+  "concept": "<the moment of the day this app makes better>",
+  "palette": {"shadows": "<ink hex>", "highlights": "<ground hex>", "accent": "<field hex>"},
+  "grade": "full-color", "grade_reason": "real life reads in true colour",
+  "light": "natural light of that hour", "light_reason": "the moment must feel lived in",
+  "texture": "subtle film grain", "texture_reason": "candid, not ad studio",
+  "placement": {"slot": "right half of the hero or full-bleed", "field": "left side, calm, for headline and one store CTA", "mode": "bleed"},
   "prop": "one object in the field colour", "exclude": "faces to camera, text, logos, a second phone"},
  {"out": ".seenry/canvas/img/<direction>-detail.jpg", "extends": "hero",
   "subject": "<the same place> in close detail without the phone: hands, objects, the field colour once",
@@ -35,29 +36,28 @@ The phone is the hero object with real screens: one device near life size, cropp
 
 ## How image and interface meet
 
-The real screen is set into the photographed phone, or the device stands 230–380px wide in a field panel, cut by its bottom edge. Callouts overlap the device edge by a third and hold real values.
+The opening shows the lived moment or one straight-on real screen (`260–360px` wide) — never shrunk thumbnails or floating callout clutter.
 
 ## Below the hero
 
-- **Photo, screen, photo**: a row alternating photograph tiles and single-screen tiles, running off the right edge.
-- **Cropped device panel**: text left, the phone right in a field panel, cut at the bottom.
-- **Statement between four tiles**: a centred heading with field and deep tiles at its corners, each a screen fragment.
-- **Screen strip**: five consecutive screens of one task, edge to edge.
-- **Seals panel**: real awards or ratings on a deep panel beside the one action.
-- **Closing code**: store buttons and a scannable code as one object.
+- **Contact-sheet flow**: five consecutive real screens edge-to-edge with mono step indices (`01 → 05`).
+- **Moment + screen pair**: candid daylight photo beside one crisp flat app state in open paper.
+- **Ruled capability index**: plain answers separated by `1px` hairlines, zero icon cards.
+- **Rating colophon**: real App Store score and review count in tabular type.
+- **Closing download anchor**: store button paired cleanly with a desktop QR code.
 
 ## Phone
 
-Headline 34–40px. The device comes first at 70% width, cropped; rows scroll sideways; the code becomes the store button.
+Headline 36–42px; direct store CTA above the fold; flow screens scroll sideways at 1:1 proportions; QR collapses to the store button.
 
 ## Never
 
-- A phone floating at an angle with a shadow.
-- Placeholder text or empty charts in screens.
-- Laptop mockups.
-- A gradient behind the device.
-- A device smaller than the headline block.
+- Isometric floating phones with blurred shadows.
+- Placeholder screens drawn from grey divs.
+- Laptop mockups for a phone-first app.
+- Purple/indigo gradients behind devices.
+- Three equal centered icon cards or AI buzzwords.
 
 ## Seen in
 
-Monzo `2620ec951e824d52a0724048a968c687`; Voy `4a4ae73ba43c9b84da4bf63767c683b9`; Headspace `f9d69d09ce1f434cacfda8007ae6de32`.
+Mobbin `ed7391db1f844735b1ef2131e3e1cb65`; Cosmos `4cd8dcd8693a4a65a2471b7d0437530a`; Headspace `f9d69d09ce1f434cacfda8007ae6de32`.

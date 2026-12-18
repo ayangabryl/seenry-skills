@@ -30,8 +30,14 @@ jobs:
       - run: node --check skills/seenry-canvas/scripts/sync.mjs
       - run: node --test tests/canvas.test.mjs tests/canvas-sync.test.mjs tests/canvas-agents.test.mjs tests/identity.test.mjs tests/model-cli.test.mjs
       - run: node --test tests/plan-evidence.test.mjs tests/style-briefs.test.mjs tests/start.test.mjs tests/blockers.test.mjs tests/level.test.mjs tests/art-prompt.test.mjs
+      - run: node --test tests/level-flow.test.mjs tests/motion-skill.test.mjs tests/execution-bar.test.mjs tests/suite-orchestration.test.mjs tests/studio-critic.test.mjs
       - run: node --check skills/seenry/scripts/start.mjs
       - run: node --check skills/seenry/scripts/check.mjs
+      - run: node --check skills/seenry/scripts/measure.mjs
+      - run: node --check skills/seenry/scripts/review_board.mjs
+      - run: node --check skills/seenry/scripts/execution_bar.mjs
+      - run: node --check skills/seenry/scripts/critic.mjs
+      - run: node --check evals/level/run.mjs
       - name: Validate motion judgment protocol without model calls
         run: node tests/motion-judgment-contract.test.cjs
       - run: node --check skills/seenry/scripts/browser_evidence.mjs
@@ -52,10 +58,12 @@ jobs:
       - name: Exercise the canvas render, tree, verify, diff and compare commands
         env:
           SEENRY_PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright/index.mjs
-        run: node --test tests/canvas-agent.browser.test.mjs
-      - name: Exercise geometry, icons and rendered evidence
+        run: node --test tests/canvas-agent.browser.test.mjs tests/measure.browser.test.mjs tests/example-gates.browser.test.mjs
+      - name: Exercise geometry, icons, anti-slop calibration and rendered evidence
         shell: bash
         run: |
+          node tests/slop-tells.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/execution-bar.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/journey.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/confirmation-burst.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/ink-compare.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"

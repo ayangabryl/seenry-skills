@@ -16,10 +16,12 @@ import {markWorkDir} from './workdir.mjs';
 import {collectChartGeometry, judgeCharts} from './chart_check.mjs';
 import {collectImageLayout, judgeImageLayout} from './image_layout.mjs';
 import {collectExecution, judgeExecution, collectHero, judgeHero} from './execution_bar.mjs';
+import {collectStudioTelemetry, activateDarkThemeIfDeclared} from './measure.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && args[i - 1] !== '--strict'));
+const valuedFlags = new Set(['--refs', '--out', '--playwright', '--allow', '--widths', '--themes', '--archetype']);
+const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && valuedFlags.has(args[i - 1])));
 if (!target) { console.error('Usage: node review_board.mjs <url | file.html> [--refs a.png,b.png] [--out dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
 const out = resolve(flag('out', '.seenry/review'));
@@ -38,12 +40,12 @@ async function loadPlaywright() {
   process.exit(2);
 }
 
-function inspect({phone, studio, quiet, software}) {
+function inspect({phone, tablet, studio, quiet, software, app}) {
   const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && +s.opacity > 0 && !el.closest('[aria-hidden="true"],svg'); };
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
   const label = el => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${(el.textContent || '').trim().slice(0, 40)}"`;
   const els = [...document.body.querySelectorAll('*')].filter(el => ownText(el) && vis(el));
-  const f = {dotText: [], defaultColor: [], radiusAwkward: [], radiusMixed: [], small: [], desktopSmall: [], faint: [], caps: [], eyebrow: [], numbered: [], heavy: [], italicAccent: [], fallback: [], tabularPunct: [], clipped: [], fixed: [], tokenCloud: [], processNote: [], dividers: [], deviceOnce: [], phoneHero: [], tokenDrift: [], clichePalette: [], repeatedVisual: [], heroNoImage: [], fewImages: [], brandBand: [], noMaterial: [], repeatedMotif: [], twoToneHead: [], monoGarnish: [], splitHeader: [], initialsAvatar: [], typeFlat: [], denseHero: [], tooMuchCopy: [], heavyCaption: [], curvedUnderline: [], dashLabel: [], glyphIcon: [], repeatedPhoto: [], textWall: [], washed: []};
+  const f = {dotText: [], defaultColor: [], radiusAwkward: [], radiusMixed: [], small: [], desktopSmall: [], faint: [], caps: [], eyebrow: [], numbered: [], heavy: [], italicAccent: [], fallback: [], tabularPunct: [], clipped: [], fixed: [], tokenCloud: [], processNote: [], dividers: [], deviceOnce: [], phoneHero: [], tokenDrift: [], clichePalette: [], repeatedVisual: [], heroNoImage: [], fewImages: [], brandBand: [], noMaterial: [], repeatedMotif: [], twoToneHead: [], monoGarnish: [], splitHeader: [], initialsAvatar: [], typeFlat: [], denseHero: [], tooMuchCopy: [], heavyCaption: [], curvedUnderline: [], dashLabel: [], glyphIcon: [], repeatedPhoto: [], textWall: [], washed: [], purpleGradient: [], gradientSlop: [], iconCardGrid: [], glassmorphism: [], nestedCards: [], pillBadgeSpam: [], flatScale: [], genericFont: [], aiBuzzwords: [], hoverLift: []};
   const weights = new Set(), headings = [...document.querySelectorAll('h1,h2,h3,[role=heading]')].filter(vis);
   const canvas = document.createElement('canvas').getContext('2d');
   const paint = document.createElement('canvas'); paint.width = paint.height = 1;
@@ -65,6 +67,31 @@ function inspect({phone, studio, quiet, software}) {
   const isGround = img => { const s = getComputedStyle(img), r = img.getBoundingClientRect(); return /absolute|fixed/.test(s.position) && (r.width >= innerWidth * 0.9 || (s.maskImage && s.maskImage !== 'none') || (s.webkitMaskImage && s.webkitMaskImage !== 'none') || +s.opacity < 0.9); };
   const numbered = /^\s*(\(?0\d{1,2}\)?\s*[\/.\-–—)]|\(\d{2,3}\)|№\s?\d|No\.\s?\d|§\s?\d|\d{2}\s*\/\s*\d{2}\s*$)/;
   const mediaRects = [...document.querySelectorAll('img,video,canvas,picture')].map(m => [m, m.getBoundingClientRect()]).filter(([, q]) => q.width > 120 && q.height > 80);
+  // Real design studios & cultural archives (Aino, RXK, Spiral, Lué, The New Company) use intentional 11-12.5px
+  // tabular monospace indices/colophons (e.g. A002 SANDISK, S001, episode_1c88a4, 01, GBG/OSL 17:25).
+  // Distinguish those from decorative pill eyebrows and tiny marketing paragraphs.
+  const isMonoFont = ff => /mono|courier|consolas|menlo|berkeley|geist\s*mono|jetbrains|ibm\s*plex\s*mono|sf\s*mono|fira\s*code/i.test(ff || '');
+  const isArchivalMonoMeta = (el, s, text, size, inProduct, isAboveHeading) => {
+    if (inProduct || isAboveHeading) return false;
+    const marked = !!el.closest('[data-seenry-index],[data-seenry-colophon],time,figcaption');
+    if (!isMonoFont(s.fontFamily) && !marked) return false;
+    if (size < 10.5 || size > 14.5 || text.length > 48) return false;
+    if (/^\s*0\d\s*\/\s*[A-Za-z]{3,}/.test(text)) return false;
+    if (el.tagName === 'P' && text.length > 36 && !marked) return false;
+    const r = el.getBoundingClientRect();
+    const filledPill = parseFloat(s.borderTopLeftRadius) >= r.height / 2 - 2 && toRGBA(s.backgroundColor)[3] > 0.08;
+    if (filledPill) return false;
+    const tnum = s.fontVariantNumeric.includes('tabular') || (s.fontFeatureSettings || '').includes('tnum');
+    const archival = /^[A-Z]{1,3}[-_]?\d{2,5}\b|^\+?\d[\d,]{0,7}$|episode_|t\+\d|\d{1,2}:\d{2}|°[NSWE]|\d+(\.\d+)?[×x%]|·|©|Est\./.test(text);
+    return tnum || marked || archival;
+  };
+  const isEyebrowContainerOf = (el, h) => {
+    if (el.parentElement === h.parentElement) return true;
+    if (el.parentElement && el.parentElement.contains(h)) return true;
+    const p = el.parentElement;
+    return !!(p && !p.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]') && p.parentElement && p.parentElement.contains(h));
+  };
+  const explicitMonoscale = !!(document.documentElement.hasAttribute('data-seenry-monoscale') || document.body.hasAttribute('data-seenry-monoscale') || document.querySelector('[data-seenry-monoscale],[data-scale="monoscale"]'));
   for (const el of els) {
     const s = getComputedStyle(el), size = parseFloat(s.fontSize), text = ownText(el), weight = +s.fontWeight;
     if (!el.closest(MARK)) weights.add(weight);
@@ -74,8 +101,13 @@ function inspect({phone, studio, quiet, software}) {
     // Inside a marked product view the type is an app's own: 12px labels are real interface density, and the view is
     // already held to the product inventory. Under 12px is unreadable anywhere.
     const inProduct = !!el.closest('[data-seenry-product]');
-    if ((size < (inProduct ? 12 : 13) || (phone && !inProduct && size < 14 && text.length > 24)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
-    else if (!inProduct && !phone && text.length > 2 && !/^[\d:.,\s]+$/.test(text) && ((size < 15 && !(size >= 14 && text.length <= 24)) || (el.tagName === 'P' && text.length > 60 && size < 16))) f.desktopSmall.push(`${size}px ${label(el)}`);
+    const device = el.closest('[data-seenry-device]');
+    const rEl = el.getBoundingClientRect();
+    const headingBelow = headings.find(h => { const hr = h.getBoundingClientRect(); return !h.contains(el) && !el.contains(h) && isEyebrowContainerOf(el, h) && hr.top >= rEl.bottom - 2 && hr.top - rEl.bottom < 80 && hr.left < rEl.right && hr.right > rEl.left; });
+    const archivalMeta = isArchivalMonoMeta(el, s, text, size, inProduct, !!headingBelow && parseFloat(getComputedStyle(headingBelow).fontSize) >= 24);
+    const monoscaleOk = explicitMonoscale && size >= 12.5;
+    if (!archivalMeta && !monoscaleOk && (size < (inProduct ? 12 : 13) || (phone && !inProduct && size < 14 && text.length > 24)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
+    else if (!archivalMeta && !monoscaleOk && !inProduct && !phone && text.length > 2 && !/^[\d:.,\s]+$/.test(text) && ((size < 15 && !(size >= 14 && text.length <= 24)) || (el.tagName === 'P' && text.length > 60 && size < 16))) f.desktopSmall.push(`${size}px ${label(el)}`);
     if (text.length > 2 && size < 24) {
       const rgb = c => (c === 'transparent' || /rgba?\([^)]*,\s*0\)$/.test(c)) ? [0, 0, 0, 0] : toRGBA(c);
       let bg = null;
@@ -91,23 +123,17 @@ function inspect({phone, studio, quiet, software}) {
         if (ratio < 4.5 && !onImage && !el.closest('button:disabled,[aria-disabled="true"],del,s')) f.faint.push(`${ratio.toFixed(1)}:1 ${label(el)}`);
       }
     }
-    const device = el.closest('[data-seenry-device]');
-    if (upper && tracked && size <= 14 && !device) {
-      const r = el.getBoundingClientRect();
-      const below = headings.find(h => { const hr = h.getBoundingClientRect(); return !h.contains(el) && hr.top >= r.bottom - 2 && hr.top - r.bottom < 80 && hr.left < r.right && hr.right > r.left; });
+    if (upper && tracked && size <= 14 && !device && !archivalMeta) {
+      if (headingBelow) f.eyebrow.push(`${label(el)} above ${label(headingBelow)}`);
+    }
+    // Sentence-case eyebrows & pill badges above display headings count too (no icon-pill loophole).
+    else if (!device && !inProduct && !archivalMeta && size <= 15 && text.length >= 3 && text.length <= 60 && ![...el.querySelectorAll('*')].some(c => !(c.closest('svg') || (['SPAN', 'I'].includes(c.tagName) && !c.textContent.trim()))) && !el.closest('a,button,nav,label,li,figcaption,[role=tab],[role=status]')) {
+      const r = el.getBoundingClientRect(), mid = (r.left + r.right) / 2;
+      const below = headings.find(h => { const hr = h.getBoundingClientRect(); return parseFloat(getComputedStyle(h).fontSize) >= 24 && !h.contains(el) && isEyebrowContainerOf(el, h) && hr.top >= r.bottom - 2 && hr.top - r.bottom < 44 && (Math.abs(hr.left - r.left) <= 8 || Math.abs((hr.left + hr.right) / 2 - mid) <= 8); });
       if (below) f.eyebrow.push(`${label(el)} above ${label(below)}`);
     }
-    // Sentence-case eyebrows count too: a short small line sitting right on top of a display heading, aligned with it.
-    else if (!device && !inProduct && size <= 15 && text.length >= 3 && text.length <= 60 && ![...el.querySelectorAll('*')].some(c => !(c.closest('svg') || (['SPAN', 'I'].includes(c.tagName) && !c.textContent.trim()))) && !el.closest('a,button,nav,label,li,figcaption,[role=tab],[role=status]')) {
-      const r = el.getBoundingClientRect(), mid = (r.left + r.right) / 2;
-      const below = headings.find(h => { const hr = h.getBoundingClientRect(); return parseFloat(getComputedStyle(h).fontSize) >= 32 && !h.contains(el) && hr.top >= r.bottom - 2 && hr.top - r.bottom < 32 && (Math.abs(hr.left - r.left) <= 4 || Math.abs((hr.left + hr.right) / 2 - mid) <= 4); });
-      // A designed tag is not an eyebrow: a sentence-case pill with its own surface that carries an icon from the
-      // page's set. A bare small line over the heading, and any uppercase tracked label, stay blocked.
-      const cs = getComputedStyle(el), tagged = !upper && el.querySelector('svg') && parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 1 && (toRGBA(cs.backgroundColor)[3] > 0.05 || cs.boxShadow !== 'none' || parseFloat(cs.borderTopWidth) > 0);
-      if (below && !tagged) f.eyebrow.push(`${label(el)} above ${label(below)}`);
-    }
-    if (upper && tracked && size <= 14 && letters.length > 3) f.caps.push(label(el));
-    if (size <= 16 && numbered.test(text) && !device) f.numbered.push(label(el));
+    if (upper && tracked && size <= 14 && letters.length > 3 && !archivalMeta) f.caps.push(label(el));
+    if (size <= 16 && numbered.test(text) && !device && !archivalMeta) f.numbered.push(label(el));
     if (weight >= 700 && !el.closest(MARK)) f.heavy.push(`${weight} ${label(el)}`);
     if (/^h[12]$/i.test(el.tagName) || el.closest('h1,h2')) {
       const h = el.closest('h1,h2');
@@ -122,7 +148,7 @@ function inspect({phone, studio, quiet, software}) {
         const w = fam => { canvas.font = `${s.fontStyle} ${s.fontWeight} ${size}px ${first}, ${fam}`; return canvas.measureText(text).width; };
         if (Math.abs(w('serif') - w('monospace')) > 0.5) f.fallback.push(`${first} ${label(el)}`);
       }
-      if (s.fontVariantNumeric.includes('tabular')) {
+      if (s.fontVariantNumeric.includes('tabular') && !isMonoFont(s.fontFamily)) {
         const probe = document.createElement('span');
         probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${s.fontStyle} ${s.fontWeight} ${size}px ${s.fontFamily};font-variant-numeric:tabular-nums;letter-spacing:0`;
         document.body.append(probe);
@@ -139,13 +165,13 @@ function inspect({phone, studio, quiet, software}) {
     if (phone && /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 4 && el.getBoundingClientRect().width > 200) f.clipped.push(label(el));
     if (s.position === 'fixed' && el.getBoundingClientRect().top > innerHeight * 0.5) f.fixed.push(label(el));
   }
-  let reduced = false, active = false, keyframes = 0;
+  let reduced = false, active = false, keyframes = 0, hasCssTokens = false, hasDarkCss = false;
   for (const sheet of document.styleSheets) {
     let rules; try { rules = sheet.cssRules; } catch { continue; }
-    const walk = list => { for (const r of list) { const t = r.cssText || ''; if (t.includes('prefers-reduced-motion')) reduced = true; if (/:active/.test(r.selectorText || '')) active = true; if (r.type === 7) keyframes++; if (r.cssRules) walk(r.cssRules); } };
+    const walk = list => { for (const r of list) { const t = r.cssText || ''; if (t.includes('prefers-reduced-motion')) reduced = true; if (t.includes('prefers-color-scheme: dark') || t.includes('light-dark(') || /\[data-theme\s*=\s*["']?dark/i.test(r.selectorText || '')) hasDarkCss = true; if (/--[\w-]+\s*:/.test(t)) hasCssTokens = true; if (/:active/.test(r.selectorText || '')) active = true; if (r.type === 7) keyframes++; if (r.cssRules) walk(r.cssRules); } };
     walk(rules);
   }
-  const defaults = {'rgb(37, 99, 235)': 'blue-600', 'rgb(59, 130, 246)': 'blue-500', 'rgb(29, 78, 216)': 'blue-700', 'rgb(79, 70, 229)': 'indigo-600', 'rgb(99, 102, 241)': 'indigo-500', 'rgb(124, 58, 237)': 'violet-600', 'rgb(139, 92, 246)': 'violet-500', 'rgb(16, 185, 129)': 'emerald-500', 'rgb(249, 115, 22)': 'orange-500', 'rgb(234, 88, 12)': 'orange-600'};
+  const defaults = {'rgb(37, 99, 235)': 'blue-600', 'rgb(59, 130, 246)': 'blue-500', 'rgb(43, 98, 227)': 'default-blue', 'rgb(29, 78, 216)': 'blue-700', 'rgb(79, 70, 229)': 'indigo-600', 'rgb(99, 102, 241)': 'indigo-500', 'rgb(124, 58, 237)': 'violet-600', 'rgb(139, 92, 246)': 'violet-500', 'rgb(16, 185, 129)': 'emerald-500', 'rgb(249, 115, 22)': 'orange-500', 'rgb(234, 88, 12)': 'orange-600'};
   const hits = new Map();
   for (const el of document.body.querySelectorAll('*')) {
     if (!vis(el)) continue;
@@ -160,12 +186,14 @@ function inspect({phone, studio, quiet, software}) {
     }
   }
   // On phone the first screen must show the hero visual, not only words and buttons: a product, photograph, render or
-  // the display type marked as the visual (data-seenry-hero-visual), with at least 120px of it above the fold.
+  // monumental editorial display type (>=44px, or data-seenry-hero-visual), with at least 120px of it above the fold.
   if (phone && scrollY < 10) {
     const fold = innerHeight, media = [...document.querySelectorAll('img, picture, video, canvas, svg, [data-seenry-hero-visual], [role=img]')]
       .concat([...document.querySelectorAll('section, header, div, figure')].filter(el => /url\(/.test(getComputedStyle(el).backgroundImage)));
     const shown = media.some(el => { if (!vis(el)) return false; const r = el.getBoundingClientRect(); const big = el.hasAttribute('data-seenry-hero-visual') || (r.width >= 160 && r.height >= 120); return big && r.top < fold - 120 && r.bottom > 0 && !el.closest('nav, header nav, [aria-label*=logo i], .logo, [data-wordmark]'); });
-    if (!shown) f.phoneHero.push('no product, image or marked hero visual in the first 844px');
+    const h1El = [...document.querySelectorAll('h1')].find(vis);
+    const typographicHero = !software && (explicitMonoscale || (h1El && parseFloat(getComputedStyle(h1El).fontSize) >= 44 && h1El.getBoundingClientRect().top < fold - 120));
+    if (!shown && !typographicHero) f.phoneHero.push('no product, image or marked hero visual in the first 844px');
   }
   // Visuals: a page that shows the same chart or image twice reads as padding; a quiet page is led by imagery.
   if (!phone && studio) {
@@ -197,8 +225,12 @@ function inspect({phone, studio, quiet, software}) {
       .concat([...document.querySelectorAll('[data-seenry-product]')].filter(el => realSize(el, 560, 340)));
     const momentsOf = new Set(material.map(el => Math.round((el.getBoundingClientRect().top + scrollY) / (innerHeight * 0.8))));
     const stages = [...document.querySelectorAll('[data-seenry-product]')].filter(el => realSize(el, 560, 340)).length;
+    const h1Top = [...document.querySelectorAll('h1')].find(vis);
+    const h1Px = h1Top ? parseFloat(getComputedStyle(h1Top).fontSize) : 0;
+    const bodyPx = parseFloat(getComputedStyle(document.body).fontSize) || 16;
+    const typographicStudio = !software && (explicitMonoscale || (h1Px >= 88 && h1Px / bodyPx >= 4.5));
     if (software && !stages) f.noMaterial.push('software page with no product interface at real size: borrowed art, prints or stock photos never stand in for the product (build its real UI on a stage and mark it data-seenry-product)');
-    if (momentsOf.size < 2) f.noMaterial.push(`${momentsOf.size} moment(s) of photography, video or product interface at real size (480×300 or larger; mark an HTML product stage with data-seenry-product)`);
+    if (!typographicStudio && momentsOf.size < 2) f.noMaterial.push(`${momentsOf.size} moment(s) of photography, video or product interface at real size (480×300 or larger; mark an HTML product stage with data-seenry-product)`);
     // One visual idea used three or more times (the same step circles, chips or mini-diagram in hero, band and footer).
     const secOf = el => el.closest('section, header, footer, main > *');
     const motif = new Map();
@@ -244,14 +276,13 @@ function inspect({phone, studio, quiet, software}) {
     if (combos.length) f.clichePalette.push(combos.map(c => c.join(' + ')).join(', '));
   }
   // Token drift: a system shows as few distinct values. Count what the page renders, not what the source says.
-  if (!phone && studio) {
+  if (!phone && !tablet && studio) {
     const sizes = new Set(), off = new Set(), durs = new Set(), radii = new Set();
-    const SCALE = new Set([4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128, 144, 160]);
     for (const el of document.querySelectorAll('body *')) {
       if (!vis(el)) continue;
       const c = getComputedStyle(el);
       if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) sizes.add(Math.round(parseFloat(c.fontSize)));
-      for (const k of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap']) { const v = Math.round(parseFloat(c[k]) || 0); if (v >= 4 && v <= 160 && !SCALE.has(v)) off.add(v); }
+      for (const k of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap']) { const v = Math.round(parseFloat(c[k]) || 0); if (v >= 4 && v <= 240 && v % 4 !== 0) off.add(v); }
       const r = Math.round(parseFloat(c.borderTopLeftRadius) || 0); if (r > 0 && r < 500) radii.add(r);
       for (const d of `${c.transitionDuration},${c.animationDuration}`.split(',')) { const ms = Math.round(parseFloat(d) * (/ms/.test(d) ? 1 : 1000)); if (ms > 0) durs.add(ms); }
     }
@@ -289,12 +320,15 @@ function inspect({phone, studio, quiet, software}) {
     if (heroWords > 45) f.denseHero.push(`${heroWords} words in the first screen (studio limit about 45: headline, one line, one action)`);
     if (pageWords > 700) f.tooMuchCopy.push(`${pageWords} words on the page (studio limit about 700; cut each section to one message)`);
     for (const c of document.querySelectorAll('figcaption, [class*=caption i]')) if (vis(c) && wordsIn(c.textContent) > 18) f.heavyCaption.push(`${wordsIn(c.textContent)} words: ${c.textContent.trim().slice(0, 50)}`);
-    // Typographic range below the first screen: distinct text sizes in use, and sections that use more than one level.
-    const below = els.filter(el => el.getBoundingClientRect().top + scrollY > innerHeight && parseFloat(getComputedStyle(el).fontSize) >= 14 && !el.closest('nav,footer,button,a,label,table,[role=tablist]'));
-    const sizes = new Set(below.map(el => Math.round(parseFloat(getComputedStyle(el).fontSize) / 2) * 2));
+    // Typographic range below the first screen: allow disciplined Swiss/editorial systems (3-4 clean sizes or explicit
+    // monoscale) and only flag genuinely flat unhierarchized walls where every section below the fold uses one size.
+    const below = els.filter(el => el.getBoundingClientRect().top + scrollY > innerHeight && !el.closest('nav,footer,button,a,label,table,[role=tablist]'));
+    const belowPx = below.map(el => parseFloat(getComputedStyle(el).fontSize)).filter(v => v >= 10.5);
+    const sizes = new Set(belowPx.map(v => Math.round(v / 2) * 2));
     const sectionsBelow = [...document.querySelectorAll('section, main > *')].filter(sc => sc.getBoundingClientRect().top + scrollY > innerHeight && sc.getBoundingClientRect().height > 300);
-    const flatSections = sectionsBelow.filter(sc => { const own = below.filter(el => sc.contains(el)); const lv = new Set(own.map(el => Math.round(parseFloat(getComputedStyle(el).fontSize) / 4) * 4)); return own.length >= 3 && lv.size < 3; }).length;
-    if (sizes.size < 5 || (sectionsBelow.length >= 3 && flatSections / sectionsBelow.length > 0.5)) f.typeFlat.push(`${sizes.size} text sizes below the first screen; ${flatSections} of ${sectionsBelow.length} sections use fewer than three levels`);
+    const flatSections = sectionsBelow.filter(sc => { const own = below.filter(el => sc.contains(el)); const lv = new Set(own.map(el => Math.round(parseFloat(getComputedStyle(el).fontSize) / 4) * 4)); return own.length >= 4 && lv.size < 2; }).length;
+    const rangeRatio = belowPx.length >= 2 ? Math.max(...belowPx) / Math.max(1, Math.min(...belowPx)) : 2;
+    if (!explicitMonoscale && sectionsBelow.length >= 2 && (sizes.size < 2 || rangeRatio < 1.35 || (sectionsBelow.length >= 3 && flatSections / sectionsBelow.length > 0.6))) f.typeFlat.push(`${sizes.size} text sizes below the first screen (${rangeRatio.toFixed(2)}× range); ${flatSections} of ${sectionsBelow.length} sections have no type hierarchy`);
   }
   // Second-generation tells: the house look generated pages converge on once the classic tells are banned.
   {
@@ -306,8 +340,11 @@ function inspect({phone, studio, quiet, software}) {
       const muted = [...h.querySelectorAll('span,em,small')].some(sp => sp.textContent.trim().split(/\s+/).length >= 2 && Math.abs(lumOf(getComputedStyle(sp).color) - base) > 40);
       if (muted) { twoTone++; if (twoTone > 1) f.twoToneHead.push(label(h)); }
     }
-    const mono = els.filter(el => /mono|courier|consolas|menlo/i.test(getComputedStyle(el).fontFamily) && !el.closest('pre,code,kbd,samp,table,[role=table],[data-seenry-device]') && ownText(el).length > 2);
-    if (mono.length > 6) f.monoGarnish.push(`${mono.length} monospace text elements outside code and tables (${mono.slice(0, 3).map(label).join(', ')})`);
+    const mono = els.filter(el => {
+      const st = getComputedStyle(el), sz = parseFloat(st.fontSize), tx = ownText(el);
+      return isMonoFont(st.fontFamily) && !el.closest('pre,code,kbd,samp,table,[role=table],[data-seenry-device]') && tx.length > 2 && !isArchivalMonoMeta(el, st, tx, sz, !!el.closest('[data-seenry-product]'), false);
+    });
+    if (mono.length > 6) f.monoGarnish.push(`${mono.length} non-archival monospace text elements outside code and tables (${mono.slice(0, 3).map(label).join(', ')})`);
     if (!phone) {
       let split = 0;
       for (const h of document.querySelectorAll('section h2, main > * h2')) {
@@ -353,17 +390,27 @@ function inspect({phone, studio, quiet, software}) {
       return r.height <= 40 && r.width <= 260 && (parseFloat(st.borderTopWidth) > 0 || toRGBA(st.backgroundColor)[3] > 0.05); });
     if (chips.length >= 12) f.tokenCloud.push(`${chips.length} small chips in ${label(el)}`);
   }
-  // Separation by lines instead of space and tone: rules under headers, between rows, around every card. Data tables
-  // are exempt (their row rules carry meaning).
-  { let rules = 0; const lim = innerHeight * 2;
-    const line = (st, side) => parseFloat(st[`border${side}Width`]) >= 0.5 && st[`border${side}Style`] !== 'none' && toRGBA(st[`border${side}Color`])[3] > 0.04;
+  // Separation by lines: allow intentional 1px architectural hairline grids (RXK, Spiral, Vercel: crisp <=1.25px rules,
+  // sharp <=4px corners, zero drop shadows). Still catch heavy/mixed divider clutter over rounded or shadowed cards.
+  { let rules = 0, messyRules = 0, pageDropShadows = 0; const lim = innerHeight * 2;
+    const lineW = (st, side) => st[`border${side}Style`] !== 'none' && toRGBA(st[`border${side}Color`])[3] > 0.04 ? parseFloat(st[`border${side}Width`]) : 0;
     for (const el of document.body.querySelectorAll('*')) {
       if (!vis(el) || el.closest('table,[role=grid],[role=table],input,textarea,select,button')) continue;
-      const r = el.getBoundingClientRect(); if (r.top > lim || r.width < 120) continue;
       const st = getComputedStyle(el);
-      if (el.tagName === 'HR' || line(st, 'Top') || line(st, 'Bottom') || /inset[^,]*0px -?1px 0px|0px -?1px 0px [^,]*inset/.test(st.boxShadow)) rules++;
+      if (st.boxShadow !== 'none' && !/^inset\s+0px\s+0px\s+0px\s+1px/.test(st.boxShadow)) pageDropShadows++;
+      const r = el.getBoundingClientRect(); if (r.top > lim || r.width < 120) continue;
+      const topW = lineW(st, 'Top'), botW = lineW(st, 'Bottom');
+      const insetLine = /inset[^,]*0px -?1px 0px|0px -?1px 0px [^,]*inset/.test(st.boxShadow);
+      if (el.tagName === 'HR' || topW >= 0.5 || botW >= 0.5 || insetLine) {
+        rules++;
+        const rad = parseFloat(st.borderTopLeftRadius) || 0;
+        const architectural = !el.closest('[data-seenry-grid],[data-hairline-grid]')
+          ? (Math.max(topW, botW) <= 1.25 && rad <= 4 && st.boxShadow === 'none')
+          : true;
+        if (!architectural) messyRules++;
+      }
     }
-    if (rules > 10) f.dividers.push(`${rules} divider lines in the first two screens`); }
+    if (rules > 10 && (messyRules >= 4 || pageDropShadows > 0)) f.dividers.push(`${rules} divider lines in the first two screens (${messyRules} heavy/rounded or combined with drop shadows)`); }
   // Typed symbols standing in for icons or a logo: arrows, stars, sparkles, check marks or emoji as text.
   { const GLYPH = /[\u2190-\u21FF\u2794\u2799-\u27BF\u2713-\u2717\u2605\u2606\u2726-\u274B\u2B50\u2728]|\p{Extended_Pictographic}/u;
     const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('');
@@ -518,14 +565,14 @@ function inspect({phone, studio, quiet, software}) {
   }
   const pageBg = getComputedStyle(document.body).backgroundColor;
   const actions = [...document.querySelectorAll('a[href],button')].filter(el => firstScreen(el) && !el.closest('nav') && !(h => h && !h.parentElement.closest('main,article,section,aside'))(el.closest('header')) && (el.textContent || '').trim().length > 1);
-  if (actions.length) {
-    const filled = actions.filter(el => { const bg = getComputedStyle(el).backgroundColor; return !/rgba\(\s*0,\s*0,\s*0,\s*0\)|transparent/.test(bg) && bg !== pageBg; });
+  if (actions.length && !explicitMonoscale) {
+    const filled = actions.filter(el => { const st = getComputedStyle(el), bg = st.backgroundColor; const hasFill = !/rgba\(\s*0,\s*0,\s*0,\s*0\)|transparent/.test(bg) && bg !== pageBg; const hasFrame = parseFloat(st.borderTopWidth) >= 1 && st.borderTopStyle !== 'none' && parseFloat(st.borderBottomWidth) >= 1; return hasFill || hasFrame; });
     const minH = phone ? 48 : 44, strong = filled.filter(el => el.getBoundingClientRect().height >= minH && parseFloat(getComputedStyle(el).fontSize) >= 15);
-    if (!strong.length) f.weakAction.push(filled.length ? `largest filled action is ${Math.round(Math.max(...filled.map(el => el.getBoundingClientRect().height)))}px tall (make the primary action at least ${minH}px with a 15px+ label)` : `no filled primary action on the first screen (${actions.slice(0, 3).map(label).join(', ')} are outlines or links)`);
+    if (!strong.length) f.weakAction.push(filled.length ? `largest primary action is ${Math.round(Math.max(...filled.map(el => el.getBoundingClientRect().height)))}px tall (make the primary action at least ${minH}px with a 15px+ label)` : `no filled or framed primary action on the first screen (${actions.slice(0, 3).map(label).join(', ')} are bare links)`);
   }
   const h1 = [...document.querySelectorAll('h1')].find(firstScreen), bar = [...document.querySelectorAll('header,nav')].filter(firstScreen).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-  if (!phone && h1 && bar && !bar.contains(h1)) { const gap = h1.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (gap >= 0 && gap < 64) f.headlineCrowd.push(`${label(h1)} starts ${Math.round(gap)}px below the navigation (give it at least 64px, usually 96px+ at 1440)`); }
-  return {findings: f, weights: [...weights].sort(), motion};
+  if (!phone && !tablet && h1 && bar && !bar.contains(h1)) { const gap = h1.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (gap >= 0 && gap < 64) f.headlineCrowd.push(`${label(h1)} starts ${Math.round(gap)}px below the navigation (give it at least 64px, usually 96px+ at 1440)`); }
+  return {findings: f, weights: [...weights].sort(), motion, hasCssTokens, hasDarkCss};
 }
 
 // Letters cut by their own box: a line-reveal mask (overflow hidden) on a headline set tighter than its glyphs slices
@@ -627,14 +674,66 @@ catch (e) {
   console.error(`The browser could not start, so nothing was checked: ${String(e.message || e).split('\n')[0].slice(0, 200)}. Set SEENRY_CHROME_PATH to an installed Chrome or Chromium, or run where launching a browser is allowed (a sandbox that blocks it cannot run the gate).`);
   process.exit(2);
 }
-const report = {url, widths: {}};
-for (const [w, h] of [[1440, 900], [390, 844]]) {
-  const page = await browser.newPage({viewport: {width: w, height: h}});
+const DEFAULT_VIEWPORTS = [[1440, 900], [1024, 768], [390, 844]];
+const heightFor = w => (w < 768 ? 844 : w <= 1024 ? 768 : 900);
+const requestedWidths = flag('widths', '')
+  ? flag('widths', '').split(',').map(Number).filter(Boolean).map(w => [w, heightFor(w)])
+  : DEFAULT_VIEWPORTS;
+const explicitThemes = flag('themes', args.includes('--dark') ? 'light,dark' : '');
+const requestedThemes = explicitThemes ? explicitThemes.split(',').map(s => s.trim()).filter(Boolean) : ['light'];
+const appMode = args.includes('--app');
+const archetypeFlag = flag('archetype', '');
+
+const report = {url, widths: {}, darkWidths: {}, hasCssTokens: false};
+for (const [w, h] of requestedWidths) {
+  const isPrimaryDesktop = w === 1440 || (w === requestedWidths[0][0] && w >= 1200);
+  const page = await browser.newPage({viewport: {width: w, height: h}, colorScheme: 'light'});
   await page.goto(url, {waitUntil: 'networkidle'});
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.waitForTimeout(800);
   if (w === 1440) await page.screenshot({path: join(out, 'first-1440.png')});
-  report.widths[w] = await page.evaluate(inspect, {phone: w < 768, studio: args.includes('--studio'), quiet: args.includes('--quiet'), software: args.includes('--software')});
+  report.widths[w] = await page.evaluate(inspect, {phone: w < 768, tablet: w >= 768 && w < 1200, studio: args.includes('--studio'), quiet: args.includes('--quiet'), software: args.includes('--software'), app: appMode});
+  if (report.widths[w].hasCssTokens) report.hasCssTokens = true;
+  const rawTelemetry = await page.evaluate(collectStudioTelemetry, {darkScheme: false, app: appMode});
+  const {_diagnostics: diag, ...cleanTelemetry} = rawTelemetry;
+  report.widths[w].telemetry = cleanTelemetry;
+
+  // Merge alpha-composited WCAG 2.1 contrast failures (catching translucent text & gradient contrast too).
+  for (const ci of diag.contrastIssues || []) {
+    if (!report.widths[w].findings.faint.some(existing => existing.includes(ci.slice(-24)))) {
+      report.widths[w].findings.faint.push(ci);
+    }
+  }
+  // Calibrated Studio Anti-Slop findings (evaluated once at primary desktop width so blockers stay deduplicated).
+  if (isPrimaryDesktop) {
+    const wf = report.widths[w].findings;
+    if (diag.purpleGradients.length) wf.purpleGradient.push(...diag.purpleGradients);
+    else if (cleanTelemetry.color.gradientCount >= 3) wf.gradientSlop.push(`${cleanTelemetry.color.gradientCount} CSS gradients (${diag.gradientEls.slice(0, 3).join(', ')})`);
+    if (diag.iconCardGridExamples.length) wf.iconCardGrid.push(...diag.iconCardGridExamples);
+    else if (cleanTelemetry.layout.iconCircleCount >= 3) wf.iconCardGrid.push(`${cleanTelemetry.layout.iconCircleCount} icon-in-circle feature badges`);
+    if (diag.glassCards.length >= 2 || (cleanTelemetry.surfaces.glassmorphismCount >= 2 && diag.glassCards.length >= 1)) wf.glassmorphism.push(...diag.glassCards);
+    if (cleanTelemetry.surfaces.nestedCardDepth >= 2) wf.nestedCards.push(...(diag.nestedCardExamples.length ? diag.nestedCardExamples : [`nested card depth ${cleanTelemetry.surfaces.nestedCardDepth}`]));
+    for (const eb of diag.eyebrowExamples || []) {
+      if (!wf.eyebrow.some(x => x.slice(0, 20) === eb.slice(0, 20))) wf.eyebrow.push(eb);
+    }
+    if (cleanTelemetry.layout.badgeChipCount >= 6) wf.pillBadgeSpam.push(`${cleanTelemetry.layout.badgeChipCount} pill/chip badges across the page`);
+    if (!appMode && cleanTelemetry.typography.h1Size > 0 && !cleanTelemetry.typography.isMonoscale && cleanTelemetry.typography.displayToBodyRatio < 2.2) {
+      wf.flatScale.push(`h1 ${cleanTelemetry.typography.h1Size}px / body ${cleanTelemetry.typography.bodySize}px = ${cleanTelemetry.typography.displayToBodyRatio}× (needs >= 2.2× or explicit Swiss 1.0× monoscale)`);
+    }
+    if (diag.untunedGenericHeading) {
+      wf.genericFont.push(`${cleanTelemetry.typography.headingFont} on h1 (${cleanTelemetry.typography.h1Size}px, tracking ${cleanTelemetry.typography.h1TrackingEm}em) with no distinct font pairing`);
+    }
+    if (cleanTelemetry.copy.buzzwordHits.length) {
+      wf.aiBuzzwords.push(...cleanTelemetry.copy.buzzwordHits.map(word => `"${word}"`));
+    }
+    if (cleanTelemetry.layout.hoverLiftCount > 0) {
+      wf.hoverLift.push(...(diag.hoverLiftExamples.length ? diag.hoverLiftExamples : [`${cleanTelemetry.layout.hoverLiftCount} hover translateY(-...) rule(s)`]));
+    }
+    if (cleanTelemetry.color.usesDefaultBlue && !wf.defaultColor.length) {
+      wf.defaultColor.push(...(diag.defaultBlueHits.length ? diag.defaultBlueHits : ['default Tailwind blue/indigo accent']));
+    }
+  }
+
   report.widths[w].findings.textOverImage = await textOverImage(page);
   report.widths[w].findings.clippedText = await clippedText(page);
   {
@@ -643,21 +742,24 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     report.widths[w].premium = premium;
   }
   Object.assign(report.widths[w].findings, judgeCharts(await page.evaluate(collectChartGeometry)));
-  // The execution bar is measured once, at desktop: a thin product view blocks; a second hue or an oversized headline is a note.
+  // The execution bar is measured once, at desktop: archetype-aware so editorial/studio headlines (>80px) never false-positive.
   if (w === 1440) {
-    const execution = judgeExecution(await page.evaluate(collectExecution), {allow: String((args.includes('--allow') ? args[args.indexOf('--allow') + 1] : '') || '').split(',').map(s => s.trim())});
+    const execution = judgeExecution(await page.evaluate(collectExecution), {
+      archetype: archetypeFlag,
+      allow: String((args.includes('--allow') ? args[args.indexOf('--allow') + 1] : '') || '').split(',').map(s => s.trim()),
+    });
     report.widths[w].findings.thinProduct = execution.thinProduct;
     report.widths[w].findings.sameCrop = execution.template;
     report.widths[w].findings.offGrid = execution.offGrid;
     // One idea held to the footer: the hero image, or the element marked as its motif, comes back below the first screen.
     report.widths[w].findings.noReturn = judgeHero(await page.evaluate(collectHero), {full: true}).noReturn;
     report.widths[w].premium.push(...execution.notes);
-    report.execution = {families: execution.families};
+    report.execution = {archetype: execution.archetype, families: execution.families};
   }
   // The full-page still shows the composition, not the motion: pinned scenes leave a screen of blank travel and
   // scroll-drawn layers render empty, so it is taken in the reduced-motion version (every scene in its final state).
   {
-    const still = await browser.newPage({viewport: {width: w, height: h}, reducedMotion: 'reduce'});
+    const still = await browser.newPage({viewport: {width: w, height: h}, reducedMotion: 'reduce', colorScheme: 'light'});
     await still.goto(url, {waitUntil: 'networkidle'});
     await still.evaluate(async () => { await document.fonts?.ready; const s = innerHeight * 0.7; for (let y = 0; y < document.documentElement.scrollHeight; y += s) { scrollTo({top: y, behavior: 'instant'}); await new Promise(r => setTimeout(r, 120)); } scrollTo({top: 0, behavior: 'instant'}); await new Promise(r => setTimeout(r, 400)); });
     await still.screenshot({path: join(out, `full-${w}.png`), fullPage: true});
@@ -729,6 +831,27 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.close();
 }
 
+// Dark polarity verification when requested (--themes light,dark / --dark) or when the page declares dark CSS.
+const runDark = requestedThemes.includes('dark') || (!explicitThemes && Object.values(report.widths).some(r => r.hasDarkCss));
+if (runDark) {
+  for (const [w, h] of requestedWidths) {
+    const darkPage = await browser.newPage({viewport: {width: w, height: h}, colorScheme: 'dark', reducedMotion: 'reduce'});
+    await darkPage.goto(url, {waitUntil: 'networkidle'});
+    await darkPage.evaluate(() => document.fonts && document.fonts.ready);
+    await activateDarkThemeIfDeclared(darkPage);
+    await darkPage.waitForTimeout(300);
+    const rawDark = await darkPage.evaluate(collectStudioTelemetry, {darkScheme: true, app: appMode});
+    const {_diagnostics: darkDiag, ...darkTelemetry} = rawDark;
+    const darkFindings = {
+      faint: darkDiag.contrastIssues || [],
+      pageOverflow: darkTelemetry.overflow > 1 ? [`dark mode page is ${w + darkTelemetry.overflow}px wide at ${w}px`] : [],
+    };
+    report.darkWidths[w] = {telemetry: darkTelemetry, findings: darkFindings};
+    if (w === 1440) await darkPage.screenshot({path: join(out, 'dark-1440.png'), fullPage: true});
+    await darkPage.close();
+  }
+}
+
 const uri = p => `data:image/${extname(p) === '.png' ? 'png' : 'jpeg'};base64,${readFileSync(p).toString('base64')}`;
 const shot = async (html, file, width) => {
   const page = await browser.newPage({viewport: {width, height: 400}});
@@ -745,42 +868,77 @@ const columns = (p, w, maxH) => {
   return Array.from({length: Math.max(1, Math.ceil(h / maxH))}, (_, k) =>
     `<div style="width:${w}px;height:${Math.min(maxH, h - k * maxH)}px;overflow:hidden;background:#fff"><img src="${src}" style="width:${w}px;display:block;margin-top:${-k * maxH}px"></div>`);
 };
-const cols = [...columns(join(out, 'full-1440.png'), 720, 2600), ...columns(join(out, 'full-390.png'), 280, 2600)];
-await shot(`<div style="display:flex;gap:16px;padding:16px;align-items:flex-start">${cols.join('')}</div>`, 'board.png', 16 + cols.reduce((n, c) => n + (c.includes('width:720px') ? 736 : 296), 0));
-const cells = [['This page', join(out, 'first-1440.png')], ...refs.map(r => [r.split('/').pop(), r])];
-await shot(`<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">${cells.map(([n, p]) => `<figure style="margin:0"><figcaption style="padding:0 0 6px">${n}</figcaption>${clip(uri(p), 720, 450)}</figure>`).join('')}</div>`, 'first.png', 16 + cells.length * 736 > 1488 ? 1488 : 16 + cells.length * 736);
+const boardDesktop = existsSync(join(out, 'full-1440.png')) ? columns(join(out, 'full-1440.png'), 720, 2600) : [];
+const boardPhone = existsSync(join(out, 'full-390.png')) ? columns(join(out, 'full-390.png'), 280, 2600) : [];
+const cols = [...boardDesktop, ...boardPhone];
+if (cols.length) await shot(`<div style="display:flex;gap:16px;padding:16px;align-items:flex-start">${cols.join('')}</div>`, 'board.png', 16 + cols.reduce((n, c) => n + (c.includes('width:720px') ? 736 : 296), 0));
+if (existsSync(join(out, 'first-1440.png'))) {
+  const cells = [['This page', join(out, 'first-1440.png')], ...refs.map(r => [r.split('/').pop(), r])];
+  await shot(`<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">${cells.map(([n, p]) => `<figure style="margin:0"><figcaption style="padding:0 0 6px">${n}</figcaption>${clip(uri(p), 720, 450)}</figure>`).join('')}</div>`, 'first.png', 16 + cells.length * 736 > 1488 ? 1488 : 16 + cells.length * 736);
+}
 await browser.close();
 
 // --allow numbered,italicAccent: tells the named reference itself uses, listed in .seenry/refs/patterns.md. Craft checks
 // (contrast, clipping, small text) can never be allowed.
 const craftKeys = new Set(['thinProduct', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'clippedText', 'textOverImage', 'small', 'desktopSmall', 'faint', 'fallback', 'fixed', 'phoneHero']);
+const antiSlopCodeMap = {
+  purpleGradient: 'AI_PURPLE_GRADIENT',
+  gradientSlop: 'AI_GRADIENT_SLOP',
+  iconCardGrid: 'AI_ICON_CARD_GRID',
+  glassmorphism: 'AI_GLASSMORPHISM_SPAM',
+  nestedCards: 'AI_NESTED_CARDS',
+  eyebrow: 'AI_EYEBROW_SPAM',
+  pillBadgeSpam: 'AI_BADGE_CHIP_SPAM',
+  flatScale: 'AI_FLAT_TYPE_SCALE',
+  genericFont: 'AI_GENERIC_FONT_DEFAULT',
+  aiBuzzwords: 'AI_BUZZWORD_COPY',
+  hoverLift: 'AI_HOVER_LIFT',
+  defaultColor: 'AI_DEFAULT_TAILWIND_BLUE',
+  clichePalette: 'AI_CLICHE_PALETTE',
+  dotText: 'AI_DOT_LABEL',
+  numbered: 'AI_NUMBERED_EYEBROW',
+};
 const allow = new Set(String((args.includes('--allow') ? args[args.indexOf('--allow') + 1] : '') || '').split(',').map(s => s.trim()).filter(k => k && !craftKeys.has(k)));
-const names = {noReturn: 'the idea stops at the hero (one idea carries the page to the footer)', offGrid: 'a section off the page grid (one grid: every width difference needs a reason)', sameCrop: 'the same image at the same crop in sibling tiles (it reads as one picture pasted three times: each tile needs its own crop or image and its own mini UI; see execution-bar.md)', thinProduct: 'a product view thinner than the references (one chart in a box reads as a drawing of a product: build the app around it, with chrome, metric cards that each carry their own mini visual, a second chart form and a selected state; see execution-bar.md)', floatingImage: 'a small boxed image alone in an empty band (a stock photo dropped into the layout: let one image own the section, set type or product UI over a calm field, cut the subject out in front of the type, or blend its edge into the ground; see image-composition.md)', bareChart: 'a chart with no labelled value axis (a bare line or bars in an empty field reads as decoration: add tick labels with units on the value axis, gridlines, a legend for more than one series and the state, such as now, past and planned)', chartCollision: 'a chart label sitting on its line or on another label (move it clear of the series)', clippedText: 'letters cut off by their own box (descenders or accents sliced by an overflow mask)', textOverImage: 'text set on a photograph or painting without enough contrast against the image behind it', repeatedVisual: 'the same chart, diagram or image shown twice on the page (each visual appears once; show something different in the second place)', heroNoImage: 'quiet page whose first screen is not led by imagery (put a photograph or painting at large size in the hero, with the product on or beside it)', fewImages: 'too few image moments for the quiet register (the hero and at least two more sections carry a photograph or painting)', brandBand: 'a full-width band of saturated brand color in the quiet register (keep surfaces off-white and ink; let imagery carry color)', clichePalette: 'a palette the skill lists as generated (cream with terracotta, forest green with cream or mustard, plum with peach): use warm off-white or white with ink and let imagery carry color, or a brand color that is not on that list', tokenDrift: 'token drift: values typed one at a time instead of picked from the token scale (define the type scale, 4px space scale, radii and motion durations once and use only those; snap near values to the nearest step)', denseHero: 'crowded first screen (one message: headline, one supporting line and one action; move facts, captions and secondary links below)', tooMuchCopy: 'too much copy (cut every section to one message and the page by about a third; studios say it once)', heavyCaption: 'caption longer than one short line (keep captions to one line of 18 words or fewer, or cut them)', typeFlat: 'flat typography in the middle (use the identity\'s type scale: two or more levels per section and a different lead move in neighbouring sections, such as a large pull quote in the text face, a captioned grid, a measured number with its annotation or a margin note)', noMaterial: 'no real material (a page made only of type, rules and drawn shapes reads as a sketch: show the product\'s own interface on a stage, art-directed photography or video at real size, at least twice)', repeatedMotif: 'one visual motif repeated in three or more sections (a device used everywhere becomes a tic; use it once where it explains most)', twoToneHead: 'two-tone headline used more than once (a grey second sentence in a headline is a generated tell; one color per headline, and say it in one sentence)', monoGarnish: 'monospace used as texture (captions, timestamps and meta lines in mono read as generated; keep mono for code and aligned table figures)', splitHeader: 'the same section header on three or more sections (title left, small note right): open each section the way its content needs', initialsAvatar: 'initials in a circle standing in for a person (use a real photo, or the name alone)', phoneHero: 'phone first screen shows no hero visual (bring the product, photograph or display type into the first 844px: shorten the copy, drop the announcement bar and secondary button above it, or mark type-as-image with data-seenry-hero-visual)', deviceOnce: 'a declared identity device used fewer than three times (a device is a system across sections; otherwise it is decoration: use it consistently or remove it)', washed: 'washed palette: pale tinted panels in several hues (use neutral surfaces and one committed brand color at full strength)', textWall: 'too much text (cut paragraphs to two sentences and the first screen to a headline, one line of support and an action)', repeatedPhoto: 'the same photograph pasted twice (an image may return as a ground in a new crop in each section; two pictures of it in flow, a picture repeating the crop a ground shows, or one crop in sibling tiles reads as one image reused: give each its own image or crop)', dividers: 'divider lines everywhere (separate with space and surface tone; tint the selected row; nest panels one surface step apart)', dotText: 'colored dot in front of text (use the word alone; mark a real live, presence or unread dot with data-seenry-dot)', defaultColor: 'framework default color as the accent', radiusAwkward: 'control radius between 26% and 49% of its height (use at most 25% or a full pill)', radiusMixed: 'mixed control radii', small: 'text under 13px, or readable text under 14px on phone', desktopSmall: 'desktop text under 15px (short labels 14px), or paragraph under 16px (reads as faint at review scale)', faint: 'text contrast under 4.5:1', caps: 'uppercase letter-spaced label (sentence case instead)', eyebrow: 'eyebrow label above a title (drop it and let the heading carry the section)', numbered: 'numbered label', heavy: 'weight 700+', italicAccent: 'italic accent word in a headline', fallback: 'font not loaded or glyphs missing (renders in a fallback)', tabularPunct: 'tabular figures space out , and . (use proportional figures for single values, tabular only in columns, or a font with proportional punctuation)', clipped: 'clipped horizontal row on phone', pageOverflow: 'content wider than the screen: the page scrolls sideways or cuts it off (put wide tables and rows in their own overflow-x:auto container, or recompose them as stacked rows on phone)', fixed: 'fixed bar over content', tokenCloud: 'a claim of "many" drawn as a cloud of tiny chips (show three to five readable instances and the one result)', processNote: 'production note on the page (illustrative, placeholder, invented, demo data)', curvedUnderline: 'one-sided border on a rounded element: an accent rail down a card or a tab underline that bends at its ends (separate cards by tone and space; draw indicators as a straight ::after bar)', dashLabel: 'short rule or dash in front of a label (let the label stand alone, or cut it)', orphan: 'a word stranded alone on a headline\'s last line', weakAction: 'no primary action that reads as the action (filled, 44px+ tall on desktop, 48px+ on phone, 15px+ label)', headlineCrowd: 'headline jammed under the navigation', glyphIcon: 'typed symbol used as an icon or logo (arrows, stars, sparkles, check marks or emoji as text; use a wordmark or SVG mark and icons from one real icon set)'};
+const names = {purpleGradient: '[AI_PURPLE_GRADIENT] purple/indigo SaaS gradient mesh slop (use calm paper/ink surfaces and at most one razor accent)', gradientSlop: '[AI_GRADIENT_SLOP] excessive decorative CSS gradients (3+ gradients; replace with crisp tonal surfaces or real photography)', iconCardGrid: '[AI_ICON_CARD_GRID] 3-column centered icon-in-circle feature card grid (replace with varied architectural sections, hairline index rows, or real product proof)', glassmorphism: '[AI_GLASSMORPHISM_SPAM] over-rounded glassmorphism card spam (use matte opaque paper/charcoal surfaces and 1px hairlines)', nestedCards: '[AI_NESTED_CARDS] nested card-inside-card boxing (flatten hierarchy with space, alignment, and 1px hairline rules)', pillBadgeSpam: '[AI_BADGE_CHIP_SPAM] decorative pill/chip badge spam (6+ badges; cut badges and let typography carry hierarchy)', flatScale: '[AI_FLAT_TYPE_SCALE] flat display-to-body type scale (<2.2× without deliberate Swiss 1.0× monoscale)', genericFont: '[AI_GENERIC_FONT_DEFAULT] untuned Inter/system-ui default on brand/editorial headings with no distinct pairing (pair with an intentional foundry/OFL display or monospace voice)', aiBuzzwords: '[AI_BUZZWORD_COPY] AI buzzword marketing copy (replace vague hype like Elevate/Seamless/Supercharge/Unlock with concrete domain facts)', hoverLift: '[AI_HOVER_LIFT] card hover-lift (translateY(-...) on :hover; use crisp tone, hairline, or pointer-intent state instead)', noReturn: 'the idea stops at the hero (one idea carries the page to the footer)', offGrid: 'a section off the page grid (one grid: every width difference needs a reason)', sameCrop: 'the same image at the same crop in sibling tiles (it reads as one picture pasted three times: each tile needs its own crop or image and its own mini UI; see execution-bar.md)', thinProduct: 'a product view thinner than the references (one chart in a box reads as a drawing of a product: build the app around it with real interface density; see execution-bar.md)', floatingImage: 'a small boxed image alone in an empty band (a stock photo dropped into the layout: let one image own the section, set type or product UI over a calm field, cut the subject out in front of the type, or blend its edge into the ground; see image-composition.md)', bareChart: 'a chart with no labelled value axis (a bare line or bars in an empty field reads as decoration: add tick labels with units on the value axis, gridlines, a legend for more than one series and the state, such as now, past and planned)', chartCollision: 'a chart label sitting on its line or on another label (move it clear of the series)', clippedText: 'letters cut off by their own box (descenders or accents sliced by an overflow mask)', textOverImage: 'text set on a photograph or painting without enough contrast against the image behind it', repeatedVisual: 'the same chart, diagram or image shown twice on the page (each visual appears once; show something different in the second place)', heroNoImage: 'quiet page whose first screen is not led by imagery (put a photograph or painting at large size in the hero, with the product on or beside it)', fewImages: 'too few image moments for the quiet register (the hero and at least two more sections carry a photograph or painting)', brandBand: 'a full-width band of saturated brand color in the quiet register (keep surfaces off-white and ink; let imagery carry color)', clichePalette: '[AI_CLICHE_PALETTE] a palette the skill lists as generated (cream with terracotta, forest green with cream or mustard, plum with peach): use warm off-white or white with ink and let imagery carry color, or a brand color that is not on that list', tokenDrift: 'token drift: values typed one at a time instead of picked from the token scale (define the type scale, 4px space scale, radii and motion durations once and use only those; snap near values to the nearest step)', denseHero: 'crowded first screen (one message: headline, one supporting line and one action; move facts, captions and secondary links below)', tooMuchCopy: 'too much copy (cut every section to one message and the page by about a third; studios say it once)', heavyCaption: 'caption longer than one short line (keep captions to one line of 18 words or fewer, or cut them)', typeFlat: 'flat typography in the middle (use the identity\'s type scale: two or more levels per section and a different lead move in neighbouring sections, such as a large pull quote in the text face, a captioned grid, a measured number with its annotation or a margin note)', noMaterial: 'no real material (a page made only of type, rules and drawn shapes reads as a sketch: show the product\'s own interface on a stage, art-directed photography or video at real size, at least twice)', repeatedMotif: 'one visual motif repeated in three or more sections (a device used everywhere becomes a tic; use it once where it explains most)', twoToneHead: 'two-tone headline used more than once (a grey second sentence in a headline is a generated tell; one color per headline, and say it in one sentence)', monoGarnish: 'monospace used as texture (prose captions in mono read as generated; keep mono for code, aligned figures, and tabular archival indices)', splitHeader: 'the same section header on three or more sections (title left, small note right): open each section the way its content needs', initialsAvatar: 'initials in a circle standing in for a person (use a real photo, or the name alone)', phoneHero: 'phone first screen shows no hero visual (bring the product, photograph or monumental display type into the first 844px: shorten the copy, drop the announcement bar and secondary button above it, or mark type-as-image with data-seenry-hero-visual)', deviceOnce: 'a declared identity device used fewer than three times (a device is a system across sections; otherwise it is decoration: use it consistently or remove it)', washed: 'washed palette: pale tinted panels in several hues (use neutral surfaces and one committed brand color at full strength)', textWall: 'too much text (cut paragraphs to two sentences and the first screen to a headline, one line of support and an action)', repeatedPhoto: 'the same photograph pasted twice (an image may return as a ground in a new crop in each section; two pictures of it in flow, a picture repeating the crop a ground shows, or one crop in sibling tiles reads as one image reused: give each its own image or crop)', dividers: 'divider lines everywhere (separate with space and surface tone; or commit to a clean zero-shadow 1px architectural hairline grid)', dotText: '[AI_DOT_LABEL] colored dot in front of text (use the word alone; mark a real live, presence or unread dot with data-seenry-dot)', defaultColor: '[AI_DEFAULT_TAILWIND_BLUE] framework default color as the accent', radiusAwkward: 'control radius between 26% and 49% of its height (use at most 25% or a full pill)', radiusMixed: 'mixed control radii', small: 'text under 13px (outside tabular archival mono indices), or readable text under 14px on phone', desktopSmall: 'desktop text under 15px (short labels 14px, outside tabular archival mono indices), or paragraph under 16px (reads as faint at review scale)', faint: 'text contrast under WCAG AA (4.5:1 normal / 3:1 large)', caps: 'uppercase letter-spaced label (sentence case instead)', eyebrow: '[AI_EYEBROW_SPAM] eyebrow label or pill badge above a title (drop it and let the heading carry the section)', numbered: '[AI_NUMBERED_EYEBROW] numbered label', heavy: 'weight 700+', italicAccent: 'italic accent word in a headline', fallback: 'font not loaded or glyphs missing (renders in a fallback)', tabularPunct: 'tabular figures space out , and . (use proportional figures for single values, tabular only in columns, or a font with proportional punctuation)', clipped: 'clipped horizontal row on phone', pageOverflow: 'content wider than the screen: the page scrolls sideways or cuts it off (put wide tables and rows in their own overflow-x:auto container, or recompose them as stacked rows on phone)', fixed: 'fixed bar over content', tokenCloud: 'a claim of "many" drawn as a cloud of tiny chips (show three to five readable instances and the one result)', processNote: 'production note on the page (illustrative, placeholder, invented, demo data)', curvedUnderline: 'one-sided border on a rounded element: an accent rail down a card or a tab underline that bends at its ends (separate cards by tone and space; draw indicators as a straight ::after bar)', dashLabel: 'short rule or dash in front of a label (let the label stand alone, or cut it)', orphan: 'a word stranded alone on a headline\'s last line', weakAction: 'no primary action that reads as the action (filled or framed, 44px+ tall on desktop, 48px+ on phone, 15px+ label)', headlineCrowd: 'headline jammed under the navigation', glyphIcon: 'typed symbol used as an icon or logo (arrows, stars, sparkles, check marks or emoji as text; use a wordmark or SVG mark and icons from one real icon set)'};
 const named = args.includes('--named');
 // A <header> inside main, an article or a section is that section's header, not site navigation, so its buttons count.
 // App screens (dashboards, settings, tools) are not landing pages: a hero visual, image moments, a word budget or a
 // product stage do not apply, and tables, dividers and initials avatars are normal there.
-const appSkip = args.includes('--app') ? new Set(['noReturn', 'thinProduct', 'phoneHero', 'heroNoImage', 'fewImages', 'floatingImage', 'noMaterial', 'tooMuchCopy', 'splitHeader', 'denseHero', 'headlineCrowd', 'brandBand', 'initialsAvatar', 'dividers', 'repeatedVisual']) : new Set();
+const appSkip = appMode ? new Set(['noReturn', 'thinProduct', 'phoneHero', 'heroNoImage', 'fewImages', 'floatingImage', 'noMaterial', 'tooMuchCopy', 'splitHeader', 'denseHero', 'headlineCrowd', 'brandBand', 'initialsAvatar', 'dividers', 'repeatedVisual', 'flatScale', 'genericFont']) : new Set();
 let blockers = 0;
+const antiSlopCodes = new Set();
 // Each blocker as one ranked line, so check.mjs can print the few that matter (blockers.mjs).
 const items = [];
 for (const [w, r] of Object.entries(report.widths)) {
   console.log(`\n■ ${w}px  weights ${r.weights.join('/')}${r.weights.length > 3 ? '  (more than 3)' : ''}`);
   if (r.weights.length > 3) { blockers++; items.push({rank: 3, text: `${w}px: ${r.weights.length} font weights (${r.weights.join('/')}); keep 3 or fewer`}); }
   // What decides whether the page is at the references' level prints first; the small tidy-ups follow.
-  const first = ['thinProduct', 'noReturn', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'floatingImage', 'textOverImage'];
+  const first = ['purpleGradient', 'iconCardGrid', 'glassmorphism', 'nestedCards', 'aiBuzzwords', 'flatScale', 'genericFont', 'hoverLift', 'thinProduct', 'noReturn', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'floatingImage', 'textOverImage'];
   for (const [k, list] of Object.entries(r.findings).sort(([a], [b]) => (first.includes(b) ? 1 : 0) - (first.includes(a) ? 1 : 0))) {
     if (!list.length) continue;
     if (appSkip.has(k)) continue;
     if (allow.has(k)) { console.log(`  allowed by the pattern map: ${names[k]} ×${list.length}`); continue; }
     blockers++;
+    if (antiSlopCodeMap[k]) antiSlopCodes.add(antiSlopCodeMap[k]);
     items.push({rank: first.includes(k) ? 1 : craftKeys.has(k) ? 2 : 3, text: `${w}px: ${names[k]} ×${list.length}${list[0] ? `: ${list[0]}` : ''}`});
     console.log(`  ${names[k]} ×${list.length}${named && !craftKeys.has(k) ? `  [${k}: if the named site does this on purpose, add it to the Allow line in patterns.md]` : ''}`);
     for (const x of [...new Set(list)].slice(0, 4)) console.log(`    ${x}`);
   }
   for (const x of (r.premium || []).slice(0, 4)) console.log(`  premium (not a blocker): ${x}`);
 }
-const m = report.widths[1440].motion;
+for (const [w, dr] of Object.entries(report.darkWidths || {})) {
+  const darkEntries = Object.entries(dr.findings || {}).filter(([, list]) => list.length);
+  if (!darkEntries.length) continue;
+  console.log(`\n■ ${w}px (dark)`);
+  for (const [k, list] of darkEntries) {
+    blockers++;
+    items.push({rank: 2, text: `${w}px (dark): ${names[k]} ×${list.length}${list[0] ? `: ${list[0]}` : ''}`});
+    console.log(`  ${names[k]} ×${list.length}`);
+    for (const x of [...new Set(list)].slice(0, 4)) console.log(`    ${x}`);
+  }
+}
+const primaryReport = report.widths[1440] || Object.values(report.widths)[0];
+const m = primaryReport.motion;
 const motionGaps = [];
 const still = (report.interactions || []).filter(x => x.changed && !x.animated);
 if (still.length) motionGaps.push(`state changes with no motion after clicking: ${still.map(x => '"' + x.control + '"').slice(0, 5).join(', ')} (animate changed values with SeenryMotion.number, list changes with SeenryMotion.swap, feedback with pop/toast)`);
@@ -794,6 +952,7 @@ for (const g of motionGaps) items.push({rank: 4, text: `motion: ${g}`});
 for (const g of report.stateGaps || []) console.log(`  state: ${g}`);
 blockers += (report.stateGaps || []).length;
 for (const g of report.stateGaps || []) items.push({rank: 3, text: `state: ${g}`});
+report.antiSlopCodes = [...antiSlopCodes].sort();
 report.blockers = blockers;
 report.items = items;
 writeFileSync(join(out, 'board.json'), JSON.stringify(report, null, 2));

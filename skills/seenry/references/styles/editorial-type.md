@@ -2,23 +2,23 @@
 
 ## Identity
 
-Type is the image: a masthead or statement set so large it becomes the composition, on a visible column grid, with photographs as quiet plates beneath. It reads like a printed issue.
+Type is the architecture: either a fearless display masthead (`4×–16×` body) or disciplined Swiss monoscale drives hierarchy on crisp paper with ~75% open space. Zero card chrome and zero shadows let letterforms, `1px` hairlines and quiet plates read like print.
 
 ## Type
 
-- Masthead or statement: 96–170px at 1440, weight 400, line-height 0.95–1.1, tracking −3 to −4%. Switzer or Hanken Grotesk; fallback Helvetica Neue.
-- Standfirst 48–52px; story titles 20–36px; reading text 18–20px Newsreader, fallback Georgia; labels 12–13px in square brackets.
+- Masthead: 96–220px at 1440, weight 300–500, line-height 0.94–1.06, tracking −0.03em to −0.05em in `Instrument Serif`, `EB Garamond`, `Switzer` or `Funnel Display`; or 13–21px Swiss monoscale.
+- Standfirst 36–52px; reading text 16–20px (`52–65ch`) in `Newsreader` or `Hedvig Letters Serif`; folio indices 11–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Ground: paper white or near-black. Ink: the opposite.
-- Accent: one hue, for links only.
-- Rules: 1px hairlines marking six columns.
-- Images: desaturated toward the ink, the accent the only saturation.
+- Ground: crisp white, warm linen or matte obsidian; deep calibrated ink.
+- Accent: none, or one surgical vermilion signal for active links and marks.
+- Rules: `1px` structural hairlines marking columns and folio rows; zero drop shadows.
+- Images: graded calmly to the ground; zero tinted wrappers.
 
 ## Imagery
 
-The lead story's plate and its details; stand-ins, listed under "Assumed".
+The lead story's plate and its details; stand-ins go under "Assumed".
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "2:1",
@@ -36,30 +36,29 @@ The lead story's plate and its details; stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The masthead spans the full width above a full-bleed plate 730px tall; the story title sits small on the plate's calm corner. Or one small image is tucked behind a single word of a three-line statement.
+The masthead spans full width over a sharp plate (`0–4px` radius), with a quiet mono folio line (`01 · Issue`) pinned to the margin spine — or one `52ch` letter column floats in >80% paper.
 
 ## Below the hero
 
-- **Indented standfirst**: one paragraph at 48–52px, first line indented behind a bracketed label, numbered inline links.
-- **Giant section word**: one word at 150–170px on a hairline, opening the index.
-- **Index rows**: title small and pinned in the left third, plate across the right two thirds, excerpt in two columns beneath.
-- **Unequal rail**: a sideways strip of stories whose plates differ in width.
-- **Cover shelf**: issues as covers at true proportion.
-- **Ink caption block**: the lead plate with its headline on a solid ink block joined beneath.
+- **Indented standfirst**: 40–52px paragraph indented behind a quiet mono index.
+- **Ruled index rows**: `1px` full-bleed rows pinning title left and sharp plate right.
+- **Exposed filter bar**: inline `View / Order / Topic` switches on a hairline, zero dropdowns.
+- **Unequal specimen rail**: sideways strip of plates at varied widths.
+- **Bottom colophon dock**: compact dark pill eliminating top-bar clutter.
 
 ## Phone
 
-Masthead fills the width at 56–72px. Index rows stack, title above plate; the grid drops to two columns; standfirst 28–32px.
+Masthead scales to 52–72px; index rows stack title above plate; reading text stays left-aligned at 16–18px.
 
 ## Never
 
-- Three equal story cards in a row.
-- A category pill on every story.
-- Centred reading text.
-- Tinted panels or gradients.
+- Three equal story cards or Bento grids.
+- Category pills or eyebrow badges above headings.
+- Centered multi-line reading prose.
+- Tinted panels, gradients or drop shadows.
 - Image corners over 4px.
-- An italic accent word in the headline.
+- Italic accent words inside sans headlines.
 
 ## Seen in
 
-Vaste `8df696a2fb214a1f8fac890531a6451c`; Dazed `682921ca413141b7aba35c052ff8b1c3`; Vela Capitals `9a0bb78ef45d53265d327e5b1eac20ff`.
+Bürocratik `7f4a5d4d49fc4fbc8aeba01df5379d5e`; Lué Studio `3ca4a4f7f841485ab36a0ecc5ca53eb6`; Pangram Pangram `5a00dc0fd9d8438bb63315ad67e6b23b`; Fey `3d5f9b4ab2ea4109a6bd656cd7f91751`.

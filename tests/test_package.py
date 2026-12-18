@@ -86,17 +86,26 @@ class Installation(unittest.TestCase):
                 installer.apply(plan)
         self.assertFalse((self.home / '.agents/skills/seenry').exists())
     def test_replace_archives_retired_skills_and_rollback_restores_them(self):
-        retired = self.home / '.claude/skills' / installer.RETIRED[0]
-        retired.mkdir(parents=True)
-        (retired / 'SKILL.md').write_text('old specialist', encoding='utf-8')
+        self.assertIn('seenry-branding', installer.RETIRED)
+        self.assertIn('seenry-decks', installer.RETIRED)
+        retired_paths = [
+            self.home / '.claude/skills' / installer.RETIRED[0],
+            self.home / '.agents/skills' / 'seenry-branding',
+            self.home / '.antigravity/skills' / 'seenry-decks',
+        ]
+        for retired in retired_paths:
+            retired.mkdir(parents=True)
+            (retired / 'SKILL.md').write_text('old specialist', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'Retired Seenry skill'):
             installer.plan(self.home)
         plan = installer.plan(self.home, replace=True)
         manifest = installer.apply(plan)
-        self.assertFalse(retired.exists())
+        for retired in retired_paths:
+            self.assertFalse(retired.exists())
         self.assertEqual(installer.plan(self.home)['status'], 'unchanged')
         installer.undo(plan, manifest.parent)
-        self.assertEqual((retired / 'SKILL.md').read_text(encoding='utf-8'), 'old specialist')
+        for retired in retired_paths:
+            self.assertEqual((retired / 'SKILL.md').read_text(encoding='utf-8'), 'old specialist')
     def test_missing_source_rejected_before_install(self):
         with self.assertRaises(ValueError):
             installer.plan(self.home, source=self.home)

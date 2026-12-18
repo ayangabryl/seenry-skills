@@ -2,24 +2,24 @@
 
 ## Identity
 
-A page that answers one question: what do I pay, and for what. The price is the largest type in each plan, the plans read as one object, and a single ledger settles every comparison.
+An architectural ledger that settles one question cleanly: what you pay and what you get. Plans share one `1px` hairline-divided container with zero drop shadows, CTA baselines align across columns, and the price is the dominant anchor.
 
 ## Type
 
-- Headline: one line at 64–80px or two at 48–56px, weight 500–600, tracking −2%. Geist or Inter Display; fallback system-ui.
-- Price 40–48px at weight 600, its period in 13px beside it; plan name 20–22px; inclusions 15–17px; ledger rows 56–64px tall.
+- Headline: 48–84px (`3.5×–5×` body), weight 400–550, line-height 1.0–1.08, tracking −0.03em in `Instrument Sans`, `Hedvig Letters Serif`, `Geist` or `Switzer`.
+- Price 44–56px tabular, interval 13px beside it; plan names 18–20px; inclusions 14–16px; limits 11–12.5px `Geist Mono`.
 
 ## Colour roles
 
-- Plans: neutral, in one container split by hairlines, or 16–20px apart with one tinted.
-- Action: only the recommended plan's button is filled.
-- Accent: the saving and the recommended mark, nothing else.
-- Checks: small ink marks; exceptions are words.
-- Images: monochrome with the accent.
+- Ground: warm archival paper or matte charcoal; zero stock gradients behind plans.
+- Container: one unified surface split by `1px` hairlines (`0` shadows), optional subtle tonal tint on recommended tier.
+- Action: one filled primary CTA on the recommended tier; others crisp hairline outlines.
+- Accent: surgical hue strictly on annual saving note and primary focus.
+- Images: one calm monochrome object or none.
 
 ## Imagery
 
-A pricing page is type and table; the images are one object and its return.
+A pricing page is type and ledger; optional imagery stays to one object and its closing crop.
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>-object.png", "ratio": "1:1",
@@ -37,30 +37,29 @@ A pricing page is type and table; the images are one object and its return.
 
 ## How image and interface meet
 
-The object sits behind the plans with the price on its calm centre, or the product's real interface appears inside the add-on row.
+Columns use CSS subgrid so plan titles, tabular prices, copy and CTAs align on identical horizontal tracks; dotted underlines explain technical capabilities inline without clutter.
 
 ## Below the hero
 
-- **Comparison ledger**: one table in headed groups, plan names repeated per group, exceptions written out ("Limited", "Max 3").
-- **Inheritance line**: each plan opens with "Everything in the plan before, plus".
-- **Add-on shelf**: one extra sold as its own row, real content beside it.
-- **Proof line**: customer marks in one colour under the plans.
-- **Billing answers**: heading left; the three answers that decide a purchase, open, in ruled rows.
-- **One-plan statement**: a single price at 96px inside the object, six inclusions in two columns.
+- **Unified hairline tier grid**: all plans inside one `1px`-divided architectural frame, zero floating cards.
+- **Comparison ledger**: grouped rows stating real limits plainly ("Unlimited", "50 credits", "OAuth 2.1").
+- **Inheritance line**: higher tiers open with "Everything in Free, plus:".
+- **Monochrome proof strip**: real customer marks in neutral ink at equal optical height.
+- **Ruled billing answers**: left heading beside open hairline-divided answers on billing and cancellation.
 
 ## Phone
 
-Plans stack, the recommended first, under the billing switch. The ledger shows one plan at a time behind a picker, never a table scrolling sideways. Price at least 36px.
+Plans stack cleanly with recommended tier clear under the billing switch; price stays >=36px; ledger switches plans via a picker instead of sideways scroll.
 
 ## Never
 
-- Three equal cards with the middle one scaled up.
-- A "Most popular" ribbon.
-- Invented strikethrough prices.
-- Green ticks and red crosses.
-- Buttons at different heights across plans.
-- "Contact us" on every plan.
+- Three floating cards with the middle tier scaled up.
+- Fake scarcity counters ("98 of 100 spots left") or strikethrough gimmicks.
+- Stock sky-gradient backgrounds inside pricing cards.
+- Mismatched CTA heights across columns.
+- Green ticks, red crosses or "Most popular" ribbons.
+- "Contact us" hiding every price.
 
 ## Seen in
 
-Mobbin pricing `ed7391db1f844735b1ef2131e3e1cb65`; Reflect `443f5e56caf74962be3bb79585ac5d20`; Attio `f73e4f74639e472a8eb81c1757d74891`.
+Mobbin pricing `ed7391db1f844735b1ef2131e3e1cb65`; Vercel `157690cfadcb49e5be01e6b2e5402966`; Linear `51936621b48340b3af54ddd41d9496c7`.

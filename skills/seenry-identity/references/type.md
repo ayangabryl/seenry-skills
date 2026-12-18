@@ -40,6 +40,7 @@ Open source (OFL), all with variable weights unless noted.
 | **Nunito** | Fully rounded, soft, warm | Yes | Playful and young products; weaker for dense data |
 | **Figtree** | Clean geometric, friendly, compact | Yes | Commerce, marketplaces, onboarding |
 | **Instrument Sans** | Neo-grotesk with a little warmth, width axis | Yes | Product sites that want precision without coldness |
+| **Hedvig Letters Sans** | Warm Scandinavian neo-grotesk, single weight (400) | No | Warm minimal SaaS and editorial interfaces paired with Hedvig Letters Serif |
 | **Hanken Grotesk** | Plain, honest grotesk | Yes | Calm products, long reading |
 | **Schibsted Grotesk** | News grotesk, sturdy, slightly condensed feel | Yes | Media, news, editorial products |
 | **Host Grotesk**, **Funnel Sans** | Contemporary grotesks with character in the details | Yes | Product sites that should not look like Inter |
@@ -81,6 +82,8 @@ Fontshare (ITF Free Font License: free for commercial use, not open source; neve
 | Family | Source | Character | Use for |
 | --- | --- | --- | --- |
 | **Newsreader** | OFL | Text serif with optical sizes, made for news reading | Editorial, long reading, a serif UI voice |
+| **Hedvig Letters Serif** | OFL | Warm literary serif, single weight (400), calm proportions | Warm editorial SaaS and brand headlines paired with Hedvig Letters Sans |
+| **Instrument Serif** | OFL | Condensed, crisp display serif (400 roman + italic) | Editorial and studio display voice paired with Instrument Sans (never as a single italic gimmick word inside a sans headline) |
 | **Source Serif 4** | OFL | Sturdy transitional serif with optical sizes | Documents, publishing |
 | **Literata** | OFL | Designed for e-reading | Books, reading apps |
 | **EB Garamond** | OFL | Classical old style | Literary, heritage |
@@ -193,7 +196,8 @@ Starting pairs, each a different reading. Set at least three of them with the re
 | Friendly consumer or health app | Open Runde Bold | Open Runde | — | Rounded terminals read as soft; pair with round corners |
 | Kids, games, playful | Nunito Black or Apfel Grotezk | Nunito | — | Round, wide, warm |
 | Fintech that should feel trustworthy | Switzer or Instrument Sans | Inter | IBM Plex Mono | Swiss restraint; tabular figures everywhere |
-| Editorial, news, long reading | Newsreader Display or Bluu Next | Newsreader for text, Hanken Grotesk for UI | — | A serif voice with a quiet sans for controls |
+| Warm minimal SaaS, finance ops | Hedvig Letters Serif | Hedvig Letters Sans | Geist Mono | Quiet literary warmth without generic SaaS coldness |
+| Editorial, news, long reading | Newsreader Display, Instrument Serif or Bluu Next | Newsreader or Instrument Sans for UI | Geist Mono | A crisp serif voice with a quiet sans for controls |
 | Design studio, agency | Bricolage Grotesque, Ronzino, Reglo or a premium grotesk | Geist or Switzer | — | A face with drawn details nobody else uses |
 | Culture, music, events | Syne, Ribes, Basteleur, Terminal Grotesque | Instrument Sans | — | One loud voice, one quiet one |
 | Fashion, beauty | Bodoni Moda, Sprat or Mazius Display | Switzer | — | High contrast at large sizes only |

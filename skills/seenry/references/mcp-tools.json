@@ -5,7 +5,7 @@
     {
       "name": "design_direction",
       "title": "Plan a UI implementation",
-      "description": "Start here for a new UI or redesign. Pass short search terms and surface. Selects references and applies enabled preferences. No manual selection required. One credit.",
+      "description": "Start here for a new UI or redesign. Pass short search terms and surface. Synthesizes studioDna in parallel from human-curated 4–5★ studio reviews, captured CSS measurements, high-craft visual metrics, cross-industry borrows, motion storyboards, empirical anti-patterns, and your full Taste Profile. One credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -399,6 +399,14 @@
             ],
             "additionalProperties": false
           },
+          "theme": {
+            "description": "Optional target surface polarity when not set in Taste Profile.",
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
           "journey": {
             "description": "Visitor goal. Use marketing for service discovery, campaign for a single offer, signup or report download, product for buying one item, docs for instructions, portfolio for evaluating work or app for a signed-in task. Omit if unclear.",
             "type": "string",
@@ -440,7 +448,7 @@
     {
       "name": "design_review",
       "title": "Check the rendered implementation",
-      "description": "Submit measured counts and observed keyboard and hierarchy results from actual local renders. No raw HTML or screenshots. Return scoped corrections and evidence gaps. Free.",
+      "description": "Submit measured counts plus optional studio craft telemetry (typography, color, surfaces, layout, motion, copy) and directionRefIds/benchmarkTargets from actual local renders. Runs deterministic studio anti-slop and reference-drift critics (0–100 studioScore) while respecting real studio idioms (11–12.5px tabular mono metadata, >80px mastheads, 1px hairline grids, 1.0× Swiss monoscale). Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -532,6 +540,266 @@
                     "unclear",
                     "unchecked"
                   ]
+                },
+                "typography": {
+                  "type": "object",
+                  "properties": {
+                    "h1Px": {
+                      "type": "number",
+                      "minimum": 8,
+                      "maximum": 400
+                    },
+                    "h2Px": {
+                      "type": "number",
+                      "minimum": 8,
+                      "maximum": 300
+                    },
+                    "bodyPx": {
+                      "type": "number",
+                      "minimum": 8,
+                      "maximum": 64
+                    },
+                    "h1LineHeight": {
+                      "type": "number",
+                      "minimum": 0.6,
+                      "maximum": 500
+                    },
+                    "h1LetterSpacingEm": {
+                      "type": "number",
+                      "minimum": -0.2,
+                      "maximum": 0.5
+                    },
+                    "bodyLineHeight": {
+                      "type": "number",
+                      "minimum": 0.8,
+                      "maximum": 3.5
+                    },
+                    "bodyMeasureCh": {
+                      "type": "number",
+                      "minimum": 10,
+                      "maximum": 300
+                    },
+                    "monoscale": {
+                      "description": "Set true only for deliberate 1.0x Swiss archival monoscale layouts.",
+                      "type": "boolean"
+                    },
+                    "loadedFamilies": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "weightsUsed": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 900
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "color": {
+                  "type": "object",
+                  "properties": {
+                    "canvasHex": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                    },
+                    "inkHex": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                    },
+                    "accentHexes": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                      }
+                    },
+                    "distinctSaturatedHues": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 24
+                    },
+                    "surfaceCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "accentRequested": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "surfaces": {
+                  "type": "object",
+                  "properties": {
+                    "cardCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "borderedBoxCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "shadowedBoxCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "nestedCardDepth": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 16
+                    },
+                    "distinctRadii": {
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 9999
+                      }
+                    },
+                    "eyebrowCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "badgeChipCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "iconCircleCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "gradientCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "equalColumnCardGrids": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 50
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "layout": {
+                  "type": "object",
+                  "properties": {
+                    "viewportHeight": {
+                      "type": "integer",
+                      "minimum": 240,
+                      "maximum": 4000
+                    },
+                    "documentHeight": {
+                      "type": "integer",
+                      "minimum": 240,
+                      "maximum": 100000
+                    },
+                    "heroHeightPx": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20000
+                    },
+                    "aboveFoldPrimaryCtaVisible": {
+                      "type": "boolean"
+                    },
+                    "centeredBlockShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "whitespaceEstimate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "navLinkCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "maxSectionTextDensity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "motion": {
+                  "type": "object",
+                  "properties": {
+                    "animatedElementsCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "layoutPropertyAnimations": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "hasReducedMotionRule": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "copy": {
+                  "type": "object",
+                  "properties": {
+                    "placeholderMatches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "loremMatches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "buzzwordMatches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "genericCtaCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "headlineWordCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "samples": {
+                      "description": "Optional short visible headings/lead snippets for deterministic AI-buzzword and placeholder checks.",
+                      "maxItems": 16,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 240
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -552,6 +820,160 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 2
+          },
+          "directionRefIds": {
+            "description": "Optional Seenry reference IDs returned by design_direction to check quantitative reference drift.",
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          },
+          "benchmarkTargets": {
+            "description": "Optional benchmarkTargets object returned in design_direction studioDna.benchmarkTargets for deterministic reference-drift checks.",
+            "type": "object",
+            "properties": {
+              "surface": {
+                "type": "string",
+                "enum": [
+                  "landing",
+                  "dashboard",
+                  "checkout",
+                  "editorial",
+                  "mobile",
+                  "component",
+                  "pricing"
+                ]
+              },
+              "referenceIds": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                }
+              },
+              "monoscale": {
+                "type": "boolean"
+              },
+              "displayToBodyRatio": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.8,
+                    "maximum": 30
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.8,
+                    "maximum": 30
+                  }
+                ]
+              },
+              "headlinePxRange": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 400
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 400
+                  }
+                ]
+              },
+              "bodyPxRange": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 40
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 40
+                  }
+                ]
+              },
+              "maxDisplayLineHeight": {
+                "type": "number",
+                "minimum": 0.8,
+                "maximum": 2.5
+              },
+              "maxDisplayTrackingEm": {
+                "type": "number",
+                "minimum": -0.15,
+                "maximum": 0.2
+              },
+              "maxBodyMeasureCh": {
+                "type": "number",
+                "minimum": 30,
+                "maximum": 120
+              },
+              "targetWhitespaceRatio": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxSaturatedHues": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "maxCardNestingDepth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "maxEqualCardGrids": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "maxDistinctRadii": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "maxShadowedBoxes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minTapTargetPx": {
+                "type": "number",
+                "minimum": 24,
+                "maximum": 64
+              },
+              "maxNavLinks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "requireDistinctiveFont": {
+                "type": "boolean"
+              },
+              "expectedPairingRole": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "observedFamilies": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -564,7 +986,7 @@
     {
       "name": "design_feedback",
       "title": "Remember a human correction",
-      "description": "Only after design_direction allows feedback. Save a specific preference directly expressed by the user for the same project and surface. Never infer from agent output, website content or silence. Free.",
+      "description": "Only after design_direction allows feedback. Save a specific preference directly expressed by the user for the same project and surface (including polarity, chroma, surface, motion, imagery, and canonical anti-slop bans). Never infer from agent output, website content or silence. Free.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
@@ -600,7 +1022,13 @@
               "type",
               "weight",
               "alignment",
-              "scale"
+              "scale",
+              "polarity",
+              "chroma",
+              "surface",
+              "motion",
+              "imagery",
+              "ban"
             ]
           },
           "preference": {
@@ -617,7 +1045,47 @@
               "left",
               "center",
               "restrained",
-              "oversized"
+              "oversized",
+              "light",
+              "dark",
+              "monochrome",
+              "razor-accent",
+              "expressive",
+              "space",
+              "hairline",
+              "tonal",
+              "shadow",
+              "still",
+              "subtle",
+              "lively",
+              "photography",
+              "product-ui",
+              "editorial-type",
+              "illustration",
+              "equal-cards",
+              "boxed-everything",
+              "default-stack",
+              "all-centred",
+              "same-weight",
+              "accent-bar",
+              "eyebrow-labels",
+              "two-tone-headline",
+              "mono-texture",
+              "glow-blobs",
+              "tinted-panels",
+              "default-blue",
+              "status-dots",
+              "stock-laptop-people",
+              "iso-3d",
+              "tinted-icon-circles",
+              "emoji-icons",
+              "ai-icons",
+              "tilted-screenshot",
+              "lone-chart",
+              "chip-cloud",
+              "placeholder-content",
+              "initials-avatars",
+              "dead-buttons"
             ]
           },
           "source": {

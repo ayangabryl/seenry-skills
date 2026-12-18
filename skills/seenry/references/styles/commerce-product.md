@@ -2,22 +2,24 @@
 
 ## Identity
 
-The product is photographed as a character in a scene, in the brand's one ink, and price and buy are never more than a glance away. Loud object, plain shop.
+The physical object leads: photographed sharply in real light on clean paper or matte ink, with material provenance, options and price quiet on the baseline. Zero promo stickers, zero drop shadows and ~70% breathing room make every piece feel house-authored.
 
 ## Type
 
-- Section lines 44–72px at 1440, weight 400, line-height 1.2; hero line 40–44px. Courier Prime (typewriter) or Hanken Grotesk (plain); fallbacks Courier New, system-ui.
-- Product names and prices 11–13px capitals; buttons 12–13px.
+- Display: 56–120px at 1440 (`3.5×–7.5×` body), weight 350–500, line-height 0.98–1.08, tracking −0.03em in `Instrument Serif`, `Switzer`, `General Sans` or `Hanken Grotesk`.
+- Product names 15–18px; tabular prices, dimensions and SKUs 11.5–13px `Geist Mono` or body sans.
 
 ## Colour roles
 
-- Ink: one brand hue at full strength for type, buttons and the product itself.
-- Ground: cream or white; a dark field for the hero only.
-- Images: desaturated except the brand ink.
+- Ground: gallery white, warm stone or matte charcoal.
+- Ink: deep neutral or one committed brand ink carrying type and `1px` rules.
+- Accent: none (products own chroma), or one razor signal for active variant/bag count.
+- Elevation: zero drop shadows; sharp `0–4px` plate edges.
+- Images: consistent key light across shots; zero shadowed white-box packshots.
 
 ## Imagery
 
-The shop's packshots come first; these are stand-ins, listed under "Assumed".
+Real product photography comes first; these stand-ins go under "Assumed".
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "3:2",
@@ -35,30 +37,29 @@ The shop's packshots come first; these are stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The product stands on its prop at a quarter of the frame height; the line sits in capitals on the photograph's dark corner, a pill beneath. Category names sit inside each tile's corner.
+Large unboxed plates (`0–4px` corners) anchor each view; name, material and tabular price sit directly underneath on one baseline while variant choices and Add to bag stay clear beside the plate.
 
 ## Below the hero
 
-- **Scene tile rail**: tall 2:3 tiles, about 410 by 620, radius 16, 12px apart, each a different still life; the rail runs off the right edge.
-- **Packshot rail**: products alone on ground-coloured tiles, name and price centred beneath in 11px capitals.
-- **Macro mosaic**: one product at double scale beside singles, ruled by hairlines.
-- **Club split**: one half a duration selector, price and Add to cart; the other a full-bleed photograph of the range.
-- **One-sentence sign-off**: newsletter as a sentence with one underlined field, under a dotted rule.
-- **Giant wordmark**: the name filling the page width in the ink.
+- **Asymmetric plate wall**: alternate a large lead plate beside an offset vertical detail and open void.
+- **Contact-sheet variants**: edge-to-edge horizontal filmstrip of angles ending in a `+N` signal count.
+- **Ruled material dossier**: dimensions, lead time, care and shipping in `1px` tabular rows.
+- **Macro split**: half full-bleed texture detail, half variant selector + price + Add to bag.
+- **House wordmark**: full-width brand mark anchored above a minimal colophon footer.
 
 ## Phone
 
-Hero crops to product and prop, line 28–32px. Rails scroll sideways, one and a third tiles showing; packshots two-up, price under name.
+Hero crops cleanly to the object with price and buy on screen one; rails scroll sideways; names and prices hold one baseline.
 
 ## Never
 
-- Stock lifestyle photographs.
-- A second accent for sale.
-- Discount ribbons on tiles.
-- Packshots in white boxes with shadows.
-- A row of benefit icons.
-- Prices shown only on hover.
+- Stock lifestyle photos or shadowed white-box packshots.
+- Sale ribbons, countdown timers or scarcity badges.
+- Three equal centered benefit-icon cards.
+- Prices hidden until hover.
+- Mixed lighting or inconsistent corner radii.
+- AI buzzwords (*Elevate your everyday*, *Crafted for modern living*).
 
 ## Seen in
 
-kit `42baaaab2e2143b682e97c8d98f61042`; Ace & Tate `6a903df1a6204135984201bf166a5eec`; Sqirl `46133854179444cfb45a4037210b34a7`.
+Pangram Pangram `5a00dc0fd9d8438bb63315ad67e6b23b`; Bang & Olufsen `cd130d3ce79141bdac3cbb3db10e0e90`; Memphis Milano `c8012a9f01134eb7bbb7d3d9756185b9`.

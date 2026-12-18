@@ -1,67 +1,47 @@
 # The look
 
-How to choose type, color and imagery once the structure is picked. Skip it when the project already has a brand or tokens: use those.
+How to choose typography, color, surface character and imagery with design-studio rigor. Skip when an existing project already has an established brand system; inherit and tune it instead.
 
-## Start from what the person has
+## Start from real material
 
-A logo, a product, a photograph, a shopfront or a color they already use decides more than any preference here. Ask for it. Take the palette and the type voice from that material and from the references they picked on the board.
+A brand's wordmark, product interface, physical object, photograph or venue decides more than any default here. Sample palette and typographic voice from that material and from the three studio references inspected at full size. Quiet minimal paper is a fallback only when nothing is supplied; a [level reference](level-reference.md) outranks every house default.
 
-Quiet premium is a default only when the person has shown nothing. Work they show for register and level ([level reference](level-reference.md)) sets the register: both treatments meet its floors, and its `Register:` line outranks every house default.
+## Typography: studio voice and bimodal optical scale
 
-## Two treatments, one screen
+Empirical truth from Seenry's 25-studio canon ([Studio DNA](studio-dna.md)): **87.5% of benchmark design studios do NOT use Inter as their primary brand voice.** Untuned `Inter` or `system-ui` on a brand surface reads as generated. Choose an intentional, self-hostable typeface from `seenry-identity` ([type catalog](../../seenry-identity/references/type.md)) that sounds like the subject's real headline.
 
-Write the token file first. Then build the picked structure's first screen twice, in two treatments that differ in a way a person sees at once: light or dark ground, quiet or loud, grotesk or serif headline, photograph-led or type-led. Show both with `seenry-canvas` at stage `look`. Never show two treatments that differ only in accent hue.
+Commit to **bimodal scale discipline** — never the timid `1.5×–2.0×` dead zone:
+- **Expressive display mode (`3.4×–16×` H1:body):** Tight negative tracking (`-0.025em` to `-0.05em`), `0.95–1.08` leading, deliberate weight (`300–600`, or heavy condensed wordmark only when intentional). Seen in `Spiral` (`3.43×`), `DAIKUHARA` (`4.38×`), `Vercel` (`4.57×`), `Cosmos` (`4.63×`), `Mobbin` (`5.00×`), `Metalab` (`5.50×`), `RXK Studio` (`7.50×`), `Pangram Pangram` (`10.36×`), `Dennis Snellenberg` (`12.50×`), `Bürocratik` (`16.17×`).
+- **Swiss archival monoscale (`1.0×` uniform scale):** One disciplined reading size (`12.5–21px`) where column position, `1px` rules, open paper and ink value carry 100% of hierarchy. Seen in `The New Company` (`13px`), `Are.na` (`12.5px`/`19.2px`), `Fey` (`21px`).
 
-## Type is chosen from evidence
+### Proven 100% OFL / Self-Hostable Studio Pairings
 
-Measured at 1440 wide in October 2026:
-
-| Site | Family | Headline size / weight / tracking | Body |
+| Studio Voice | Display | Body / UI | Archival Index / Data |
 | --- | --- | --- | --- |
-| Linear | Inter Variable | 64 / 510 / -2.2% | 15 |
-| Attio | Inter Display + Inter | 64 / 600 / -2% | 18 |
-| Notion | Inter (custom) | 96 / 600 / -4.8% | 14 |
-| Vercel | Geist | 64 / 400 / -6% | 24 |
-| Stripe | Söhne | 48 / 300 / -2% | — |
-| Ramp | Lausanne | 64 / 400 / 0 | 14 |
-| Mercury | Arcadia | 49 / 480 / 0 | 16 |
-| Monarch | Copernicus (serif) + Oracle | 48 / 350 / -6.7% | 16 |
+| Warm editorial minimal (Midday 5/5) | `Hedvig Letters Serif` | `Hedvig Letters Sans` | `Geist Mono` |
+| European cultural studio (Lué / RXK) | `EB Garamond` or `Instrument Serif` | `Instrument Sans` | `Geist Mono` |
+| Technical lab / telemetry (Spiral 5/5) | `Funnel Display` | `Instrument Sans` | `Geist Mono` |
+| Swiss architectural (Vercel 4.5/5) | `Geist` (tight tracked) | `Geist` | `Geist Mono` |
+| Independent agency / bold | `General Sans` or `Switzer` | `General Sans` / `Newsreader` | `Geist Mono` |
+| Literary / museum / print | `Fraunces` or `Cormorant Garamond` | `Hanken Grotesk` | `Geist Mono` |
 
-The pattern is one family for headline and body, a headline of 48 to 72px at weight 300 to 600, and tight tracking at display size. A serif headline appears where the brand is editorial or calm, set at regular or medium weight and tight.
+- Measure kept references with `node scripts/type_probe.mjs <url>` or MCP `get_tokens`.
+- Expressive display faces (`Funnel Display`, `Hedvig Letters Serif`, `Bricolage Grotesque`, `Syne`, `Fraunces`, `Archivo`, `Big Shoulders Display`) work brilliantly when tuned with real optical tracking, paired with a disciplined UI face, and grounded in the brief — never left at loose defaults or paired with italic-word gimmicks.
+- Self-host WOFF2 files with verified licenses via `seenry-identity` (`node ../seenry-identity/scripts/identity.mjs fetch`). Never claim a commercial foundry font you did not license.
 
-- Measure the references the person picked: `node scripts/type_probe.mjs <url> <url>`.
-- Default to one family. Add a second only for a distinct voice, such as an editorial serif headline or a mono for real data.
-- Plain, well-tuned faces read as a studio's work; a characterful display face (Young Serif, Gloock, Bricolage Grotesque and the like) chosen to look designed reads as generated. Use one only when the brand already does.
-- A serif with a sans is fine when it fits and stays clean: one line on why this face suits this brand, regular or medium weight at display size, moderate contrast, no hairline weights, italic accent words or swashes.
-- A face tuned well beats a more unusual face left at its defaults. Inter at weight 700 and default tracking reads as a template; Inter Display at 56px, weight 500 and -2.5% does not.
-- Use a free face and never claim a licensed one. Fonts and sources are in `seenry-assets`.
-- Load the real files on the canvas from the first mockup: WOFF2 in `.seenry/canvas/fonts/` with `@font-face` in `tokens.css`. Foundations shows whether each font loaded.
+## Color: 1 Paper + 1 Ink + 0–1 Razor Accent
 
-| Voice | Free faces |
-| --- | --- |
-| Refined grotesk | Inter and Inter Display, Geist, Switzer, General Sans, Satoshi, Instrument Sans |
-| Warm grotesk | Figtree, Hanken Grotesk, Albert Sans, Manrope |
-| Calm serif headline over a grotesk body | Newsreader, Source Serif 4, Libre Caslon Display, Literata |
-| Mono for data | Geist Mono, JetBrains Mono, IBM Plex Mono |
+Every palette must name its real origin (material, photograph, archive paper, product hardware). A palette with no origin drifts back to AI defaults.
 
-## Color has an origin
+- **Archival paper grounds (light primary — 71.8% of 5/5 benchmarks):** warm linen `#f4f3ed`, warm stone `#f5f5f0`, ivory `#fcfaee`, crisp gallery `#fafafa` or pure `#ffffff`, or intentional mineral pigment (`#929479` DAIKUHARA). Never cold generic Tailwind slate.
+- **Calibrated ink:** deep neutral `#101010`–`#1c1c1c` primary, `#595959`–`#646464` secondary (always WCAG AA+ — low-contrast gray body text is the #1 empirical flaw in 1–2/5 pages).
+- **Zero or one surgical accent:** Cultural archives and galleries (`Cosmos`, `Are.na`, `Aino`, `RXK`, `Midday`) use **zero** chrome accent so real photography/artifacts supply 100% of chroma. When a brand deploys one accent, surgical vermilion (`#c74025`, `#e04018`, `#ef4b45`, `#ff2f00`), deep mineral ink or flat grid-locked pigment (`Memphis Milano`) outperforms default blue/purple every time.
+- **Photographed subjects:** Sample paper and ink from the photograph's own lights and darks; keep chrome neutral unless the brand owns a signature hue.
+- **Dark mode is a darkroom, never inverted light:** Matte charcoal/obsidian (`#121212`–`#181818`), subtle `1px` hairlines (`rgba(255,255,255,0.08–0.14)`), crisp ivory ink (`#f4f3ee`), lower accent chroma, and **zero radial glow blobs**.
+- Build OKLCH scales and verify contrast with `python3 scripts/palette.py "<hex>"` or `identity.mjs ramp`.
 
-Take the hue from something true about the product: its material, its place, its logo, its photographs. Name that origin in the report. A palette with no origin is the default palette.
+## Surfaces, radii and imagery
 
-- **A photographed subject (a place, food, an object) takes its colour from the photograph.** The interface stays neutral: ink and paper sampled from the photo's own darks and lights, buttons in ink. Add an accent only when the brand already owns one. Software and type-led pages pick one hue as below.
-- **Never the tasteful default:** a near-black or cream ground with one warm ember, amber, terracotta or oxide accent. Every blind run reached for it, and people read it as generated.
-
-- Build it with `python3 scripts/palette.py "<hex>"`, which makes the ramps in OKLCH and measures every pair.
-- Neutrals share one hue and carry most of the page. Roles and contrast values are in `seenry-craft`.
-- A committed color is used at full strength on one field or one element. A page of pale tinted panels reads as cheap.
-- Dark is its own palette, never the light one inverted.
-
-## Imagery is one decision for the whole page
-
-Choose once: the real product on a stage, photographs in one light and one style, or type alone. Then hold it on every section.
-
-- Software shows its real interface with specific data, at real size.
-- A place, food, a person or an object is shown in photographs. Ask for the owner's own. Generated or stock stand-ins are listed under "Assumed" in the report.
-- At most one photograph of people per page unless they are the owner's real photographs.
-- Text on an image sits on a calm area or a scrim taken from the image's own dark tone, and measures 4.5:1 across the whole image.
-- With no image that is good enough, go type-led. See [imagery](imagery.md) and `seenry-assets`.
+- **Zero drop shadows by default.** Over half of inspected 5/5 studio pages have literally `0` `box-shadow` declarations; reserve elevation shadows strictly for floating overlays (menus, dialogs, toasts).
+- **Strict radius discipline (`<= 2` values):** Either architectural sharp (`0–4px`, like Aino, Midday, RXK, Spiral) OR cohesive gallery frames (`12–16px`) with pill controls (`999px`).
+- **One imagery decision hero to footer:** Flat full-resolution product UI (`Linear`, `Midday`, `Spiral`), commissioned-grade photography plates in one lighting/crop grammar (`Aino`, `Cosmos`, `DAIKUHARA`), or pure typographic architecture (`Bürocratik`, `Fey`, `RXK`). See [imagery](imagery.md) and [image composition](image-composition.md).

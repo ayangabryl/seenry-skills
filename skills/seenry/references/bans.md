@@ -1,43 +1,54 @@
 # Bans
 
-The habits that make a page read as generated. Never do these, unless the person asks for one by name or their taste lists it under Allowed (they switched that ban off on Seenry). Many are measured by `review_board.mjs` (through `canvas.mjs verify` and `check.mjs`); the rest are on you. A style brief's own Never list adds to these, never replaces them.
+The habits that make a page read as AI-generated slop. Never ship these unless the person asks for one by name or their Seenry taste lists it under Allowed. Many are enforced by `measure.mjs`, `review_board.mjs`, `check.mjs` and MCP `design_review`; the rest are on your eye. A style brief's own Never list adds to these.
 
-## Layout
+## Layout slop
 
-- Boxing every element in a card. Separate with space first, a surface tone second, a line last; one method per level.
-- The default stack: hero, logo strip, three feature cards, steps, testimonials, FAQ, closing band. Each section takes the form its content needs.
-- Three equal cards in a row, or the middle one scaled up.
-- Every block at the same weight. Something leads; the rest supports it.
-- The same section header three times (title left, small note right).
-- Everything centred because nothing was decided.
-- Rewriting a whole screen to fix one part. Patch the part.
+- Boxing every element in a card. Separate with generous negative space first, a paper tone shift second, a `1px` hairline last.
+- The SaaS conveyor belt: centered hero, logo strip, three icon cards, alternating splits, testimonials, FAQ, gradient CTA.
+- Three equal centered icon-above-title cards or generic Bento-box tile soup where every block carries equal weight.
+- Timid 50/50 split heroes or everything centered because no asymmetric composition was decided.
+- Repeating the same section header (title left, small note right) or identical section heights down the page.
+- Rewriting a whole screen to fix one fault. Patch the fault surgically.
 
-## Type and colour
+## Color and surface slop
 
-- An eyebrow label over every heading, or uppercase letter-spaced labels.
-- A two-tone headline with the second sentence in grey, or an italic accent word.
-- Monospace as texture on captions and dates. Mono is for code and aligned figures.
-- A purple-to-blue or pink glow blob, or a gradient mesh behind every section.
-- Pale tinted panels in several hues; the framework's default blue as the accent.
-- A coloured dot in front of text that is not a live status.
-- A typed hex or pixel value instead of a token.
+- Purple, indigo or cyan SaaS gradient meshes, radial blur blobs or glowing dark-mode auras.
+- Frosted glassmorphism blur cards stacked over decorative gradients or nested card-inside-card boxes.
+- Default framework blue (`#3b82f6`, `#2563eb`, `#2b62e3`, `#6366f1`) or pale tinted panels in multiple hues.
+- The "tasteful AI" default: warm ember, amber, terracotta or oxide accent on cream or near-black with no brand origin.
+- Muddy navy-slate dark mode (`#0f172a`) or pure `#000000` with glowing borders; dark mode uses matte `#121212`–`#181818` and `1px` hairlines.
+- Drop shadows on every card or typed raw hex/pixel literals where design tokens belong.
 
-## Imagery and icons
+## Type slop
 
-- Stock people pointing at laptops, isometric 3D blobs, a handshake, a globe.
-- Icons in tinted circles, emoji as UI icons, sparkles for AI.
-- A screenshot floating at an angle with a soft grey shadow.
-- A small boxed photo alone in an empty band.
-- A hero photo that reads as generated: a small far-off subject in an empty field, or cinematic glow, steam, rim light, flare, perfect props.
-- The tasteful AI default: an ember, amber or oxide accent on near-black or cream, or a hairline display face with italic accent words.
-- More than a headline, one line and one control on the first screen. No eyebrows, prices, captions, stats, or app panels for a place or shop.
-- A clever concept the visitor has to decode: masks, cut-outs crossing the type, a metaphor made literal.
-- One chart in a box standing in for a whole product.
-- A cloud of tiny chips to say "many".
+- Untuned `Inter` or `system-ui` as the sole brand voice on a landing, studio or editorial page.
+- Timid `1.5×–2.0×` display-to-body scale, loose `0em` display tracking or heavy `700–800` default headings.
+- Decorative pill eyebrows or colored status dots above every section heading.
+- Two-tone headlines with a grey second clause or an italic serif accent word inside a sans headline.
+- Monospace as decorative garnish on ordinary marketing paragraphs or marketing subheads.
 
-## Content
+## Imagery and icons slop
 
-- Lorem ipsum, "Feature one", or a production note on the page (placeholder, demo data).
-- Invented customers, quotes, logos or figures, unless the brief says the company is fictional.
-- A button, link or shortcut hint with nothing behind it.
-- Initials in a circle standing in for a person.
+- Stock people pointing at laptops, isometric 3D blobs, glowing brains, handshakes or globes.
+- Icons inside tinted circles, emoji as UI icons, or sparkle/robot icons to signify AI.
+- Screenshots floating at tilted perspective angles or small boxed photos placed on tinted color panels.
+- Over-polished AI hero photos: cinematic rim light, lens flare, steam, golden haze, or a tiny distant subject.
+- A bare chart in a box standing in for a whole product, or a cloud of tiny chips to say "many".
+
+## Copy and proof slop
+
+- AI buzzword copy: *Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams*.
+- Lorem ipsum, "Feature one" or production notes left on the page (*placeholder, illustrative, demo data*).
+- Invented customers, quotes, logos or fake metrics (`99.9%`, `10x`, `50k+`) unless the brief marks the company fictional.
+- Dead buttons, links or shortcut hints with nothing wired behind them, or bare initials circles for people.
+
+## Real studio idioms (ALLOWED — never false-flag as slop)
+
+| Studio idiom | Real Seenry benchmark | How it differs from slop |
+| --- | --- | --- |
+| **`11–12.5px` tabular monospace catalog indices & colophons** | Aino (`A002 SANDISK`), Lué Studio (`01 · IST 22:09`), Spiral (`episode_1c88a4`), Mosby's Files | Real provenance, taxonomy, timestamps or measured telemetry — unboxed, never tinted pill eyebrows. |
+| **Monumental editorial mastheads (`88–284px`)** | RXK Studio (`120px`), Pangram Pangram (`145px`), Dennis Snellenberg (`216px`), Bürocratik (`284px`) | Deliberate `4×–16×` optical scale with tight negative tracking (`-0.03em` to `-0.05em`), never bloated bold defaults. |
+| **Deliberate `1.0×` Swiss archival monoscale** | The New Company (`13px` Neue Haas), Are.na (`12.5/19.2px`), Fey (`21px` letter) | Grid position, ink contrast, open paper and hairlines replace size scaling across the whole surface. |
+| **`1px` architectural hairline grids & rules** | RXK Studio, Spiral, Vercel, PP Neue Montreal (`1px` structural seams) | Crisp `0` drop-shadow geometry aligning real columns/indices, never nested shadowed boxes. |
+| **Flat grid-locked postmodern color blocks** | Memphis Milano (`#00b84c`, `#f8d400`, `#fe8a3d` in `#000` grid, `0px` radii, `0` gradients) | Flat architectural pigment disciplined by strict grid geometry, never muddy gradients or pastel blobs. |

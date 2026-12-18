@@ -38,7 +38,7 @@ One library per job, picked and checked with `seenry-libraries` (its [catalog](.
 | Smooth scrolling | Lenis, only on long editorial pages | Consistent inertia across browsers | Using it on app screens or forms |
 | Interactive vector animation made by a designer | Rive | Small files, state machines, runtime control | Video for things that should react |
 | Designer-made playback animation | dotLottie | Compact, exact playback of an After Effects piece | Lottie for interface feedback that CSS can do |
-| Bento and feature illustrations | [hairline](https://github.com/lucasmarkes/hairline) isometric line figures, or hand-written SVG in the same language | One drawn system that explains each feature and answers the pointer | Stock 3D, blobs and mixed illustration styles |
+| Architectural diagrams and spot illustrations | [hairline](https://github.com/lucasmarkes/hairline) line figures, or hand-written SVG in one ink | One drawn system that explains the concept clearly | Stock 3D, blobs, Bento clip-art and mixed styles |
 | 3D product or scene | Three.js with React Three Fiber and drei; Spline for a designer-made scene | Real-time 3D with control over cost | 3D where a photograph or diagram explains better |
 | Simple charts in a product | Recharts | Fast, readable defaults you restyle to tokens | Default chart colors |
 | Custom or dense data visualization | visx or D3 | Full control over marks, scales and interaction | A heavy chart library for one sparkline |

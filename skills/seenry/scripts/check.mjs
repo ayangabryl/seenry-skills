@@ -29,7 +29,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const native = flag('screens'), video = flag('video');
-const target = native ? null : args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+const valuedFlags = new Set(['--brief', '--refs', '--dir', '--target', '--mode', '--critic-rounds', '--playwright', '--screens', '--video', '--surface', '--widths', '--themes', '--archetype']);
+const target = native ? null : args.find((a, i) => !a.startsWith('--') && !(i > 0 && valuedFlags.has(args[i - 1])));
 if (!target && !native) { console.error('Usage: node check.mjs <url | file.html> --brief BRIEF.md [--refs a.png,b.png]'); process.exit(2); }
 const dir = resolve(flag('dir', '.seenry')), review = join(dir, 'review');
 markWorkDir(dir);
@@ -188,7 +189,8 @@ const patternFile = join(dir, 'refs', 'patterns.md');
 const refUrl = existsSync(patternFile) ? (readFileSync(patternFile, 'utf8').match(/https?:\/\/[^\s)>\]]+/) || [])[0] || '' : '';
 const allowFrom = text => ((text.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').trim();
 const allowed = [existsSync(patternFile) ? allowFrom(readFileSync(patternFile, 'utf8')) : '', allowFrom(levelText)].filter(Boolean).join(',');
-const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, '--studio', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
+const widthsFlag = flag('widths'), themesFlag = flag('themes', args.includes('--dark') ? 'light,dark' : ''), archetypeFlag = flag('archetype');
+const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, '--studio', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(widthsFlag ? ['--widths', widthsFlag] : []), ...(themesFlag ? ['--themes', themesFlag] : []), ...(archetypeFlag ? ['--archetype', archetypeFlag] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
 // Native apps have no DOM to inspect: their screenshots are laid out as the board and the critic and motion judge do the review.
 const board = native
   ? spawnSync('node', [join(here, 'screens.mjs'), '--screens', native, '--out', review, ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])], {encoding: 'utf8'})
@@ -227,7 +229,7 @@ const teardownFile = join(dir, 'teardown.md');
 const teardownGaps = native ? [] : teardownProblems(existsSync(teardownFile) ? readFileSync(teardownFile, 'utf8') : '');
 // Tokens live on the canvas, beside the page, or in any folder between the page and where the gate was run.
 const tokenRoots = (() => { const out = [resolve(project)], cwd = process.cwd(); while (out[out.length - 1] !== cwd && out[out.length - 1].startsWith(cwd + sep)) out.push(dirname(out[out.length - 1])); return out.includes(cwd) ? out : [...out, cwd]; })();
-const tokensFound = existsSync(join(canvasDir, 'tokens.css')) || tokenRoots.some(root => ['', 'src', 'styles', 'css'].some(sub => existsSync(join(root, sub, 'tokens.css')))
+const tokensFound = !!boardReport.hasCssTokens || existsSync(join(canvasDir, 'tokens.css')) || tokenRoots.some(root => ['', 'src', 'src/styles', 'src/app', 'app', 'styles', 'css', 'web/src/styles'].some(sub => existsSync(join(root, sub, 'tokens.css')) || existsSync(join(root, sub, 'globals.css')))
   || (existsSync(root) && readdirSync(root).some(f => /\.css$/i.test(f) && lstatSync(join(root, f)).isFile() && /--[\w-]+\s*:/.test(readFileSync(join(root, f), 'utf8')))));
 const canvasManifest = existsSync(join(canvasDir, 'canvas.json')) ? (() => { try { return JSON.parse(readFileSync(join(canvasDir, 'canvas.json'), 'utf8')); } catch { return {}; } })() : {};
 const canvasReview = existsSync(join(canvasDir, 'review.json')) ? (() => { try { return JSON.parse(readFileSync(join(canvasDir, 'review.json'), 'utf8')); } catch { return {}; } })() : {};
@@ -453,7 +455,11 @@ if (choreoRun) {
 // The page has to hold up beside the references it kept, not only score well in general.
 const impact = Number.isFinite(verdict.scores.impact) ? verdict.scores.impact : null;
 const execution = Number.isFinite(verdict.scores.execution) ? verdict.scores.execution : null;
-const referenceFit = verdict.scores.reference_fit ?? null, copied = String(verdict.copies_reference || '').trim(), designMet = verdict.scores.overall >= goal && (impact === null || impact >= 8) && (execution === null || execution >= 8) && (referenceFit === null || referenceFit >= (named ? 8 : 7)) && !copied && (quick || craft === null || craft >= 8) && (quick || choreo === null || choreo >= 8.5);
+const zeroSlop = Number.isFinite(verdict.scores.zero_slop) ? verdict.scores.zero_slop : null;
+const genericTemplate = verdict.generic_template === true;
+const referenceFit = verdict.scores.reference_fit ?? null, copied = String(verdict.copies_reference || '').trim(), designMet = verdict.scores.overall >= goal && (impact === null || impact >= 8) && (execution === null || execution >= 8) && (zeroSlop === null || zeroSlop >= 7) && !genericTemplate && (referenceFit === null || referenceFit >= (named ? 8 : 7)) && !copied && (quick || craft === null || craft >= 8) && (quick || choreo === null || choreo >= 8.5);
+if (genericTemplate) console.log('\nGeneric SaaS template hard cap (<= 6/10): the critic judged this a clean generic SaaS template. Rebuild the composition, scale contrast, and concept from studied studio references rather than polishing the template.');
+if (zeroSlop !== null && zeroSlop < 7) console.log(`\nZero-Slop ${zeroSlop}/10: AI-slop tells remain; clear every listed tell before shipping (needs 7+).`);
 if (craft !== null && craft < 8) console.log(quick ? `\nCraft ${craft}/10 at full size (advice in quick mode): apply the detail fixes that do not flatten the identity; never trade the identity's scale or device for tidiness.` : `\nCraft ${craft}/10 at full size: apply the detail fixes above too; a page does not pass below 8 on craft.`);
 if (choreo !== null && choreo < 8.5) console.log(`\nChoreography ${choreo}/10: apply the choreography fixes above${quick ? ' in this round, the scenes first' : '; a page does not pass below 8.5 on choreography'}. Build the held scenes and the entrance sequence; a uniform fade-up on every block is not choreography.${quick ? ` Then confirm with \`node ${join(here, 'choreography.mjs')} <url> --identity ${join(dir, 'identity.md')}\` (about a minute) and fix again once if scenes still score under 8.` : ''}`);
 if (impact !== null && impact < 8) console.log(`\nImpact ${impact}/10: the page is correct but would not stop a scroller${levelText || levelImages.length ? ' at the level reference\'s strength' : ''}. Apply the impact fixes first: a larger subject composed into the layout, the product at real scale beside it, a committed color field. A page does not pass below 8 on impact.`);

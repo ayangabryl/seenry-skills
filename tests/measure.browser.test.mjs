@@ -1,0 +1,288 @@
+// End-to-end browser verification for skills/seenry/scripts/measure.mjs:
+// real WCAG 2.1 contrast (including alpha compositing), keyboard Tab reachability & focus rings,
+// font loading, visual hierarchy, and full Studio Craft Telemetry on both AI-slop and real studio pages.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
+import {measureUrl, loadPlaywright} from '../skills/seenry/scripts/measure.mjs';
+
+let playwright = process.env.SEENRY_PLAYWRIGHT;
+if (!playwright) {
+  const idx = process.argv.indexOf('--playwright');
+  if (idx >= 0) playwright = process.argv[idx + 1];
+}
+if (!playwright) { try { playwright = createRequire(join(process.cwd(), 'x.js')).resolve('playwright'); } catch {} }
+const skip = playwright ? false : 'Playwright is not installed';
+
+async function withServer(routes, fn) {
+  const server = createServer((req, res) => {
+    const html = routes[req.url] ?? routes['/'];
+    if (!html) { res.writeHead(404); res.end('Not found'); return; }
+    res.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
+    res.end(html);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    return await fn(base);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+
+const SLOP_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; background: #ffffff; color: #111827; }
+  .hero { background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%); color: #ffffff; padding: 64px 32px; text-align: center; }
+  .eyebrow { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+  h1 { font-size: 32px; line-height: 1.4; font-weight: 700; margin: 12px 0; }
+  .faint-copy { color: #b8bcc4; background: #ffffff; padding: 12px; }
+  .overlay-wrap { background: #141413; padding: 16px; }
+  .overlay-translucent { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.25); padding: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 32px; }
+  .card { border: 1px solid #e5e7eb; border-radius: 16px; padding: 20px; background: rgba(255,255,255,0.65); backdrop-filter: blur(12px); box-shadow: 0 12px 32px rgba(0,0,0,0.12); text-align: center; transition: transform 200ms ease; }
+  .card:hover { transform: translateY(-6px); }
+  .inner-card { border: 1px solid #d1d5db; border-radius: 10px; padding: 14px; background: #f9fafb; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-top: 12px; }
+  .icon-circle { width: 44px; height: 44px; border-radius: 50%; background: #e0e7ff; margin: 0 auto 12px; display: grid; place-items: center; }
+  .btn-inert { display: inline-block; padding: 10px 18px; background: #2563eb; color: #fff; border-radius: 8px; }
+  a:focus, button:focus { outline: none; }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <span class="eyebrow">Next-Gen Platform</span>
+    <h1>Elevate your seamless workflow today</h1>
+    <p>Supercharge and unlock all-in-one velocity crafted for modern teams.</p>
+    <div class="btn btn-inert">Get Started</div>
+  </section>
+  <section>
+    <p class="faint-copy">Low contrast gray body text that fails WCAG AA clearly.</p>
+    <div class="overlay-wrap"><p class="overlay-translucent">Translucent text on composited dark surface fails WCAG AA.</p></div>
+  </section>
+  <section class="grid">
+    <div class="card"><div class="icon-circle"><svg width="18" height="18"><circle cx="9" cy="9" r="6" fill="#6366f1"/></svg></div><h3>Fast</h3><p>Seamless automation.</p><div class="inner-card"><p>Nested card box</p></div></div>
+    <div class="card"><div class="icon-circle"><svg width="18" height="18"><circle cx="9" cy="9" r="6" fill="#6366f1"/></svg></div><h3>Smart</h3><p>Transform your data.</p><div class="inner-card"><p>Nested card box</p></div></div>
+    <div class="card"><div class="icon-circle"><svg width="18" height="18"><circle cx="9" cy="9" r="6" fill="#6366f1"/></svg></div><h3>Scale</h3><p>Unlock growth now.</p><div class="inner-card"><p>Nested card box</p></div></div>
+  </section>
+</body>
+</html>`;
+
+const STUDIO_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --paper: #f4f3ed;
+    --ink: #171717;
+    --muted: #595853;
+    --rule: rgba(23, 23, 23, 0.14);
+    --accent: #c74025;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141413;
+      --ink: #f4f3ee;
+      --muted: #a3a199;
+      --rule: rgba(244, 243, 238, 0.14);
+      --accent: #f07456;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 Georgia, serif; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 64px; border-bottom: 1px solid var(--rule); }
+  nav { display: flex; gap: 24px; }
+  a, button { color: inherit; text-decoration: none; transition: opacity 160ms ease; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  main { padding: 96px 64px 128px; max-width: 1440px; margin: 0 auto; }
+  h1 { font-size: 120px; line-height: 0.98; letter-spacing: -0.035em; font-weight: 400; margin: 0 0 32px; max-width: 14ch; }
+  .lede { max-width: 52ch; color: var(--muted); font-size: 18px; margin: 0 0 40px; }
+  .cta { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; background: var(--ink); color: var(--paper); font: 500 15px/1 Georgia, serif; }
+  .archive { margin-top: 96px; border-top: 1px solid var(--rule); }
+  .row { display: grid; grid-template-columns: 120px 1fr 220px; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .idx { font: 400 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .count { font: 400 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--accent); text-align: right; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <a href="#top" data-wordmark>Atelier Nord</a>
+    <nav>
+      <a href="#archive">Archive</a>
+      <a href="#index">Index</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+  <main id="top">
+    <h1>Objects made in oak and stone.</h1>
+    <p class="lede">Thirty commissioned tables and archival shelves built each year in our Lisbon workshop, numbered and delivered with timber provenance.</p>
+    <a class="cta" href="#contact">Enquire about a piece</a>
+    <section id="archive" class="archive" data-seenry-grid>
+      <div class="row"><span class="idx">S001</span><span>Lowlyland Dining Table</span><span class="count">+4</span></div>
+      <div class="row"><span class="idx">A002 SANDISK</span><span>Cork Reading Bench</span><span class="count">+6</span></div>
+      <div class="row"><span class="idx">03</span><span>Archival Shelving Unit</span><span class="count">+2</span></div>
+    </section>
+  </main>
+</body>
+</html>`;
+
+test('measure.mjs computes real WCAG contrast, keyboard reachability, hierarchy, and Studio Craft Telemetry', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-measure-'));
+  try {
+    await withServer({'/slop': SLOP_HTML, '/studio': STUDIO_HTML}, async (base) => {
+      // 1. Slop fixture MUST report real non-null contrastFailures, keyboard fail, unclear hierarchy, and all slop telemetry
+      const [slop] = await measureUrl({url: `${base}/slop`, widths: [1440], themes: ['light'], dir, browser, screenshots: false});
+      assert.equal(typeof slop.contrastFailures, 'number');
+      assert.ok(slop.contrastFailures >= 2, `expected >= 2 contrast failures (light gray + composited translucent), got ${slop.contrastFailures}`);
+      assert.equal(slop.keyboard, 'fail', 'inert .btn without native link/button must fail keyboard');
+      assert.equal(slop.hierarchy, 'unclear', '32px H1 / 16px body (2.0x) without monoscale must be unclear');
+      assert.equal(slop.typography.h1Size, 32);
+      assert.equal(slop.typography.displayToBodyRatio, 2);
+      assert.equal(slop.typography.isMonoscale, false);
+      assert.equal(slop.color.usesDefaultBlue, true);
+      assert.equal(slop.color.backgroundPolarity, 'light');
+      assert.ok(slop.color.gradientCount >= 1);
+      assert.ok(slop.surfaces.shadowCount >= 3);
+      assert.ok(slop.surfaces.nestedCardDepth >= 2, `expected nestedCardDepth >= 2, got ${slop.surfaces.nestedCardDepth}`);
+      assert.ok(slop.surfaces.glassmorphismCount >= 3);
+      assert.ok(slop.layout.equalColumnCardGrids >= 1);
+      assert.ok(slop.layout.eyebrowCount >= 1);
+      assert.ok(slop.layout.iconCircleCount >= 3);
+      assert.ok(slop.layout.hoverLiftCount >= 1);
+      for (const word of ['Elevate', 'Seamless', 'Supercharge', 'Unlock', 'Transform', 'Next-gen', 'All-in-one', 'Crafted for modern teams']) {
+        assert.ok(slop.copy.buzzwordHits.includes(word), `missing buzzword hit ${word}: ${JSON.stringify(slop.copy.buzzwordHits)}`);
+      }
+      assert.equal(slop.motion.respectsReducedMotion, false);
+
+      // 2. Real Studio fixture in BOTH light & dark modes MUST pass contrast, keyboard, hierarchy, and clean telemetry
+      const [studioLight, studioDark] = await measureUrl({
+        url: `${base}/studio`,
+        widths: [1440],
+        themes: ['light', 'dark'],
+        dir,
+        browser,
+        screenshots: false,
+      });
+      for (const [label, r, expectedPolarity] of [['light', studioLight, 'light'], ['dark', studioDark, 'dark']]) {
+        assert.equal(r.contrastFailures, 0, `${label}: expected 0 contrast failures, got ${r.contrastFailures}`);
+        assert.equal(r.keyboard, 'pass', `${label}: expected keyboard pass`);
+        assert.equal(r.hierarchy, 'clear', `${label}: expected hierarchy clear`);
+        assert.equal(r.overflow, 0, `${label}: expected 0 overflow`);
+        assert.equal(r.color.backgroundPolarity, expectedPolarity);
+        assert.equal(r.color.usesDefaultBlue, false);
+        assert.equal(r.color.gradientCount, 0);
+        assert.equal(r.surfaces.shadowCount, 0);
+        assert.equal(r.surfaces.nestedCardDepth, 0);
+        assert.equal(r.surfaces.glassmorphismCount, 0);
+        assert.equal(r.layout.equalColumnCardGrids, 0);
+        assert.equal(r.layout.eyebrowCount, 0);
+        assert.equal(r.layout.iconCircleCount, 0);
+        assert.equal(r.layout.hoverLiftCount, 0);
+        assert.ok(r.layout.whitespaceEstimate >= 0.65, `${label}: expected generous whitespace >= 0.65, got ${r.layout.whitespaceEstimate}`);
+        assert.deepEqual(r.copy.buzzwordHits, []);
+        assert.equal(r.motion.respectsReducedMotion, true);
+        assert.equal(r.typography.h1Size, 120);
+        assert.ok(r.typography.displayToBodyRatio >= 6.5);
+        assert.ok(r.typography.h1TrackingEm <= -0.025);
+        assert.ok(r.typography.bodyMeasureCh <= 65);
+      }
+    });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('measure.mjs rejects non-localhost URLs', async () => {
+  await assert.rejects(
+    () => measureUrl({url: 'https://example.com/', widths: [1440], screenshots: false}),
+    /local development URL/i,
+  );
+});
+
+test('CSS paint order: background-color under gradient/photo never masks invisible gradient text or photo backgrounds', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-measure-paint-'));
+  const gradHtml = `<!doctype html><html lang="en"><body style="margin:0;background:#fff;color:#111;font:400 16px/1.5 Georgia,serif">
+    <section style="background-color:#000000;background-image:linear-gradient(135deg,#ffffff 0%,#f5f5f5 100%);color:#ffffff;padding:64px">
+      <h1 style="font-size:64px;margin:0">Invisible white heading on white gradient</h1>
+      <p>Invisible white copy over a white gradient whose dark fallback background-color sits underneath.</p>
+    </section>
+  </body></html>`;
+  const photoBgHtml = `<!doctype html><html lang="en"><body style="margin:0;background:#fff;color:#111;font:400 16px/1.5 Georgia,serif">
+    <section style="background-color:#ffffff;background-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');color:#ffffff;padding:64px">
+      <h1 style="font-size:64px;margin:0">White heading over photo background</h1>
+    </section>
+  </body></html>`;
+  try {
+    await withServer({'/grad': gradHtml, '/photo': photoBgHtml}, async (base) => {
+      const [grad] = await measureUrl({url: `${base}/grad`, widths: [1440], themes: ['light'], dir, browser, screenshots: false});
+      assert.ok(grad.contrastFailures >= 2, `white text on white gradient over #000 fallback must fail contrast, got ${grad.contrastFailures}`);
+
+      const [photo] = await measureUrl({url: `${base}/photo`, widths: [1440], themes: ['light'], dir, browser, screenshots: false});
+      assert.equal(photo.contrastFailures, 0, `photo-backed text must stay imageBacked instead of comparing against fallback background-color, got ${photo.contrastFailures}`);
+    });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('dark pass activates :root[data-theme="dark"] in both measure.mjs and review_board.mjs', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-measure-theme-'));
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+    :root { --bg: #ffffff; --fg: #111111; }
+    :root[data-theme="dark"] { --bg: #141413; --fg: #262624; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.5 Georgia, serif; padding: 64px; }
+    h1 { font-size: 64px; line-height: 1.05; margin: 0 0 16px; font-weight: 400; }
+    a { color: var(--fg); transition: opacity 150ms ease; }
+    a:active { opacity: 0.7; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style></head><body>
+    <h1>Theme polarity test</h1>
+    <p>Readable in light mode, unreadable dark ink on dark obsidian when data-theme="dark" activates.</p>
+    <a href="#top">Continue</a>
+  </body></html>`;
+  try {
+    await withServer({'/theme': html}, async (base) => {
+      const [light, dark] = await measureUrl({url: `${base}/theme`, widths: [1440], themes: ['light', 'dark'], dir, browser, screenshots: false});
+      assert.equal(light.color.backgroundPolarity, 'light');
+      assert.equal(light.contrastFailures, 0);
+      assert.equal(dark.color.backgroundPolarity, 'dark', 'dark pass must activate :root[data-theme="dark"]');
+      assert.ok(dark.contrastFailures >= 2, `dark pass must catch #262624 on #141413 contrast failures, got ${dark.contrastFailures}`);
+    });
+  } finally {
+    await browser.close();
+  }
+
+  // Also verify review_board.mjs activates [data-theme="dark"] automatically and blocks dark contrast failures
+  const file = join(dir, 'theme.html');
+  const outDir = join(dir, 'review');
+  writeFileSync(file, html);
+  const res = spawnSync(
+    process.execPath,
+    [resolve('skills/seenry/scripts/review_board.mjs'), file, '--out', outDir, '--widths', '1440', '--playwright', playwright],
+    {encoding: 'utf8', timeout: 60000},
+  );
+  assert.equal(res.status, 0, res.stderr || res.stdout);
+  const board = JSON.parse(readFileSync(join(outDir, 'board.json'), 'utf8'));
+  assert.equal(board.darkWidths['1440'].telemetry.color.backgroundPolarity, 'dark');
+  assert.ok(board.darkWidths['1440'].findings.faint.length >= 2, JSON.stringify(board.darkWidths['1440'].findings));
+  assert.match(res.stdout, /1440px \(dark\)/);
+});

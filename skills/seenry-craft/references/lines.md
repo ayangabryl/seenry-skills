@@ -24,7 +24,7 @@ A line with none of these jobs is decoration: remove it. Space already separates
 ## Rules
 
 1. **Space first, then a tone, then a line.** Add a line only where space alone leaves the grouping unclear.
-2. **One direction per group.** Rows get horizontal rules or columns get vertical ones, never both. Lines in both directions draw boxes, and boxes around text read as a spreadsheet. A real data table with many rows is the exception, and it still drops the vertical lines.
+2. **One direction per group — unless building a deliberate architectural grid.** Ordinary lists and cards take horizontal rules OR vertical gaps, never boxy spreadsheets. The studio exception is a **zero-shadow `1px` architectural grid** (`RXK Studio`, `Spiral`, `Vercel`, `PP Neue Montreal`) where full-bleed `1px` hairline seams ARE the layout system, with `0px` radii and generous open space inside every cell.
 3. **Lines do not meet.** Two lines that touch close a shape. Leave ends open: a rule stops at the content edge, and a column's rule stops at its gutter.
 4. **A line is as wide as what it rules.** It starts where the text starts and ends where the content ends. A rule that runs past the text into the page margin, or stops short of it, puts a second, wrong edge on the page. Full-bleed lines (edge to edge of the screen) are the one other honest width.
 5. **Text on both sides of a line sits at the same distance from it.** In columns divided by vertical lines, every column needs the same inset, the first one included, or the columns start at uneven steps. This is the usual reason to drop vertical dividers: the first column cannot be inset and aligned to the page edge at once.

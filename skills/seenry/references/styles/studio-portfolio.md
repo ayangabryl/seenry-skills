@@ -2,24 +2,24 @@
 
 ## Identity
 
-The work is the page: every project appears near full width on a ground taken from the project itself, hung unevenly like a show. The studio speaks once, in one large statement.
+The work owns the viewport: sharp full-bleed or asymmetric plates sit on warm paper or matte charcoal with ~75% open void and zero drop shadows. The studio speaks once in monumental type or Swiss index discipline while artifacts supply all chroma.
 
 ## Type
 
-- Statement: 64–96px at 1440, weight 300–400 in a serif (Newsreader, fallback Georgia) or 700 at 64px in a grotesk (Switzer, fallback Helvetica Neue); line-height 1.0–1.2.
-- Project names 20–22px; captions and tags 11–13px.
+- Statement: 88–160px at 1440 (`5×–10×` body), weight 300–400, line-height 0.96–1.08, tracking −0.03em to −0.045em in `Instrument Serif`, `EB Garamond`, `Newsreader` or `Switzer`; or 13px Swiss monoscale.
+- Project names 18–22px; archival indices (`A001`) 11–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Ground: paper, or one mid-tone neutral.
-- Ink: one hue for all studio type.
-- Accent: one field, used once, in the hero.
-- Project tiles: each takes its ground from its own work.
-- Images: the work keeps its colours; only stand-ins are graded.
+- Ground: warm archival paper or matte charcoal; zero cold slate.
+- Ink: deep neutral for type and `1px` full-bleed rules.
+- Accent: none, or one surgical vermilion signal for live counts and filters.
+- Elevation: zero shadows; separate works with void or hairlines.
+- Images: natural color; zero tinted wrappers behind plates.
 
 ## Imagery
 
-The studio's real work comes first; these are stand-ins, listed under "Assumed".
+The studio's real work comes first; these stand-ins go under "Assumed".
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>.png", "ratio": "4:5",
@@ -37,29 +37,29 @@ The studio's real work comes first; these are stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The wordmark is a fifth of the viewport tall and the cut-out object stands in front of its middle letters. Each project tile carries a caption bar inside its lower edge: name, discipline tag, arrow.
+Sharp plates (`0–4px` radius) carry zero card chrome; captions sit beneath as quiet archival indices (`A002 · Client`) or reveal on pointer intent. A monumental wordmark anchors opening or footer.
 
 ## Below the hero
 
-- **Full-width project tiles**: 92% of the page, about 860px tall, radius 12, each on its own ground; the next tile slides over the last.
-- **Offset pairs**: two works of different sizes hung at different heights, 11px captions beneath, a spine of glyph marks between.
-- **Statement between work**: one paragraph at 64px in the ink, first line indented.
-- **Client marks**: one row of logos in ink, 28–32px tall, unboxed.
-- **Justified shout**: one sentence at 90px in the accent, word-spaced to fill the measure.
+- **Asymmetric plate cadence**: alternate 2-up, large-left + small-right with void, panoramic, and 3-up strips.
+- **Ruled work index**: full-bleed `1px` rows with oversized titles and pointer-intent previews.
+- **Contact-sheet strips**: zero-gap horizontal filmstrips ending in a signal `+N` count.
+- **Indented manifesto**: one tight statement across ~65% measure beside empty paper.
+- **Monumental footer**: live clock, 3-column index and full-width wordmark.
 
 ## Phone
 
-Tiles go full-bleed at 4:5 with their caption bars. Pairs become one column, alternating sides at 70% width. Statement 30–34px.
+Plates go full-bleed at 4:5 with captions below; statement scales to 36–48px; ruled rows stack cleanly.
 
 ## Never
 
-- An equal thumbnail grid.
-- Services as icon cards.
-- Work under 60% of the page width.
-- Laptop or phone mockups in grey.
-- A tint laid over the work.
-- Captions that appear only on hover.
+- Equal 3-column thumbnail grids or Bento card soup.
+- Services as icon-in-circle cards.
+- Work under 60% width or tilted laptop mockups.
+- Drop shadows or hover lifts on plates.
+- Captions hidden until hover only.
+- AI buzzwords (*Elevate*, *Seamless*).
 
 ## Seen in
 
-Neither/Nor `66b411cd7e97409d9f58e4a8699bf4f1`; Létude `eacec346d0c040c7bed0ae232b8645eb`; Agency Habitat `41445f4f76ba41588d12a7b5fbc72c79` (measured).
+RXK Studio `20aff10239e144e5a99bf985431b409e`; Aino `2512a1e25af54f35971b7ce98c9e30c3`; The New Company `e7f553e76b144454b8566600772ed945`; Ang Studio `d93e4922befb4d03a08c3ee87765525a`.

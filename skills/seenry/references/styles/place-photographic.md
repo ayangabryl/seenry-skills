@@ -2,22 +2,24 @@
 
 ## Identity
 
-A real place in its own light: one photograph of the room or the plate fills the first screen, and hours, address and booking stay within reach. One ink on one ground, and a display face with the place's character.
+A real place in its own natural light: one full-bleed photograph fills the opening while hours, address and booking stay immediately clear without SaaS clutter. Warm paper, zero drop shadows and deliberate display typography feel like stepping inside.
 
 ## Type
 
-- Display: 64–124px at 1440, line-height 0.8–1.1: Poiret One at 400 for a grand house, Bowlby One for a loud bar; fallbacks Georgia, Impact.
-- Section names 28–70px; body 12–16px Urbanist, fallback system-ui.
+- Display: 64–136px at 1440 (`4×–8.5×`), weight 350–500, line-height 0.92–1.08, tracking −0.03em in `Instrument Serif`, `EB Garamond`, `Newsreader` or `Familjen Grotesk`.
+- Section names 32–56px; body 15–16px `Hanken Grotesk` or `Instrument Sans`; hours and prices 12–13.5px `Geist Mono`.
 
 ## Colour roles
 
-- Ink: one hue taken from the place for all type, rules and buttons.
-- Ground: one field; a section may swap ink and ground.
-- Images: true colour in one warm light, shadows pulled toward the ink.
+- Ground: ivory, linen or espresso charcoal sampled from the rooms.
+- Ink: dark neutral or one house ink carrying type and `1px` rules.
+- Accent: none (rooms own chroma), or one subtle hue for booking.
+- Elevation: zero shadows; `0–4px` plate edges and open paper.
+- Images: natural daylight or lamplight — never cinematic AI glow.
 
 ## Imagery
 
-The owner's photographs come first; these are stand-ins, listed under "Assumed".
+The venue's own photographs come first; these stand-ins go under "Assumed".
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>.jpg", "ratio": "3:2",
@@ -36,31 +38,29 @@ The owner's photographs come first; these are stand-ins, listed under "Assumed".
 
 ## How image and interface meet
 
-The name sits on the photograph's shadowed third; the booking control (two date tiles, guests, one action) on the other side, and nothing more: no charts, boards or app panels. Or a line drawing of the table lies behind a heavy headline.
+The venue name rests on the photograph's quiet third while booking (date, guests, Reserve) aligns on the baseline — never cluttered with charts, app panels or promo badges.
 
 ## Below the hero
 
-- **Unequal photo rail**: rooms as photographs of different widths (600, 290, 290) under display names.
-- **Hours table**: service times typeset by meal, a booking link under each column.
-- **Typeset menu**: printed cards, radius 24, one filled in the ink, one outlined, under a 180px word.
-- **Owners' note**: one upright photograph beside a letter signed by hand.
-- **Round offers**: packages as circle-masked photographs under their names.
-- **Sister venues**: two lockups on an ink field.
-- **Closing triptych**: three photographs edge to edge above the address.
+- **Asymmetric room plates**: full-bleed and unequal paired photos separated by open paper.
+- **Typeset menu ledger**: `1px`-ruled rows with dish left and tabular price right, never PDF-only.
+- **Service hours colophon**: meal times, address and phone in crisp tabular columns.
+- **Proprietor's note**: one portrait plate beside a `52ch` plain letter on warm paper.
+- **Closing triptych**: three daylight plates meeting flush above the reservation link.
 
 ## Phone
 
-The photograph stays full height with the name; booking collapses to one action under it. The hours table stacks by meal; menu cards run full width.
+Full-height opening plate keeps venue name and direct Reserve control; menus stack cleanly with prices on the dish baseline.
 
 ## Never
 
-- Stock food photographs.
-- A map as the hero.
-- Booking reachable only from the menu.
-- The menu as a download only.
-- Three values cards.
-- Mixed photo filters.
+- Stock food photos or cinematic AI steam and flare.
+- A map embed or SaaS panel as the hero.
+- Booking buried in a menu or PDF-only menus.
+- Three equal centered values icon cards.
+- Drop shadows, tinted photo boxes or mixed filters.
+- AI buzzwords (*Elevate your stay*, *Seamless hospitality*).
 
 ## Seen in
 
-Sommerro `02d97f2bf3f44657a5771dd3906b3a02`; Sqirl `46133854179444cfb45a4037210b34a7`; Surella `81a7ee645024463a9a01b26efaccf065`.
+DAIKUHARA `97012fcd5ced4f66b8877e8da84ca0da`; Bang & Olufsen `cd130d3ce79141bdac3cbb3db10e0e90`; Sommerro `02d97f2bf3f44657a5771dd3906b3a02`.

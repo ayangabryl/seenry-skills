@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "3.17.0"
+  version: "4.0.0"
 ---
 
 # Seenry Craft
@@ -29,11 +29,12 @@ A screen uses five to nine type sizes and two or three weights. Each size is pai
 
 | Role | Size | Line height | Weight | Tracking |
 | --- | --- | --- | --- | --- |
-| Display (marketing) | 48–96px | 1.0–1.1 | 400–600 | -0.02 to -0.04em |
-| Heading | 24–40px | 1.15–1.3 | 500–600 | -0.01 to -0.02em |
+| Display (marketing / editorial) | 48–160px (`3.4×–12×` body; monumental studio mastheads up to 240px) | 0.95–1.08 | 300–600 | -0.025 to -0.05em |
+| Heading | 24–40px | 1.1–1.25 | 450–600 | -0.015 to -0.025em |
 | Body, long-form | 16–18px | 1.5–1.6 | 400 | 0 |
 | Product UI: inputs, menus, rows | 14–15px | 1.4–1.5 | 400–500 | 0 |
-| Caption, meta | 13px, never under 12px | 1.4 | 400–500 | 0 |
+| Caption, meta | 13px (body meta) | 1.4 | 400–500 | 0 |
+| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | 400–500 | +0.01 to +0.04em |
 
 - Line height is unitless. Text that can wrap to three lines gets 1.4 or more.
 - Weight 700 and above is for rare emphasis, never for a whole heading system. Weights under 400 start at 28px.
@@ -42,6 +43,12 @@ A screen uses five to nine type sizes and two or three weights. Each size is pai
 - `font-variant-numeric: tabular-nums` on prices, timers, counters and number columns.
 - An input's text is 16px on phones, or iOS zooms the page.
 - Font smoothing is set once on the root.
+
+## Studio grid, asymmetry and negative space
+
+- **~70% negative space floor** on editorial, portfolio and landing pages (`5/5` studio benchmarks average `70.5%` whitespace and reach `80–87%` on openings). Treat open paper as structural material, not space to plug with badges.
+- **Vary section skeletons:** No two consecutive sections share the same column count, alignment and width. Alternate asymmetric splits, full-bleed plates, ruled indices and offset statements (see [Studio DNA](../seenry/references/studio-dna.md)).
+- **Default to `0` drop shadows** on in-flow surfaces: over half of inspected 5/5 studios declare zero `box-shadow`s, relying on space, warm paper shifts and crisp `1px` hairlines (`<= 2` radii per system).
 
 ## Group with space before lines
 
@@ -121,7 +128,7 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | A raw number, amount or ISO date in the interface (`54000`, `2027-02-12`) | `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.PluralRules`; a word for zero and for missing ("Unpaid", "No date") |
 | Data written into the page as HTML (`innerHTML` with a name or title) | Escape it, or set `textContent` |
 | A flex or grid child holding text without `min-width: 0` | Add it, then choose wrap, clamp or truncate with the full value in `title` |
-| Column or field labels in tracked capitals or monospace | Sentence case in the body face |
+| Decorative pill eyebrows or all-caps labels on ordinary UI fields | Sentence case in body face (reserve `11–12.5px` tabular mono strictly for real archival indices, colophons or telemetry) |
 | Lines in both directions, or a rule wider than its content | [lines](references/lines.md) |
 | A list, table, card or profile only ever seen with tidy demo data | Run `seenry-break` |
 

@@ -2,20 +2,20 @@
 
 ## Identity
 
-A developer tool on a near-black ground: one event of light crosses the dark, and the product's real surfaces (a list, a diff, a command bar) sit in it at working size. Everything on the page could be typed or run.
+A craft developer tool staged in a matte obsidian darkroom (`0` glow blobs, `0` purple gradients). One controlled light event or `1px` architectural grid frames the dead-flat working interface at true scale, where every line could be typed or run.
 
 ## Type
 
-- Headline: two lines, 56–64px at 1440, weight 400–600, line-height 1.0–1.1, tracking −2 to −3.5%. Geist or Inter Display; fallback system-ui.
-- Body 16px, interface 13–14px. Geist Mono or JetBrains Mono for code, paths and keys only.
+- Headline: two lines, 56–88px at 1440 (`4×–6×` body), weight 400–550, line-height 0.98–1.08, tracking −0.03em to −0.05em in `Geist`, `Funnel Display`, `Hedvig Letters Serif` or `Instrument Sans`.
+- Body 15–16px; UI 13–14px; telemetry, paths and commands 11–13px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Ground: near-black carrying a hue, never pure black; surfaces step up twice.
-- Lines: 1px at about 8% white, in place of shadows.
-- Signal: one hue, in the light and on the live state.
-- Syntax colours exist only inside code.
-- Images: duotone into ground and signal.
+- Ground: matte obsidian or warm charcoal (never navy-slate); two quiet surface steps.
+- Lines: `1px` low-alpha hairlines replacing drop shadows; zero glowing borders.
+- Ink: ivory primary and WCAG AA+ titanium secondary.
+- Signal: zero or one razor accent for active focus; syntax stays inside code.
+- Images: monochrome architecture or duotone graded to ground.
 
 ## Imagery
 
@@ -35,30 +35,29 @@ A developer tool on a near-black ground: one event of light crosses the dark, an
 
 ## How image and interface meet
 
-The light passes behind the headline and under the product window, which spans 90% of the page, is edged in hairlines and fades into the ground at its bottom.
+The flat working interface spans 85–95% width inside `1px` hairlines over a quiet monochrome backdrop or lab grid, fading cleanly into the matte ground at its bottom edge.
 
 ## Below the hero
 
-- **Key field**: four short claims set as keycaps inside a faded keyboard.
-- **List and diff**: a real issue list overlapped by a code diff with a true file path.
-- **Horizon cells**: five cells divided by hairlines under the arc.
-- **Extension shelf**: tall tiles behind a segmented control, a different live mini interface in each.
-- **Shipped log**: dated entries in mono, the newest open.
-- **Closing command**: a two-line statement with the install command.
+- **Architectural `1px` lab grid**: sharp `0–4px` cells holding live traces, diffs and footnotes.
+- **List and live diff**: working issue list beside a selectable code diff and real paths.
+- **Interactive workbench**: split prose left with clickable live parameter tokens right.
+- **Shipped log**: dated mono rows divided by hairlines, newest open.
+- **Closing command bar**: tight statement beside a copyable install command.
 
 ## Phone
 
-Headline 36–40px. Code keeps 13px and scrolls inside its own pane. The key field crops to four keys; the shelf shows one tile; the diff drops its second column.
+Headline 36–44px; code panes keep 13px with inner horizontal scroll; grid cells collapse cleanly into ruled rows.
 
 ## Never
 
-- Purple-to-blue glow blobs.
-- Mono as texture on captions and labels.
-- Pure black with pure white.
-- Terminal green on black.
-- Syntax colour outside code.
-- A fake terminal that runs nothing.
+- Purple, indigo or cyan radial blur blobs and glowing cards.
+- Navy-slate dark backgrounds or glassmorphism blur spam.
+- Mono garnish on ordinary marketing copy.
+- Tilted isometric screenshots or fake terminals.
+- Syntax rainbow colors outside code blocks.
+- AI buzzwords (*Supercharge*, *Next-gen*, *Seamless*).
 
 ## Seen in
 
-Linear `51936621b48340b3af54ddd41d9496c7`; Raycast `f303204a97564b5ebacbb6c483693be8`; Attio `f73e4f74639e472a8eb81c1757d74891`.
+Midday `4758c441259e4b2d86e7d49174c766bf`; Vercel `157690cfadcb49e5be01e6b2e5402966`; Linear `51936621b48340b3af54ddd41d9496c7`; Metalab `a3ccfe1cf04347b399b596abda70494d`.

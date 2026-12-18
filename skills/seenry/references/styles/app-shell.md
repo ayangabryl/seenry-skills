@@ -2,24 +2,24 @@
 
 ## Identity
 
-A working screen, not a page about one: the brief carries `Surface: app`. The work (a table, a list, a record) starts inside the first screen under a thin summary, and every region has its states. Conventional; novelty goes into what leads.
+A precision working instrument, never a marketing page: the work (table, ledger, archive or record) opens inside screen one under a thin summary bar. Hierarchy relies on calm neutral paper/charcoal steps, `1px` hairlines and zero card-shadow soup.
 
 ## Type
 
-- Page title 20–24px at weight 600; region titles 15–16px; body and tables 13–14px; summary figures 24–28px. Inter or Geist; fallback system-ui.
-- Tabular figures in columns; Geist Mono for identifiers.
+- Page title 20–24px at weight 550–600, tracking −0.02em; region heads 14–16px; tables and UI 13–14px in `Instrument Sans`, `Geist`, `Hedvig Letters Sans` or `Switzer`.
+- Summary figures 24–28px tabular; archival IDs, shortcuts and timestamps 11–12.5px tabular `Geist Mono`.
 
 ## Colour roles
 
-- Surfaces: three neutral steps on one hue angle.
-- Accent: one hue, for the current item, the primary action and selected data.
-- Status: word and icon; colour only for failed and overdue.
-- Corners: panels 10–12px, controls 6–8px; 1px rules between regions.
-- Images: monochrome.
+- Surfaces: three neutral steps on one warm paper or matte charcoal ramp.
+- Lines: `1px` hairlines between panes and rows; zero shadows on in-flow panels.
+- Accent: one razor hue for active focus, primary action and selection.
+- Status: word + mark; semantic color only for failure, warning or live state.
+- Controls: consistent `4–6px` or `8px` radii; images monochrome.
 
 ## Imagery
 
-No picture leads; the two images stand where data is absent.
+No hero picture competes with work; quiet art appears only in sign-in or genuine empty regions.
 
 ```json
 [{"out": ".seenry/canvas/img/<direction>-ground.jpg", "ratio": "3:4",
@@ -37,30 +37,29 @@ No picture leads; the two images stand where data is absent.
 
 ## How image and interface meet
 
-An image never sits behind data: it holds the place where data is missing and leaves when rows arrive. One live object (a map of the data) may own a region.
+Imagery never sits behind live data; it holds empty regions cleanly and leaves once real rows arrive. Navigation stays lean (`<= 6` items) with instant keyboard transitions.
 
 ## Below the hero
 
-- **Work table**: identifying column first, status as words, a bulk bar on selection, a count.
-- **Region rail**: each region opens with a title on a rule, its freshness at the right.
-- **Split pane**: list left, record right with its activity.
-- **Cohort grid**: a table of cells shaded in one hue.
-- **Live object**: one large live visual beside stacked figures.
-- **Command line**: search with a shortcut hint and suggested intents.
-- **Empty region**: object, one line, one action, at final size.
+- **Ruled work ledger**: identifying column first, right-aligned figures, word statuses, selection bar.
+- **Inline filter strip**: exposed text facets (`View / Status / Order`) above a `1px` rule.
+- **Split master-detail**: scannable row list left beside a full-height record dossier right.
+- **Command bar**: real search opened by button or `⌘K` with 0ms delay.
+- **Empty region**: full-height footprint with one sentence, primary action and secondary starter path.
 
 ## Phone
 
-The sidebar becomes a tab bar or sheet. Rows take two lines, the amount at the right; summary figures stack two by two; the split pane becomes push navigation.
+Sidebar becomes a bottom bar or sheet; rows stack on two lines with right-aligned amounts; split panes use push navigation.
 
 ## Never
 
-- A hero or marketing type sizes.
-- Four equal KPI cards with delta arrows on top.
-- A card around every region.
-- An accent bar on the selected row.
-- A rainbow of status pills.
+- Marketing hero or display sizes inside an app screen.
+- Four equal shadowed KPI cards with delta arrows.
+- Nested card-inside-card boxes around every panel.
+- Rainbow status pills or decorative colored dots.
+- Sluggish animations on frequent keyboard actions.
+- Untuned `Inter` defaults with low-contrast body text.
 
 ## Seen in
 
-Shopify live view `15eedecfb733f2f5e6e24713bd91dc3b`; Stripe revenue dashboard `05f6db257f99dddfc33c530fd85f607c`; Midday `4758c441259e4b2d86e7d49174c766bf`.
+Midday `4758c441259e4b2d86e7d49174c766bf`; Linear `51936621b48340b3af54ddd41d9496c7`; Are.na `9ca5af3f63c8463ebfdbd3e4b3708b0b`.

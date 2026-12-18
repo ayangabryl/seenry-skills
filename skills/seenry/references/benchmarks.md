@@ -1,54 +1,49 @@
-# Benchmarks from leading product sites
+# Measured Studio & Product Benchmarks
 
-Measured from Seenry MCP captures of each site's home page (desktop 1440, phone 390), September 2026. Values are observed rendered CSS, not the companies' specifications. Use them to calibrate: when your hero is 800 weight at 72px with no tracking, the table shows how far that is from what great teams ship.
+Observed rendered CSS and visual metrics from Seenry's live catalog (desktop `1440px`, phone `390px`) across **independent design studios, cultural archives, craft tools, typography-led brands and interactive leaders**. Use these real measurements to calibrate scale contrast, negative space, surface restraint and color discipline — never settle for timid SaaS averages.
 
-## Display type
+## Independent Design Studios & Cultural Archives
 
-| Site | Families | Desktop hero | Phone hero | Radii (most used first) |
+| Studio / Archive | Seenry Ref | Typefaces | Display → Body (Ratio) | Palette (Paper / Ink / Accent) | Shadows & Surface DNA |
+| --- | --- | --- | --- | --- | --- |
+| **RXK Studio** | `rxkstudio.com` (5★, 5/5) | `NeueMontreal` | `120 / 16` (**7.50×**) | `#f4f3ed` / `#171717` / none | **0 shadows**, `0px` corners, `1px` full-bleed rules, ~75% open linen |
+| **The Bones Co.** | `thebonesco.com` (5★, 5/5) | `General Sans` + high-contrast serif | Radical bottom-left condensed mark + right manifesto | `#ffffff` / `#000000` / `#84cc16` dot | **0 shadows**, ~80% pure white void, asymmetric 3-link nav |
+| **Aino** | `aino.agency` (5★, L+D) | `abcplus` / `abc` | `37.7 / 12.6` (**3.0×**) + archival codes | `#f5f5f0` ↔ `#181818` / none | **0 shadows**, `0px` sharp photo plates, asymmetric gallery cadence |
+| **The New Company** | `thenewcompany.com` (5★) | `NeueHaas` | `13 / 13` (**1.00×** Swiss monoscale) | `#ffffff` / `#000000` / `#ff0000` | **0 shadows**, exposed inline filter matrix, zero-gap contact strips |
+| **Bürocratik** | `burocratik.com` (5/5) | `Commercial Gräphik Web` | `284 / 17.6` (**16.17×**) | `#ffffff` / `#000000` / none | **0 shadows**, `2px` controls, `1px` rule + floating bottom dock |
+| **Metalab** | `metalab.com` (5/5) | `Basis Grotesque Pro` + `PP Eiko` | `88 / 16` (**5.50×**) | `#000000` / `#ffffff` / sculptural 3D | **0 shadows**, 3-point top bar (`Menu \| Brand \| LDN time`) |
+| **Lué Studio** | `lue.studio` (Motion+Ed) | `PPNeueMontreal` + `EBGaramond` + `GeistMono` | `40 / 14` (**2.86×**) + masked masthead | `#ffffff` / P3 ink / whisper gold | `0.75px` hairlines, `01` micro-index + live coordinates, scroll ink fade |
+| **Ang Studio®** | `ang-studio.com` (5★) | `FK` + `Tiempos` serif | Monumental fixed mark behind 4-col stream | `#f0f0f0` / `#000000` / work chroma | **0 shadows**, `10px` uniform media radius, 4-item header |
+
+## Craft Developer Tools, Design Libraries & Product Leaders
+
+| Product / Library | Seenry Ref | Typefaces | Display → Body (Ratio) | Palette (Paper / Ink / Accent) | Shadows & Surface DNA |
+| --- | --- | --- | --- | --- | --- |
+| **Cosmos** | `cosmos.so` (4/5) | `cosmosOracle` | `74 / 16` (**4.63×**) | Perceptual `lab()` paper / ink / none | Zero chrome chroma; floating visual constellation + 4-link nav |
+| **Are.na** | `are.na` (L+D) | `areal` | `19.2 / 12.5` (**1.54×** book index) | `#f7f7f7` ↔ `#111111` / none | `1px` borders, `3px` radius, anti-hype archival copy, dignified MCP/API |
+| **Mobbin** | `mobbin.com/pricing` (5★) | `Saans` | `80 / 16` (**5.00×**) | `#141414` ↔ `#ffffff` / none | Floating pill nav with `MCP`, hairline dark tier surfaces, 0 glow |
+| **Midday** | `midday.ai` (5/5, L+D) | `Hedvig Letters Serif` + `Sans` (OFL) | Editorial serif display / `14px` UI | `#121212` matte / `#ffffff` / `#e6e4e0` | `0px` sharp CTA, flat product UI over monochrome concrete photo |
+| **Spiral** | `spiraldb.com` (5/5) | `Funnel Display` + `Geist Mono` (OFL) | `48 / 14` (**3.43×**) + `9–12px` mono | `#ffffff` / `#101010` / `#5971fd` data | `1px` `0px`-radius lab grid, live signal trace, empirical footnotes |
+| **Vercel** | `vercel.com` (4.5/5, L+D) | `Geist` + `Geist Mono` (OFL) | `64 / 14` (**4.57×**, `-0.06em`) | `#ffffff` ↔ `#000000` / none | Strict `1px` hairline grid seams, `6px` controls, 0 decorative color |
+| **Linear** | `linear.app` (Benchmark) | `Inter Variable` + `Berkeley Mono` | `64 / 14` (**4.57×**, `w510`, `-0.022em`) | `#0a0a0b` / titanium grays / state | Dead-flat full-res working UI, `1px rgba(255,255,255,0.08)` borders |
+| **Stripe** | `stripe.com` | `Söhne` | `48 / 16` (**3.00×**, `w300`, `-0.02em`) | Crisp white / slate ink / 1 brand hue | `4–8px` sharp radius camp, tight editorial figure alignment |
+
+## Typography-Led, Consumer, Commerce & Motion Benchmarks
+
+| Brand / Creator | Seenry Ref | Typefaces | Display → Body (Ratio) | Palette & Surface Signature |
 | --- | --- | --- | --- | --- |
-| Linear | Inter Variable, Berkeley Mono | 64 / 1.00, w510, −0.022em | 38 / 1.10 | 9999, 8, 50%, 12, 4 |
-| Stripe | Söhne (variable) | 48 / 1.15, w300, −0.020em | 34 / 1.03 | 4, 6, 5, 8 |
-| Vercel | Geist, Geist Mono | 64 / 1.00, w400, −0.060em | 48 / 1.17 | 9999, 6, 8 |
-| Notion | NotionInter, Lyon Text (serif) | 96 / 1.04, w600, −0.048em | 42 / 1.14, −0.036em | 8, 4, 12, 9999 |
-| Figma | figmaSans, figmaMono | 56 / 1.00, w400, −0.022em | 36 / 1.00, −0.035em | 9999, 2, 24, 50% |
-| Resend | Inter, Domaine (serif display) | 96 / 1.00, w400, −0.010em | 64 / 1.00 | 9999, 16, 6, 8 |
-| GitHub | Mona Sans VF | 64 / 1.08, w425, −0.035em | 40 / 1.15 | — |
-| Attio | Inter Display, Inter, Tiempos Text | 69 / 0.95, w600, −0.024em | 40 / 0.95 | 8, 9999, 12, 10, 6 |
-| Superhuman | Super Sans VF | 64 / 0.96, w540 | 32 / 1.20, −0.028em | 8, 16, 12, 24, 999 |
-| Raycast | Inter, Geist Mono | 64 / 1.10, w600 | 36 / 1.10 | 11, 8, 100%, 6, 12, 20 |
-| Mercury | Arcadia Display, Arcadia | 49 / 1.10, w480 | 28 / 1.10 | 4, 12, 8, 40, 32 |
-| Clerk | Geist, Inter | 64 / 1.12, w700, −0.025em | 32 / 1.12 | 9999, 6, 8, 12, 4 |
-| Supabase | Inter, Manrope | 46 / 1.00, w500 | 34 / 1.11 | 8, 9999, 4, 6, 16 |
-| Dropbox | Sharp Grotesk, Atlas Grotesk | 40 / 1.20, w500 | 32 / 1.20 | 12, 16, 100, 8, 20 |
-| Anthropic | Anthropic Sans, Serif, Mono | 61 / 1.10, w700 | 40 / 1.10 | 8, 24, 16 |
-| Loom | Charlie Display, Charlie Text | 63 / 1.03, w700 | 35 / 1.03 | 9999, 12, 8 |
-| Apple | SF Pro Display, SF Pro Text | 34–40 / 1.1–1.47, w600, −0.011em | 34 | 980 (pill), 11, 8 |
-| Airbnb | Airbnb Cereal VF | 28 / 1.43, w700 (search-led, no display hero) | 28 | 4, 8, 32, 50% |
+| **Pangram Pangram** | `pangrampangram.com` (5★, 5/5) | `Neue Montreal` + specimens | `145 / 14` (**10.36×**) | `#fafafa` / `#000` / `#ff2f00` vermilion, **0 shadows**, specimen-as-hero |
+| **DAIKUHARA** | `daikuhara.jp` (5/5) | `drummond-variable` + `Tobias` | `70 / 16` (**4.38×**) | `#929479` celadon paper / `#12130f` ink, **0 shadows**, `1px` left spine |
+| **Bang & Olufsen** | `bang-olufsen.com` (5/5) | `BeoSupreme` + `BeoLogue` | `36 / 16` over full cinema | `#fcfaee` ivory / `#191817` espresso, **0 shadows**, 85% untouched frame |
+| **Memphis Milano** | `memphis.it` (5★) | `franklin-gothic-urw` | `178.6 / 16` (**11.16×**) | Flat solid pigments in `#000` grid, `0px` radii, **0 gradients**, **0 shadows** |
+| **Fey** | `feyapp.com` (5/5) | `Wealthsimple Sans Display` | `21 / 13` letter column | `#fafafa` / `#1c1c1c` / `#595959`, **0 shadows**, `52ch` column + scroll ruler |
+| **Dennis Snellenberg** | `dennissnellenberg.com` (5/5) | `Dennis Sans` | `216 / 17.3` (**12.50×**) | `#fff` / `#1c1d20` / `#455ce9` hover, `1px` rows + pointer-intent previews |
+| **Mosby's Files** | `mosbyfiles.com` (SOTD 5/5) | Condensed display + mono | Archival dossier | `#181818` matte + `#d52223` & taxonomic filing tabs, mono right-edge tags |
+| **Rauno Freiberg** | `rauno.me` (Interaction canon) | Clean grotesk + mono | Interactive essay | `#fafafa` / `#111` / `#e04018` vermilion scrubbable live CSS parameter pills |
 
-## What the table says
+## Key Measured Takeaways
 
-- **Family count:** every site uses one primary sans. The second family, when present, is a mono (Linear, Vercel, Figma, Raycast) or, in four brands with an editorial voice (Notion, Resend, Attio, Anthropic), a serif used sparingly. In their product UIs the serif largely disappears; it is a marketing voice, not a UI default. None uses two sans families for different roles.
-- **Hero weight:** 14 of 18 heroes are 300–600. The four at 700 (Loom, Anthropic, Clerk, Airbnb) build their voice around a heavy weight; three of them use a proprietary face. Default to 400–600.
-- **Hero tracking:** negative almost everywhere, from −0.01em to −0.06em. Zero tracking on a 64px headline is a tell.
-- **Hero line height:** 0.95–1.15. The browser default 1.2 is too loose for display.
-- **Hero size:** desktop 46–96 (median about 64); phone 32–48, about 55–65% of desktop.
-- **Body:** 16px on marketing, 14–15px in product UI and dense sections; Linear navigation and buttons are 13px.
-- **Weights per page:** most pages render 2–3 weights (Linear 400/510, Stripe 300/400, Vercel 400/450/500, Notion 400/500/600).
-- **Radius families:** two clear camps. Pill-plus-soft (9999 buttons with 8–16 cards: Linear, Vercel, Resend, Figma, Clerk, Loom) and sharp (4–8 everywhere: Stripe, Cursor, Supabase, Mercury). Each site keeps 3–5 radius values.
-- **Elevation:** rings and hairlines dominate. Linear's most common shadow is `0 0 0 1px rgba(0,0,0,.2)`; Notion stacks 4–6 layers at 1–4% alpha each; Clerk and Resend use 1px rings in oklab/rgba at 5–8%.
-- **Spacing tokens seen:** Linear page padding-inline 24, block 64, home inset 32 (8 on phone); Figma section block 80–120 with a 4/6/8/12/16/24/40/56/80/120 scale; Loom 8/16/24/32/40/48/56/80; Notion card padding 32, page inset 16/32/48.
-
-## Composition patterns observed
-
-- **Linear:** left-aligned two-line headline, single-line lead, a "New: …" link on the right, then a full working product view (sidebar, issue, agent panel) with dense 13px UI and specific data (issue IDs, names, relative times).
-- **Stripe:** metric eyebrow with a live number, two-tone headline (dark clause + slate continuation) at weight 300, filled primary + outlined secondary with a provider mark, one expressive gradient ribbon confined to the right, logo strip at the fold.
-- **Vercel:** extreme reduction: three columns (headline + pill CTAs / brand mark / three short lines), neutral canvas, pill buttons, black primary.
-- **Notion:** centered headline with an inline pill highlighting one word, illustrated character row, a real product board with realistic tasks, logo wall.
-- **Raycast:** floating translucent nav container, one dramatic brand visual (diagonal red light), centered short headline, a single platform-specific CTA with system requirements in mono below.
-- **Resend:** serif display headline, one rendered 3D object on black, a pill eyebrow link, primary button + text link.
-- **Software heroes put the product on a stage** (Seenry captures, October 2026). Brex: left headline, an email field with one orange button, a rendered card and phone on a white plinth bleeding off the right edge. Intercom: the headline wrapped around one rendered orange object on a warm off-white field. Midday: centered serif headline, then the app floating on a dark photographic backdrop. Retool: the app blurred into a warm color atmosphere behind a prompt box. Metronome: left headline, the dashboard framed by a saturated green field. Jimo: one rendered blue ribbon passing behind the headline. Dovetail: a rendered 3D icon set inline inside a black-field headline. Linear: the full product view in dark depth. None of them shows UI cards on a flat grey page.
-- **Pricing (Vercel, Linear):** tiers share one container divided by hairlines; plan name small, price large; "All Hobby features, plus:" inheritance; icons per feature; only the recommended tier's CTA is filled; CTAs aligned across columns.
-
-## Re-measure
-
-These numbers age. For current values, or for any other company, run the recipe in [research](research.md): `list_sites` → `get_design` → read the Typography, Shapes and Elevation sections.
+- **Whitespace & clutter:** 5/5 benchmark work averages **70.5% whitespace** and **0.097 edge density** (vs 59.5% / 0.139 in 1–2/5 slop).
+- **Zero-shadow majority:** **54.2%** of inspected studio pages declare `0` `box-shadow`s; hierarchy relies on space, paper tone and `1px` hairlines.
+- **Scale & tracking:** Expressive display headlines run **48–284px** (`3.4×–16.2×` body) at `w300–600`, `0.95–1.10` leading, `-0.02em` to `-0.06em` tracking. Phone display scales to `55–65%` of desktop (or deliberate `1.0×` Swiss monoscale).
+- **Re-measure live:** Pull fresh measurements from Seenry MCP via `compare_measurements`, `get_tokens`, `get_design(focus)` and `get_page_motion` (see [MCP routing](mcp-routing.md)).

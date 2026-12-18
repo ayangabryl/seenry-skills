@@ -1,47 +1,1123 @@
+#!/usr/bin/env node
+/** Local measurement and Studio Craft Telemetry for any localhost URL (framework-agnostic).
+ *  Local project only. No uploads.
+ *
+ *  node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark]
+ *                   [--out .seenry/review] [--playwright /path/to/playwright/index.mjs] [--json]
+ *
+ *  Computes real WCAG 2.1 contrast ratios (with ancestor alpha compositing), keyboard Tab
+ *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
+ *  Telemetry compatible with Seenry MCP `design_review`. */
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
-// Local project only. No uploads. Run from the project that supplies Playwright.
-import {createRequire} from 'node:module';
 import {checkBrief} from './brief-check.mjs';
-import {readFile,mkdir} from 'node:fs/promises';
-import {resolve} from 'node:path';
-const expected=process.argv[3]?JSON.parse(await readFile(process.argv[3],'utf8')):null;
-const url=new URL(process.argv[2]);
-if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||!['http:','https:'].includes(url.protocol))throw Error('Use your local development URL.');
-const {chromium}=createRequire(resolve('package.json'))('playwright');
-const browser=await chromium.launch(process.env.SEENRY_CHROME?{channel:'chrome'}:{});
-const dir='.seenry/review';
-await mkdir(dir,{recursive:true});
-try{
- for(const width of [390,1440]){
-  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
-  const response=await page.goto(url.href);
-  if(!response.ok()||new URL(page.url()).origin!==url.origin)throw Error('Local page failed or redirected.');
-  await page.evaluate(()=>document.fonts.ready);
-  const data=await page.evaluate(()=>{
-   const els=[...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,p')].filter(e=>e.getClientRects().length);
-   const clipped=els.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1&&['hidden','clip'].includes(getComputedStyle(e).overflowX));
-   const boxes=els.filter(e=>e.matches('button,input,select')).slice(0,150).map(e=>e.getBoundingClientRect()).filter(b=>b.width>2&&b.height>2);
-   let overlaps=0;
-   boxes.forEach((a,i)=>boxes.slice(i+1).forEach(b=>{if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)overlaps++;}));
-   const inertActions=[...document.querySelectorAll('.cta,.btn,[role=button]')].filter(el=>el.getClientRects().length&&!el.closest('button,a[href]')&&!el.querySelector('button,a[href]')&&el.tabIndex<0).length;
-   return {inertActions,width:innerWidth,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clipped:clipped.length,overlaps,missingFonts:[...document.fonts].filter(f=>f.status==='error').length,keyboard:'unchecked',hierarchy:'unchecked',contrastFailures:null};
+import {createRequire} from 'node:module';
+import {realpathSync} from 'node:fs';
+import {readFile, mkdir, writeFile} from 'node:fs/promises';
+import {resolve, join} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+export const BUZZWORD_LIST = [
+  'Elevate',
+  'Seamless',
+  'Supercharge',
+  'Unlock',
+  'Transform',
+  'Next-gen',
+  'All-in-one',
+  'Crafted for modern teams',
+  'Built for modern teams',
+  'Streamline your workflow',
+  'Revolutionize',
+  'Delve into',
+];
+
+export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4f46e5', '#1d4ed8'];
+
+export async function loadPlaywright(explicitPath) {
+  const explicit = explicitPath || process.env.SEENRY_PLAYWRIGHT;
+  if (explicit) return import(pathToFileURL(resolve(explicit)).href);
+  for (const base of [process.cwd(), resolve(process.cwd(), '..')]) {
+    try {
+      const req = createRequire(join(base, 'package.json'));
+      return import(pathToFileURL(req.resolve('playwright')).href);
+    } catch {}
+  }
+  try { return await import('playwright'); } catch {}
+  throw new Error('Playwright not found. Install it in the project or pass --playwright / SEENRY_PLAYWRIGHT.');
+}
+
+/** Runs inside the browser via page.evaluate(collectStudioTelemetry, opts). Must stay 100% self-contained. */
+export function collectStudioTelemetry(opts = {}) {
+  const darkScheme = typeof opts.darkScheme === 'boolean'
+    ? opts.darkScheme
+    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const paintCanvas = document.createElement('canvas');
+  paintCanvas.width = paintCanvas.height = 1;
+  const pctx = paintCanvas.getContext('2d', {willReadFrequently: true});
+  const textCanvas = document.createElement('canvas').getContext('2d');
+  const rgbaCache = new Map();
+
+  const toRGBA = (color) => {
+    if (!color || color === 'none' || color === 'transparent') return [0, 0, 0, 0];
+    const key = String(color).trim();
+    if (rgbaCache.has(key)) return rgbaCache.get(key);
+    pctx.clearRect(0, 0, 1, 1);
+    pctx.fillStyle = 'rgba(0, 0, 0, 0)';
+    pctx.fillStyle = key;
+    pctx.fillRect(0, 0, 1, 1);
+    const d = pctx.getImageData(0, 0, 1, 1).data;
+    const out = [d[0], d[1], d[2], d[3] / 255];
+    rgbaCache.set(key, out);
+    return out;
+  };
+
+  const compositeOver = ([fr, fg, fb, fa], [br, bg, bb, ba = 1]) => {
+    const a = fa + ba * (1 - fa);
+    if (a <= 0.0001) return [0, 0, 0, 0];
+    return [
+      (fr * fa + br * ba * (1 - fa)) / a,
+      (fg * fa + bg * ba * (1 - fa)) / a,
+      (fb * fa + bb * ba * (1 - fa)) / a,
+      a,
+    ];
+  };
+
+  const relLum = ([r, g, b]) => {
+    const lin = (v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+
+  const contrastRatio = (fg, bg) => {
+    const l1 = relLum(fg), l2 = relLum(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  const toHSL = ([r, g, b]) => {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), l = (max + min) / 2, d = max - min;
+    let h = 0;
+    if (d) h = max === rn ? ((gn - bn) / d) % 6 : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+    const s = d ? d / (1 - Math.abs(2 * l - 1) || 1) : 0;
+    return [((h * 60) + 360) % 360, s, l];
+  };
+
+  const toOKLCH = ([r, g, b]) => {
+    const lin = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const R = lin(r), G = lin(g), B = lin(b);
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const Bk = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return {L, C: Math.hypot(A, Bk), H: (Math.atan2(Bk, A) * 180 / Math.PI + 360) % 360};
+  };
+
+  const isVis = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0.5 || r.height <= 0.5) return false;
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) <= 0.01) return false;
+    if (r.width <= 2 && r.height <= 2 && (s.overflow === 'hidden' || s.clip === 'rect(0px, 0px, 0px, 0px)')) return false;
+    if (el.closest('[aria-hidden="true"], template, script, style, noscript')) return false;
+    return true;
+  };
+
+  const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim();
+  const shortLabel = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 36)}"`;
+  const primaryFont = (ff) => String(ff || '').split(',')[0].trim().replace(/^["']|["']$/g, '');
+
+  const extractGradientColors = (bgImg) => {
+    if (!bgImg || bgImg === 'none' || !/gradient\(/i.test(bgImg)) return [];
+    const tokens = bgImg.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}\b|\b(?:purple|indigo|violet|rebeccapurple|blueviolet|mediumpurple|slateblue|fuchsia|magenta|blue|royalblue|dodgerblue|cornflowerblue|cyan|pink|hotpink)\b/gi) || [];
+    return tokens.map((t) => ({raw: t, rgba: toRGBA(t)})).filter((x) => x.rgba[3] > 0.05);
+  };
+
+  const allNodes = [...document.body.querySelectorAll('*')].slice(0, 5000);
+  const visNodes = allNodes.filter(isVis);
+  const textNodes = visNodes.filter((el) => !el.closest('svg') && ownText(el).length > 0);
+  const headings = visNodes.filter((el) => el.matches('h1,h2,h3,[role=heading]'));
+  const mediaRects = visNodes
+    .filter((el) => el.matches('img,video,canvas,picture'))
+    .map((m) => [m, m.getBoundingClientRect()])
+    .filter(([, q]) => q.width > 80 && q.height > 48);
+
+  // Root canvas fallback color (respecting color-scheme).
+  const rootScheme = getComputedStyle(document.documentElement).colorScheme || '';
+  const rootCanvas = (darkScheme && /\bdark\b/.test(rootScheme)) ? [18, 18, 18, 1] : [255, 255, 255, 1];
+
+  const resolveEffectiveBg = (el) => {
+    const chain = [];
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      chain.push(n);
+    }
+    chain.reverse(); // outermost (html) -> innermost (el)
+    let bg = [...rootCanvas];
+    let imageBacked = false;
+    let gradientStops = null;
+    for (const n of chain) {
+      const cs = getComputedStyle(n);
+      const op = Math.max(0, Math.min(1, Number(cs.opacity)));
+      // CSS paint order: background-color paints UNDERNEATH background-image on the same box.
+      const c = toRGBA(cs.backgroundColor);
+      if (c[3] > 0.005) {
+        const effA = c[3] * op;
+        bg = compositeOver([c[0], c[1], c[2], effA], bg);
+        if (effA >= 0.995) {
+          imageBacked = false;
+          gradientStops = null;
+        } else if (gradientStops) {
+          gradientStops = gradientStops.map((stopBg) => compositeOver([c[0], c[1], c[2], effA], stopBg));
+        }
+      }
+      const bgImg = cs.backgroundImage;
+      if (bgImg && bgImg !== 'none') {
+        if (/url\(/i.test(bgImg) && !/data:image\/svg\+xml/i.test(bgImg)) {
+          imageBacked = true;
+          gradientStops = null;
+        } else if (/gradient\(/i.test(bgImg)) {
+          const stops = extractGradientColors(bgImg);
+          if (stops.length) {
+            imageBacked = false;
+            gradientStops = stops.map((st) => compositeOver([st.rgba[0], st.rgba[1], st.rgba[2], st.rgba[3] * op], bg));
+          }
+        }
+      }
+    }
+    return {bg, imageBacked, gradientStops};
+  };
+
+  // Effective opacity chain for foreground text.
+  const effectiveOpacity = (el) => {
+    let op = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const v = Number(getComputedStyle(n).opacity);
+      if (Number.isFinite(v)) op *= Math.max(0, Math.min(1, v));
+    }
+    return op;
+  };
+
+  // 1. Core mechanical metrics (backwards-compatible with design_review)
+  const checkEls = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,p')].filter((e) => e.getClientRects().length);
+  const clipped = checkEls.filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX)).length;
+  const controlBoxes = checkEls.filter((e) => e.matches('button,input,select')).slice(0, 150).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 2 && b.height > 2);
+  let overlaps = 0;
+  for (let i = 0; i < controlBoxes.length; i++) {
+    const a = controlBoxes[i];
+    for (let j = i + 1; j < controlBoxes.length; j++) {
+      const b = controlBoxes[j];
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) overlaps++;
+    }
+  }
+  const inertActions = [...document.querySelectorAll('.cta,.btn,[role=button]')]
+    .filter((el) => el.getClientRects().length && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0).length;
+  const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - vw));
+
+  // 2. Real WCAG 2.1 contrast audit across visible text nodes
+  const contrastIssues = [];
+  for (const el of textNodes) {
+    const text = ownText(el);
+    if (text.length < 2) continue;
+    if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],del,s')) continue;
+    const cs = getComputedStyle(el);
+    const size = parseFloat(cs.fontSize) || 16;
+    const weight = parseInt(cs.fontWeight, 10) || 400;
+    const large = size >= 24 || (weight >= 700 && size >= 18.66);
+    const minRatio = large ? 3.0 : 4.5;
+
+    const {bg, imageBacked, gradientStops} = resolveEffectiveBg(el);
+    if (imageBacked) continue;
+
+    // Skip transparent-backed text physically layered over a raster photo/video
+    const ownBg = toRGBA(cs.backgroundColor);
+    if (ownBg[3] < 0.85) {
+      const tr = el.getBoundingClientRect();
+      const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
+      const onMedia = mediaRects.some(([m, q]) => !el.contains(m) && q.width >= tr.width * 0.8 && q.left <= cx && q.right >= cx && q.top <= cy && q.bottom >= cy);
+      if (onMedia) continue;
+    }
+
+    const rawFg = toRGBA(cs.color);
+    const fgAlpha = rawFg[3] * effectiveOpacity(el);
+    let ratio;
+    if (gradientStops && gradientStops.length) {
+      // Evaluate against the worst-contrast gradient stop so faint text on gradients is caught.
+      ratio = Math.min(...gradientStops.map((stopBg) => {
+        const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], stopBg);
+        return contrastRatio(effFg, stopBg);
+      }));
+    } else {
+      const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], bg);
+      ratio = contrastRatio(effFg, bg);
+    }
+    if (ratio < minRatio - 0.05) {
+      contrastIssues.push(`${ratio.toFixed(2)}:1 (needs ${minRatio}:1) ${shortLabel(el)}`);
+    }
+  }
+
+  // 3. Fonts & Typography telemetry
+  const loadedFontsSet = new Set();
+  let missingFonts = 0;
+  if (document.fonts) {
+    for (const f of document.fonts) {
+      if (f.status === 'error') missingFonts++;
+      else if (f.status === 'loaded') loadedFontsSet.add(f.family.replace(/^["']|["']$/g, ''));
+    }
+  }
+  const loadedFonts = [...loadedFontsSet].sort();
+
+  const h1 = [...document.querySelectorAll('h1')].find(isVis) || headings[0] || null;
+  const h1Style = h1 ? getComputedStyle(h1) : null;
+  const h1Size = h1Style ? +(parseFloat(h1Style.fontSize) || 0).toFixed(1) : 0;
+  const h1TrackingPx = h1Style && h1Style.letterSpacing !== 'normal' ? (parseFloat(h1Style.letterSpacing) || 0) : 0;
+  const h1TrackingEm = h1Size > 0 ? +(h1TrackingPx / h1Size).toFixed(4) : 0;
+  const h1LineHeightPx = h1Style ? (h1Style.lineHeight === 'normal' ? h1Size * 1.2 : (parseFloat(h1Style.lineHeight) || h1Size * 1.2)) : 0;
+  const h1LineHeight = h1Size > 0 ? +(h1LineHeightPx / h1Size).toFixed(2) : 0;
+  const headingFont = h1Style ? primaryFont(h1Style.fontFamily) : '';
+
+  const proseNodes = visNodes.filter((el) => el.matches('p') && ownText(el).length >= 30 && !el.closest('nav,footer,header,table,[role=table],[data-seenry-index],[data-seenry-colophon]'));
+  const bodySizeSamples = (proseNodes.length ? proseNodes : textNodes.filter((el) => !el.matches('h1,h2,h3,h4,h5,h6') && !el.closest('nav,footer'))).map((el) => parseFloat(getComputedStyle(el).fontSize) || 16).sort((a, b) => a - b);
+  const bodyEl = proseNodes[0] || document.body;
+  const bodyStyle = getComputedStyle(bodyEl);
+  const bodySize = bodySizeSamples.length ? +bodySizeSamples[Math.floor(bodySizeSamples.length / 2)].toFixed(1) : +(parseFloat(getComputedStyle(document.body).fontSize) || 16).toFixed(1);
+  const bodyFont = primaryFont(bodyStyle.fontFamily);
+  const displayToBodyRatio = bodySize > 0 && h1Size > 0 ? +(h1Size / bodySize).toFixed(2) : 0;
+
+  let bodyMeasureCh = 0;
+  const sampleChars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for (const p of proseNodes.slice(0, 40)) {
+    const cs = getComputedStyle(p);
+    const rect = p.getBoundingClientRect();
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const contentW = Math.max(0, rect.width - padX);
+    if (contentW < 80) continue;
+    textCanvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const avgChar = textCanvas.measureText(sampleChars).width / sampleChars.length || (parseFloat(cs.fontSize) * 0.52);
+    const ch = Math.round(contentW / avgChar);
+    if (ch > bodyMeasureCh) bodyMeasureCh = ch;
+  }
+
+  // Detect deliberate Swiss monoscale (e.g. The New Company 13px, Are.na 12.5px)
+  const explicitMonoscale = !!(document.documentElement.hasAttribute('data-seenry-monoscale')
+    || document.body.hasAttribute('data-seenry-monoscale')
+    || document.querySelector('[data-seenry-monoscale],[data-scale="monoscale"]'));
+  let hairlineRulesTotal = 0;
+  for (const el of visNodes) {
+    const cs = getComputedStyle(el);
+    const hasHairline = ['Top', 'Right', 'Bottom', 'Left'].some((side) => {
+      const bw = parseFloat(cs[`border${side}Width`]) || 0;
+      return bw >= 0.5 && bw <= 1.25 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] > 0.04;
+    });
+    if (el.tagName === 'HR' || hasHairline) hairlineRulesTotal++;
+  }
+  const allHeadingSizes = headings.map((h) => parseFloat(getComputedStyle(h).fontSize) || 0).filter(Boolean);
+  const maxHeadingSize = allHeadingSizes.length ? Math.max(...allHeadingSizes) : h1Size;
+  const inferredMonoscale = h1Size > 0 && h1Size <= 16 && maxHeadingSize <= 18 && displayToBodyRatio >= 0.9 && displayToBodyRatio <= 1.25 && hairlineRulesTotal >= 3;
+  const isMonoscale = explicitMonoscale || inferredMonoscale;
+
+  // Hierarchy check ("clear" vs "unclear")
+  const appSurface = !!(opts.app || document.querySelector('[data-seenry-surface="app"]'));
+  const minRatioForWidth = appSurface ? 1.4 : (vw < 768 ? 1.75 : 2.2);
+  const h2 = [...document.querySelectorAll('h2')].find(isVis);
+  const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
+  const hierarchyClear = !!h1 && (isMonoscale || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
+  const hierarchy = hierarchyClear ? 'clear' : 'unclear';
+
+  // 4. Color telemetry: distinct saturated hues, default Tailwind blue/indigo, polarity, gradients
+  const DEFAULT_BLUES = [
+    [59, 130, 246, '#3b82f6'],
+    [37, 99, 235, '#2563eb'],
+    [43, 98, 227, '#2b62e3'],
+    [99, 102, 241, '#6366f1'],
+    [79, 70, 229, '#4f46e5'],
+    [29, 78, 216, '#1d4ed8'],
+  ];
+  const isDefaultBlueRGBA = (rgba) => {
+    if (rgba[3] < 0.4) return null;
+    for (const [dr, dg, db, hex] of DEFAULT_BLUES) {
+      if (Math.hypot(rgba[0] - dr, rgba[1] - dg, rgba[2] - db) < 14) return hex;
+    }
+    return null;
+  };
+
+  let usesDefaultBlue = false;
+  const defaultBlueHits = [];
+  const satHueSamples = [];
+  let gradientCount = 0;
+  const purpleGradients = [];
+  const gradientEls = [];
+
+  const bodyBg = resolveEffectiveBg(document.body).bg;
+  const backgroundPolarity = relLum(bodyBg) < 0.35 ? 'dark' : 'light';
+
+  for (const el of visNodes) {
+    const tag = el.tagName.toLowerCase();
+    if (['img', 'video', 'canvas', 'picture', 'iframe'].includes(tag)) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const area = Math.min(r.width * r.height, vw * vh);
+
+    // Check default blue on bg, color, border
+    for (const cStr of [cs.backgroundColor, cs.color, cs.borderTopColor]) {
+      const rgba = toRGBA(cStr);
+      const hit = isDefaultBlueRGBA(rgba);
+      if (hit) {
+        usesDefaultBlue = true;
+        if (defaultBlueHits.length < 8) defaultBlueHits.push(`${hit} on ${shortLabel(el)}`);
+      }
+      if (rgba[3] >= 0.45) {
+        const lch = toOKLCH(rgba);
+        if (lch.C >= 0.065 && lch.L > 0.14 && lch.L < 0.92) {
+          const w = cStr === cs.backgroundColor ? area : cStr === cs.color ? area * 0.15 : Math.max(40, (r.width + r.height) * 2);
+          satHueSamples.push([Math.round(lch.H), Math.max(1, Math.round(w))]);
+        }
+      }
+    }
+
+    // Gradients (exclude tiny <20px elements and mask-image fades)
+    const bgImg = cs.backgroundImage;
+    if (bgImg && bgImg !== 'none' && /gradient\(/i.test(bgImg) && r.width >= 20 && r.height >= 20) {
+      gradientCount++;
+      gradientEls.push(shortLabel(el));
+      const stops = extractGradientColors(bgImg);
+      let hasPurpleStop = false;
+      let hasBlueIndigoStop = false;
+      for (const st of stops) {
+        const dbHit = isDefaultBlueRGBA(st.rgba);
+        if (dbHit) {
+          usesDefaultBlue = true;
+          hasBlueIndigoStop = true;
+          if (defaultBlueHits.length < 8) defaultBlueHits.push(`${dbHit} gradient on ${shortLabel(el)}`);
+        }
+        const [h, sat, l] = toHSL(st.rgba);
+        const lch = toOKLCH(st.rgba);
+        if (lch.C >= 0.065 && lch.L > 0.14 && lch.L < 0.92) {
+          satHueSamples.push([Math.round(lch.H), Math.max(1, Math.round(area / Math.max(1, stops.length)))]);
+        }
+        if (sat >= 0.30 && l >= 0.14 && l <= 0.86) {
+          if (h >= 240 && h <= 305) hasPurpleStop = true;
+          if (h >= 210 && h < 245) hasBlueIndigoStop = true;
+        }
+      }
+      if (hasPurpleStop && (stops.length >= 2 || hasBlueIndigoStop || area >= 8000)) {
+        purpleGradients.push(`${shortLabel(el)}`);
+      }
+    }
+
+    // Also catch blurred radial mesh blobs (filter: blur >= 20px on colored div)
+    const blurMatch = (cs.filter || '').match(/blur\(\s*([\d.]+)px\s*\)/i);
+    if (blurMatch && parseFloat(blurMatch[1]) >= 20 && r.width >= 80 && r.height >= 80) {
+      const c = toRGBA(cs.backgroundColor);
+      const [h, sat] = toHSL(c);
+      if (c[3] > 0.1 && sat >= 0.3) {
+        gradientCount++;
+        if (h >= 225 && h <= 310) purpleGradients.push(`blur-blob ${shortLabel(el)}`);
+      }
+    }
+  }
+
+  // Merge saturated hue families within 40 degrees keeping >= 3% share
+  let distinctSaturatedHues = 0;
+  {
+    const totalW = satHueSamples.reduce((acc, [, w]) => acc + w, 0);
+    if (totalW > 0) {
+      const sorted = [...satHueSamples].sort((a, b) => a[0] - b[0]);
+      const groups = [];
+      for (const [h, w] of sorted) {
+        const g = groups[groups.length - 1];
+        if (g && h - g.last <= 40) { g.sum += h * w; g.weight += w; g.last = h; }
+        else groups.push({sum: h * w, weight: w, first: h, last: h});
+      }
+      if (groups.length > 1 && groups[0].first + 360 - groups[groups.length - 1].last <= 40) {
+        const tail = groups.pop();
+        groups[0].weight += tail.weight;
+        groups[0].sum += tail.sum - 360 * tail.weight;
+      }
+      distinctSaturatedHues = groups.filter((g) => g.weight / totalW >= 0.03).length;
+    }
+  }
+
+  // 5. Surfaces telemetry: shadows, nested cards, distinct radii, glassmorphism
+  let shadowCount = 0;
+  let glassmorphismCount = 0;
+  const glassCards = [];
+  const radiiSet = new Set();
+
+  const hasDropShadow = (bs) => {
+    if (!bs || bs === 'none') return false;
+    const parts = bs.split(/,(?![^(]*\))/);
+    return parts.some((sh) => {
+      if (/rgba?\([^)]*,\s*0\)/.test(sh)) return false;
+      const isInset = /\binset\b/i.test(sh);
+      const nums = (sh.replace(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]+/gi, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
+      const [x = 0, y = 0, blur = 0, spread = 0] = nums;
+      // Exclude pure 1px inset hairline borders (inset 0 0 0 1px)
+      if (isInset && blur === 0 && Math.abs(x) <= 1 && Math.abs(y) <= 1 && Math.abs(spread) <= 1.5) return false;
+      return blur > 0 || Math.abs(x) > 1 || Math.abs(y) > 1 || Math.abs(spread) > 1.5;
+    });
+  };
+
+  const hasAll4Borders = (cs) => ['Top', 'Right', 'Bottom', 'Left'].every((side) =>
+    parseFloat(cs[`border${side}Width`]) >= 0.5 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] > 0.04
+  );
+
+  const isArchitecturalHairlineCell = (el, cs) => {
+    if (el.closest('[data-seenry-grid],[data-hairline-grid]')) return true;
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    if (rad > 4 || hasDropShadow(cs.boxShadow)) return false;
+    const parent = el.parentElement;
+    if (!parent) return false;
+    const pcs = getComputedStyle(parent);
+    // CSS grid with 0-2px hairline gap or collapsed border cells
+    const gap = Math.max(parseFloat(pcs.columnGap) || 0, parseFloat(pcs.rowGap) || 0);
+    if ((pcs.display === 'grid' || pcs.display === 'inline-grid') && gap <= 2) return true;
+    // Partial border (only top/bottom/right/left rules, not a 4-sided floating card)
+    if (!hasAll4Borders(cs)) return true;
+    return false;
+  };
+
+  const isCardBox = (el) => {
+    const tag = el.tagName.toLowerCase();
+    if (['html', 'body', 'main', 'section', 'header', 'footer', 'nav', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'ul', 'ol', 'form', 'dialog', 'a', 'button', 'input', 'select', 'textarea', 'img', 'svg', 'picture', 'video', 'figure'].includes(tag)) return false;
+    if (el.closest('[data-seenry-product],table,[role=table]')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 140 || r.height < 64 || r.width >= vw * 0.96) return false;
+    const cs = getComputedStyle(el);
+    if (isArchitecturalHairlineCell(el, cs)) return false;
+    const shadow = hasDropShadow(cs.boxShadow);
+    const all4 = hasAll4Borders(cs);
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    const ownBg = toRGBA(cs.backgroundColor);
+    const parentBg = el.parentElement ? resolveEffectiveBg(el.parentElement).bg : bodyBg;
+    const distinctBg = ownBg[3] >= 0.35 && Math.hypot(ownBg[0] - parentBg[0], ownBg[1] - parentBg[1], ownBg[2] - parentBg[2]) >= 12;
+    const glass = /blur\(/i.test(cs.backdropFilter || cs.webkitBackdropFilter || '') && ownBg[3] > 0.02 && ownBg[3] < 0.92;
+    return shadow || glass || (all4 && (rad >= 4 || distinctBg || parseFloat(cs.paddingTop) >= 12)) || (distinctBg && rad >= 6 && parseFloat(cs.paddingTop) >= 12);
+  };
+
+  const cardNodes = new Set();
+  for (const el of visNodes) {
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (hasDropShadow(cs.boxShadow)) shadowCount++;
+
+    const bf = cs.backdropFilter || cs.webkitBackdropFilter || '';
+    const bgA = toRGBA(cs.backgroundColor)[3];
+    if (/blur\(\s*[1-9]/i.test(bf) && bgA > 0.01 && bgA < 0.93 && r.width >= 60 && r.height >= 28) {
+      glassmorphismCount++;
+      const isCompactNavOrDock = (el.closest('nav,header') || r.height <= 64) && r.width <= vw && (r.top <= 96 || r.bottom >= vh - 96);
+      if (!isCompactNavOrDock || (parseFloat(cs.borderTopLeftRadius) || 0) >= 16) {
+        glassCards.push(shortLabel(el));
+      }
+    }
+
+    const rad = Math.round(parseFloat(cs.borderTopLeftRadius) || 0);
+    if (rad > 0) {
+      const isCircle = Math.abs(r.width - r.height) <= 4 && rad >= Math.min(r.width, r.height) / 2 - 1;
+      if (!isCircle) {
+        const isPill = rad >= 500 || (r.height > 0 && rad >= r.height / 2 - 1 && r.width > r.height * 1.15);
+        radiiSet.add(isPill ? 999 : rad);
+      }
+    }
+
+    if (isCardBox(el)) cardNodes.add(el);
+  }
+
+  let nestedCardDepth = 0;
+  const nestedCardExamples = [];
+  for (const card of cardNodes) {
+    let depth = 1;
+    for (let a = card.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (cardNodes.has(a)) depth++;
+    }
+    if (depth > nestedCardDepth) nestedCardDepth = depth;
+    if (depth >= 2 && nestedCardExamples.length < 4) nestedCardExamples.push(`${shortLabel(card)} (depth ${depth})`);
+  }
+  const distinctRadii = [...radiiSet].sort((a, b) => a - b);
+
+  // 6. Layout telemetry: whitespace, equal-column card grids, centered share, eyebrows, icon circles, badge chips, hover-lift
+  // Whitespace estimate over up to the first 2.5 viewports using a non-overlapping raster grid
+  let whitespaceEstimate = 1;
+  {
+    const sampleH = Math.min(Math.max(vh, document.documentElement.scrollHeight), Math.round(vh * 2.5));
+    const cols = 120, rows = Math.max(60, Math.round(cols * (sampleH / Math.max(1, vw))));
+    const grid = new Uint8Array(cols * rows);
+    const markRect = (rect) => {
+      const top = rect.top + window.scrollY;
+      const bottom = rect.bottom + window.scrollY;
+      if (bottom <= 0 || top >= sampleH || rect.right <= 0 || rect.left >= vw) return;
+      const x0 = Math.max(0, Math.floor((rect.left / vw) * cols));
+      const x1 = Math.min(cols - 1, Math.floor((rect.right / vw) * cols));
+      const y0 = Math.max(0, Math.floor((top / sampleH) * rows));
+      const y1 = Math.min(rows - 1, Math.floor((bottom / sampleH) * rows));
+      for (let y = y0; y <= y1; y++) {
+        const rowOff = y * cols;
+        for (let x = x0; x <= x1; x++) grid[rowOff + x] = 1;
+      }
+    };
+
+    // Paint actual text glyph boxes
+    for (const el of textNodes.slice(0, 600)) {
+      const r = el.getBoundingClientRect();
+      if (r.top + window.scrollY > sampleH) continue;
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const cr of range.getClientRects()) if (cr.width > 1 && cr.height > 1) markRect(cr);
+      }
+    }
+    // Paint images, videos, canvases, SVGs, filled buttons/inputs
+    for (const el of visNodes) {
+      const r = el.getBoundingClientRect();
+      if (r.top + window.scrollY > sampleH) continue;
+      const tag = el.tagName.toLowerCase();
+      if (['img', 'video', 'canvas', 'svg', 'input', 'select', 'textarea', 'button'].includes(tag)) {
+        // Ignore full-bleed background images covering >90% of viewport width as page paper
+        if (!(tag === 'img' && r.width >= vw * 0.92 && /absolute|fixed/.test(getComputedStyle(el).position))) {
+          markRect(r);
+        }
+      }
+    }
+    let occupied = 0;
+    for (let i = 0; i < grid.length; i++) occupied += grid[i];
+    whitespaceEstimate = +(1 - occupied / grid.length).toFixed(3);
+  }
+
+  // Archival monospace metadata recognizer (prevents studio false positives!)
+  const isArchivalMono = (el, cs, text, size) => {
+    const isMono = /mono|courier|consolas|menlo|berkeley|geist\s*mono|jetbrains|ibm\s*plex\s*mono|sf\s*mono|fira\s*code/i.test(cs.fontFamily);
+    const marked = !!el.closest('[data-seenry-index],[data-seenry-colophon],time,figcaption');
+    if (!isMono && !marked) return false;
+    if (size < 10.5 || size > 14.5 || text.length > 48) return false;
+    if (/^\s*0\d\s*\/\s*[A-Za-z]{3,}/.test(text)) return false; // AI slop "01 / Keep the day moving"
+    const r = el.getBoundingClientRect();
+    const isFilledPill = parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 2 && toRGBA(cs.backgroundColor)[3] > 0.08;
+    if (isFilledPill) return false;
+    const tnum = cs.fontVariantNumeric.includes('tabular') || (cs.fontFeatureSettings || '').includes('tnum');
+    const codeLike = /^[A-Z]{1,3}[-_]?\d{2,5}\b|^\+?\d[\d,]{0,7}$|episode_|t\+\d|\d{1,2}:\d{2}|°[NSWE]|\d+(\.\d+)?[×x%]|·|©|Est\./.test(text);
+    return tnum || marked || codeLike;
+  };
+  const isEyebrowContainerOf = (el, h) => {
+    if (el.parentElement === h.parentElement) return true;
+    if (el.parentElement && el.parentElement.contains(h)) return true;
+    const p = el.parentElement;
+    return !!(p && !p.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]') && p.parentElement && p.parentElement.contains(h));
+  };
+
+  // Icon circles / tinted icon wrappers
+  let iconCircleCount = 0;
+  const iconCircleEls = new Set();
+  for (const el of visNodes) {
+    if (el.closest('nav,header,footer,button,a[href],[data-seenry-product],[data-wordmark],.logo')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 24 || r.width > 80 || r.height < 24 || r.height > 80 || Math.abs(r.width - r.height) > 12) continue;
+    const cs = getComputedStyle(el);
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    const ownBg = toRGBA(cs.backgroundColor);
+    const hasBg = ownBg[3] > 0.08 || /gradient\(/i.test(cs.backgroundImage);
+    const hasIcon = !!el.querySelector('svg') || (ownText(el).length >= 1 && ownText(el).length <= 2);
+    const noCopy = (el.textContent || '').trim().length <= 3;
+    if (hasBg && rad >= 8 && hasIcon && noCopy) {
+      iconCircleCount++;
+      iconCircleEls.add(el);
+    }
+  }
+
+  // Equal-column card grids & 3-col centered icon-in-circle feature card grids
+  let equalColumnCardGrids = 0;
+  const iconCardGridExamples = [];
+  for (const el of visNodes) {
+    if (el.closest('[data-seenry-product],nav,header,footer,table')) continue;
+    const kids = [...el.children].filter((k) => {
+      if (!isVis(k)) return false;
+      const kr = k.getBoundingClientRect();
+      return kr.width >= 140 && kr.height >= 80 && kr.width <= vw * 0.45;
+    });
+    if (kids.length < 3) continue;
+    const firstRowTop = kids[0].getBoundingClientRect().top;
+    const rowKids = kids.filter((k) => Math.abs(k.getBoundingClientRect().top - firstRowTop) <= 18);
+    if (rowKids.length < 3) continue;
+    const widths = rowKids.map((k) => k.getBoundingClientRect().width);
+    if (Math.max(...widths) - Math.min(...widths) > 10) continue;
+
+    // Exclude unbordered photographic plates and architectural hairline grids
+    const boxedKids = rowKids.filter((k) => cardNodes.has(k) || hasDropShadow(getComputedStyle(k).boxShadow) || (hasAll4Borders(getComputedStyle(k)) && !isArchitecturalHairlineCell(k, getComputedStyle(k))));
+    if (boxedKids.length >= 3) {
+      equalColumnCardGrids++;
+    }
+
+    const withIconCircle = rowKids.filter((k) => [...iconCircleEls].some((ic) => k.contains(ic))).length;
+    const centeredCards = rowKids.filter((k) => getComputedStyle(k).textAlign === 'center').length;
+    if (withIconCircle >= 2 && (boxedKids.length >= 2 || centeredCards >= 2)) {
+      iconCardGridExamples.push(`${rowKids.length}-col icon-card grid in ${shortLabel(el)} (${withIconCircle} icon badges)`);
+    }
+  }
+
+  // Centered block share across top-level sections
+  const topSections = [...document.querySelectorAll('main > section, main > div, body > section, body > header, body > article')]
+    .filter((el) => isVis(el) && el.getBoundingClientRect().height >= 120 && !el.matches('nav,footer'));
+  let centeredBlocks = 0;
+  for (const sec of topSections) {
+    const h = sec.querySelector('h1,h2,h3') || sec;
+    if (getComputedStyle(h).textAlign === 'center' || getComputedStyle(sec).textAlign === 'center') centeredBlocks++;
+  }
+  const centeredBlockShare = topSections.length ? +(centeredBlocks / topSections.length).toFixed(2) : 0;
+
+  // Eyebrow count (both uppercase tracked AND pill badges directly above a heading!)
+  let eyebrowCount = 0;
+  const eyebrowExamples = [];
+  const eyebrowSeen = new Set();
+  for (const el of visNodes) {
+    if (el.closest('nav,footer,table,[role=table],[data-seenry-product],[data-seenry-device],figcaption,a[href],button')) continue;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (text.length < 2 || text.length > 64) continue;
+    if (el.matches('h1,h2,h3,h4,h5,h6') || el.querySelector('h1,h2,h3,h4,h5,h6')) continue;
+    // Skip wrapper containers that have multiple text-bearing block children
+    if ([...el.children].filter((c) => !c.matches('svg,i,span,b,em,strong')).length > 0) continue;
+    const cs = getComputedStyle(el);
+    const size = parseFloat(cs.fontSize) || 16;
+    if (size > 15.5) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 44) continue;
+
+    // Must sit directly above a heading in the same container (within 48px vertical gap, horizontally overlapping)
+    const below = headings.find((h) => {
+      if (h.contains(el) || el.contains(h) || !isEyebrowContainerOf(el, h)) return false;
+      const hr = h.getBoundingClientRect();
+      const hSize = parseFloat(getComputedStyle(h).fontSize) || 0;
+      return hSize >= 24 && hr.top >= r.bottom - 2 && hr.top - r.bottom <= 48 && hr.left < r.right + 16 && hr.right > r.left - 16;
+    });
+    if (!below) continue;
+    // Avoid counting both outer pill span and inner text span
+    if ([...eyebrowSeen].some((prev) => prev.contains(el) || el.contains(prev))) continue;
+
+    const letters = text.replace(/[^A-Za-z]/g, '');
+    const upper = cs.textTransform === 'uppercase' || (letters.length > 3 && letters === letters.toUpperCase());
+    const tracked = (parseFloat(cs.letterSpacing) || 0) / size > 0.03;
+    const isPill = parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 2 && (toRGBA(cs.backgroundColor)[3] > 0.04 || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none');
+    const isNumberedSlop = /^\s*0\d\s*\/\s*\S/.test(text);
+    const aligned = Math.abs(below.getBoundingClientRect().left - r.left) <= 8 || Math.abs((below.getBoundingClientRect().left + below.getBoundingClientRect().right) / 2 - (r.left + r.right) / 2) <= 8;
+
+    if (isPill || (upper && tracked) || isNumberedSlop || (aligned && !isArchivalMono(el, cs, text, size))) {
+      eyebrowCount++;
+      eyebrowSeen.add(el);
+      eyebrowExamples.push(`${shortLabel(el)} above ${shortLabel(below)}`);
+    }
+  }
+
+  // Badge chip count (pill/chip badges outside nav & primary buttons)
+  let badgeChipCount = 0;
+  const badgeSeen = new Set();
+  for (const el of visNodes) {
+    if (el.closest('nav,header a,footer,button,select,input,textarea,[data-seenry-product],[data-seenry-index],[data-seenry-colophon]')) continue;
+    if (el.matches('a[href],button,input,select,textarea,h1,h2,h3,h4,h5,h6,section,main,article')) continue;
+    if ([...badgeSeen].some((prev) => prev.contains(el))) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height < 16 || r.height > 36 || r.width < 24 || r.width > 240) continue;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 36) continue;
+    const cs = getComputedStyle(el);
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    const hasSurface = toRGBA(cs.backgroundColor)[3] > 0.05 || (hasAll4Borders(cs) && rad >= 6);
+    if (hasSurface && rad >= 6 && (rad >= r.height / 2 - 2 || /inline/.test(cs.display))) {
+      badgeChipCount++;
+      badgeSeen.add(el);
+    }
+  }
+
+  // Hover-lift rules in stylesheets (:hover with translateY(-...))
+  let hoverLiftCount = 0;
+  const hoverLiftExamples = [];
+  let hasReducedMotionRule = false;
+  let keyframesCount = 0;
+  const NEG_Y_RE = /translateY\(\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+|translate(?:3d)?\(\s*[^,]+,\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+/i;
+  const walkRules = (rules) => {
+    for (const rule of rules) {
+      const cssText = rule.cssText || '';
+      if (cssText.includes('prefers-reduced-motion')) hasReducedMotionRule = true;
+      if (rule.type === 7) keyframesCount++;
+      if (rule.selectorText && /:hover\b/.test(rule.selectorText)) {
+        const tf = rule.style?.transform || '';
+        const tr = rule.style?.translate || '';
+        const trParts = tr.trim().split(/\s+/);
+        const negTranslateProp = trParts.length >= 2 && /^-\s*(?!0(?:\.0+)?(?:px|rem|em|%)?$)[\d.]+/.test(trParts[1]);
+        if (NEG_Y_RE.test(tf) || negTranslateProp) {
+          hoverLiftCount++;
+          if (hoverLiftExamples.length < 6) hoverLiftExamples.push(`${rule.selectorText} { ${tf ? `transform: ${tf}` : `translate: ${tr}`} }`);
+        }
+      }
+      if (rule.cssRules) walkRules(rule.cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
+  }
+
+  const hasCssMotion = visNodes.some((el) => {
+    const cs = getComputedStyle(el);
+    return cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0)
+      || (cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0));
   });
-  const heroIssues=await page.evaluate(inspectHeroes);
-  if(heroIssues.length){
-   data.briefMismatches=heroIssues.length;
-   console.error('Hero checks at '+width+'px (keep private)',heroIssues);
+  const respectsReducedMotion = hasReducedMotionRule || (!hasCssMotion && keyframesCount === 0);
+
+  // 7. AI Buzzword Copy Detection (excluding code/pre blocks)
+  const BUZZWORDS = [
+    ['Elevate', /\belevate(?:s|d|ing)?\b/i],
+    ['Seamless', /\bseamless(?:ly)?\b/i],
+    ['Supercharge', /\bsupercharge(?:s|d|ing)?\b/i],
+    ['Unlock', /\bunlock(?:s|ed|ing)?\b/i],
+    ['Transform', /\btransform(?:s|ed|ing)?\b/i],
+    ['Next-gen', /\bnext[- ]gen(?:eration)?\b/i],
+    ['All-in-one', /\ball[- ]in[- ]one\b/i],
+    ['Crafted for modern teams', /\bcrafted for modern teams\b/i],
+    ['Built for modern teams', /\bbuilt for modern teams\b/i],
+    ['Streamline your workflow', /\bstreamline your workflow\b/i],
+    ['Revolutionize', /\brevolutioniz(?:e|es|ed|ing)\b/i],
+    ['Delve into', /\bdelve into\b/i],
+  ];
+  const copyText = textNodes
+    .filter((el) => !el.closest('code,pre,kbd,samp'))
+    .map((el) => ownText(el))
+    .join(' ');
+  const buzzwordHits = [];
+  for (const [label, re] of BUZZWORDS) {
+    const m = copyText.match(re);
+    if (!m) continue;
+    // Avoid false-positives on technical "CSS transform" / "Fourier transform" / "data transform"
+    if (label === 'Transform' && /\b(css|fourier|linear|matrix|data|view|laplace)\s+transform/i.test(copyText)) {
+      const stripped = copyText.replace(/\b(css|fourier|linear|matrix|data|view|laplace)\s+transform(?:s|ed|ing)?\b/gi, '');
+      if (!re.test(stripped)) continue;
+    }
+    buzzwordHits.push(label);
   }
-  const staged=await page.evaluate(()=>!!document.body.dataset.seenryRole);
-  const hasEvidence=expected&&Object.keys(expected).some(k=>['flow','alignment','elements','heading','text','links','images','printedTitles','headingFont','font','copy'].includes(k)&&Object.keys(expected[k]||{}).length);
-  if(staged||hasEvidence){
-   const issues=await page.evaluate(checkBrief,expected||{});
-   if(expected?.printedTitles)issues.push(...await printedIssues(page,expected.printedTitles));
-   if(hasEvidence||issues.length)data.briefMismatches=(data.briefMismatches||0)+issues.length;
-   if(issues.length)console.error('Local checks at '+width+'px (keep private)',issues);
+
+  // Generic untuned Inter / system-ui check
+  const GENERIC_FONTS = new Set(['inter', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'roboto', 'sans-serif']);
+  const headingGeneric = GENERIC_FONTS.has(headingFont.toLowerCase());
+  const allFontFamilies = new Set(textNodes.map((el) => primaryFont(getComputedStyle(el).fontFamily).toLowerCase()).filter(Boolean));
+  const hasDistinctPairing = [...allFontFamilies].some((f) => f !== headingFont.toLowerCase() && !GENERIC_FONTS.has(f));
+  const untunedGenericHeading = !appSurface && !!h1 && headingGeneric && !hasDistinctPairing
+    && (h1TrackingEm > -0.015 || displayToBodyRatio < 3.0 || loadedFonts.every((f) => GENERIC_FONTS.has(f.toLowerCase())));
+
+  return {
+    width: vw,
+    overflow,
+    clipped,
+    overlaps,
+    inertActions,
+    missingFonts,
+    contrastFailures: contrastIssues.length,
+    hierarchy,
+    typography: {
+      h1Size,
+      bodySize,
+      displayToBodyRatio,
+      h1TrackingEm,
+      h1LineHeight,
+      bodyMeasureCh,
+      headingFont,
+      bodyFont,
+      loadedFonts,
+      isMonoscale,
+    },
+    color: {
+      distinctSaturatedHues,
+      usesDefaultBlue,
+      backgroundPolarity,
+      gradientCount,
+    },
+    surfaces: {
+      shadowCount,
+      nestedCardDepth,
+      distinctRadii,
+      glassmorphismCount,
+    },
+    layout: {
+      whitespaceEstimate,
+      equalColumnCardGrids,
+      centeredBlockShare,
+      eyebrowCount,
+      iconCircleCount,
+      badgeChipCount,
+      hoverLiftCount,
+    },
+    copy: {
+      buzzwordHits,
+    },
+    motion: {
+      respectsReducedMotion,
+    },
+    // Private diagnostics (not sent to MCP unless stripped, used locally by review_board & stderr)
+    _diagnostics: {
+      contrastIssues: contrastIssues.slice(0, 12),
+      defaultBlueHits,
+      purpleGradients: purpleGradients.slice(0, 6),
+      gradientEls: gradientEls.slice(0, 6),
+      glassCards: glassCards.slice(0, 6),
+      nestedCardExamples,
+      iconCardGridExamples: iconCardGridExamples.slice(0, 6),
+      eyebrowExamples: eyebrowExamples.slice(0, 8),
+      hoverLiftExamples,
+      untunedGenericHeading,
+      hasReducedMotionRule,
+    },
+  };
+}
+
+/** Real keyboard Tab-reachability and visible focus-indicator probe via Playwright. */
+export async function probeKeyboard(page) {
+  const prep = await page.evaluate(() => {
+    const vis = (el) => {
+      const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+      return r.width > 1 && r.height > 1 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05 && !el.closest('[aria-hidden="true"]');
+    };
+    const interactive = [...document.querySelectorAll('a[href],button:not(:disabled),input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role=button]:not([aria-disabled=true]),[role=tab],[tabindex]:not([tabindex="-1"])')].filter(vis);
+    const inert = [...document.querySelectorAll('.cta,.btn,[role=button]')].filter((el) => vis(el) && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0).length;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    window.__seenryFocusLog = [];
+    // Snapshot unfocused border/shadow/bg for interactive elements to detect focus style changes.
+    interactive.slice(0, 20).forEach((el, idx) => {
+      const cs = getComputedStyle(el);
+      el.dataset.seenryTabIdx = String(idx);
+      window.__seenryFocusLog[idx] = {
+        bg: cs.backgroundColor,
+        border: cs.borderColor,
+        shadow: cs.boxShadow,
+        textDec: cs.textDecorationLine,
+      };
+    });
+    return {interactiveCount: interactive.length, inert};
+  });
+
+  if (prep.interactiveCount === 0) {
+    return {
+      status: prep.inert === 0 ? 'pass' : 'fail',
+      interactiveCount: 0,
+      reachableCount: 0,
+      visibleFocusCount: 0,
+      trapped: false,
+      issues: prep.inert > 0 ? [`${prep.inert} inert action(s) unreachable by keyboard`] : [],
+    };
   }
-  await page.screenshot({path:dir+'/'+width+'.png',fullPage:true});
-  console.log(JSON.stringify(data));
-  await page.close();
- }
-}finally{await browser.close()}
+
+  const maxTabs = Math.min(prep.interactiveCount + 1, 10);
+  const seen = new Set();
+  let visibleFocusCount = 0;
+  let lastKey = null, streak = 0, trapped = false;
+  const issues = [];
+
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press('Tab');
+    const step = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return null;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      const visible = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
+      const outlineVisible = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor !== 'rgba(0, 0, 0, 0)';
+      const idx = el.dataset.seenryTabIdx;
+      const prev = idx !== undefined ? window.__seenryFocusLog?.[Number(idx)] : null;
+      const styleChanged = prev && (cs.boxShadow !== prev.shadow || cs.borderColor !== prev.border || cs.backgroundColor !== prev.bg || cs.textDecorationLine !== prev.textDec);
+      const hasShadowRing = cs.boxShadow && cs.boxShadow !== 'none';
+      const key = `${el.tagName}:${idx ?? ''}:${(el.textContent || '').trim().slice(0, 24)}`;
+      return {key, visible, hasFocusIndicator: outlineVisible || hasShadowRing || !!styleChanged};
+    });
+    if (!step) continue;
+    if (step.key === lastKey) {
+      streak++;
+      if (streak >= 2 && prep.interactiveCount > 1) { trapped = true; break; }
+    } else {
+      lastKey = step.key;
+      streak = 0;
+    }
+    if (step.visible && !seen.has(step.key)) {
+      seen.add(step.key);
+      if (step.hasFocusIndicator) visibleFocusCount++;
+    }
+  }
+
+  // Clean up focus & temporary attributes before screenshot
+  await page.evaluate(() => {
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    document.querySelectorAll('[data-seenry-tab-idx]').forEach((el) => el.removeAttribute('data-seenry-tab-idx'));
+    delete window.__seenryFocusLog;
+    window.scrollTo({top: 0, behavior: 'instant'});
+  });
+
+  if (prep.inert > 0) issues.push(`${prep.inert} inert action(s) missing native button/link or tabindex`);
+  if (seen.size === 0) issues.push('Tab key reached 0 visible interactive elements');
+  if (seen.size > 0 && visibleFocusCount === 0) issues.push('Focused elements suppress visible focus indicators (outline: none without replacement ring)');
+  if (trapped) issues.push('Keyboard focus trap detected while tabbing');
+
+  const pass = prep.inert === 0 && seen.size > 0 && visibleFocusCount > 0 && !trapped;
+  return {
+    status: pass ? 'pass' : 'fail',
+    interactiveCount: prep.interactiveCount,
+    reachableCount: seen.size,
+    visibleFocusCount,
+    trapped,
+    issues,
+  };
+}
+
+/** Activates [data-theme="dark"] when declared in stylesheets and prefers-color-scheme: dark did not already flip dark. */
+export async function activateDarkThemeIfDeclared(page) {
+  const flipped = await page.evaluate(() => {
+    let declaresDataThemeDark = false;
+    const walk = (list) => {
+      for (const r of list) {
+        if (/\[data-theme\s*=\s*["']?dark["']?\]/i.test(r.selectorText || '')) declaresDataThemeDark = true;
+        if (r.cssRules) walk(r.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try { if (sheet.cssRules) walk(sheet.cssRules); } catch {}
+    }
+    if (!declaresDataThemeDark || document.documentElement.getAttribute('data-theme') === 'dark') return false;
+    // Check if body already rendered dark via prefers-color-scheme: dark
+    const c = document.createElement('canvas'); c.width = c.height = 1;
+    const ctx = c.getContext('2d', {willReadFrequently: true});
+    const toRGB = (col) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.fillStyle = col; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+    const bBg = toRGB(getComputedStyle(document.body).backgroundColor);
+    const hBg = toRGB(getComputedStyle(document.documentElement).backgroundColor);
+    const px = bBg[3] > 127 ? bBg : hBg[3] > 127 ? hBg : [255, 255, 255, 255];
+    const lum = (0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 255;
+    if (lum < 0.35) return false;
+    document.documentElement.setAttribute('data-theme', 'dark');
+    return true;
+  });
+  if (flipped) await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return flipped;
+}
+
+/** Measure a local URL across viewports & themes. */
+export async function measureUrl({
+  url: rawUrl,
+  expected = null,
+  widths = [390, 1440],
+  themes = ['light'],
+  dir = '.seenry/review',
+  playwright = null,
+  browser: sharedBrowser = null,
+  screenshots = true,
+  app = false,
+} = {}) {
+  const url = new URL(rawUrl);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error('Use your local development URL.');
+  }
+  let browser = sharedBrowser;
+  let ownBrowser = false;
+  if (!browser) {
+    const mod = await loadPlaywright(playwright);
+    const chromium = mod.chromium || mod.default?.chromium;
+    const launchOpts = process.env.SEENRY_CHROME_PATH
+      ? {executablePath: process.env.SEENRY_CHROME_PATH}
+      : (process.env.SEENRY_CHROME ? {channel: 'chrome'} : {});
+    browser = await chromium.launch({headless: true, ...launchOpts});
+    ownBrowser = true;
+  }
+  if (screenshots) await mkdir(dir, {recursive: true});
+
+  const renders = [];
+  try {
+    for (const theme of themes) {
+      const darkScheme = theme === 'dark';
+      for (const width of widths) {
+        const height = width < 768 ? 844 : width <= 1024 ? 768 : 900;
+        const context = await browser.newContext({
+          viewport: {width, height},
+          colorScheme: darkScheme ? 'dark' : 'light',
+          reducedMotion: 'reduce',
+        });
+        const page = await context.newPage();
+        const response = await page.goto(url.href, {waitUntil: 'networkidle'});
+        if (!response || !response.ok() || new URL(page.url()).origin !== url.origin) {
+          await context.close();
+          throw new Error('Local page failed or redirected.');
+        }
+        await page.evaluate(() => document.fonts && document.fonts.ready);
+        if (darkScheme) await activateDarkThemeIfDeclared(page);
+
+        const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app});
+        const kb = await probeKeyboard(page);
+        const {_diagnostics, ...data} = raw;
+        data.keyboard = kb.status;
+        if (themes.length > 1) data.theme = theme;
+
+        if (_diagnostics.contrastIssues.length) {
+          console.error(`Contrast failures at ${width}px (${theme}) (keep private):`, _diagnostics.contrastIssues);
+        }
+        if (kb.issues.length) {
+          console.error(`Keyboard issues at ${width}px (${theme}) (keep private):`, kb.issues);
+        }
+
+        const heroIssues = await page.evaluate(inspectHeroes);
+        if (heroIssues.length) {
+          data.briefMismatches = heroIssues.length;
+          console.error(`Hero checks at ${width}px (keep private)`, heroIssues);
+        }
+        const staged = await page.evaluate(() => !!document.body.dataset.seenryRole);
+        const hasEvidence = expected && Object.keys(expected).some((k) =>
+          ['flow', 'alignment', 'elements', 'heading', 'text', 'links', 'images', 'printedTitles', 'headingFont', 'font', 'copy'].includes(k)
+          && Object.keys(expected[k] || {}).length
+        );
+        if (staged || hasEvidence) {
+          const issues = await page.evaluate(checkBrief, expected || {});
+          if (expected?.printedTitles) issues.push(...await printedIssues(page, expected.printedTitles));
+          if (hasEvidence || issues.length) data.briefMismatches = (data.briefMismatches || 0) + issues.length;
+          if (issues.length) console.error(`Local checks at ${width}px (keep private)`, issues);
+        }
+
+        if (screenshots) {
+          const suffix = themes.length > 1 ? `-${theme}` : '';
+          await page.screenshot({path: join(dir, `${width}${suffix}.png`), fullPage: true});
+        }
+        renders.push(data);
+        await context.close();
+      }
+    }
+    if (screenshots) {
+      await writeFile(join(dir, 'measure.json'), JSON.stringify({url: url.href, renders}, null, 2) + '\n', 'utf8');
+    }
+  } finally {
+    if (ownBrowser) await browser.close();
+  }
+  return renders;
+}
+
+const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1]);
+if (isMain) {
+  const args = process.argv.slice(2);
+  const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
+  const valued = new Set(['--widths', '--themes', '--out', '--playwright']);
+  const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
+  if (!positional[0]) {
+    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--out dir] [--playwright path]');
+    process.exit(2);
+  }
+  const expected = positional[1] ? JSON.parse(await readFile(positional[1], 'utf8')) : null;
+  const widths = flag('widths', '390,1440').split(',').map(Number).filter(Boolean);
+  const themes = flag('themes', args.includes('--dark') ? 'light,dark' : 'light').split(',').map((s) => s.trim()).filter(Boolean);
+  const renders = await measureUrl({
+    url: positional[0],
+    expected,
+    widths,
+    themes,
+    dir: flag('out', '.seenry/review'),
+    playwright: flag('playwright'),
+    app: args.includes('--app'),
+  });
+  if (args.includes('--json')) {
+    console.log(JSON.stringify({renders}, null, 2));
+  } else {
+    for (const r of renders) console.log(JSON.stringify(r));
+  }
+}

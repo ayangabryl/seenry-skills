@@ -2,19 +2,20 @@
 
 ## Identity
 
-One painted or photographed landscape owns the hero and the product lives inside it: a flat colour field above for the headline, terrain below rising in front of the app. Calm, one hue; the picture is the brand.
+One commissioned-grade landscape owns the opening and interlocks physically with the flat product UI: calm field above for tight display type, foreground terrain rising across the lower edge of the interface. One disciplined hue and zero card-shadow soup carry the idea hero to footer.
 
 ## Type
 
-- Headline: two lines, 54–68px at 1440, weight 300–400, line-height 1.0–1.1, tracking −2%. Newsreader (calm) or Geist (technical); fallbacks Georgia, system-ui.
-- Body 16–18px Geist or Inter; product UI 12–14px.
+- Headline: two lines, 56–76px at 1440 (`3.5×–4.7×`), weight 300–450, line-height 0.98–1.08, tracking −0.03em in `Newsreader`, `Hedvig Letters Serif` or `Geist`.
+- Body 15–16px `Geist` or `Instrument Sans`; UI 12–14px; indices 11–12.5px `Geist Mono`.
 
 ## Colour roles
 
-- Field: the image's flat sky colour at full strength, the brand hue.
-- Ground below the hero: white or near-black, never a tint.
-- Charts, states, buttons: field hue and white, one highlight.
-- Images: duotone into field and highlight.
+- Field: the plate's calm upper tone at full strength as the single hue.
+- Ground below: warm paper or matte obsidian — never a pale wash.
+- Interface: single hue in tonal steps plus neutral ink.
+- Elevation: `1px` hairlines; avoid stacked drop shadows.
+- Images: duotone or single-light grade locked to the field hue.
 
 ## Imagery
 
@@ -34,31 +35,29 @@ One painted or photographed landscape owns the hero and the product lives inside
 
 ## How image and interface meet
 
-The image is drawn twice; the top copy, masked along the terrain's edge, covers the lower 40–45% of the app, which spans 62–68% of the page. Logo marks sit on the image.
+The plate renders twice: full-bleed behind the interface, and masked along its real horizon edge over the interface's lower third, keeping every number readable above the mask.
 
 ## Below the hero
 
-- **Unequal tiles**: narrow, wide, full-width, 20–24px apart; terrain along each bottom in a new crop, a different mini interface in each.
-- **Drawn connector**: source icon tiles joined by one line through a large mark tile.
-- **Figures on the ground**: three or four numbers at 56px, units at half opacity, no cards.
-- **Split statement**: heading left, paragraph right, then one full-width product moment melting into the image.
-- **One measured quote**: a single before-and-after figure on the deep field.
-- **Closing**: the terrain in a new crop, the action on its calm field.
+- **Asymmetric motif bands**: unequal frames returning the landscape in fresh crops behind live UI.
+- **Ruled source pipeline**: hairline-connected source rows ending in one live output frame.
+- **Unboxed figure strip**: large tabular metrics on open paper with units in the field hue.
+- **Deep-field proof**: one verified quote and single before-and-after bar over a dark terrain crop.
+- **Closing landscape**: full plate returning behind the final headline and single CTA.
 
 ## Phone
 
-Headline 34–40px. The app is cropped to its top-left, terrain across its lower third, never scaled down. Tiles stack and keep their crops.
+Headline 36–42px; product view shows its primary working pane at 1:1 scale with terrain crossing its lower edge; sections stack cleanly.
 
 ## Never
 
-- A panel placed on a picture.
-- A second saturated hue.
-- One crop in two tiles.
-- A headline over the terrain.
-- A dark overlay to rescue contrast.
-- Corners over 6px.
-- People, or a sky gradient.
+- Tinted panels slapped on top of photographs.
+- Pill eyebrows or repeated icon badges above headings.
+- Reusing one crop across sibling tiles.
+- Text colliding with busy terrain or grey veils.
+- A second saturated hue or purple gradients.
+- AI buzzwords (*Elevate*, *Seamless*, *Transform*).
 
 ## Seen in
 
-Qredible, Mist (owner's reference set, L2, L5); Midday `4758c441259e4b2d86e7d49174c766bf`.
+Midday `4758c441259e4b2d86e7d49174c766bf`; The Obsidian Assembly `2071a76a2c974da9aa81cf1e8c9fae3f`; Bang & Olufsen `cd130d3ce79141bdac3cbb3db10e0e90`.
