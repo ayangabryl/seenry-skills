@@ -23,6 +23,7 @@
  * never in the project, and are never printed. A verified account's approval also creates the library key (50 credits once on Free, 2,000 a month on Pro). The local canvas never depends on the server: when it is unreachable, sync waits and tries again.
  * Plain Node 18+, no packages.
  */
+import {remember} from './decisions.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, mkdirSync, chmodSync, rmSync, realpathSync, openSync, readSync, closeSync, copyFileSync} from 'node:fs';
 import {join, resolve, extname, basename, dirname, relative, sep, delimiter, isAbsolute} from 'node:path';
@@ -261,6 +262,7 @@ function feedbackLines(feedback, sections) {
   if (of('approved').length) lines.push(`Approved: ${of('approved').join(', ')}`);
   if (of('change').length) lines.push(`Needs changes: ${of('change').join(', ')}`);
   (feedback.notes || []).forEach((n, i) => lines.push(`${i + 1}. ${n.frame} ${n.target}${n.selector ? ` [${n.selector}]` : ''}: ${n.text}`));
+  for (const item of feedback.comparisons || []) lines.push('The owner picked ' + item.selected + ' for ' + item.reason + '. Preserve that aspect when revising.');
   if (feedback.general) lines.push(`General: ${feedback.general}`);
   const touched = new Set([...(feedback.frames || []).map(f => f.id), ...(feedback.notes || []).map(n => n.frame)]);
   const silent = sections.filter(s => !s.choose).flatMap(s => s.frames).filter(f => !touched.has(f.id)).map(f => f.id);
@@ -268,6 +270,7 @@ function feedbackLines(feedback, sections) {
   return lines;
 }
 function writeFeedback(events) {
+  remember(dir, events);
   const text = (v, n) => String(v ?? '').slice(0, n), m = mergeFeedback(events);
   // The same cleaning the local server applies, so a later `wait` or `feedback` reads it identically.
   const clean = {stage: text(m.stage, 80),
@@ -276,6 +279,8 @@ function writeFeedback(events) {
     notes: m.notes.slice(0, 200).map(n => ({frame: text(n.frame, 200), target: text(n.target, 160), selector: text(n.selector, 240), text: text(n.text, 2000)})),
     riff: m.riff.slice(0, 20).map(r => ({section: text(r.section, 120), frame: text(r.frame, 200)})),
     general: text(m.general, 4000), at: new Date().toISOString()};
+  const comparisons = events.filter(e => e.source === 'owner').flatMap(e => e.payload?.comparisons || []);
+  if (comparisons.length) clean.comparisons = comparisons;
   writeFileSync(join(dir, 'feedback.json'), JSON.stringify(clean, null, 2) + '\n');
   writeFileSync(join(dir, 'FEEDBACK.md'), '# Canvas feedback\n\n' + feedbackLines(clean, readCanvas().sections).join('\n') + '\n');
   const review = readJson(join(dir, 'review.json'), {frames: {}}), now = Date.now();
