@@ -113,6 +113,25 @@ export async function taste({timeout = 2500} = {}) {
   } catch { return ''; }
 }
 
+// Keep explicit constraints. Only project-specific lesson history is retrieved by relevance.
+export function relevantTaste(text, brief) {
+  const parts = text.split(/^ *(?:#+ *)?Lessons they confirmed.*$/mi);
+  if (parts.length === 1) return text;
+  const query = new Set(words(brief).filter(w => w.length > 3 && !GENERIC.has(w) && !['with', 'from', 'make', 'build', 'design', 'that', 'this', 'have', 'want'].includes(w)).map(stem));
+  const lessons = parts.slice(1).join('\n').split(/\n(?=\s*[-*] )/).map(line => line.trim()).filter(Boolean);
+  const matches = lessons.map(line => ({line, hits: new Set(words(line).map(stem).filter(w => query.has(w))).size}))
+    .filter(x => x.hits).sort((a, b) => b.hits - a.hits).slice(0, 2);
+  return [parts[0].trim(), ...matches.map(x => x.line), 'Use --full-taste for the entire lesson history.'].join('\n');
+}
+
+export function decisionTest(brief) {
+  const tokens = new Set(words(brief).flatMap(w => [w, stem(w)]));
+  const cases = JSON.parse(readFileSync(join(root, 'references', 'decision-tests.json'), 'utf8'));
+  const best = cases.map(c => ({...c, score: words(c.terms).filter(t => tokens.has(t) || tokens.has(stem(t))).length}))
+    .filter(c => c.score).sort((a, b) => b.score - a.score)[0];
+  return best ? 'Test inspired by ' + best.project + ' (' + best.source + '). ' + best.test : '';
+}
+
 async function main(args) {
   const flag = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
   const valued = new Set(['--style','--suggested']);

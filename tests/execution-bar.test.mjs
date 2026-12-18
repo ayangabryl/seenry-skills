@@ -108,14 +108,13 @@ test('one grid: a wider block blocks, a centred or left-aligned one inside it do
 
 const heroData = (share, extra) => ({vw: 1440, vh: 900, height: 900, motifs: 0, candidates: [{url: 'http://x/img/hero.jpg', share, colours: 400, texture: 0.4, flat: false}], ...extra});
 
-test('a sketch whose photograph is boxed in under a band of white is blocked', () => {
-  const r = judgeHero(heroData(0.62), {sketch: true});
-  assert.equal(r.small.length, 1);
-  assert.match(r.small[0], /fills 62% of the first screen \(needs 85% or more\)/);
-});
-
-test('a full-bleed photograph passes, and a product view keeps its own layout', () => {
+test('substantial artwork, product views, full-bleed and editorial inset photographs may lead; placeholders still fail', () => {
   assert.deepEqual(judgeHero(heroData(1), {sketch: true}).small, []);
+  assert.deepEqual(judgeHero(heroData(0.25), {sketch: true}).small, []);
   assert.deepEqual(judgeHero(heroData(0.5, {product: true}), {sketch: true}).small, []);
+  assert.equal(judgeHero({visual: true}, {sketch: true}).noImage.length, 0);
+  assert.equal(judgeHero({product: true}, {sketch: true}).noImage.length, 0);
+  assert.equal(judgeHero({candidates: [{url: 'art.jpg', flat: true}]}, {sketch: true}).noImage.length, 1);
+  assert.equal(judgeHero({gradient: true}, {sketch: true}).noImage.length, 1);
   assert.deepEqual(judgeHero(heroData(0.5), {full: true}).small, []);
 });

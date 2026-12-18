@@ -334,9 +334,30 @@ function ramp() {
   if (Math.abs(light[8].L - base.L) > 0.02) console.log(`/* Step 9 moved from L ${base.L.toFixed(3)} to ${light[8].L} so it works as a fill; keep the exact source color as --${name}-brand if the logo needs it. */`);
 }
 
-if (command === 'fetch') await fetchFonts();
+// Keep measured results separate from the weak, catalog-derived expression estimates.
+function compare() {
+  const {roles, tags, families} = JSON.parse(readFileSync(new URL('../references/type-data.json', import.meta.url)));
+  const role = roles.indexOf(flags.role), tone = tags.findIndex(t => t.toLowerCase() === String(flags.tone).toLowerCase());
+  if (role < 0 || typeof flags.fonts !== 'string' || !flags.fonts.trim())
+    fail('Use compare --fonts "Family,Family" --role ' + roles.join('|'));
+  if (flags.tone && tone < 0) fail('Available estimates: ' + tags.join(', '));
+  const result = [];
+  for (const requested of new Set(flags.fonts.split(',').map(s => s.trim()).filter(Boolean))) {
+    const family = Object.keys(families).find(f => f.toLowerCase() === requested.toLowerCase());
+    if (!family) { result.push({family: requested, unmeasured: true}); continue; }
+    const variants = families[family].map(([weight, ink, fit, estimates]) =>
+      [weight, ink, fit[role], ...(tone < 0 ? [] : [estimates[tone]])]);
+    result.push({family, variants});
+  }
+  if (!result.length) fail('Supply at least one family');
+  console.log(JSON.stringify({role: flags.role, columns: ['weight', 'probeInkDensity', 'fitsOf60', ...(tone < 0 ? [] : ['estimated' + tags[tone]])],
+    interpretation: '20 Latin samples at three sizes. Higher fit may just mean narrower. Tone is a weak catalog estimate. Verify actual text at both widths. No quality ranking.', result}));
+}
+
+if (command === 'compare') compare();
+else if (command === 'fetch') await fetchFonts();
 else if (command === 'info') await info();
 else if (command === 'specimen') specimen();
 else if (command === 'study') study();
 else if (command === 'ramp') ramp();
-else fail('Usage: node identity.mjs fetch|info|specimen|study|ramp  (see the header of this file)', 2);
+else fail('Usage: node identity.mjs compare|fetch|info|specimen|study|ramp  (see the header of this file)', 2);

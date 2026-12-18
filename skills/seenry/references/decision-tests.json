@@ -1,0 +1,50 @@
+[
+  {
+    "project": "Trackinsight",
+    "source": "https://how.studio/work/trackinsight",
+    "terms": "workshop risograph print poster ink demo simulator illustration",
+    "test": "Change one control. Does the main artwork show the consequence without an explanatory label?"
+  },
+  {
+    "project": "Monzo",
+    "source": "https://raggededge.com/partnerships/monzo",
+    "terms": "account banking finance wallet payments",
+    "test": "Hide the logo. Compare the account total and transaction rows. Can you recognize the same brand without losing numerical alignment?"
+  },
+  {
+    "project": "First Choice",
+    "source": "https://raggededge.com/partnerships/first-choice",
+    "terms": "booking checkout shop travel cart tickets pricing",
+    "test": "Change a selection. Can you find what changed in the summary without tracing divider lines?"
+  },
+  {
+    "project": "OpenWeb",
+    "source": "https://wearecollins.com/case-studies/open-web/",
+    "terms": "magazine journal news publishing editorial article",
+    "test": "Read the longest paragraph and find the next section. Try losing the rule before increasing the contrast in type."
+  },
+  {
+    "project": "Unmind",
+    "source": "https://raggededge.com/partnerships/unmind",
+    "terms": "health clinic therapy statistics report",
+    "test": "Set the central claim beside its evidence. Can a phone reader distinguish the claim from the supporting number?"
+  },
+  {
+    "project": "Yango Maps",
+    "source": "https://how.studio/work/yango-maps",
+    "terms": "navigation wayfinding transport transit maps",
+    "test": "Check the longest place name at thumbnail size. Does the type still preserve the parts that distinguish it from similar names?"
+  },
+  {
+    "project": "Institute of Design",
+    "source": "https://wearecollins.com/case-studies/institute-of-design/",
+    "terms": "portfolio studio agency exhibition",
+    "test": "Keep the same type and imagery. Change which element leads and how the eye reaches the action. Reject alternatives that differ only in styling."
+  },
+  {
+    "project": "Bottega",
+    "source": "https://www.pentagram.com/work/bottega",
+    "terms": "bakery restaurant cafe dining food menu",
+    "test": "Choose one detail from the actual venue. Can it connect menu and ordering screen without adding a decorative font?"
+  }
+]
