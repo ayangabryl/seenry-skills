@@ -50,11 +50,45 @@ Rule: use **1 primary hue + neutral/tonal comparison** (semantic red/amber/green
 | 25 | **Slopegraph / bounded radial** | Before→After rank shift (slope) or single `%` KPI (thin arc) | Ban multi-slice rainbow pies & 3D donuts unconditionally |
 
 ## 5. Ergonomic Floors & Anti-Slop Traps (`DASHBOARD_MARKETING_SLOP`)
-- **Floors:** Whitespace `36–52%` (`D4–5`), H1 `20–32px` (`1.35×–2.5×` body `13–14px`), table rows `32–44px`, `0ms` transitions on keyboard/filter ops, phone (`390px`) reflows tables into scannable stacked rows or horizontal-scroll wrappers with `0px` page overflow.
+- **Floors:** Whitespace `36–52%` (`D4–5`), H1 `20–32px` (`1.35×–2.5×` body `13–14px`), table rows `40–48px` (compact `32–36px` dense), `0ms` transitions on keyboard/filter ops, phone (`390px`) reflows tables into scannable stacked rows or horizontal-scroll wrappers with `0px` page overflow.
 - **Kill:** `> 48px` marketing hero inside an app shell, 4 puffy shadowed KPI cards with fake `+24.8%` badges, bare chart boxes with no drilldown ledger, nested card-in-card wrappers, hover-lift rows, and rainbow status pills.
 
+## 5b. Quiet Luxury Product UI Floor (`ELEVENLABS_CLASS_SPEC`)
+Verified against `elevenlabs/ui` source tokens and whisper-clean peers (Linear, Attio, Polar, Dub, Midday, Mercury, Ramp, Resend, Raycast). Enforced by `detect.mjs`, `measure.mjs`, and `review_board.mjs` (NEVER skipped in `--app` mode).
+
+| Dimension | Target Floor / Ceiling | Blocker Trigger |
+| --- | --- | --- |
+| **Weight Ceiling** | `400` body, cells, labels, nav; **`500`** page/card titles, KPIs (`tabular-nums`), buttons | Any heading/KPI `≥ 700`, any UI label/nav/button/`th` `≥ 600`, or bold ratio `> 8%` (`HEAVY_BOLD_SLOP`) |
+| **Whisper Hairlines** | `1px` max: `rgba(0,0,0,0.06–0.08)` light · `rgba(255,255,255,0.07–0.09)` dark | `border-width ≥ 1.5px` or perceived alpha `≥ 0.14` (`#ccc`, `#999`, `#000`, `#cbd5e1`, `#c5c7c8`, `#cbcccc`) (`HARSH_BORDER_SLOP`) |
+| **Flat Tonal Ladder & Zero Muddy Shadows** | Light `#fafafa` / `#fff` / `#f5f5f5` · Dark `#09090b` / `#111113` / `#18181b`; **0 card drop shadows**. Micro-ring `0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03)` on interactive triggers/popovers only | In-flow card shadows (`blur ≥ 6px`) `≥ 2` or in-flow blur sum `> 24px` (`DROP_SHADOW_SLOP`) |
+| **Concentric Radii & Rhythm** | Panels `8–12px` · Controls/inputs `6–8px` · Nav/thumbs `6px` · Quiet chips `9999px`; card pad `20–24px`, row height `40–48px`, Lucide icon stroke `1.5px` | Mixing `9999px` pill chrome directly over sharp `0px` boxy controls |
+| **Ghost-First Table Actions** | Resting row buttons `border: 1px solid transparent`; reveal surface + whisper border + micro-ring on row hover only | `≥ 5` resting 4-sided bordered row action buttons stacked in a table (`BORDERED_ACTION_SPAM`) |
+| **Status Indicators** | `6px` dot + muted AA semantic word on clean transparent row ground | `≥ 2` full-width pastel alert row washes (`#fbecec`) or mint KPI slabs (`#e6f2ee`) (`ROW_WASH_SLOP`) |
+| **Secondary Ink Contrast** | `≥ 4.5:1` AA (e.g., `#6b7280` `4.83:1` on `#fff`; `#8b8b93` `5.4:1` on `#111113`) | `< 4.5:1` normal / `< 3.0:1` large |
+
+```css
+/* ELEVENLABS_CLASS_SPEC — Quiet Luxury Product UI Tokens */
+:root {
+  --ui-bg: #fafafa; --ui-surface: #ffffff; --ui-surface-subtle: #f5f5f5;
+  --ui-surface-hover: rgba(0, 0, 0, 0.035); --ui-surface-active: rgba(0, 0, 0, 0.055);
+  --ui-ink: #09090b; --ui-ink-secondary: #52525b; --ui-ink-muted: #6b7280;
+  --ui-border-subtle: rgba(0, 0, 0, 0.05); --ui-border: rgba(0, 0, 0, 0.07); --ui-border-strong: rgba(0, 0, 0, 0.11);
+  --ui-ring-control: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --ui-ring-popover: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px -8px rgba(0, 0, 0, 0.08);
+  --ui-radius-panel: 12px; --ui-radius-control: 8px; --ui-radius-item: 6px;
+}
+[data-theme="dark"], .dark {
+  --ui-bg: #09090b; --ui-surface: #111113; --ui-surface-subtle: #18181b;
+  --ui-surface-hover: rgba(255, 255, 255, 0.04); --ui-surface-active: rgba(255, 255, 255, 0.07);
+  --ui-ink: #fafafa; --ui-ink-secondary: #a1a1aa; --ui-ink-muted: #8b8b93;
+  --ui-border-subtle: rgba(255, 255, 255, 0.055); --ui-border: rgba(255, 255, 255, 0.075); --ui-border-strong: rgba(255, 255, 255, 0.12);
+  --ui-ring-control: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ui-ring-popover: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+```
+
 ## 6. Verified Live Seenry Reference Anchors
-- **Linear / Midday / Mercury:** `page:51936621b48340b3af54ddd41d9496c7` (`design:5166c2848788fda700f09eba3451c1f6`) · `page:4758c441259e4b2d86e7d49174c766bf` · `page:959fef28230b4a05a8112ae66730c9ea`.
+- **ElevenLabs / Linear / Midday / Mercury:** `ui.elevenlabs.io` (`ELEVENLABS_CLASS_SPEC`) · `page:51936621b48340b3af54ddd41d9496c7` (`design:5166c2848788fda700f09eba3451c1f6`) · `page:4758c441259e4b2d86e7d49174c766bf` · `page:959fef28230b4a05a8112ae66730c9ea`.
 - **Ramp / Attio / Dub / Spiral:** `page:afc880a278ed422c858395a9785d583b` · `page:f73e4f74639e472a8eb81c1757d74891` (`design:7cb9f930cf272947583c79bc1df60ad1`) · `page:0c8a59f3c9b947d095e335036557ff79` · `page:aaa89096b73645088c5cfaf0fd6e258`.
 - **PostHog / Visitors / Sentry / Datadog:** `page:075293b02c6e4f57a4f931d3825e507a` · `page:d66dde9668d34a2b81fb8e201aa12bf0` · `page:8eca28b7dc144fd490ab7dfc4feedecb` · `page:5fcaf837fed24874a944c2f852b0e5ed`.
 - **Verify:** `node scripts/detect.mjs <src> --archetype dashboard` + `node scripts/measure.mjs <url> --archetype dashboard --app --probe`.

@@ -69,6 +69,16 @@ const STUDIO_ARCHETYPE_DEFAULTS = {
   'mobile-app': {maxShadows: 3, maxBadges: 5},
 };
 
+const HEAVY_WEIGHT_CSS_RE = /([^{}]+)\{([^{}]*font-weight\s*:\s*(?:700|800|900|bold|bolder)\b[^{}]*)\}/gi;
+const HEAVY_UI_SELECTOR_RE = /(?:^|[\s,>~+])(?:h[1-6]|\.display|\.hero-title|\.hero|\.title|\.card-title|\.kpi|\.stat|\.metric|\[data-kpi\]|button|\.btn|\.cta|th|thead|td|nav\s+a|label)\b/i;
+const HEAVY_TW_UI_RE = /<(?:h[1-6]|button|th|td|label)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\bfont-(?:bold|extrabold|black)\b[^"']*["']/gi;
+const HARSH_THICK_BORDER_RE = /([^{}]+)\{([^{}]*\bborder\s*:\s*(?:1\.[5-9]|[2-9](?:\.\d+)?)px\s+solid\b[^{}]*)\}/gi;
+const HARSH_BORDER_TW_RE = /\bborder-(?:2|4|8)\b/g;
+const HARSH_OPAQUE_BORDER_COLOR_RE = /\bborder(?:-(?:top|right|bottom|left|color))?\s*:\s*(?:[\d.]+px\s+solid\s+)?(#(?:ccc|cccccc|999|999999|000|000000|141517|cbcccc|c5c7c8|c2c4c6|b6b6b4|d1d5db|cbd5e1|9ca3af|6b7280|374151|222|333|444|555|666|777|888)\b)/gi;
+const HARSH_TW_BORDER_COLOR_RE = /\bborder-(?:gray|slate|zinc|neutral)-(?:300|400|500|600|700|800|900)\b/g;
+const FLOATING_OVERLAY_SEL_RE = /dialog|\[role\s*=\s*["']?(?:dialog|menu|listbox|tooltip)["']?\]|\[data-(?:floating|popover)\]|\.(?:modal|popover|dropdown|tooltip|drawer|toast|menu)\b/i;
+const CSS_RULE_BLOCK_RE = /([^{}]+)\{([^{}]+)\}/g;
+
 const isArchivalMonoContext = (snippet) => {
   const s = String(snippet || '');
   return /data-seenry-index|data-seenry-colophon|tabular-nums|font-variant-numeric\s*:\s*tabular|figcaption|<time\b/i.test(s);
@@ -78,8 +88,26 @@ const isArchitecturalHairlineShadow = (value) => {
   const v = String(value || '').trim();
   if (/^none$/i.test(v)) return true;
   if (/^inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+1px\b/i.test(v)) return true;
-  if (/^0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+1px\b/i.test(v)) return true;
+  // Single 1px micro-ring, optionally paired with whisper 0 1px [12]px rgba(..., <=0.06) or subtle dark inset bevel
+  if (/^0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+1px\s+(?:rgba?\([^)]+\)|#[0-9a-f]{3,8}|var\([^)]+\))(?:\s*,\s*(?:0(?:px)?\s+1px\s+[012]px\s+rgba?\([^,]+,[^,]+,[^,]+,\s*0?\.0[1-6]\)|inset\s+0(?:px)?\s+1px\s+0(?:px)?\s+rgba?\([^,]+,[^,]+,[^,]+,\s*0?\.0[1-8]\)))?$/i.test(v)) return true;
   return false;
+};
+
+const maxOuterShadowBlurAndAlpha = (value) => {
+  const layers = String(value || '').split(/,(?![^(]*\))/);
+  let maxBlur = 0;
+  let maxAlpha = 0;
+  for (const raw of layers) {
+    const l = raw.trim();
+    if (!l || /\binset\b/i.test(l) || /^none$/i.test(l)) continue;
+    const rgbaM = l.match(/rgba\(\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*([\d.]+)\s*\)/i);
+    const alpha = rgbaM ? parseFloat(rgbaM[1]) : 1;
+    const cleaned = l.replace(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, ' ').trim();
+    const nums = (cleaned.match(/(?:^|\s)(-?[\d.]+(?:px|rem|em)?)(?=\s|$)/g) || []).map((tok) => parseFloat(tok.trim()));
+    const blur = nums.length >= 3 ? nums[2] : 0;
+    if (blur > maxBlur) { maxBlur = blur; maxAlpha = alpha; }
+  }
+  return {maxBlur, maxAlpha};
 };
 
 const stripCommentsAndCode = (source, ext) => {
@@ -293,6 +321,69 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const sideStripes = [...raw.matchAll(SIDE_STRIPE_CSS_RE), ...raw.matchAll(SIDE_STRIPE_TW_RE)];
   if (sideStripes.length && effArch !== 'docs') {
     push('AI_SIDE_STRIPE_BORDER', 'high', `Thick single-sided accent border stripe detected (${sideStripes[0][0].trim()}).`, sideStripes[0].index, 'Separate callouts with subtle tonal surface shifts or generous indentation instead of thick side stripes.');
+  }
+
+  // 15. v4.2 Weight-500 Ceiling: HEAVY_BOLD_SLOP (font-weight 700/800/900 on headings/KPIs/buttons/table-heads)
+  const isBrutalist = /data-seenry-(?:brutalist|poster)/i.test(raw);
+  if (!isBrutalist) {
+    const cssSource = raw.replace(/@font-face\s*\{[^}]*\}/gi, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    for (const m of cssSource.matchAll(HEAVY_WEIGHT_CSS_RE)) {
+      const sel = m[1].trim().split('\n').pop().trim();
+      if (HEAVY_UI_SELECTOR_RE.test(sel) && !/\.logo|\.wordmark|\[data-wordmark\]/i.test(sel)) {
+        push('HEAVY_BOLD_SLOP', 'high', `Heavy font-weight (700+) on "${sel.slice(0, 48)}" violates the 400–500 Weight Ceiling Law.`, m.index, 'Use 400 for body/cells/labels/th and 450–500 for headings, KPIs, and buttons.');
+      }
+    }
+    for (const m of raw.matchAll(HEAVY_TW_UI_RE)) {
+      push('HEAVY_BOLD_SLOP', 'high', `Heavy Tailwind weight utility on UI/heading element (${m[0].slice(0, 48)}).`, m.index, 'Replace font-bold/extrabold/black with font-normal (400) or font-medium (500).');
+    }
+  }
+
+  // 16. v4.2 Whisper Hairline Law: HARSH_BORDER_SLOP (border: 2px solid / opaque dark borders on UI boxes)
+  if (!isBrutalist) {
+    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    for (const m of cssSource.matchAll(HARSH_THICK_BORDER_RE)) {
+      const sel = m[1].trim().split('\n').pop().trim();
+      if (/:focus(?:-visible)?|::after|::before/i.test(sel)) continue;
+      push('HARSH_BORDER_SLOP', 'high', `Thick border (>=1.5px solid) on "${sel.slice(0, 48)}" violates Whisper Hairline Law.`, m.index, 'Use 1px solid rgba(0,0,0,0.07) light or rgba(255,255,255,0.08) dark.');
+    }
+    for (const m of raw.matchAll(HARSH_BORDER_TW_RE)) {
+      const around = raw.slice(Math.max(0, m.index - 60), m.index + m[0].length + 40);
+      if (/focus:|focus-visible:/i.test(around)) continue;
+      push('HARSH_BORDER_SLOP', 'high', `Thick Tailwind border utility "${m[0]}" detected.`, m.index, 'Replace border-2/4 with a 1px whisper hairline or tonal surface shift.');
+    }
+    for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
+      const sel = m[1].trim().split('\n').pop().trim();
+      const body = m[2];
+      if (/:focus(?:-visible)?|::after|::before|@keyframes|@font-face/i.test(sel)) continue;
+      const colorHit = HARSH_OPAQUE_BORDER_COLOR_RE.exec(body);
+      HARSH_OPAQUE_BORDER_COLOR_RE.lastIndex = 0;
+      if (colorHit && !/border-(?:left|right)\s*:\s*[2-9]px/i.test(colorHit[0])) {
+        push('HARSH_BORDER_SLOP', 'high', `Opaque harsh border color ${colorHit[1]} on "${sel.slice(0, 48)}" (perceived alpha >= 0.14).`, m.index, 'Replace opaque grey/black borders (#ccc, #999, #000, #cbd5e1, #d1d5db) with rgba(0,0,0,0.07) light or rgba(255,255,255,0.08) dark.');
+      }
+    }
+    const twHarshColors = [...raw.matchAll(HARSH_TW_BORDER_COLOR_RE)].filter((m) => !/focus:|focus-visible:/i.test(raw.slice(Math.max(0, m.index - 24), m.index)));
+    if (twHarshColors.length) {
+      push('HARSH_BORDER_SLOP', 'high', `Harsh Tailwind opaque border utility (${twHarshColors[0][0]}) detected.`, twHarshColors[0].index, 'Use border-black/[0.07] light or border-white/[0.08] dark.');
+    }
+  }
+
+  // 17. v4.2 Zero Muddy Shadow Law: DROP_SHADOW_SLOP (in-flow card blur >= 6px; spares 1px micro-rings & floating popovers)
+  {
+    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
+      const sel = m[1].trim().split('\n').pop().trim();
+      const body = m[2];
+      if (FLOATING_OVERLAY_SEL_RE.test(sel)) continue;
+      const shHits = [...body.matchAll(SHADOW_DECL_RE)];
+      for (const sh of shHits) {
+        if (isArchitecturalHairlineShadow(sh[1])) continue;
+        const {maxBlur, maxAlpha} = maxOuterShadowBlurAndAlpha(sh[1]);
+        const subtleRichEcomSingle = effArch === 'ecommerce' && effRich >= 4 && maxAlpha <= 0.06;
+        if (maxBlur >= 6 && maxAlpha >= 0.05 && !subtleRichEcomSingle) {
+          push('DROP_SHADOW_SLOP', 'high', `In-flow drop shadow (blur ${Math.round(maxBlur)}px, α=${maxAlpha.toFixed(2)}) on "${sel.slice(0, 48)}" violates Zero Muddy Shadow Law.`, m.index, 'Use flat tonal surface stepping or a 1px micro-ring (0 0 0 1px rgba(0,0,0,0.06)); reserve blur shadows strictly for floating popovers/dialogs.');
+        }
+      }
+    }
   }
 
   // Deduplicate identical (code, line) entries

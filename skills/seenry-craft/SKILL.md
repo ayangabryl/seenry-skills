@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.1.0"
+  version: "4.2.0"
 ---
 
 # Seenry Craft
@@ -29,15 +29,16 @@ A screen uses five to nine type sizes and two or three weights. Each size is pai
 
 | Role | Size | Line height | Weight | Tracking |
 | --- | --- | --- | --- | --- |
-| Display (marketing / editorial) | 48–160px (`3.4×–12×` body; monumental studio mastheads up to 240px) | 0.95–1.08 | 300–600 | -0.025 to -0.05em |
-| Heading | 24–40px | 1.1–1.25 | 450–600 | -0.015 to -0.025em |
-| Body, long-form | 16–18px | 1.5–1.6 | 400 | 0 |
-| Product UI: inputs, menus, rows | 14–15px | 1.4–1.5 | 400–500 | 0 |
-| Caption, meta | 13px (body meta) | 1.4 | 400–500 | 0 |
-| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | 400–500 | +0.01 to +0.04em |
+| Display (marketing / editorial) | 48–160px (`3.4×–12×` body; monumental studio mastheads up to 240px) | 0.94–1.10 | 350–500 | -0.026 to -0.048em |
+| Heading | 24–40px | 1.12–1.28 | 400–500 | -0.015 to -0.026em |
+| Card title / KPI | 16–20px (KPI 24–36px `tabular-nums`) | 1.15–1.35 | 450–500 | -0.012 to -0.025em |
+| Body, long-form | 16–18px | 1.48–1.60 | 400 | -0.006 to -0.010em |
+| Product UI: inputs, menus, rows | 14–15px | 1.42–1.48 | 400–500 | 0 to -0.005em |
+| Caption, table header, meta | 13px (body meta) | 1.40 | 400–450 | 0 to +0.004em |
+| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | 400–450 | +0.01 to +0.04em |
 
 - Line height is unitless. Text that can wrap to three lines gets 1.4 or more.
-- Weight 700 and above is for rare emphasis, never for a whole heading system. Weights under 400 start at 28px.
+- **Weight-500 ceiling:** `400` carries body, table cells, nav, and metadata; `450–500` carries titles, KPIs, and buttons. `600` is rare max (banned on UI labels/nav/`th`); `700+` is banned unless explicit brutalist/poster brief. Weights under 400 start at 28px.
 - Long-form text is capped at 60–75 characters a line.
 - `text-wrap: balance` on headings, `text-wrap: pretty` on paragraphs.
 - `font-variant-numeric: tabular-nums` on prices, timers, counters and number columns.
@@ -67,10 +68,10 @@ A card of radius 16 with 8px padding holds a child of radius 8. The same radius 
 - A button beside an input shares its radius and height.
 - An edge that touches its container is square on that side.
 
-## Shadows for elevation, borders for structure
+## Shadows for elevation, whisper hairlines for structure
 
-- A surface that floats (menu, dialog, toast) gets a layered, transparent shadow. A surface in the flow gets none, or one 1px ring.
-- Borders stay on inputs, table cells, dividers and selected states.
+- A surface that floats (menu, dialog, toast) gets a layered, transparent shadow (`4–12%` alpha). A surface in the flow gets **none** (`0` muddy blur shadows) — use flat tonal stepping (`#fafafa` / `#fff` / `#f5f5f5` light · `#09090b` / `#111113` / `#18181b` dark) or a `1px` micro-ring (`0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03)`) on interactive triggers only.
+- Whisper borders are `1px` max at **`rgba(0,0,0,0.06–0.08)`** light / **`rgba(255,255,255,0.07–0.09)`** dark — never `>= 1.5px` strokes or opaque `#ccc`/`#999`/`#000`/`#cbd5e1` (`ELEVENLABS_CLASS_SPEC`).
 - A content image gets a 1px inset outline: `oklch(0 0 0 / 0.1)` on light, `oklch(1 0 0 / 0.1)` on dark. Never a tinted or accent outline.
 - Keep `border: 1px solid transparent` under a shadow ring, so forced-colors mode still draws an edge.
 
@@ -86,7 +87,7 @@ A card of radius 16 with 8px padding holds a child of radius 8. The same radius 
 
 ## Icons match the text beside them
 
-One icon set per product. Stroke is 1.5px beside weight 400 and 2px beside 500–600. Icons use `currentColor` and take every state from CSS. Outline is the default and filled marks the active state. An icon-only button has an accessible name.
+One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only on explicit brutalist/bold marks). Icons use `currentColor` and take every state from CSS. Outline is the default and filled marks the active state. An icon-only button has an accessible name.
 
 ## Controls respond on press
 
@@ -116,7 +117,7 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | `line-height` in `px` | A unitless value |
 | A padded parent and child with the same radius | Add the padding to the outer radius |
 | A hex or `rgb(` literal in a component where a token exists | The role token |
-| `font-weight: 700` or more on a heading system | 500–600 |
+| `font-weight: 700` or more on a heading/KPI/button, or `600` on UI labels | `400` body/labels/`th`, `450–500` headings/KPIs/buttons |
 | A timer, price or number column without `tabular-nums` | Add it |
 | `:hover` outside `@media (hover: hover)` | Wrap it |
 | `:active` scale with no `:disabled` exclusion | `:not(:disabled):active` |

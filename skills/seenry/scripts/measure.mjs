@@ -548,6 +548,184 @@ export function collectStudioTelemetry(opts = {}) {
     const bw = parseFloat(cs[`border${side}Width`]) || 0;
     return bw >= 0.75 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04;
   };
+
+  // 5c. v4.2 Top-10 Studio & ELEVENLABS_CLASS_SPEC precision telemetry
+  const MARK_SEL = 'header a[href="/"], [data-wordmark], .logo, .wordmark';
+  const FLOATING_SEL = '[role=dialog],[role=menu],[role=listbox],[role=tooltip],[data-floating],[data-popover],dialog';
+  const resolveParentBg = (el) => {
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const c = toRGBA(getComputedStyle(n).backgroundColor);
+      if (c[3] > 0.9) return c;
+    }
+    return bodyBg;
+  };
+  const perceivedAlpha = (fg, bg) => {
+    const a = fg[3] ?? 1;
+    const delta = Math.max(Math.abs(fg[0] - bg[0]), Math.abs(fg[1] - bg[1]), Math.abs(fg[2] - bg[2])) / 255;
+    return a * delta;
+  };
+  const splitShadowLayers = (shadow) => {
+    if (!shadow || shadow === 'none') return [];
+    return shadow.split(/,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean);
+  };
+  const parseShadowLayer = (layer) => {
+    const isInset = /\binset\b/i.test(layer);
+    const colorMatch = layer.match(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]{3,8}\b/i);
+    const rgba = colorMatch ? toRGBA(colorMatch[0]) : [0, 0, 0, 1];
+    const cleaned = layer.replace(/\binset\b/gi, ' ').replace(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, ' ').trim();
+    const nums = (cleaned.match(/(?:^|\s)(-?[\d.]+(?:px|rem|em)?)(?=\s|$)/g) || []).map((tok) => parseFloat(tok.trim()));
+    const [x = 0, y = 0, blur = 0, spread = 0] = nums;
+    return {isInset, x, y, blur, spread, alpha: rgba[3]};
+  };
+  const isMicroRingLayer = (l) => {
+    if (l.alpha <= 0.005) return true;
+    // 1px hairline ring: 0 0 0 1px rgba(..., <=0.14) (inset or outer)
+    if (l.blur === 0 && Math.abs(l.x) <= 0.5 && Math.abs(l.y) <= 0.5 && Math.abs(l.spread) <= 1.25 && l.alpha <= 0.14) return true;
+    // Whisper 1px floor sheen: 0 1px [0-2]px rgba(..., <=0.06)
+    if (!l.isInset && Math.abs(l.x) <= 0.5 && l.y >= 0 && l.y <= 1.5 && l.blur <= 2 && Math.abs(l.spread) <= 0.5 && l.alpha <= 0.06) return true;
+    // Top subtle inset bevel on dark controls: inset 0 1px 0 rgba(255,255,255,<=0.08)
+    if (l.isInset && Math.abs(l.x) <= 0.5 && Math.abs(l.y) <= 1 && l.blur === 0 && Math.abs(l.spread) <= 0.5 && l.alpha <= 0.08) return true;
+    return false;
+  };
+
+  let heavyHeadingWeight = 0;
+  let kpiWeight = 0;
+  let uiLabelWeight = 0;
+  let totalWeightText = 0;
+  let heavyBoldText = 0;
+  const heavyBoldExamples = [];
+  let harshBorderCount = 0;
+  let thickBorderCount = 0;
+  const harshBorderExamples = [];
+  const thickBorderExamples = [];
+  let cardDropShadowCount = 0;
+  let dropShadowBlurSum = 0;
+  const cardShadowExamples = [];
+  let microRingOnly = true;
+  let borderedRowButtonCount = 0;
+  const borderedRowButtonExamples = [];
+  let rowWashCount = 0;
+  const rowWashExamples = [];
+
+  for (const el of visNodes) {
+    if (el.closest(MARK_SEL)) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const w = parseInt(cs.fontWeight, 10) || 400;
+    const fz = parseFloat(cs.fontSize) || 16;
+    const txt = ownText(el);
+
+    // Weight-500 ceiling metrics
+    if (txt && !el.closest('svg')) {
+      totalWeightText++;
+      const inlineEmph = (el.tagName === 'STRONG' || el.tagName === 'B') && !!el.closest('p,li');
+      if (w >= 600 && !inlineEmph) heavyBoldText++;
+
+      if (el.matches('h1,h2,h3,[role=heading]')) {
+        if (w > heavyHeadingWeight) heavyHeadingWeight = w;
+        if (w >= 700 && heavyBoldExamples.length < 8) heavyBoldExamples.push(`heading ${w} ${shortLabel(el)}`);
+      }
+      const inKpi = el.matches('[data-kpi],.kpi,.stat,.metric') || (el.closest('[data-kpi],.kpi,.stat,.metric') && fz >= 16);
+      const bigStandaloneNum = fz >= 22 && /^[$€£¥+\-−]?[\d,]+(?:\.\d+)?[%kKmMbBxX+]?$/.test(txt);
+      if (inKpi || bigStandaloneNum) {
+        if (w > kpiWeight) kpiWeight = w;
+        if (w >= 700 && heavyBoldExamples.length < 8) heavyBoldExamples.push(`kpi ${w} ${shortLabel(el)}`);
+      }
+      if (el.matches('nav a,nav button,button,[role=tab],th,label')) {
+        if (w > uiLabelWeight) uiLabelWeight = w;
+        if (w >= 600 && heavyBoldExamples.length < 8) heavyBoldExamples.push(`ui ${el.tagName.toLowerCase()} ${w} ${shortLabel(el)}`);
+      }
+    }
+
+    // Harsh borders (>=1.5px stroke OR perceived alpha >=0.14 vs parent bg) & thick borders
+    const tag = el.tagName.toLowerCase();
+    const isFocusOrSelected = el.matches(':focus-visible,[aria-selected="true"],[aria-checked="true"],input:focus,textarea:focus,select:focus');
+    if (!isFocusOrSelected && !['html', 'body', 'svg', 'path', 'circle', 'rect', 'line', 'hr'].includes(tag) && r.width >= 16 && r.height >= 16) {
+      const pbg = resolveParentBg(el);
+      const ownBg = toRGBA(cs.backgroundColor);
+      let isHarsh = false;
+      let isThick = false;
+      let harshReason = '';
+      const sides = ['Top', 'Right', 'Bottom', 'Left'];
+      const visibleSides = sides.filter((side) => (parseFloat(cs[`border${side}Width`]) || 0) >= 0.5 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04);
+      const isSingleBottomUnderline = visibleSides.length === 1 && visibleSides[0] === 'Bottom' && el.matches('[role=tab],nav a,a[href],button');
+      for (const side of visibleSides) {
+        const bw = parseFloat(cs[`border${side}Width`]) || 0;
+        const bc = toRGBA(cs[`border${side}Color`]);
+        // Skip border whose color matches its own opaque fill (solid button edge)
+        if (ownBg[3] > 0.9 && Math.hypot(bc[0] - ownBg[0], bc[1] - ownBg[1], bc[2] - ownBg[2]) < 6) continue;
+        // Skip single-sided thick colored accent rail only for thickBorder? Still flag harshness below.
+        const ea = perceivedAlpha(bc, pbg);
+        if (bw >= 1.5 && ea >= 0.04 && !isSingleBottomUnderline) {
+          isThick = true;
+          isHarsh = true;
+          harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
+          break;
+        }
+        if (ea >= 0.14) {
+          isHarsh = true;
+          harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
+        }
+      }
+      if (isThick) {
+        thickBorderCount++;
+        if (thickBorderExamples.length < 6) thickBorderExamples.push(`${shortLabel(el)} ${harshReason}`);
+      }
+      if (isHarsh) {
+        harshBorderCount++;
+        if (harshBorderExamples.length < 6) harshBorderExamples.push(`${shortLabel(el)} ${harshReason}`);
+      }
+    }
+
+    // In-flow card drop shadows, blur sum & microRingOnly
+    const isFloating = !!el.closest(FLOATING_SEL) || ((cs.position === 'fixed' || cs.position === 'absolute') && ((parseInt(cs.zIndex, 10) || 0) >= 20 || el.matches('[data-seenry-overlay]')));
+    if (!isFloating && cs.boxShadow && cs.boxShadow !== 'none') {
+      const layers = splitShadowLayers(cs.boxShadow).map(parseShadowLayer);
+      if (layers.some((l) => !isMicroRingLayer(l))) microRingOnly = false;
+      const outer = layers.filter((l) => !l.isInset && l.blur > 0 && l.alpha > 0.005);
+      const maxBlur = outer.reduce((m, l) => Math.max(m, l.blur), 0);
+      const sumBlur = outer.reduce((a, l) => a + l.blur, 0);
+      dropShadowBlurSum += sumBlur;
+      if (maxBlur >= 6 && r.width >= 120 && r.height >= 60) {
+        cardDropShadowCount++;
+        if (cardShadowExamples.length < 6) cardShadowExamples.push(`${shortLabel(el)} blur=${Math.round(maxBlur)}px`);
+      }
+    }
+
+    // Ghost-first table action check: repeated resting 4-sided bordered buttons inside table rows
+    if (el.matches('button,[role=button],a') && el.closest('tbody tr,[role=row]') && r.width >= 20 && r.height >= 16) {
+      const ownBg = toRGBA(cs.backgroundColor);
+      const rowBg = resolveParentBg(el);
+      const all4Bordered = ['Top', 'Right', 'Bottom', 'Left'].every((side) => {
+        const bw = parseFloat(cs[`border${side}Width`]) || 0;
+        if (bw < 0.5 || cs[`border${side}Style`] === 'none') return false;
+        const bc = toRGBA(cs[`border${side}Color`]);
+        if (ownBg[3] > 0.9 && Math.hypot(bc[0] - ownBg[0], bc[1] - ownBg[1], bc[2] - ownBg[2]) < 6) return false;
+        return perceivedAlpha(bc, rowBg) > 0.05;
+      });
+      if (all4Bordered) {
+        borderedRowButtonCount++;
+        if (borderedRowButtonExamples.length < 6) borderedRowButtonExamples.push(shortLabel(el));
+      }
+    }
+
+    // Full-width pastel alert row washes (#fbecec) or mint KPI slabs (#e6f2ee)
+    if (el.matches('tbody tr,[role=row],[data-kpi],.kpi,.kpi-card') && r.width >= 120 && r.height >= 28) {
+      const ownBg = toRGBA(cs.backgroundColor);
+      if (ownBg[3] >= 0.5) {
+        const lch = toOKLCH(ownBg);
+        const tintedLight = backgroundPolarity === 'light' && lch.C >= 0.012 && lch.L > 0.85;
+        const tintedDark = backgroundPolarity === 'dark' && lch.C >= 0.035 && lch.L < 0.32;
+        if (tintedLight || tintedDark) {
+          rowWashCount++;
+          if (rowWashExamples.length < 6) rowWashExamples.push(`${shortLabel(el)} (C=${lch.C.toFixed(3)}, L=${lch.L.toFixed(2)})`);
+        }
+      }
+    }
+  }
+  const heavyBoldElementRatio = totalWeightText ? +(heavyBoldText / totalWeightText).toFixed(4) : 0;
+  const structuralRadiiCount = distinctRadii.filter((rad) => rad > 0 && rad < 500).length;
+  dropShadowBlurSum = Math.round(dropShadowBlurSum);
   let fullWidthRuleCount = 0;
   let decorativeUnderlineCount = 0;
   let heroSecondaryUnderline = false;
@@ -945,6 +1123,10 @@ export function collectStudioTelemetry(opts = {}) {
       loadedFonts,
       isMonoscale,
       italicAccentWordInHeading,
+      heavyHeadingWeight,
+      kpiWeight,
+      uiLabelWeight,
+      heavyBoldElementRatio,
     },
     color: {
       distinctSaturatedHues,
@@ -966,6 +1148,14 @@ export function collectStudioTelemetry(opts = {}) {
       sideStripeBorderCount,
       listRowRuleClusters,
       isLedger: isLedgerSurface,
+      harshBorderCount,
+      thickBorderCount,
+      cardDropShadowCount,
+      dropShadowBlurSum,
+      borderedRowButtonCount,
+      rowWashCount,
+      structuralRadiiCount,
+      microRingOnly,
     },
     layout: {
       whitespaceEstimate,
@@ -999,6 +1189,12 @@ export function collectStudioTelemetry(opts = {}) {
       hoverLiftExamples,
       untunedGenericHeading,
       hasReducedMotionRule,
+      heavyBoldExamples,
+      harshBorderExamples,
+      thickBorderExamples,
+      cardShadowExamples,
+      borderedRowButtonExamples,
+      rowWashExamples,
     },
   };
 }

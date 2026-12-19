@@ -2,6 +2,25 @@
 
 Observed rendered CSS and visual metrics from Seenry's live catalog (desktop `1440px`, phone `390px`) across **independent design studios, cultural archives, craft tools, typography-led brands and interactive leaders**. Use these real measurements to calibrate scale contrast, negative space, surface restraint and color discipline — never settle for timid SaaS averages.
 
+## Benchmarks from Top 10 Global Design Studios (Live Production CSS)
+
+Full case studies, 12 Universal Laws, and OFL equivalents in [Top 10 Studios](top10-studios.md).
+
+| Studio | Site | Families | Weight ≤500 Share | Tracking / Display `lh` | Real `box-shadow`s | Hairlines & Radii |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Pentagram** | `pentagram.com` | `Plain` (`350/375/400`), `NeueHaas` | **87% ≤500** | `-0.02–0.04em` / `1.0–1.05` | **0** / 17 | `1px` `#ffffff14` (8%), `#f2f2f2` · `0/4/8px` |
+| **Collins** | `wearecollins.com` | `Portrait Text`, `Graphik` | **100% ≤500** | `-0.25px` / `1.2` (`72px`) | Overlays only (`4–10%` α) | `#f8f8f7 ↔ #1d1d1d` · `16/24px` |
+| **Metalab** | `metalab.com` | `Basis Grotesque`, `PP Eiko`, `Diatype Mono` | **0 ≥600** | `-0.01–0.05em` / `1.0–1.20` | **0** | `1px` `#313033` · `8/16px` |
+| **Work & Co** | `work.co` | `HelveticaNowDisplay`, `Adobe Garamond` | **87% 400/500** | `-0.025–0.2rem` / tight | 2 subtle floating | `1px` `rgba(0,0,0,.2)` · `0px` + `50px` pill |
+| **Bakken & Bæck** | `bakkenbaeck.com` | `bbSans`, `jetBrainsMono` | `400/500` tokens | `-0.5/-1px` / `1.12–1.20` | Hairline rings only (`0 0 0 1px`) | **0 `border`s** · `#f5f5f5/#ededed` · `0/3/4px` |
+| **Instrument** | `instrument.com` | `Instrument Sans/Serif/Mono` | **100% `400`** | `-0.01–0.05em` / `0.79–0.85` | **0** / 1 | `1px` theme fg · `8/24/999px` |
+| **Studio Dumbar** | `studiodumbar.com` | `Graphik`, `Haas Display` | **84% `400`** | `-0.02–0.04em` / `0.90–1.05` | Minimal controls/modals | `1px` · `0/4px` |
+| **Locomotive** | `locomotive.ca` | `LocomotiveNew`, `HelveticaNowDisplay` | `400/450` display | `0`, `+.04em` / `1.0–1.10` (`4.67–7.33×`) | Focus/overlays only | `1px` `#d4dae0/#e4eaed/#f0f4f7` · `0/10px` |
+| **Gretel** | `gretelny.com` | `Akkurat` (`400/600`) | `400/600` override | `-0.02em` / `1.0–1.25` | Modal + `1px` 4% ring | `1px` `rgba(0,0,0,.08–.12)` · `0/3px` |
+| **Base Design** | `basedesign.com` | `baseGrotesk` (`100/300`) | **97% ≤300** | `-0.02em` / `1.0–1.10` | **0** / 3 | `1px` `#e0e0e0/#eee` · **`0px` sharp** |
+| **Dia Studio** | `dia.tv` | `JJannon-Book` (+ Italic) | Book (~`400`) | Literary serif | **0** | Zero UI border noise |
+| **Bureau Borsche** | `bureauborsche.com` | `Arial, sans-serif` | **100% `400`** | System default | **0** (focus ring only) | `1px` minimal chrome |
+
 ## Independent Design Studios & Cultural Archives
 
 | Studio / Archive | Seenry Ref | Typefaces | Display → Body (Ratio) | Palette (Paper / Ink / Accent) | Shadows & Surface DNA |
@@ -57,6 +76,6 @@ Observed rendered CSS and visual metrics from Seenry's live catalog (desktop `14
 ## Key Measured Takeaways
 
 - **Whitespace & clutter:** 5/5 benchmark work averages **70.5% whitespace** and **0.097 edge density** (vs 59.5% / 0.139 in 1–2/5 slop).
-- **Zero-shadow majority:** **54.2%** of inspected studio pages declare `0` `box-shadow`s; hierarchy relies on space, paper tone and `1px` hairlines.
-- **Scale & tracking:** Expressive display headlines run **48–284px** (`3.4×–16.2×` body) at `w300–600`, `0.95–1.10` leading, `-0.02em` to `-0.06em` tracking. Phone display scales to `55–65%` of desktop (or deliberate `1.0×` Swiss monoscale).
+- **Weight-500 Ceiling & Zero-shadow majority:** Across 12 top global studios, **`≥ 80%` of declarations are `300–500`** (`Instrument`, `Bureau Borsche`: 100% `400`; `Metalab`: `0` ≥ `600`; `Collins`: 100% `400/500`), and over half ship **0 resting `box-shadow`s**. `700+` requires explicit poster/brutalist justification.
+- **Scale & tracking:** Expressive display headlines run **48–284px** (`3.4×–16.2×` body) at `w300–500` (rare `600` max), `0.82–1.15` leading, `-0.015em` to `-0.055em` tracking. Phone display scales to `55–65%` of desktop (or deliberate `1.0×` Swiss monoscale).
 - **Re-measure live:** Pull fresh measurements from Seenry MCP via `compare_measurements`, `get_tokens`, `get_design(focus)` and `get_page_motion` (see [MCP routing](mcp-routing.md)).

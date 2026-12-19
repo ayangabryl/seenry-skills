@@ -8,22 +8,24 @@ A brand's wordmark, product interface, physical object, photograph or venue deci
 
 ## Typography: studio voice and bimodal optical scale
 
-Empirical truth from Seenry's 25-studio canon ([Studio DNA](studio-dna.md)): **87.5% of benchmark design studios do NOT use Inter as their primary brand voice.** Untuned `Inter` or `system-ui` on a brand surface reads as generated. Choose an intentional, self-hostable typeface from `seenry-identity` ([type catalog](../../seenry-identity/references/type.md)) that sounds like the subject's real headline.
+Empirical truth from Seenry's 25-studio canon ([Studio DNA](studio-dna.md)) and the 12 measured global studios ([Top 10 Studios](top10-studios.md)): **12/12 top studios avoid default `Inter`, and `≥ 80%` of declarations stay at weight `300–500` (`400` is the single highest-signal studio weight — Instrument 100% `400`, Bureau Borsche 100% `400`, Metalab 0 declarations ≥ `600`).** Untuned `Inter` or `system-ui` on a brand surface reads as generated. Choose an intentional, self-hostable typeface from `seenry-identity` ([type catalog](../../seenry-identity/references/type.md)) that sounds like the subject's real headline.
 
 Commit to **bimodal scale discipline** — never the timid `1.5×–2.0×` dead zone:
-- **Expressive display mode (`3.4×–16×` H1:body):** Tight negative tracking (`-0.025em` to `-0.05em`), `0.95–1.08` leading, deliberate weight (`300–600`, or heavy condensed wordmark only when intentional). Seen in `Spiral` (`3.43×`), `DAIKUHARA` (`4.38×`), `Vercel` (`4.57×`), `Cosmos` (`4.63×`), `Mobbin` (`5.00×`), `Metalab` (`5.50×`), `RXK Studio` (`7.50×`), `Pangram Pangram` (`10.36×`), `Dennis Snellenberg` (`12.50×`), `Bürocratik` (`16.17×`).
+- **Expressive display mode (`3.4×–16×` H1:body):** Tight negative tracking (`-0.025em` to `-0.05em`), `0.85–1.10` leading, restrained weight (**`300–500`**, rare `600` max; `700+` only for explicit poster/brutalist briefs). Seen in `Spiral` (`3.43×`), `DAIKUHARA` (`4.38×`), `Vercel` (`4.57×`), `Cosmos` (`4.63×`), `Mobbin` (`5.00×`), `Metalab` (`5.50×`), `RXK Studio` (`7.50×`), `Pangram Pangram` (`10.36×`), `Dennis Snellenberg` (`12.50×`), `Bürocratik` (`16.17×`).
 - **Swiss archival monoscale (`1.0×` uniform scale):** One disciplined reading size (`12.5–21px`) where column position, `1px` rules, open paper and ink value carry 100% of hierarchy. Seen in `The New Company` (`13px`), `Are.na` (`12.5px`/`19.2px`), `Fey` (`21px`).
 
-### Proven 100% OFL / Self-Hostable Studio Pairings
+### Proven 100% OFL / Fontshare Studio Pairings (Rotate — No Monoculture)
 
 | Studio Voice | Display | Body / UI | Archival Index / Data |
 | --- | --- | --- | --- |
-| Warm editorial minimal (Midday 5/5) | `Hedvig Letters Serif` | `Hedvig Letters Sans` | `Geist Mono` |
-| European cultural studio (Lué / RXK) | `EB Garamond` or `Instrument Serif` | `Instrument Sans` | `Geist Mono` |
-| Technical lab / telemetry (Spiral 5/5) | `Funnel Display` | `Instrument Sans` | `Geist Mono` |
-| Swiss architectural (Vercel 4.5/5) | `Geist` (tight tracked) | `Geist` | `Geist Mono` |
-| Independent agency / bold | `General Sans` or `Switzer` | `General Sans` / `Newsreader` | `Geist Mono` |
-| Literary / museum / print | `Fraunces` or `Cormorant Garamond` | `Hanken Grotesk` | `Geist Mono` |
+| Swiss Editorial (Pentagram / Vercel) | `Geist` or `Switzer` (`ITF-FFL`) | `Geist` / `Switzer` (`400–500`) | `Geist Mono` |
+| Brand Cinema + Literary (Collins) | `Newsreader` (upright `400`, `opsz`) | `Hanken Grotesk` (`400–500`) | `IBM Plex Mono` |
+| Warm editorial minimal (Midday 5/5) | `Hedvig Letters Serif` (`400`) | `Hedvig Letters Sans` (`400`) | `Geist Mono` |
+| Obsidian product stage (Metalab) | `General Sans` (`ITF-FFL`) + `Newsreader` | `General Sans` (`400–450`) | `Geist Mono` |
+| Functional minimal (Work & Co) | `Albert Sans` or `Geist` | `Albert Sans` (`400–500`) | `Commit Mono` |
+| Scandinavian warm tech (Bakken & Bæck) | `Schibsted Grotesk` or `Manrope` | `Schibsted Grotesk` (`400–500`) | `JetBrains Mono` |
+| Technical lab / telemetry (Spiral 5/5) | `Funnel Display` | `Host Grotesk` (`400–500`) | `Geist Mono` |
+| Literary / museum / print (Base / Dia) | `EB Garamond` or `Source Serif 4` (`400`) | `Hanken Grotesk` / `Golos Text` | `IBM Plex Mono` |
 
 - Measure kept references with `node scripts/type_probe.mjs <url>` or MCP `get_tokens`.
 - Expressive display faces (`Funnel Display`, `Hedvig Letters Serif`, `Bricolage Grotesque`, `Syne`, `Fraunces`, `Archivo`, `Big Shoulders Display`) work brilliantly when tuned with real optical tracking, paired with a disciplined UI face, and grounded in the brief — never left at loose defaults or paired with italic-word gimmicks.
@@ -42,6 +44,7 @@ Every palette must name its real origin (material, photograph, archive paper, pr
 
 ## Surfaces, radii and imagery
 
-- **Zero drop shadows by default.** Over half of inspected 5/5 studio pages have literally `0` `box-shadow` declarations; reserve elevation shadows strictly for floating overlays (menus, dialogs, toasts).
+- **Zero muddy drop shadows by default.** Pentagram, Metalab, Instrument, Base Design, Dia, and Bureau Borsche ship `0` real card shadows. Separate in-flow surfaces with tonal steps and whisper `1px` hairlines (`rgba(0,0,0,0.06–0.08)` light / `rgba(255,255,255,0.07–0.09)` dark); reserve `1px` micro-rings for controls and low-alpha (`4–12%`) scrims strictly for floating overlays (menus, dialogs, toasts).
+- **Ban default Tier 2 palettes** (cream+terracotta, beige+forest-green) and Tier 1 indigo/purple neon gradients.
 - **Strict radius discipline (`<= 2` values):** Either architectural sharp (`0–4px`, like Aino, Midday, RXK, Spiral) OR cohesive gallery frames (`12–16px`) with pill controls (`999px`).
 - **One imagery decision hero to footer:** Flat full-resolution product UI (`Linear`, `Midday`, `Spiral`), commissioned-grade photography plates in one lighting/crop grammar (`Aino`, `Cosmos`, `DAIKUHARA`), or pure typographic architecture (`Bürocratik`, `Fey`, `RXK`). See [imagery](imagery.md) and [image composition](image-composition.md).

@@ -716,6 +716,26 @@
                         "minimum": 100,
                         "maximum": 900
                       }
+                    },
+                    "heavyHeadingWeight": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 900
+                    },
+                    "kpiWeight": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 900
+                    },
+                    "uiLabelWeight": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 900
+                    },
+                    "heavyBoldElementRatio": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
                     }
                   },
                   "additionalProperties": false
@@ -860,6 +880,44 @@
                     },
                     "isLedger": {
                       "description": "Set true only for explicit ruled archival index/ledger surfaces.",
+                      "type": "boolean"
+                    },
+                    "harshBorderCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "thickBorderCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "cardDropShadowCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "dropShadowBlurSum": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20000
+                    },
+                    "borderedRowButtonCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "rowWashCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "structuralRadiiCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "microRingOnly": {
                       "type": "boolean"
                     }
                   },
@@ -1203,6 +1261,96 @@
                 "type": "number",
                 "minimum": 16,
                 "maximum": 200
+              },
+              "maxUiWeight": {
+                "type": "integer",
+                "minimum": 300,
+                "maximum": 900
+              },
+              "maxBorderAlphaLight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxBorderAlphaDark": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxBorderWidthPx": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "maxBlurryShadows": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "panelRadiusPx": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 64
+                  }
+                ]
+              },
+              "controlRadiusPx": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 64
+                  }
+                ]
+              },
+              "cardPaddingPx": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 128
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 128
+                  }
+                ]
+              },
+              "rowHeightPx": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 16,
+                    "maximum": 128
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 16,
+                    "maximum": 128
+                  }
+                ]
+              },
+              "iconStrokePx": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4
               },
               "videoStageAboveFold": {
                 "type": "boolean"

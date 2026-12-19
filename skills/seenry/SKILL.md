@@ -4,7 +4,7 @@ description: "Designs and builds studio-grade web pages, sites, dashboards and p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.1.0"
+  version: "4.2.0"
 ---
 
 # Seenry
@@ -16,7 +16,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studi
 ## The 5-Stage Studio Creative Direction Loop
 
 1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call Seenry MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [MCP routing](references/mcp-routing.md)), and open **3 full-size refs**. Write `.seenry/studio-brief.md`: **Archetype**, **Dials** (`RICHNESS 1–5 · DENSITY 1–5 · VARIANCE 1–5 · MOTION 0–4 · POLARITY`, [dials & verbs](references/dials-and-verbs.md)), **Cliché Cut**, **Concept**, **Palette/Type Origin**.
-2. **Design system first.** Tag `<html data-seenry-archetype="<id>" data-seenry-richness="<1-5>">`. Pick OFL/foundry fonts via `seenry-identity` (12 voices; no untuned `Inter` or italic-word tropes). Match scale (`3.4×–16×` studio or `1.0×` monoscale, `2.8×–7.5×` landing/VSL/e-com, `1.35×–2.5×` dashboard, `2.0×–3.4×` docs). Rotate 8 palettes and 8 chrome patterns.
+2. **Design system first.** Tag `<html data-seenry-archetype="<id>" data-seenry-richness="<1-5>">`. Pick OFL/foundry fonts via `seenry-identity` (no untuned `Inter` or italic-word tropes). Hold **400–500 weight**, **whisper hairlines**, and **zero card shadows** ([Top 10 Studios](references/top10-studios.md), [dashboard](references/mechanics/dashboard.md)). Match scale (`3.4×–16×` studio or `1.0×` monoscale, `2.8×–7.5×` landing/VSL/e-com, `1.35×–2.5×` dashboard, `2.0×–3.4×` docs). Rotate 8 palettes and 8 chrome patterns.
 3. **Composition & mechanics.** Build in project code (or Canvas v2 MCP). Nail the archetype's UX/conversion beats. Separate bands by whitespace + borderless tonal shifts FIRST (`<= 4` rules; zero standalone CTA underlines). Vary skeletons at `VARIANCE >= 3`, honor `DENSITY` whitespace (`36–52%` dashboard, `52–68%` landing/VSL/e-com, `66–85%` studio), write concrete copy.
 4. **Motion & states.** Apply `seenry-motion`'s frequency gate (`0ms` for 100+/day actions), one signature moment for `MOTION`, `prefers-reduced-motion`, focus rings, hover tint only, press `0.97`, loading, empty, error states.
 5. **Static CI + visual + probe loop (<= 3 rounds).** Run `node scripts/detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `node scripts/measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, and emit/check `DESIGN.md` with `node scripts/design_md.mjs`. Fix blockers; disclose gaps.
@@ -57,7 +57,7 @@ Pass `--studio` on `verify` and `check.mjs` for teardown, pair judge and blind c
 2. **One bold idea, hero to footer.** Carry one organizing principle through type, grid, media and motion.
 3. **References give principles; product gives design.** Never copy one source wholesale unless replicating.
 4. **Real material at real scale.** Stage flat UI or art-directed media — never tilted mockups or icon circles.
-5. **Separate with space first.** Whitespace + borderless tonal shifts before `1px` rules; no standalone CTA underlines; `0` shadows at `R1–2`, subtle elevation at `R4–5`.
+5. **Space first.** Whitespace + tonal shifts before `1px` whisper hairlines; no harsh borders, standalone CTA underlines, muddy card shadows, or row washes (`ELEVENLABS_CLASS_SPEC`).
 6. **True proof, concrete copy.** Zero AI buzzwords, fake scarcity or invented proof unless fictional (`Assumed`).
 7. **Everything works.** Wire or delete every control, link, shortcut and state.
 8. **Patch, never regenerate.** Fix faults surgically; never rewrite approved screens.
@@ -98,7 +98,7 @@ Assumed:     fictional copy, stand-in media or facts to replace
 | Need | Read |
 | --- | --- |
 | Archetype playbooks & chart matrix | [Mechanics router](references/mechanics/index.md), [Dials & verbs](references/dials-and-verbs.md) |
-| Studio laws & 12 OFL voices | [Studio DNA](references/studio-dna.md) |
+| Studio laws & voices | [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
 | MCP routing & research | [MCP routing](references/mcp-routing.md), [research](references/research.md) |
 | Style grammars | `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Anti-slop bans & practices | [bans](references/bans.md), [design practices](references/design-practices.md) |

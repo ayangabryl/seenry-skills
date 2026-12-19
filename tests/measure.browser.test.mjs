@@ -286,3 +286,154 @@ test('dark pass activates :root[data-theme="dark"] in both measure.mjs and revie
   assert.ok(board.darkWidths['1440'].findings.faint.length >= 2, JSON.stringify(board.darkWidths['1440'].findings));
   assert.match(res.stdout, /1440px \(dark\)/);
 });
+
+test('v4.2 quiet-luxury checks catch heavy 700/800 UI, 2px #141517 borders, 0.20a bordered row buttons, row washes & card blur shadows — while whisper-clean ElevenLabs/Metalab/Pentagram pass with 0 v4.2 blockers', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-measure-v42-'));
+
+  const V42_SLOP_DASH = `<!doctype html><html lang="en" data-seenry-archetype="dashboard"><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; background: #f6f7f8; color: #111; padding: 24px; }
+    h1 { font-size: 24px; font-weight: 800; margin: 0 0 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+    .kpi-card { background: #e6f2ee; border: 2px solid #141517; padding: 16px; border-radius: 0; box-shadow: 0 12px 32px rgba(0,0,0,0.14); }
+    .kpi { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .panel { background: #fff; border: 1px solid #c5c7c8; padding: 16px; border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-weight: 600; text-align: left; padding: 8px; }
+    td { padding: 10px 8px; border-bottom: 1px solid #cbcccc; }
+    tr.alert { background: #fbecec; }
+    .row-btn { background: #fff; border: 1px solid #cbcccc; padding: 4px 10px; font-weight: 600; color: #111; border-radius: 4px; transition: opacity 120ms; }
+    .row-btn:active { transform: scale(0.97); }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style></head><body>
+    <h1>Meridian Treasury</h1>
+    <div class="kpis">
+      <div class="kpi-card"><div class="kpi">$4,820,100</div></div>
+      <div class="kpi-card"><div class="kpi">$1,210,000</div></div>
+    </div>
+    <div class="panel"><table>
+      <thead><tr><th>Beneficiary</th><th>Amount</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr class="alert"><td>Acme Ltd</td><td>$12,000</td><td><button class="row-btn">Approve</button></td></tr>
+        <tr class="alert"><td>Beta GmbH</td><td>$18,500</td><td><button class="row-btn">Approve</button></td></tr>
+        <tr><td>Gamma Inc</td><td>$9,400</td><td><button class="row-btn">Approve</button></td></tr>
+        <tr><td>Delta SAS</td><td>$4,200</td><td><button class="row-btn">Approve</button></td></tr>
+        <tr><td>Epsilon Co</td><td>$6,800</td><td><button class="row-btn">Approve</button></td></tr>
+      </tbody>
+    </table></div>
+  </body></html>`;
+
+  const ELEVEN_CLEAN_DASH = `<!doctype html><html lang="en" data-seenry-archetype="dashboard"><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, serif; font-size: 14px; background: #fafafa; color: #09090b; padding: 24px; }
+    h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 16px; }
+    .panel { background: #fff; border: 1px solid rgba(0,0,0,0.07); border-radius: 12px; padding: 20px; }
+    .kpi { font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.025em; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-weight: 400; color: #6b7280; text-align: left; padding: 8px; }
+    td { font-weight: 400; padding: 12px 8px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #dc2626; margin-right: 6px; vertical-align: middle; }
+    .row-btn { background: transparent; border: 1px solid transparent; padding: 4px 10px; font-weight: 500; color: #52525b; border-radius: 6px; transition: background-color 120ms, color 120ms; }
+    .row-btn:focus-visible { outline: 2px solid #09090b; outline-offset: 2px; }
+    .row-btn:active { transform: scale(0.97); }
+    .primary-btn { height: 36px; padding: 0 14px; border-radius: 8px; background: #fff; color: #09090b; font-weight: 500; border: 1px solid transparent; box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03); transition: background-color 120ms; }
+    .primary-btn:focus-visible { outline: 2px solid #09090b; outline-offset: 2px; }
+    .primary-btn:active { transform: scale(0.97); }
+    .popover { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 200px; height: 80px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 12px 32px -8px rgba(0,0,0,0.10); padding: 12px; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style></head><body>
+    <h1>Treasury</h1>
+    <div class="panel">
+      <div class="kpi">$4,820,100</div>
+      <table>
+        <thead><tr><th>Beneficiary</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>Acme Ltd</td><td><span class="dot" data-seenry-dot></span>Review</td><td><button class="row-btn">Inspect</button></td></tr>
+          <tr><td>Beta GmbH</td><td>Settled</td><td><button class="row-btn">Inspect</button></td></tr>
+        </tbody>
+      </table>
+      <button class="primary-btn">New transfer</button>
+    </div>
+    <div class="popover" data-floating>Floating menu</div>
+  </body></html>`;
+
+  const METALAB_CLEAN_STUDIO = `<!doctype html><html lang="en" data-seenry-archetype="studio"><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, serif; font-size: 16px; background: #000000; color: #ffffff; padding: 64px; }
+    h1 { font-size: 88px; font-weight: 400; line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 24px; }
+    p { color: #cac5ca; max-width: 52ch; line-height: 1.45; }
+    .cta { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); color: #fff; text-decoration: none; font-weight: 400; transition: opacity 120ms; }
+    .cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .cta:active { transform: scale(0.97); }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style></head><body>
+    <h1>We make interfaces.</h1>
+    <p>Quiet software engineered for clarity across desktop, web, and mobile platforms since 2006.</p>
+    <a class="cta" href="#work">Selected work</a>
+  </body></html>`;
+
+  try {
+    await withServer({'/slop42': V42_SLOP_DASH, '/eleven': ELEVEN_CLEAN_DASH, '/metalab': METALAB_CLEAN_STUDIO}, async (base) => {
+      const [slop] = await measureUrl({url: `${base}/slop42`, widths: [1440], themes: ['light'], dir, browser, screenshots: false, app: true});
+      assert.equal(slop.typography.heavyHeadingWeight, 800);
+      assert.equal(slop.typography.kpiWeight, 700);
+      assert.ok(slop.typography.uiLabelWeight >= 600);
+      assert.ok(slop.typography.heavyBoldElementRatio > 0.08, `expected bold ratio > 0.08, got ${slop.typography.heavyBoldElementRatio}`);
+      assert.ok(slop.surfaces.thickBorderCount >= 2, `expected thickBorderCount >= 2, got ${slop.surfaces.thickBorderCount}`);
+      assert.ok(slop.surfaces.harshBorderCount >= 3, `expected harshBorderCount >= 3, got ${slop.surfaces.harshBorderCount}`);
+      assert.ok(slop.surfaces.cardDropShadowCount >= 2, `expected cardDropShadowCount >= 2, got ${slop.surfaces.cardDropShadowCount}`);
+      assert.ok(slop.surfaces.dropShadowBlurSum > 24, `expected dropShadowBlurSum > 24, got ${slop.surfaces.dropShadowBlurSum}`);
+      assert.equal(slop.surfaces.microRingOnly, false);
+      assert.equal(slop.surfaces.borderedRowButtonCount, 5);
+      assert.ok(slop.surfaces.rowWashCount >= 2, `expected rowWashCount >= 2, got ${slop.surfaces.rowWashCount}`);
+
+      const [eleven] = await measureUrl({url: `${base}/eleven`, widths: [1440], themes: ['light'], dir, browser, screenshots: false, app: true});
+      assert.equal(eleven.typography.heavyHeadingWeight, 500);
+      assert.equal(eleven.typography.kpiWeight, 500);
+      assert.equal(eleven.typography.uiLabelWeight, 500);
+      assert.equal(eleven.typography.heavyBoldElementRatio, 0);
+      assert.equal(eleven.surfaces.thickBorderCount, 0);
+      assert.equal(eleven.surfaces.harshBorderCount, 0);
+      assert.equal(eleven.surfaces.cardDropShadowCount, 0, 'floating popover must be excluded from in-flow card shadows');
+      assert.ok(eleven.surfaces.dropShadowBlurSum <= 2, `micro-ring 1px floor sheen should keep blur sum <= 2, got ${eleven.surfaces.dropShadowBlurSum}`);
+      assert.equal(eleven.surfaces.microRingOnly, true);
+      assert.equal(eleven.surfaces.borderedRowButtonCount, 0);
+      assert.equal(eleven.surfaces.rowWashCount, 0);
+
+      const [metalab] = await measureUrl({url: `${base}/metalab`, widths: [1440], themes: ['dark'], dir, browser, screenshots: false});
+      assert.equal(metalab.typography.heavyHeadingWeight, 400);
+      assert.equal(metalab.typography.heavyBoldElementRatio, 0);
+      assert.equal(metalab.surfaces.thickBorderCount, 0);
+      assert.equal(metalab.surfaces.harshBorderCount, 0);
+      assert.equal(metalab.surfaces.cardDropShadowCount, 0);
+      assert.equal(metalab.surfaces.microRingOnly, true);
+    });
+  } finally {
+    await browser.close();
+  }
+
+  // Verify review_board.mjs enforces ALL 5 v4.2 codes in --app mode (NOT skipped by appSkip!)
+  const slopFile = join(dir, 'slop42.html');
+  const slopOut = join(dir, 'review-slop42');
+  writeFileSync(slopFile, V42_SLOP_DASH);
+  const resSlop = spawnSync(process.execPath, [resolve('skills/seenry/scripts/review_board.mjs'), slopFile, '--out', slopOut, '--widths', '1440', '--app', '--playwright', playwright], {encoding: 'utf8', timeout: 60000});
+  assert.equal(resSlop.status, 0, resSlop.stderr || resSlop.stdout);
+  const boardSlop = JSON.parse(readFileSync(join(slopOut, 'board.json'), 'utf8'));
+  for (const code of ['HEAVY_BOLD_SLOP', 'HARSH_BORDER_SLOP', 'DROP_SHADOW_SLOP', 'BORDERED_ACTION_SPAM', 'ROW_WASH_SLOP']) {
+    assert.ok(boardSlop.antiSlopCodes.includes(code), `review_board --app must flag ${code}, got ${JSON.stringify(boardSlop.antiSlopCodes)}`);
+  }
+
+  // Clean ElevenLabs fixture in --app mode has ZERO v4.2 anti-slop codes
+  const cleanFile = join(dir, 'eleven.html');
+  const cleanOut = join(dir, 'review-eleven');
+  writeFileSync(cleanFile, ELEVEN_CLEAN_DASH);
+  const resClean = spawnSync(process.execPath, [resolve('skills/seenry/scripts/review_board.mjs'), cleanFile, '--out', cleanOut, '--widths', '1440', '--app', '--playwright', playwright], {encoding: 'utf8', timeout: 60000});
+  assert.equal(resClean.status, 0, resClean.stderr || resClean.stdout);
+  const boardClean = JSON.parse(readFileSync(join(cleanOut, 'board.json'), 'utf8'));
+  for (const code of ['HEAVY_BOLD_SLOP', 'HARSH_BORDER_SLOP', 'DROP_SHADOW_SLOP', 'BORDERED_ACTION_SPAM', 'ROW_WASH_SLOP']) {
+    assert.ok(!boardClean.antiSlopCodes.includes(code), `clean ElevenLabs fixture must NOT flag ${code}, got ${JSON.stringify(boardClean.antiSlopCodes)}`);
+  }
+});

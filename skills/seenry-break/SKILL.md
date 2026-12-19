@@ -4,7 +4,7 @@ description: "Stress-tests a component or screen with realistic worst-case data 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.1.0"
+  version: "4.2.0"
 ---
 
 # Seenry Break

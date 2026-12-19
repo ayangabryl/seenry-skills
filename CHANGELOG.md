@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.2.0
+
+### Top-10 World Studio Craft, ElevenLabs Quiet-Luxury Restraint & Premium Foundry+OFL Typography
+
+- **Uniform `v4.2.0` across all 13 canonical skills** (`seenry` through `seenry-video`).
+- **New `skills/seenry/references/top10-studios.md`**: 12 Universal Laws + measured live production CSS matrix across Pentagram, Collins, Metalab, Work & Co, Bakken & Bæck, Instrument, Studio Dumbar, Locomotive, Gretel/Base Design, and Dia/Bureau Borsche, with case studies and free/OFL equivalent pairings.
+- **Quiet-Luxury Product UI Floor (`ELEVENLABS_CLASS_SPEC`)** embedded in `skills/seenry/references/mechanics/dashboard.md`: `400/500` weight ceiling, whisper `1px` hairlines (`rgba(0,0,0,0.06–0.08)` light / `rgba(255,255,255,0.07–0.09)` dark), zero muddy in-flow card shadows (micro-ring interactive triggers only), concentric `8–12px` panel / `6–8px` control radii, ghost-first table row actions, and `6px` status dots instead of full-row pastel washes.
+- **Premium Foundry + Live-Verified OFL/Fontshare Typography** (`skills/seenry-identity/references/type.md`, `skills/seenry-craft/SKILL.md`, `look.md`, `benchmarks.md`, `bans.md`, `design-practices.md`, `studio-dna.md`, `seenry/SKILL.md`): fixed `600–800` / `500–600` heading drift down to `400–500`, added 16 commercial foundry benchmarks → live-verified free equivalents (`OFL-1.1` / `ITF-FFL`), and codified the `11px → 160px` optical tracking/leading table & continuous formula.
+- **Upgraded All 3 Verification Scripts (`measure.mjs`, `detect.mjs`, `review_board.mjs`)**:
+  - `measure.mjs`: emits computed `heavyHeadingWeight`, `kpiWeight`, `uiLabelWeight`, `heavyBoldElementRatio`, `harshBorderCount` (`>=1.5px` or perceived alpha `>=0.14`), `thickBorderCount`, `cardDropShadowCount` (in-flow `blur >= 6px`), `dropShadowBlurSum`, `borderedRowButtonCount`, `rowWashCount`, `structuralRadiiCount`, and `microRingOnly`.
+  - `detect.mjs`: adds static CI checks `HEAVY_BOLD_SLOP`, `HARSH_BORDER_SLOP`, and `DROP_SHADOW_SLOP` (sparing `1px` micro-rings and floating overlays).
+  - `review_board.mjs`: replaces flat `>= 700` check with v4.2 `HEAVY_BOLD_SLOP`, `HARSH_BORDER_SLOP`, `DROP_SHADOW_SLOP`, `BORDERED_ACTION_SPAM`, and `ROW_WASH_SLOP` — all active in `--app` / dashboard mode (never skipped in `appSkip`).
+- **Regression Tests**: added v4.2 slop + whisper-clean ElevenLabs/Metalab/Pentagram fixtures to `tests/detect.test.mjs` and `tests/measure.browser.test.mjs`.
+
 ## 4.1.0
 
 ### Senior Designer Brain, Archetype Mechanics, Studio Dials, Instant CLI Tools & Local Canvas Fixes

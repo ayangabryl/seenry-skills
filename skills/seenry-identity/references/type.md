@@ -206,13 +206,34 @@ Starting pairs, each a different reading. Set at least three of them with the re
 | Accessibility-first | Atkinson Hyperlegible Next | the same | — | Letters that cannot be confused |
 | Japanese or multilingual | M PLUS 1, Onest, IBM Plex | the same | — | Script coverage first |
 
-How to use any of them:
-- **Display** (40px and up): the identity face, weight 600–800 or a light weight at very large size, tracking −0.02 to −0.04em, line height 0.9–1.05, two lines at most on a phone.
-- **Headings** (20–36px): the identity face or the UI face at 600, tracking −0.01em.
-- **Body** (16–18px web, 17pt iOS): the UI face at 400, line height 1.45–1.6, 60–75 characters a line.
-- **UI** (13–15px): the UI face at 500 for labels and buttons; never below 12px.
-- **Numbers**: tabular figures in tables, prices and timers.
+How to use any of them (**v4.2 Weight-500 Ceiling Law — zero `HEAVY_BOLD_SLOP`**):
+- **Display** (`40px` and up): the identity face at **`400–500`** (occasionally `300–350` at `>= 64px`), tight tracking **`-0.026em` to `-0.048em`**, line height `0.94–1.12`, two lines at most on a phone. `700+` requires an explicit `brutalist`/`poster` brief!
+- **Headings** (`20–39px`): **`400–500`**, tracking `-0.012em` to `-0.026em`, line height `1.12–1.28`.
+- **Card Titles & KPIs**: **`450–500`** (`tabular-nums` in tables/KPI grids; `lining-nums proportional-nums` for standalone inline hero figures).
+- **Body** (`16–18px` web, `17pt` iOS): the UI face at **`400`**, line height `1.48–1.60`, `60–65ch` measure (`<= 75ch`).
+- **UI Controls, Buttons, Nav & Table Headers**: **`400–500`** (`400–450` on `th`, sentence case, muted ink); never `>= 600`, never below `12px`.
 - A display-only face (Reglo, Bagnard, Gap Sans, Ribes, Basteleur) never sets body text or UI.
+
+### Optical Tracking & Leading Curve (`11px → 160px`)
+
+```css
+/* Continuous tracking formula for neo-grotesks at `size` px:
+   trackingEm(size) = clamp(-0.048, 0.018 - 0.0135 * Math.log2(size / 10), 0.012) */
+html { font-optical-sizing: auto; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+```
+
+| Size Tier | Role | `font-size` | `font-weight` | `letter-spacing` | `line-height` | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Micro** | Dense meta, chart ticks | `11–12px` *(min `12px` UI)* | `400–450` | `+0.012em` to `+0.006em` | `1.35` | `tabular-nums` on ticks |
+| **Caption** | Captions, table headers | `13px` | `400–450` | `+0.004em` to `0em` | `1.40` | sentence case, muted ink |
+| **UI Control** | Nav, buttons, inputs, rows | `14–15px` *(`16px` mobile inputs)* | `400–500` | `0em` to `-0.005em` | `1.42–1.48` | `tabular-nums` in tables |
+| **Body** | Long-form prose | `16–18px` | `400` | `-0.006em` to `-0.010em` | `1.48–1.60` | `text-wrap: pretty`, `≤ 65ch` |
+| **Card Title** | Dashboard cards, modules | `16–20px` | `450–500` | `-0.012em` to `-0.016em` | `1.28–1.35` | Never `32px` inside dense cards |
+| **Subheading** | H3 / panel headings | `20–26px` | `400–500` | `-0.016em` to `-0.020em` | `1.22–1.28` | `text-wrap: balance` |
+| **Section H2** | Section anchors | `28–40px` | `400–500` | `-0.020em` to `-0.026em` | `1.12–1.18` | `text-wrap: balance`, high `opsz` |
+| **Display H1** | Marketing / product hero | `44–64px` | `400–500` | `-0.026em` to `-0.034em` | `1.04–1.12` | `text-wrap: balance`, `opsz: 32–72` |
+| **Hero Monument** | Editorial / launch poster | `72–112px` | `350–450` | `-0.034em` to `-0.042em` | `1.00–1.06` | `text-wrap: balance` |
+| **Ultra-Display** | Wordmark / giant figure | `120–160px` | `350–400` | `-0.042em` to `-0.048em` | `0.94–1.00` | Optical left-edge align |
 
 ## Premium foundries
 
@@ -231,7 +252,28 @@ For a brand with a budget, licensed type is the biggest single step up: the draw
 | Swiss Typefaces | Suisse Int'l | Swiss neo-grotesk |
 | Monotype | Helvetica Now, Neue Haas Grotesk | The originals the free grotesks imitate |
 
-Free near-matches for comping without a license: Switzer or Instrument Sans for Swiss grotesks, Newsreader for Tiempos-like text, Open Runde for GT Maru or SF Rounded, Bodoni Moda for Didones.
+### 16 Commercial Foundry Benchmarks → Live-Verified Free Equivalents
+
+| # | Paid Foundry Face | Foundry | Real-World Reference | Verified Free Near-Match (`OFL-1.1` / `ITF-FFL`) |
+| --- | --- | --- | --- | --- |
+| 1 | **KMR Waldenburg** | KMR / kimera | ElevenLabs | `Inter` (`opsz` + `cv02`/`cv03`/`cv04`/`cv11`/`ss01`) or `Schibsted Grotesk` |
+| 2 | **Söhne** | Klim Type Foundry | Stripe, flagship SaaS | `Switzer` (`ITF-FFL`) or `Geist` (`OFL-1.1`) |
+| 3 | **Suisse Int'l** | Swiss Typefaces | Pentagram, Collins | `Switzer` (`ITF-FFL`) or `Hanken Grotesk` (`OFL-1.1`) |
+| 4 | **Neue Haas Grotesk** | Monotype / Commercial Type | Apple-adjacent archival | `Inter Tight` + `Inter` (`opsz`) or `Switzer` (`ITF-FFL`) |
+| 5 | **PP Neue Montreal** | Pangram Pangram | Metalab, contemporary Swiss | `General Sans` (`ITF-FFL`) or `Host Grotesk` (`OFL-1.1`) |
+| 6 | **ABC Diatype** | Dinamo | Museums, systems, editorial | `Geist` or `Hanken Grotesk` (`OFL-1.1`) |
+| 7 | **ABC Favorit** | Dinamo | Creative studios, AI products | `Host Grotesk` or `Mona Sans` (`wdth 104–108%`) |
+| 8 | **GT America** | Grilli Type | Product marketing, fintech | `Schibsted Grotesk` or `Albert Sans` (`OFL-1.1`) |
+| 9 | **Untitled Sans** | Klim Type Foundry | Anonymous quiet UI | `Geist` or `Golos Text` (`OFL-1.1`) |
+| 10 | **Matter** | Displaay | Industrial-tech, hardware | `Albert Sans` or `Onest` (`OFL-1.1`) |
+| 11 | **Aeonik** | CoType Foundry | SaaS & AI dev flagships | `General Sans` or tuned `Satoshi` (`ITF-FFL`) |
+| 12 | **Tiempos** *(Text/Headline)* | Klim Type Foundry | Stripe Press, long-form | `Newsreader` (`opsz 6..72`) or `Source Serif 4` (`opsz 8..60`) |
+| 13 | **PP Editorial New** | Pangram Pangram | Luxury essays at `400` | `Newsreader` (`opsz 72`) or `Cormorant Garamond` (`≥ 32px`) |
+| 14 | **GT Alpina** | Grilli Type | Expressive Swiss serif | `Hedvig Letters Serif` or `Literata` (`opsz 7..72`) |
+| 15 | **Berkeley Mono** | U.S. Graphics Co. | Terminal-grade dev craft | `Commit Mono` or `Geist Mono` (`OFL-1.1`) |
+| 16 | **Söhne Mono** | Klim Type Foundry | Quiet financial/API figures | `Geist Mono` or `IBM Plex Mono` (`OFL-1.1`) |
+
+> **Live-verified `.woff2` / variable notes:** `@fontsource-variable/geist` (`v5.3.1`) and `@fontsource-variable/geist-mono` ship **both `normal` and `italic` variable cuts** (Google Fonts CSS serves `normal` only). Fontshare (`ITF-FFL`) serves variable `@1` normal for `switzer`, `general-sans`, `satoshi`, `sentient`, `gambetta`, `erode` with static `400/500` italics — record `license: "ITF-FFL"`, never `"OFL-1.1"`. `Onest` and `Golos Text` have no italic cut: keep `font-synthesis: none`.
 
 ## Pairing
 
@@ -246,9 +288,9 @@ Untuned free fonts are what makes a page look templated.
 
 - **Display tracking:** tighten as size grows: about −0.01em at 32px, −0.02em at 48px, −0.03 to −0.04em at 96px and above. Line height 0.9–1.05 for display, 1.4–1.6 for body.
 - **Optical sizes:** use the axis (`font-optical-sizing: auto`) or the Display cut at large sizes (Inter Display, Newsreader's display range).
-- **Inter:** `font-feature-settings: "cv11", "ss01", "ss03"` (single-storey a, open digits, round quotes), plus `"tnum"` in tables.
-- **Numbers:** `font-variant-numeric: tabular-nums` where numbers line up or change; lining figures in UI, old-style in long text if the face has them.
-- **Weights:** two or three per family. The contrast between 400 and 600 does more than five weights.
+- **Inter:** `font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";` (single-storey a, open digits, round quotes), plus `font-variant-numeric: tabular-nums` in tables/columns.
+- **Numbers:** `font-variant-numeric: tabular-nums` where numbers line up or change; proportional lining figures in standalone inline hero stats.
+- **Weights:** two or three per family. **`400` vs `500` (with `450` fractional variable weights on titles/KPIs)** delivers calm studio hierarchy without `600/700` shouting.
 - **Italic:** use the real italic, never a synthesized slant (`font-synthesis: none`). Check it exists (`identity.mjs info`); Open Runde, Manrope and Bricolage have none.
 
 ## Overused, and when they are still right

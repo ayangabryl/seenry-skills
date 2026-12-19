@@ -12,6 +12,10 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 - Stacking full-width `border-top` / `border-bottom` dividers between every section or short list. Step down the ladder: Whitespace (`80–144px`) → Scale → Borderless tonal shift → Earned `1px` hairline (`<= 4` on expressive pages).
 - Permanent standalone underlines on buttons, hero secondary CTAs, headings, card titles or nav links (`0/25` real studios). Reserve underlines strictly for inline `<p>` prose links.
 - Double-bordered box-in-box nesting (`nestedBorderDepth >= 2`) or thick colored `border-left` card stripes.
+- Harsh borders (`>= 1.5px` or opaque `#000`/`#999`/`#ccc`/`#cbd5e1` `>= 0.14α`); use `1px` `0.06–0.08α` light / `0.07–0.09α` dark.
+- Repeated bordered row-action buttons (`BORDERED_ACTION_SPAM`). Use ghost-first actions revealed on row hover.
+- Full-width pastel alert row washes or mint KPI slabs (`ROW_WASH_SLOP`). Use a `6px` dot + muted AA word on clean ground.
+- Cloning `"Darkroom"` / theme toggle buttons into unrelated top-right headers next to primary CTAs.
 - Rewriting a whole screen to fix one fault. Patch the fault surgically.
 
 ## Color and surface slop
@@ -21,14 +25,14 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 - Default framework blue (`#3b82f6`, `#2563eb`, `#2b62e3`, `#6366f1`) or pale tinted panels in multiple hues.
 - Tier 2 "new AI slop" palette defaults: warm cream + terracotta/rust OR beige + forest green + gold (`0/25` real studios). Rotate across 8 domain-true palette families (crisp white, cool stone, lab white, matte obsidian, pure black, mineral pigment, flat Swiss chromatic, earned warm paper).
 - Muddy navy-slate dark mode (`#0f172a`) or pure `#000000` with glowing borders. Dark mode uses matte `#121212`–`#181818` and quiet tonal steps.
-- Drop shadows on every card or typed raw hex/pixel literals where design tokens belong.
+- In-flow card drop shadows (`blur >= 6px`, `DROP_SHADOW_SLOP`) or raw hex literals. Keep `1px` micro-rings and floating scrims only.
 
 ## Type slop
 
 - Untuned `Inter`, `Roboto` or `system-ui` as the sole brand voice on a landing, studio or editorial page.
 - Tier 2 font monoculture: reflexive `Instrument Serif`, `Fraunces`, `Syne` or `Space Grotesk` defaults. Rotate across 12 OFL voices (`Geist`, `Plus Jakarta Sans`, `DM Sans`, `Schibsted Grotesk`, `Archivo`, `Bricolage Grotesque`, `Funnel Display`, `Newsreader`, `Hedvig Letters`, `EB Garamond`, `Source Serif 4`, `Libre Baskerville`).
 - Single italic serif word inside a sans headline (`0/25` real studios) or two-tone headlines with a grey second clause.
-- Timid `1.5×–2.0×` display-to-body scale, loose `0em` display tracking or heavy `700–800` default headings.
+- **`HEAVY_BOLD_SLOP`**: `700–900` headings/KPIs/buttons/`th`, `>= 600` UI labels, or `> 8%` bold ratio. Cap at `400–500` (`top10-studios.md`).
 - Decorative pill eyebrows or colored status dots above every section heading.
 - Monospace as decorative garnish on ordinary marketing paragraphs, captions or footers.
 

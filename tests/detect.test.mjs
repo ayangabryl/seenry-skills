@@ -103,3 +103,45 @@ test('detect.mjs protects authentic studio idioms (11px tabular mono indices, >8
   assert.equal(ecomRich.filter(f => f.severity === 'high').length, 0, JSON.stringify(ecomRich));
   assert.equal(detectPaths([studioFile]).blockers, 0);
 });
+
+test('detect.mjs enforces v4.2 HEAVY_BOLD_SLOP, HARSH_BORDER_SLOP, and DROP_SHADOW_SLOP while sparing micro-rings & floating popovers', () => {
+  const heavySlop = scanSource(`<!doctype html><html data-seenry-archetype="dashboard"><style>
+    body { background: #fafafa; color: #09090b; font-family: "Geist", sans-serif; }
+    h1 { font-size: 24px; font-weight: 800; }
+    .kpi { font-weight: 700; }
+    button { font-weight: 700; border: 2px solid #141517; }
+    .card { border: 1px solid #cbcccc; box-shadow: 0 12px 32px rgba(0,0,0,0.14); }
+  </style><body><h1>Treasury</h1><div class="kpi">$1.2M</div><div class="card">Data</div><button>Approve</button></body></html>`, 'v42-slop.html');
+  const codes = new Set(heavySlop.map(f => f.code));
+  assert.ok(codes.has('HEAVY_BOLD_SLOP'), `missing HEAVY_BOLD_SLOP in ${JSON.stringify([...codes])}`);
+  assert.ok(codes.has('HARSH_BORDER_SLOP'), `missing HARSH_BORDER_SLOP in ${JSON.stringify([...codes])}`);
+  assert.ok(codes.has('DROP_SHADOW_SLOP'), `missing DROP_SHADOW_SLOP in ${JSON.stringify([...codes])}`);
+
+  // Tailwind utility equivalents
+  const twSlop = scanSource(`<div class="border-2 border-zinc-300"><h2 class="font-bold">Revenue</h2><button class="font-extrabold">Save</button></div>`, 'tw.tsx', {archetype: 'dashboard'});
+  const twCodes = new Set(twSlop.map(f => f.code));
+  assert.ok(twCodes.has('HEAVY_BOLD_SLOP'), JSON.stringify([...twCodes]));
+  assert.ok(twCodes.has('HARSH_BORDER_SLOP'), JSON.stringify([...twCodes]));
+
+  // Whisper-clean ElevenLabs / Metalab / Pentagram fixture passes with 0 blockers (sparing 1px micro-ring + floating popover!)
+  const elevenClean = scanSource(`<!doctype html><html data-seenry-archetype="dashboard"><style>
+    body { background: #fafafa; color: #09090b; font-family: "Geist", sans-serif; }
+    h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+    .card { background: #fff; border: 1px solid rgba(0,0,0,0.07); border-radius: 12px; }
+    .btn { font-weight: 500; border: 1px solid transparent; box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03); }
+    .popover { box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 12px 32px -8px rgba(0,0,0,0.10); }
+    th { font-weight: 400; color: #6b7280; }
+    td { font-weight: 400; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style><body><h1>Voice Studio</h1><div class="card"><table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Aria</td></tr></tbody></table></div><button class="btn">Generate</button></body></html>`, 'eleven.html');
+  assert.equal(elevenClean.filter(f => f.severity === 'high').length, 0, JSON.stringify(elevenClean));
+
+  const pentagramClean = scanSource(`<!doctype html><html data-seenry-archetype="studio"><style>
+    body { background: #ffffff; color: #121212; font-family: "Switzer", sans-serif; }
+    h1 { font-size: 96px; font-weight: 400; line-height: 1.02; letter-spacing: -0.03em; }
+    .rule { border-top: 1px solid #f2f2f2; }
+    .plate { box-shadow: 0 0 0 1px rgba(0,0,0,0.06); }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style><body><h1>Monographs</h1><div class="rule plate">Exhibition</div></body></html>`, 'pentagram.html');
+  assert.equal(pentagramClean.filter(f => f.severity === 'high').length, 0, JSON.stringify(pentagramClean));
+});
