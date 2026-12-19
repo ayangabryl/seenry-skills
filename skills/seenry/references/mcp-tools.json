@@ -20,10 +20,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "description": "Target surface or project type. Canonical: landing, dashboard, checkout, editorial, mobile, component, pricing. Also accepts forgiving synonyms: vsl, \"vsl funnel\", saas, \"fintech dashboard\", pdp, ecommerce, store, studio, portfolio, docs, \"api docs\", onboarding, paywall."
+            "description": "Target surface or synonym: landing, dashboard, checkout, editorial, mobile, component, pricing, vsl, saas, pdp, studio, docs, onboarding, paywall."
           },
           "archetype": {
-            "description": "Optional explicit archetype override (vsl, dashboard, landing, pricing, ecommerce, studio, mobile-app, docs).",
+            "description": "Optional explicit archetype override.",
             "type": "string",
             "enum": [
               "vsl",
@@ -36,18 +36,30 @@
               "docs"
             ]
           },
+          "studioLineage": {
+            "description": "Optional Top-10 Studio Lineage override.",
+            "type": "string",
+            "enum": [
+              "swiss-architectural-grid",
+              "sculptural-gallery",
+              "editorial-monograph",
+              "precision-obsidian-tool",
+              "tactile-warm-humanist",
+              "kinetic-typographic-poster",
+              "spatial-craft-product",
+              "editorial-commerce"
+            ]
+          },
           "dials": {
-            "description": "Optional explicit Creative Calibration Dials overriding brief-inferred defaults.",
+            "description": "Optional Creative Calibration Dials.",
             "type": "object",
             "properties": {
               "richness": {
-                "description": "1=ascetic minimal, 2=calm editorial, 3=balanced studio, 4=rich tactile, 5=expressive maximal.",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
               },
               "density": {
-                "description": "1=gallery void (~74% ws), 2=airy (~64%), 3=structured (~54%), 4=operator dense (~42%), 5=telemetry compact (~36%).",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
@@ -63,7 +75,6 @@
                 ]
               },
               "motionEnergy": {
-                "description": "0=still, 1=tactile micro, 2=measured studio, 3=choreographed, 4=kinetic signature.",
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 4
@@ -81,7 +92,7 @@
             "additionalProperties": false
           },
           "appearancePlan": {
-            "description": "Optional standalone palette check. Give a trusted accessible baseline from the brief, available model suggestions and keys fixed by the user. Six-digit hex only. For targeted edits use revision instead. Never send raw content.",
+            "description": "Optional standalone palette check (6-digit hex).",
             "type": "object",
             "properties": {
               "base": {
@@ -166,7 +177,7 @@
             "additionalProperties": false
           },
           "revision": {
-            "description": "For a targeted edit only. Include known approved presets, scope listing only user-requested keys, and proposed changes. Omit unknown fields. No free text.",
+            "description": "Targeted edit only. No free text.",
             "type": "object",
             "properties": {
               "approved": {
@@ -417,7 +428,7 @@
             "additionalProperties": false
           },
           "evidence": {
-            "description": "Optional. List only verified local materials by capability. listen audio, inspect images, run tested example, compare numeric data, read text. Never send files or paths.",
+            "description": "Verified local material capabilities only.",
             "type": "object",
             "properties": {
               "requested": {
@@ -452,7 +463,6 @@
             "additionalProperties": false
           },
           "theme": {
-            "description": "Optional target surface polarity when not set in Taste Profile.",
             "type": "string",
             "enum": [
               "light",
@@ -460,7 +470,6 @@
             ]
           },
           "journey": {
-            "description": "Visitor goal. Use marketing for service discovery, campaign for a single offer, vsl for video-led sales/offer funnels, product for buying one item, docs for instructions, portfolio for evaluating work or app for a signed-in task. Omit if unclear.",
             "type": "string",
             "enum": [
               "marketing",
@@ -476,10 +485,10 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 100,
-            "description": "One to four public search terms about the task, e.g. invoice table. No private copy."
+            "description": "1-4 public search terms. No private copy."
           },
           "project": {
-            "description": "Omit unless the host has computed a real 32-character lowercase hexadecimal workspace key. Never guess or send a path.",
+            "description": "Optional 32-hex workspace key. Never send a path.",
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,64}$"
           },
@@ -516,10 +525,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "description": "Target surface or project type. Canonical: landing, dashboard, checkout, editorial, mobile, component, pricing. Also accepts forgiving synonyms: vsl, \"vsl funnel\", saas, \"fintech dashboard\", pdp, ecommerce, store, studio, portfolio, docs, \"api docs\", onboarding, paywall."
+            "description": "Target surface or synonym: landing, dashboard, checkout, editorial, mobile, component, pricing, vsl, saas, pdp, studio, docs, onboarding, paywall."
           },
           "archetype": {
-            "description": "Optional explicit archetype override (vsl, dashboard, landing, pricing, ecommerce, studio, mobile-app, docs).",
+            "description": "Optional explicit archetype override.",
             "type": "string",
             "enum": [
               "vsl",
@@ -532,18 +541,30 @@
               "docs"
             ]
           },
+          "studioLineage": {
+            "description": "Optional Top-10 Studio Lineage override.",
+            "type": "string",
+            "enum": [
+              "swiss-architectural-grid",
+              "sculptural-gallery",
+              "editorial-monograph",
+              "precision-obsidian-tool",
+              "tactile-warm-humanist",
+              "kinetic-typographic-poster",
+              "spatial-craft-product",
+              "editorial-commerce"
+            ]
+          },
           "dials": {
-            "description": "Optional explicit Creative Calibration Dials overriding brief-inferred defaults.",
+            "description": "Optional Creative Calibration Dials.",
             "type": "object",
             "properties": {
               "richness": {
-                "description": "1=ascetic minimal, 2=calm editorial, 3=balanced studio, 4=rich tactile, 5=expressive maximal.",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
               },
               "density": {
-                "description": "1=gallery void (~74% ws), 2=airy (~64%), 3=structured (~54%), 4=operator dense (~42%), 5=telemetry compact (~36%).",
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
@@ -559,7 +580,6 @@
                 ]
               },
               "motionEnergy": {
-                "description": "0=still, 1=tactile micro, 2=measured studio, 3=choreographed, 4=kinetic signature.",
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 4
@@ -620,7 +640,6 @@
                   ]
                 },
                 "briefMismatches": {
-                  "description": "Count differences from required copy, URLs, images and type. Compare locally. Omit when unchecked.",
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 10000
@@ -646,58 +665,54 @@
                     "unchecked"
                   ]
                 },
+                "studioLineage": {
+                  "description": "Optional Top-10 Studio Lineage override.",
+                  "type": "string",
+                  "enum": [
+                    "swiss-architectural-grid",
+                    "sculptural-gallery",
+                    "editorial-monograph",
+                    "precision-obsidian-tool",
+                    "tactile-warm-humanist",
+                    "kinetic-typographic-poster",
+                    "spatial-craft-product",
+                    "editorial-commerce"
+                  ]
+                },
                 "typography": {
                   "type": "object",
                   "properties": {
                     "h1Px": {
-                      "type": "number",
-                      "minimum": 8,
-                      "maximum": 400
+                      "type": "number"
                     },
                     "h2Px": {
-                      "type": "number",
-                      "minimum": 8,
-                      "maximum": 300
+                      "type": "number"
                     },
                     "bodyPx": {
-                      "type": "number",
-                      "minimum": 8,
-                      "maximum": 64
+                      "type": "number"
                     },
                     "h1LineHeight": {
-                      "type": "number",
-                      "minimum": 0.6,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "h1LetterSpacingEm": {
-                      "type": "number",
-                      "minimum": -0.2,
-                      "maximum": 0.5
+                      "type": "number"
                     },
                     "bodyLineHeight": {
-                      "type": "number",
-                      "minimum": 0.8,
-                      "maximum": 3.5
+                      "type": "number"
                     },
                     "bodyMeasureCh": {
-                      "type": "number",
-                      "minimum": 10,
-                      "maximum": 300
+                      "type": "number"
                     },
                     "monoscale": {
-                      "description": "Set true only for deliberate 1.0x Swiss archival monoscale layouts.",
                       "type": "boolean"
                     },
                     "tabularNums": {
-                      "description": "Whether numeric KPIs/tables apply font-variant-numeric: tabular-nums.",
                       "type": "boolean"
                     },
                     "italicAccentWordInHeading": {
-                      "description": "True if a sans heading injects a single italic serif accent word.",
                       "type": "boolean"
                     },
                     "fontRequested": {
-                      "description": "True if the user explicitly requested a specific display font.",
                       "type": "boolean"
                     },
                     "loadedFamilies": {
@@ -712,52 +727,41 @@
                       "maxItems": 12,
                       "type": "array",
                       "items": {
-                        "type": "integer",
-                        "minimum": 100,
-                        "maximum": 900
+                        "type": "number"
                       }
                     },
                     "heavyHeadingWeight": {
-                      "type": "integer",
-                      "minimum": 100,
-                      "maximum": 900
+                      "type": "number"
                     },
                     "kpiWeight": {
-                      "type": "integer",
-                      "minimum": 100,
-                      "maximum": 900
+                      "type": "number"
                     },
                     "uiLabelWeight": {
-                      "type": "integer",
-                      "minimum": 100,
-                      "maximum": 900
+                      "type": "number"
                     },
                     "bodyWeight": {
-                      "type": "integer",
-                      "minimum": 100,
-                      "maximum": 900
+                      "type": "number"
                     },
                     "heavyBoldElementRatio": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "weightObesityRatio": {
-                      "description": "Fraction of visible text at weight >= 700.",
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
+                    },
+                    "pctAtOrBelow500": {
+                      "type": "number"
+                    },
+                    "pctWeightLe500": {
+                      "type": "number"
+                    },
+                    "timidDisplayTension": {
+                      "type": "boolean"
                     },
                     "distinctWeightsCount": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 12
+                      "type": "number"
                     },
                     "monoNonCodeCount": {
-                      "description": "Count of monospace text nodes used for non-code UI garnish rather than code/IDs/timestamps.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     }
                   },
                   "additionalProperties": false
@@ -782,14 +786,10 @@
                       }
                     },
                     "distinctSaturatedHues": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 24
+                      "type": "number"
                     },
                     "surfaceCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 32
+                      "type": "number"
                     },
                     "accentRequested": {
                       "type": "boolean"
@@ -798,26 +798,18 @@
                       "type": "array",
                       "prefixItems": [
                         {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
+                          "type": "number"
                         },
                         {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 0.5
+                          "type": "number"
                         },
                         {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 360
+                          "type": "number"
                         }
                       ]
                     },
                     "accentChroma": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 0.5
+                      "type": "number"
                     },
                     "isBeigeCharcoalMonochrome": {
                       "type": "boolean"
@@ -826,9 +818,7 @@
                       "type": "boolean"
                     },
                     "semanticTokenCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 64
+                      "type": "number"
                     },
                     "domainEditorialRequested": {
                       "type": "boolean"
@@ -840,170 +830,159 @@
                   "type": "object",
                   "properties": {
                     "cardCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "borderedBoxCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "shadowedBoxCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "nestedCardDepth": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 16
+                      "type": "number"
                     },
                     "distinctRadii": {
                       "maxItems": 24,
                       "type": "array",
                       "items": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 9999
+                        "type": "number"
                       }
                     },
+                    "structuralRadiiValues": {
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "distinctStructuralRadii": {
+                      "type": "number"
+                    },
+                    "structuralRadiiCount": {
+                      "type": "number"
+                    },
                     "eyebrowCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
+                    },
+                    "coloredEyebrowCount": {
+                      "type": "number"
                     },
                     "badgeChipCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
+                    },
+                    "badgeSoupCount": {
+                      "type": "number"
+                    },
+                    "maxBadgesInSingleCard": {
+                      "type": "number"
                     },
                     "iconCircleCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
+                    },
+                    "tintedIconBoxCount": {
+                      "type": "number"
+                    },
+                    "iconBoxCardCount": {
+                      "type": "number"
+                    },
+                    "announcementPillCount": {
+                      "type": "number"
+                    },
+                    "heroAnnouncementPillCount": {
+                      "type": "number"
+                    },
+                    "fakeWindowChromeCount": {
+                      "type": "number"
+                    },
+                    "fakeMacOsChromeCount": {
+                      "type": "number"
+                    },
+                    "isSaasPricingClone": {
+                      "type": "boolean"
+                    },
+                    "saasPricingClone": {
+                      "type": "boolean"
+                    },
+                    "pricingCheckmarkCount": {
+                      "type": "number"
+                    },
+                    "repeatedSolidRowActionCount": {
+                      "type": "number"
+                    },
+                    "floatingCalloutCount": {
+                      "type": "number"
+                    },
+                    "glossyGradientCardCount": {
+                      "type": "number"
                     },
                     "gradientCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "equalColumnCardGrids": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 50
+                      "type": "number"
                     },
                     "fullWidthRuleCount": {
-                      "description": "Horizontal section/divider rules spanning >60% of viewport width.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "sectionDividerShare": {
-                      "description": "Fraction of top-level sections carrying border-top or border-bottom.",
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "decorativeUnderlineCount": {
-                      "description": "Permanent underlines on buttons, headings, or standalone non-prose CTA links.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "heroSecondaryUnderline": {
-                      "description": "True if a hero secondary CTA beside a filled primary button is a bare underlined text link.",
                       "type": "boolean"
                     },
                     "nestedBorderDepth": {
-                      "description": "Max nesting depth of 4-sided bordered containers (excluding inputs).",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 16
+                      "type": "number"
                     },
                     "boxBorderRatio": {
-                      "description": "Fraction of visible block containers with 4-sided borders.",
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "sideStripeBorderCount": {
-                      "description": "Cards/callouts with thick one-sided accent borders.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "listRowRuleClusters": {
-                      "description": "Non-table vertical stacks of >=4 siblings all carrying top/bottom borders.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 50
+                      "type": "number"
                     },
                     "isLedger": {
-                      "description": "Set true only for explicit ruled archival index/ledger surfaces.",
                       "type": "boolean"
                     },
                     "harshBorderCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "thickBorderCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "cardDropShadowCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
+                    },
+                    "restingCardShadowCount": {
+                      "type": "number"
                     },
                     "dropShadowBlurSum": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 20000
+                      "type": "number"
                     },
                     "borderedRowButtonCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "rowWashCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
-                    },
-                    "structuralRadiiCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 32
+                      "type": "number"
                     },
                     "microRingOnly": {
                       "type": "boolean"
                     },
                     "muddyShadowCount": {
-                      "description": "Count of repetitive cards with muddy heavy drop shadows (alpha >= 0.18 and blur >= 32px).",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "neonGlowCount": {
-                      "description": "Count of saturated neon colored glow shadows.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "layeredElevationCount": {
-                      "description": "Count of focal stages/popovers/cards using refined multi-layer shadows (0 1px 2px + 0 8px 24px-32px rgba(0,0,0,<=0.10)).",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "opaqueBlackBoxCount": {
-                      "description": "Count of resting content cards stamped with harsh opaque #000 outlines >= 1.5px.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     }
                   },
                   "additionalProperties": false
@@ -1012,67 +991,43 @@
                   "type": "object",
                   "properties": {
                     "viewportHeight": {
-                      "type": "integer",
-                      "minimum": 240,
-                      "maximum": 4000
+                      "type": "number"
                     },
                     "documentHeight": {
-                      "type": "integer",
-                      "minimum": 240,
-                      "maximum": 100000
+                      "type": "number"
                     },
                     "heroHeightPx": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 20000
+                      "type": "number"
                     },
                     "aboveFoldPrimaryCtaVisible": {
                       "type": "boolean"
                     },
                     "centeredBlockShare": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "whitespaceEstimate": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "navLinkCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "maxSectionTextDensity": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "heroWordCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 5000
+                      "type": "number"
                     },
                     "heroHeadlineWords": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "heroWidgetCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "heroNestedBorderDepth": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 16
+                      "type": "number"
                     },
                     "heroMediaWordCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 2000
+                      "type": "number"
                     },
                     "heroHasRealMedia": {
                       "type": "boolean"
@@ -1084,14 +1039,10 @@
                   "type": "object",
                   "properties": {
                     "animatedElementsCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "layoutPropertyAnimations": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "hasReducedMotionRule": {
                       "type": "boolean"
@@ -1103,32 +1054,27 @@
                   "type": "object",
                   "properties": {
                     "placeholderMatches": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "loremMatches": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "buzzwordMatches": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "genericCtaCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "headlineWordCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
+                    },
+                    "llmPersonaClicheHits": {
+                      "type": "number"
+                    },
+                    "llmPersonaClichéHits": {
+                      "type": "number"
                     },
                     "samples": {
-                      "description": "Optional short visible headings/lead snippets for deterministic AI-buzzword and placeholder checks.",
                       "maxItems": 16,
                       "type": "array",
                       "items": {
@@ -1146,40 +1092,28 @@
                       "type": "boolean"
                     },
                     "logoPrimitiveCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "hasDistinctiveWordmark": {
                       "type": "boolean"
                     },
                     "iconCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 500
+                      "type": "number"
                     },
                     "iconStrokeVariance": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 10
+                      "type": "number"
                     },
                     "unicodeGlyphIconCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "hasAvatarOrPartnerProof": {
                       "type": "boolean"
                     },
                     "partnerLogoCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "avatarCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     }
                   },
                   "additionalProperties": false
@@ -1188,24 +1122,16 @@
                   "type": "object",
                   "properties": {
                     "totalSections": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "sectionRhythmUniqueRatio": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "consecutiveClonedSections": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "maxRepeatedSkeletonCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "items": {
                       "maxItems": 32,
@@ -1218,9 +1144,7 @@
                             "maxLength": 24
                           },
                           "gridCols": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 12
+                            "type": "number"
                           },
                           "layoutGrammar": {
                             "type": "string",
@@ -1243,14 +1167,10 @@
                             "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
                           },
                           "wordCount": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 20000
+                            "type": "number"
                           },
                           "height": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 50000
+                            "type": "number"
                           }
                         },
                         "additionalProperties": false
@@ -1263,30 +1183,52 @@
                   "type": "object",
                   "properties": {
                     "mediaPlateCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "chartCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
                     },
                     "richVizCount": {
-                      "description": "Charts with axes, gridlines, legend, tooltip/crosshair.",
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
+                    },
+                    "chunkyBiChartCount": {
+                      "type": "number"
+                    },
+                    "hasBoilerplatePieDonut": {
+                      "type": "boolean"
+                    },
+                    "hasCustomFocalArtifact": {
+                      "type": "boolean"
+                    },
+                    "hasBespokeCanvasOrSvgViz": {
+                      "type": "boolean"
+                    },
+                    "workspacePaneCount": {
+                      "type": "number"
                     },
                     "interactiveWidgetCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 200
+                      "type": "number"
                     },
                     "distinctUiKindsCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "type": "number"
+                    },
+                    "functionalUiKindsCount": {
+                      "type": "number"
+                    },
+                    "functionalUiKinds": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "maxItems": 32,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 48
+                          }
+                        }
+                      ]
                     },
                     "interactiveStateVerified": {
                       "type": "boolean"
@@ -1295,25 +1237,16 @@
                       "type": "boolean"
                     },
                     "tonalStepCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 32
+                      "type": "number"
                     },
                     "elevationLayerCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 32
+                      "type": "number"
                     },
                     "semanticTokenCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 64
+                      "type": "number"
                     },
                     "nonTextFlatShare": {
-                      "description": "Share of page height that is bare text + 1px rules on a single flat background.",
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "responsiveAdapted": {
                       "type": "boolean"
@@ -1322,9 +1255,7 @@
                       "type": "boolean"
                     },
                     "componentCraftScore": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 30
+                      "type": "number"
                     }
                   },
                   "additionalProperties": false
@@ -1336,13 +1267,34 @@
                       "type": "string",
                       "maxLength": 48
                     },
+                    "studioLineage": {
+                      "description": "Optional Top-10 Studio Lineage override.",
+                      "type": "string",
+                      "enum": [
+                        "swiss-architectural-grid",
+                        "sculptural-gallery",
+                        "editorial-monograph",
+                        "precision-obsidian-tool",
+                        "tactile-warm-humanist",
+                        "kinetic-typographic-poster",
+                        "spatial-craft-product",
+                        "editorial-commerce"
+                      ]
+                    },
+                    "hasAnnouncementPillAboveH1": {
+                      "type": "boolean"
+                    },
+                    "heroAnnouncementPillCount": {
+                      "type": "number"
+                    },
+                    "centeredDarkSaasSkeleton": {
+                      "type": "boolean"
+                    },
                     "isFullBleedBottomLeftClone": {
                       "type": "boolean"
                     },
                     "mediaAreaRatio": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
+                      "type": "number"
                     },
                     "hasInteractiveHeroControl": {
                       "type": "boolean"
@@ -1351,12 +1303,67 @@
                       "type": "boolean"
                     },
                     "layeredDepthCount": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 32
+                      "type": "number"
                     },
                     "justifiedCampaignFullbleed": {
                       "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "tier3": {
+                  "type": "object",
+                  "properties": {
+                    "heroAnnouncementPillCount": {
+                      "type": "number"
+                    },
+                    "fakeMacOsChromeCount": {
+                      "type": "number"
+                    },
+                    "tintedIconBoxCount": {
+                      "type": "number"
+                    },
+                    "iconBoxCardCount": {
+                      "type": "number"
+                    },
+                    "saasPricingClone": {
+                      "type": "boolean"
+                    },
+                    "pricingCheckmarkCount": {
+                      "type": "number"
+                    },
+                    "badgeSoupCount": {
+                      "type": "number"
+                    },
+                    "maxBadgesInSingleCard": {
+                      "type": "number"
+                    },
+                    "chunkyBiChartCount": {
+                      "type": "number"
+                    },
+                    "repeatedSolidRowActionCount": {
+                      "type": "number"
+                    },
+                    "hasBespokeCanvasOrSvgViz": {
+                      "type": "boolean"
+                    },
+                    "llmPersonaClicheHits": {
+                      "type": "number"
+                    },
+                    "llmPersonaClichéHits": {
+                      "type": "number"
+                    },
+                    "coloredEyebrowCount": {
+                      "type": "number"
+                    },
+                    "centeredDarkSaasSkeleton": {
+                      "type": "boolean"
+                    },
+                    "floatingCalloutCount": {
+                      "type": "number"
+                    },
+                    "glossyGradientCardCount": {
+                      "type": "number"
                     }
                   },
                   "additionalProperties": false
@@ -1382,7 +1389,6 @@
             "maximum": 2
           },
           "directionRefIds": {
-            "description": "Optional Seenry reference IDs returned by design_direction to check quantitative reference drift.",
             "maxItems": 6,
             "type": "array",
             "items": {
@@ -1391,7 +1397,7 @@
             }
           },
           "benchmarkTargets": {
-            "description": "Optional benchmarkTargets object returned in design_direction studioDna.benchmarkTargets for deterministic reference-drift checks.",
+            "description": "Optional benchmarkTargets from design_direction.",
             "type": "object",
             "properties": {
               "surface": {
@@ -1419,15 +1425,25 @@
                   "docs"
                 ]
               },
+              "studioLineage": {
+                "description": "Optional Top-10 Studio Lineage override.",
+                "type": "string",
+                "enum": [
+                  "swiss-architectural-grid",
+                  "sculptural-gallery",
+                  "editorial-monograph",
+                  "precision-obsidian-tool",
+                  "tactile-warm-humanist",
+                  "kinetic-typographic-poster",
+                  "spatial-craft-product",
+                  "editorial-commerce"
+                ]
+              },
               "richness": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
+                "type": "number"
               },
               "density": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
+                "type": "number"
               },
               "typeVoice": {
                 "type": "string",
@@ -1440,9 +1456,7 @@
                 ]
               },
               "motionEnergy": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4
+                "type": "number"
               },
               "polarity": {
                 "type": "string",
@@ -1468,29 +1482,24 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 0.8,
-                    "maximum": 30
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 0.8,
-                    "maximum": 30
+                    "type": "number"
                   }
                 ]
+              },
+              "minDisplayPx": {
+                "type": "number"
               },
               "headlinePxRange": {
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 10,
-                    "maximum": 400
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 10,
-                    "maximum": 400
+                    "type": "number"
                   }
                 ]
               },
@@ -1498,81 +1507,57 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 10,
-                    "maximum": 40
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 10,
-                    "maximum": 40
+                    "type": "number"
                   }
                 ]
               },
               "maxDisplayLineHeight": {
-                "type": "number",
-                "minimum": 0.8,
-                "maximum": 2.5
+                "type": "number"
               },
               "maxDisplayTrackingEm": {
-                "type": "number",
-                "minimum": -0.15,
-                "maximum": 0.2
+                "type": "number"
               },
               "maxBodyMeasureCh": {
-                "type": "number",
-                "minimum": 30,
-                "maximum": 120
+                "type": "number"
               },
               "targetWhitespaceRatio": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1
+                "type": "number"
               },
               "whitespaceTarget": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1
+                "type": "number"
               },
               "maxSaturatedHues": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 10
+                "type": "number"
               },
               "maxCardNestingDepth": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 8
+                "type": "number"
               },
               "maxEqualCardGrids": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 8
+                "type": "number"
               },
               "maxDistinctRadii": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 12
+                "type": "number"
+              },
+              "maxStructuralRadii": {
+                "type": "number"
+              },
+              "zeroCardShadows": {
+                "type": "boolean"
               },
               "maxShadowedBoxes": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 20
+                "type": "number"
               },
               "maxBadgeChips": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 40
+                "type": "number"
               },
               "minTapTargetPx": {
-                "type": "number",
-                "minimum": 24,
-                "maximum": 64
+                "type": "number"
               },
               "maxNavLinks": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20
+                "type": "number"
               },
               "requireDistinctiveFont": {
                 "type": "boolean"
@@ -1589,51 +1574,43 @@
                   "maxLength": 80
                 }
               },
+              "tier3Bans": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
               "tabularNums": {
                 "type": "boolean"
               },
               "maxH1Px": {
-                "type": "number",
-                "minimum": 16,
-                "maximum": 200
+                "type": "number"
               },
               "maxUiWeight": {
-                "type": "integer",
-                "minimum": 300,
-                "maximum": 900
+                "type": "number"
               },
               "maxBorderAlphaLight": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1
+                "type": "number"
               },
               "maxBorderAlphaDark": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1
+                "type": "number"
               },
               "maxBorderWidthPx": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 8
+                "type": "number"
               },
               "maxBlurryShadows": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 20
+                "type": "number"
               },
               "panelRadiusPx": {
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 64
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 64
+                    "type": "number"
                   }
                 ]
               },
@@ -1641,14 +1618,10 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 64
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 64
+                    "type": "number"
                   }
                 ]
               },
@@ -1656,14 +1629,10 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 128
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 128
+                    "type": "number"
                   }
                 ]
               },
@@ -1671,21 +1640,15 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "number",
-                    "minimum": 16,
-                    "maximum": 128
+                    "type": "number"
                   },
                   {
-                    "type": "number",
-                    "minimum": 16,
-                    "maximum": 128
+                    "type": "number"
                   }
                 ]
               },
               "iconStrokePx": {
-                "type": "number",
-                "minimum": 0.5,
-                "maximum": 4
+                "type": "number"
               },
               "videoStageAboveFold": {
                 "type": "boolean"
@@ -1718,21 +1681,15 @@
                 "type": "array",
                 "prefixItems": [
                   {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 500
+                    "type": "number"
                   },
                   {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 500
+                    "type": "number"
                   }
                 ]
               },
               "maxHeroWidgets": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 50
+                "type": "number"
               },
               "requireRealMedia": {
                 "type": "boolean"
@@ -1777,7 +1734,7 @@
           "project": {
             "type": "string",
             "pattern": "^[a-f0-9]{32}$",
-            "description": "Stable opaque project identifier, e.g. first 32 lowercase hex characters of a local project hash. Never send a path."
+            "description": "Stable 32-hex project key. Never send a path."
           },
           "axis": {
             "type": "string",

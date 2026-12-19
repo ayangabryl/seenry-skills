@@ -4,7 +4,7 @@ description: "Designs live interactive screens and divergent options on Seenry C
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "5.0.0"
+  version: "6.0.0"
 ---
 
 # Seenry Canvas

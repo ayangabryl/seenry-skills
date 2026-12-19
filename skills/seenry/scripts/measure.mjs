@@ -136,15 +136,52 @@ export function collectStudioTelemetry(opts = {}) {
     return hidden;
   };
 
-  const isVis = (el) => {
+  const isPaintedVis = (el) => {
     if (!el || el.nodeType !== 1) return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 0.5 || r.height <= 0.5) return false;
     if (isAncestorHidden(el)) return false;
-    const s = getComputedStyle(el);
-    if (r.width <= 2 && r.height <= 2 && (s.overflow === 'hidden' || s.clip === 'rect(0px, 0px, 0px, 0px)')) return false;
-    if (el.closest('[aria-hidden="true"], template, script, style, noscript')) return false;
+    if (el.closest('[hidden], [inert], template, script, style, noscript')) return false;
     return true;
+  };
+
+  const isVisuallyHidden = (el) => {
+    if (!el || el.nodeType !== 1) return true;
+    const er = el.getBoundingClientRect();
+    if (er.width <= 2 && er.height <= 2) return true;
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      const ns = getComputedStyle(n);
+      if (/^rect\(\s*0(?:px)?[,\s]+0(?:px)?[,\s]+0(?:px)?[,\s]+0(?:px)?\s*\)$/i.test(ns.clip || '')) return true;
+      if (/^inset\(\s*(?:50|100)%/i.test(ns.clipPath || '')) return true;
+      const nr = n.getBoundingClientRect();
+      if (nr.width <= 2 && nr.height <= 2 && (ns.overflow === 'hidden' || ns.overflow === 'clip' || ns.position === 'absolute' || ns.position === 'fixed')) return true;
+    }
+    return false;
+  };
+
+  const isVis = (el) => {
+    if (!isPaintedVis(el)) return false;
+    if (el.closest('[aria-hidden="true"]')) return false;
+    if (isVisuallyHidden(el)) return false;
+    return true;
+  };
+
+  const isOffscreenOverlay = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.right <= 1 || r.left >= vw - 1 || r.bottom <= 1) return true;
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.matches('dialog:not([open])')) return true;
+      const ns = getComputedStyle(n);
+      if (ns.position === 'fixed' && (r.top >= vh - 1 || r.bottom <= 1 || r.left >= vw - 1 || r.right <= 1)) return true;
+    }
+    return false;
+  };
+
+  const hasPointerEventsNone = (el) => {
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (getComputedStyle(n).pointerEvents === 'none') return true;
+    }
+    return false;
   };
 
   const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim();
@@ -222,9 +259,17 @@ export function collectStudioTelemetry(opts = {}) {
   };
 
   // 1. Core mechanical metrics (backwards-compatible with design_review)
-  const checkEls = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,p')].filter((e) => e.getClientRects().length);
-  const clipped = checkEls.filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX)).length;
-  const controlBoxes = checkEls.filter((e) => e.matches('button,input,select')).slice(0, 150).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 2 && b.height > 2);
+  const checkEls = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,p')]
+    .filter((e) => e.getClientRects().length && isVis(e) && !isOffscreenOverlay(e));
+  const clipped = checkEls.filter((e) => {
+    if (e.closest('[role=dialog],[aria-modal=true],dialog,.drawer,.modal') && hasPointerEventsNone(e)) return false;
+    return e.clientWidth > 2 && e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX);
+  }).length;
+  const controlBoxes = checkEls
+    .filter((e) => e.matches('button,input,select') && !hasPointerEventsNone(e))
+    .slice(0, 150)
+    .map((e) => e.getBoundingClientRect())
+    .filter((b) => b.width > 2 && b.height > 2);
   let overlaps = 0;
   for (let i = 0; i < controlBoxes.length; i++) {
     const a = controlBoxes[i];
@@ -340,8 +385,19 @@ export function collectStudioTelemetry(opts = {}) {
   const isMonoscale = explicitMonoscale || inferredMonoscale;
 
   // Hierarchy check ("clear" vs "unclear") — calibrated to archetype so dense dashboards never false-positive
+  const navAside = [...document.querySelectorAll('aside')].find((a) =>
+    !a.closest('main,article,section')
+    && !a.matches('[role="dialog"],[aria-modal="true"],.drawer,.modal')
+    && (isVis(a) || !!a.querySelector('nav,[role="navigation"],[data-nav]'))
+  );
+  const mainWorkspace = [...document.querySelectorAll('main')].find((m) => isVis(m));
+  const hasAsideMainShell = !!(navAside && mainWorkspace && !mainWorkspace.contains(navAside) && (
+    navAside.parentElement === mainWorkspace.parentElement
+    || (isVis(navAside) && navAside.getBoundingClientRect().height >= Math.min(vh, 600) * 0.5 && navAside.getBoundingClientRect().width <= 380)
+    || !!navAside.querySelector('nav,[role="navigation"],[data-nav]')
+  ));
   const docArchetype = String(opts.archetype || document.documentElement.getAttribute('data-seenry-archetype') || document.body.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
-  const appSurface = !!(opts.app || docArchetype === 'dashboard' || document.querySelector('[data-seenry-surface="app"]'));
+  const appSurface = !!(opts.app || docArchetype === 'dashboard' || document.querySelector('[data-seenry-surface="app"]') || (!docArchetype && hasAsideMainShell));
   const minRatioForWidth = appSurface ? 1.35 : (docArchetype === 'docs' || docArchetype === 'mobile-app' ? 1.6 : (vw < 768 ? 1.75 : 2.2));
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
@@ -505,7 +561,7 @@ export function collectStudioTelemetry(opts = {}) {
   const isCardBox = (el) => {
     const tag = el.tagName.toLowerCase();
     if (['html', 'body', 'main', 'section', 'header', 'footer', 'nav', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'ul', 'ol', 'form', 'dialog', 'a', 'button', 'input', 'select', 'textarea', 'img', 'svg', 'picture', 'video', 'figure'].includes(tag)) return false;
-    if (el.closest('[data-seenry-product],table,[role=table]')) return false;
+    if (el.closest('table,[role=table]')) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 140 || r.height < 64 || r.width >= vw * 0.96) return false;
     const cs = getComputedStyle(el);
@@ -609,6 +665,7 @@ export function collectStudioTelemetry(opts = {}) {
   let kpiWeight = 0;
   let uiLabelWeight = 0;
   let totalWeightText = 0;
+  let weightLe500Text = 0;
   let heavyBoldText = 0;
   const heavyBoldExamples = [];
   let harshBorderCount = 0;
@@ -616,6 +673,8 @@ export function collectStudioTelemetry(opts = {}) {
   const harshBorderExamples = [];
   const thickBorderExamples = [];
   let cardDropShadowCount = 0;
+  let restingCardShadowCount = 0;
+  let layeredElevationCount = 0;
   let dropShadowBlurSum = 0;
   const cardShadowExamples = [];
   let microRingOnly = true;
@@ -632,11 +691,12 @@ export function collectStudioTelemetry(opts = {}) {
     const fz = parseFloat(cs.fontSize) || 16;
     const txt = ownText(el);
 
-    // Weight-500 ceiling metrics
+    // Weight discipline metrics (v6.0: heavyBoldElementRatio counts >= 700, NOT >= 600; pctWeightLe500 tracks <= 500 share)
     if (txt && !el.closest('svg')) {
       totalWeightText++;
+      if (w <= 500) weightLe500Text++;
       const inlineEmph = (el.tagName === 'STRONG' || el.tagName === 'B') && !!el.closest('p,li');
-      if (w >= 600 && !inlineEmph) heavyBoldText++;
+      if (w >= 700 && !inlineEmph) heavyBoldText++;
 
       if (el.matches('h1,h2,h3,[role=heading]')) {
         if (w > heavyHeadingWeight) heavyHeadingWeight = w;
@@ -650,11 +710,11 @@ export function collectStudioTelemetry(opts = {}) {
       }
       if (el.matches('nav a,nav button,button,[role=tab],th,label')) {
         if (w > uiLabelWeight) uiLabelWeight = w;
-        if (w >= 600 && heavyBoldExamples.length < 8) heavyBoldExamples.push(`ui ${el.tagName.toLowerCase()} ${w} ${shortLabel(el)}`);
+        if (w >= 700 && heavyBoldExamples.length < 8) heavyBoldExamples.push(`ui ${el.tagName.toLowerCase()} ${w} ${shortLabel(el)}`);
       }
     }
 
-    // Harsh borders (>=1.5px stroke OR perceived alpha >=0.14 vs parent bg) & thick borders
+    // Harsh borders (>=1.5px stroke OR perceived alpha >=0.24 on controls / >=0.18 on passive containers) & thick borders
     const tag = el.tagName.toLowerCase();
     const isFocusOrSelected = el.matches(':focus-visible,[aria-selected="true"],[aria-checked="true"],input:focus,textarea:focus,select:focus');
     if (!isFocusOrSelected && !['html', 'body', 'svg', 'path', 'circle', 'rect', 'line', 'hr'].includes(tag) && r.width >= 16 && r.height >= 16) {
@@ -664,24 +724,26 @@ export function collectStudioTelemetry(opts = {}) {
       let isThick = false;
       let harshReason = '';
       const sides = ['Top', 'Right', 'Bottom', 'Left'];
-      const visibleSides = sides.filter((side) => (parseFloat(cs[`border${side}Width`]) || 0) >= 0.5 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04);
-      const isSingleBottomUnderline = visibleSides.length === 1 && visibleSides[0] === 'Bottom' && el.matches('[role=tab],nav a,a[href],button');
-      for (const side of visibleSides) {
-        const bw = parseFloat(cs[`border${side}Width`]) || 0;
-        const bc = toRGBA(cs[`border${side}Color`]);
-        // Skip border whose color matches its own opaque fill (solid button edge)
-        if (ownBg[3] > 0.9 && Math.hypot(bc[0] - ownBg[0], bc[1] - ownBg[1], bc[2] - ownBg[2]) < 6) continue;
-        // Skip single-sided thick colored accent rail only for thickBorder? Still flag harshness below.
-        const ea = perceivedAlpha(bc, pbg);
-        if (bw >= 1.5 && ea >= 0.04 && !isSingleBottomUnderline) {
-          isThick = true;
-          isHarsh = true;
-          harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
-          break;
-        }
-        if (ea >= 0.14) {
-          isHarsh = true;
-          harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
+      const visibleSides = sides.filter((side) => (parseFloat(cs[`border${side}Width`]) || 0) >= 0.5 && cs[`border${side}Style`] !== 'none' && cs[`border${side}Style`] !== 'dotted' && cs[`border${side}Style`] !== 'dashed' && toRGBA(cs[`border${side}Color`])[3] >= 0.04);
+      const isSingleBottomUnderline = visibleSides.length === 1 && visibleSides[0] === 'Bottom' && el.matches('[role=tab],nav a,a[href],button,[data-scrub]');
+      const isQuoteLeftRule = tag === 'blockquote' && visibleSides.length === 1 && visibleSides[0] === 'Left';
+      if (!isSingleBottomUnderline && !isQuoteLeftRule) {
+        for (const side of visibleSides) {
+          const bw = parseFloat(cs[`border${side}Width`]) || 0;
+          const bc = toRGBA(cs[`border${side}Color`]);
+          // Skip border whose color matches its own opaque fill (solid button edge)
+          if (ownBg[3] > 0.9 && Math.hypot(bc[0] - ownBg[0], bc[1] - ownBg[1], bc[2] - ownBg[2]) < 6) continue;
+          const ea = perceivedAlpha(bc, pbg);
+          if (bw >= 1.5 && ea >= 0.04) {
+            isThick = true;
+            isHarsh = true;
+            harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
+            break;
+          }
+          if (ea > 0.245) {
+            isHarsh = true;
+            harshReason = `${side.toLowerCase()} ${bw}px (α=${ea.toFixed(2)})`;
+          }
         }
       }
       if (isThick) {
@@ -694,18 +756,27 @@ export function collectStudioTelemetry(opts = {}) {
       }
     }
 
-    // In-flow card drop shadows, blur sum & microRingOnly
+    // In-flow card drop shadows, refined layered elevation (floating overlays / focal stages) & microRingOnly
     const isFloating = !!el.closest(FLOATING_SEL) || ((cs.position === 'fixed' || cs.position === 'absolute') && ((parseInt(cs.zIndex, 10) || 0) >= 20 || el.matches('[data-seenry-overlay]')));
-    if (!isFloating && cs.boxShadow && cs.boxShadow !== 'none') {
+    const isFocalStage = el.matches('[data-seenry-product],.product-stage,.video-stage,[data-stage]');
+    if (cs.boxShadow && cs.boxShadow !== 'none') {
       const layers = splitShadowLayers(cs.boxShadow).map(parseShadowLayer);
-      if (layers.some((l) => !isMicroRingLayer(l))) microRingOnly = false;
       const outer = layers.filter((l) => !l.isInset && l.blur > 0 && l.alpha > 0.005);
       const maxBlur = outer.reduce((m, l) => Math.max(m, l.blur), 0);
+      const maxAlpha = outer.reduce((m, l) => Math.max(m, l.alpha), 0);
       const sumBlur = outer.reduce((a, l) => a + l.blur, 0);
-      dropShadowBlurSum += sumBlur;
-      if (maxBlur >= 6 && r.width >= 120 && r.height >= 60) {
-        cardDropShadowCount++;
-        if (cardShadowExamples.length < 6) cardShadowExamples.push(`${shortLabel(el)} blur=${Math.round(maxBlur)}px`);
+      const isRefinedOverlayElev = (isFloating || isFocalStage) && outer.length >= 1 && maxAlpha <= 0.14 && maxBlur <= 40;
+      if (isRefinedOverlayElev) layeredElevationCount++;
+      if (!isFloating) {
+        if (layers.some((l) => !isMicroRingLayer(l))) microRingOnly = false;
+        dropShadowBlurSum += sumBlur;
+        if (maxBlur >= 6 && r.width >= 120 && r.height >= 60) {
+          cardDropShadowCount++;
+          if (!isFocalStage || maxAlpha > 0.12) {
+            restingCardShadowCount++;
+          }
+          if (cardShadowExamples.length < 6) cardShadowExamples.push(`${shortLabel(el)} blur=${Math.round(maxBlur)}px`);
+        }
       }
     }
 
@@ -741,7 +812,12 @@ export function collectStudioTelemetry(opts = {}) {
     }
   }
   const heavyBoldElementRatio = totalWeightText ? +(heavyBoldText / totalWeightText).toFixed(4) : 0;
-  const structuralRadiiCount = distinctRadii.filter((rad) => rad > 0 && rad < 500).length;
+  const pctWeightLe500 = totalWeightText ? +(weightLe500Text / totalWeightText).toFixed(4) : 1;
+  const pctAtOrBelow500 = pctWeightLe500;
+  const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && (h1Size < 56 || displayToBodyRatio < 3.4);
+  const structuralRadiiValues = distinctRadii.filter((rad) => rad > 0 && rad < 500);
+  const structuralRadiiCount = structuralRadiiValues.length;
+  const distinctStructuralRadii = structuralRadiiCount;
   dropShadowBlurSum = Math.round(dropShadowBlurSum);
   let fullWidthRuleCount = 0;
   let decorativeUnderlineCount = 0;
@@ -1021,12 +1097,12 @@ export function collectStudioTelemetry(opts = {}) {
     }
   }
 
-  // Badge chip count (pill/chip badges outside nav & primary buttons)
+  // Badge chip count (pill/chip badges outside nav & primary buttons; v6.0 removes [data-seenry-product] blindspot!)
   let badgeChipCount = 0;
   const badgeSeen = new Set();
   for (const el of visNodes) {
-    if (el.closest('nav,header a,footer,button,select,input,textarea,[data-seenry-product],[data-seenry-index],[data-seenry-colophon]')) continue;
-    if (el.matches('a[href],button,input,select,textarea,h1,h2,h3,h4,h5,h6,section,main,article')) continue;
+    if (el.closest('nav,header a,footer,button,select,input,textarea,[data-seenry-index],[data-seenry-colophon],kbd')) continue;
+    if (el.matches('a[href],button,input,select,textarea,h1,h2,h3,h4,h5,h6,section,main,article,kbd')) continue;
     if ([...badgeSeen].some((prev) => prev.contains(el))) continue;
     const r = el.getBoundingClientRect();
     if (r.height < 16 || r.height > 36 || r.width < 24 || r.width > 240) continue;
@@ -1034,32 +1110,55 @@ export function collectStudioTelemetry(opts = {}) {
     if (!text || text.length > 36) continue;
     const cs = getComputedStyle(el);
     const rad = parseFloat(cs.borderTopLeftRadius) || 0;
-    const hasSurface = toRGBA(cs.backgroundColor)[3] > 0.05 || (hasAll4Borders(cs) && rad >= 6);
+    const ownBg = toRGBA(cs.backgroundColor);
+    const hasSurface = ownBg[3] > 0.05 || (hasAll4Borders(cs) && rad >= 6);
     if (hasSurface && rad >= 6 && (rad >= r.height / 2 - 2 || /inline/.test(cs.display))) {
       badgeChipCount++;
       badgeSeen.add(el);
     }
   }
 
-  // Hover-lift rules in stylesheets (:hover with translateY(-...))
+  // Hover-lift rules, reduced-motion, dark theme tokens, and responsive media rules in stylesheets
   let hoverLiftCount = 0;
   const hoverLiftExamples = [];
   let hasReducedMotionRule = false;
   let keyframesCount = 0;
+  let hasDarkThemeTokens = false;
+  let hasResponsiveMediaRules = false;
   const NEG_Y_RE = /translateY\(\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+|translate(?:3d)?\(\s*[^,]+,\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+/i;
+  const DARK_THEME_SEL_RE = /\[data-theme\s*=\s*["']?dark["']?\]|\[data-color-scheme\s*=\s*["']?dark["']?\]|(?:^|[\s,>~+])(?:html|body|:root)?\.dark\b/i;
+  const THEME_TOKEN_DECL_RE = /--[\w-]+\s*:|background(?:-color)?\s*:|color\s*:/i;
+  const RESPONSIVE_WIDTH_QUERY_RE = /(?:max-width|min-width)\s*:\s*[\d.]+(?:px|rem|em)|\bwidth\s*(?:<=|>=|<|>)\s*[\d.]+(?:px|rem|em)/i;
   const walkRules = (rules) => {
     for (const rule of rules) {
       const cssText = rule.cssText || '';
       if (cssText.includes('prefers-reduced-motion')) hasReducedMotionRule = true;
+      if (/\blight-dark\s*\(/i.test(cssText)) hasDarkThemeTokens = true;
+      if (rule.type === 4) {
+        const cond = rule.conditionText || rule.media?.mediaText || '';
+        if (/prefers-color-scheme\s*:\s*dark/i.test(cond) && THEME_TOKEN_DECL_RE.test(cssText)) {
+          hasDarkThemeTokens = true;
+        }
+        if (rule.cssRules?.length && !/^\s*print\b/i.test(cond) && RESPONSIVE_WIDTH_QUERY_RE.test(cond)) {
+          hasResponsiveMediaRules = true;
+        }
+      } else if (rule.conditionText && rule.cssRules?.length && RESPONSIVE_WIDTH_QUERY_RE.test(rule.conditionText)) {
+        hasResponsiveMediaRules = true;
+      }
       if (rule.type === 7) keyframesCount++;
-      if (rule.selectorText && /:hover\b/.test(rule.selectorText)) {
-        const tf = rule.style?.transform || '';
-        const tr = rule.style?.translate || '';
-        const trParts = tr.trim().split(/\s+/);
-        const negTranslateProp = trParts.length >= 2 && /^-\s*(?!0(?:\.0+)?(?:px|rem|em|%)?$)[\d.]+/.test(trParts[1]);
-        if (NEG_Y_RE.test(tf) || negTranslateProp) {
-          hoverLiftCount++;
-          if (hoverLiftExamples.length < 6) hoverLiftExamples.push(`${rule.selectorText} { ${tf ? `transform: ${tf}` : `translate: ${tr}`} }`);
+      if (rule.selectorText) {
+        if (DARK_THEME_SEL_RE.test(rule.selectorText) && THEME_TOKEN_DECL_RE.test(cssText)) {
+          hasDarkThemeTokens = true;
+        }
+        if (/:hover\b/.test(rule.selectorText)) {
+          const tf = rule.style?.transform || '';
+          const tr = rule.style?.translate || '';
+          const trParts = tr.trim().split(/\s+/);
+          const negTranslateProp = trParts.length >= 2 && /^-\s*(?!0(?:\.0+)?(?:px|rem|em|%)?$)[\d.]+/.test(trParts[1]);
+          if (NEG_Y_RE.test(tf) || negTranslateProp) {
+            hoverLiftCount++;
+            if (hoverLiftExamples.length < 6) hoverLiftExamples.push(`${rule.selectorText} { ${tf ? `transform: ${tf}` : `translate: ${tr}`} }`);
+          }
         }
       }
       if (rule.cssRules) walkRules(rule.cssRules);
@@ -1069,11 +1168,14 @@ export function collectStudioTelemetry(opts = {}) {
     try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
   }
 
-  const hasCssMotion = visNodes.some((el) => {
+  let animatedElementsCount = 0;
+  for (const el of visNodes) {
     const cs = getComputedStyle(el);
-    return cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0)
-      || (cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0));
-  });
+    const hasTrans = cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+    const hasAnim = cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0);
+    if (hasTrans || hasAnim) animatedElementsCount++;
+  }
+  const hasCssMotion = animatedElementsCount > 0;
   const respectsReducedMotion = hasReducedMotionRule || (!hasCssMotion && keyframesCount === 0);
 
   // 7. AI Buzzword Copy Detection (excluding code/pre blocks)
@@ -1179,14 +1281,25 @@ export function collectStudioTelemetry(opts = {}) {
   }) || h1;
   const heroHeadlineWords = foldH1 ? countWords(foldH1.innerText || foldH1.textContent || '') : 0;
 
+  const isHeroCanvasMedia = (el) => {
+    if (!el || el.tagName.toLowerCase() !== 'canvas') return false;
+    if (!isPaintedVis(el)) return false;
+    if (!(el.width > 0 && el.height > 0)) return false;
+    const r = el.getBoundingClientRect();
+    const iw = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+    const ih = Math.max(0, Math.min(r.bottom, foldBottom) - Math.max(r.top, 0));
+    if (iw < 120 || ih < 48) return false;
+    const foldArea = Math.max(1, vw * foldBottom);
+    return (iw >= vw * 0.25) || ((iw * ih) >= foldArea * 0.15);
+  };
   const isLoadedRealMedia = (el) => {
-    if (!isVis(el)) return false;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'canvas') return isHeroCanvasMedia(el);
+    if (!isPaintedVis(el)) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 280 || r.height < 120 || r.bottom <= 40 || r.top >= foldBottom) return false;
-    const tag = el.tagName.toLowerCase();
     if (tag === 'img') return !!(el.complete && el.naturalWidth > 0);
     if (tag === 'video') return el.readyState >= 1 || el.videoWidth > 0 || !!el.getAttribute('poster');
-    if (tag === 'canvas') return true;
     return false;
   };
   const heroHasRealMedia = [...document.querySelectorAll('img,video,canvas')].some(isLoadedRealMedia);
@@ -1305,10 +1418,12 @@ export function collectStudioTelemetry(opts = {}) {
 
   // Hero media/player container word count (detects fake text-stuffed players & text-in-SVG posters)
   const MEDIA_CONTAINER_SEL = '[data-media], .player, [class*="player"], [class*="video"], [class*="poster"], [class*="theater"], figure, [aria-label*="player" i], [aria-label*="video" i], [aria-label*="briefing" i]';
+  const EXPLICIT_MEDIA_FRAME_SEL = '[data-media], .player, [class*="player"], [class*="video"], [class*="poster"], [class*="theater"]';
   let heroMediaWordCount = 0;
   const heroMediaFindings = [];
   const mediaEls = [...document.querySelectorAll(MEDIA_CONTAINER_SEL)].filter((el) => {
     if (!isVis(el) || isChromeHeader(el)) return false;
+    if (el.matches('section,main') && el.querySelector('h1') && !el.matches(EXPLICIT_MEDIA_FRAME_SEL)) return false;
     const r = el.getBoundingClientRect();
     return inFold(r) && r.width >= 200 && r.height >= 100;
   });
@@ -1321,10 +1436,11 @@ export function collectStudioTelemetry(opts = {}) {
   for (const el of mediaEls) {
     const words = countNodeWordsInFold(el, true);
     const hasRealAsset = [...el.querySelectorAll('img,video,canvas')].some((m) => {
-      if (!isVis(m)) return false;
+      const t = m.tagName.toLowerCase();
+      if (t === 'canvas') return isHeroCanvasMedia(m) || (isPaintedVis(m) && m.getBoundingClientRect().width >= 200 && m.getBoundingClientRect().height >= 100);
+      if (!isPaintedVis(m)) return false;
       const mr = m.getBoundingClientRect();
       if (mr.width < 200 || mr.height < 100) return false;
-      const t = m.tagName.toLowerCase();
       if (t === 'img') return !!(m.complete && m.naturalWidth > 0);
       if (t === 'video') return m.readyState >= 1 || m.videoWidth > 0 || !!m.getAttribute('poster');
       return true;
@@ -1368,7 +1484,7 @@ export function collectStudioTelemetry(opts = {}) {
     return true;
   };
   const topHeader = [...document.querySelectorAll('header')].find((h) => isVis(h) && !h.closest('main,article,section,aside'));
-  const sideAside = [...document.querySelectorAll('aside')].find((a) => isVis(a) && !a.closest('main,article,section'));
+  const sideAside = [...document.querySelectorAll('aside')].find((a) => isVis(a) && !a.closest('main,article,section') && !a.matches('[role="dialog"],[aria-modal="true"],.drawer,.modal'));
   const brandContainers = [topHeader, sideAside].filter(Boolean);
   const headerSvgCandidates = brandContainers.flatMap((c) => [...c.querySelectorAll('svg')]).filter((sv) => {
     if (!isSvgVis(sv)) return false;
@@ -1438,9 +1554,26 @@ export function collectStudioTelemetry(opts = {}) {
   }).length;
   const hasAvatarOrPartnerProof = portraitAvatars.length >= 2 || logoWallCount >= 1 || !!(document.querySelector('[data-proof],blockquote img,.logo-wall,.partners'));
 
-  // 8b. Section rhythm & skeleton fingerprinting
+  // 8b. Section rhythm & skeleton fingerprinting (v6.0: handles SPA dashboard views cleanly so multi-view apps aren't penalized 0!)
   const rawSections = [...document.querySelectorAll('main > section, body > section')].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 80 && !el.matches('header,footer,nav'));
-  const sectionEls = rawSections.length >= 2 ? rawSections : [...document.querySelectorAll('main > div, main > article')].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 120 && !el.matches('header,footer,nav'));
+  let sectionEls = rawSections;
+  if (rawSections.length === 1 && (appSurface || /\bview-(?:panel|pane)\b/i.test(typeof rawSections[0].className === 'string' ? rawSections[0].className : ''))) {
+    const innerBlocks = [...rawSections[0].children].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 64 && !el.matches('header,footer,nav'));
+    if (innerBlocks.length >= 2) sectionEls = innerBlocks;
+  } else if (rawSections.length < 2) {
+    const mainBlocks = [...document.querySelectorAll('main > div, main > article')].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 120 && !el.matches('header,footer,nav'));
+    if (mainBlocks.length >= 2) {
+      sectionEls = mainBlocks;
+    } else if (mainBlocks.length === 1) {
+      const innerBlocks = [...mainBlocks[0].children].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 64 && !el.matches('header,footer,nav'));
+      sectionEls = innerBlocks.length >= 2 ? innerBlocks : (rawSections.length ? rawSections : mainBlocks);
+    }
+  }
+  const workspacePaneCount = [
+    ...(sideAside ? [sideAside] : []),
+    ...(topHeader ? [topHeader] : []),
+    ...sectionEls,
+  ].filter((el, idx, arr) => el && arr.indexOf(el) === idx).length;
   const sectionsList = sectionEls.slice(0, 24).map((sec) => {
     const sr = sec.getBoundingClientRect();
     const scs = getComputedStyle(sec);
@@ -1516,7 +1649,8 @@ export function collectStudioTelemetry(opts = {}) {
 
   // 8c. Hero architecture & full-bleed bottom-left clone detection
   const foldMediaEls = [...document.querySelectorAll('img,video,canvas')].filter((el) => {
-    if (!isVis(el)) return false;
+    if (!isPaintedVis(el)) return false;
+    if (el.tagName.toLowerCase() === 'canvas' && isHeroCanvasMedia(el)) return true;
     const r = el.getBoundingClientRect();
     return r.top < foldBottom && r.bottom > 0 && r.width >= 160 && r.height >= 100;
   });
@@ -1558,6 +1692,7 @@ export function collectStudioTelemetry(opts = {}) {
   else if (hasInteractiveHeroControl && !hasStagedProductWindow) architectureGuess = 'interactive-workbench';
   else if (hasStagedProductWindow) architectureGuess = (h1Rect && h1Rect.left < vw * 0.3 && maxMediaRect && maxMediaRect.r.left > vw * 0.35) ? 'split-ui' : 'centered-product-stage';
   else if (foldMediaEls.some((el) => el.tagName.toLowerCase() === 'video') || document.querySelector('[class*=player],[class*=video-stage]')) architectureGuess = 'video-stage';
+  else if (foldMediaEls.some(isHeroCanvasMedia)) architectureGuess = 'live-canvas';
   else if (h1Size >= 64) architectureGuess = 'editorial-type';
   else if (mediaAreaRatio >= 0.2) architectureGuess = 'split-ui';
 
@@ -1621,6 +1756,7 @@ export function collectStudioTelemetry(opts = {}) {
     const textTicks = el.querySelectorAll('text').length;
     return dataMarks >= 3 && textTicks >= 2;
   }).length;
+  // v6.0: count real functional UI instruments ONLY (stop counting card & badge spam inside distinctUiKindsCount!)
   const uiKinds = new Set();
   if (visNodes.some((el) => el.matches('nav,[role=navigation]'))) uiKinds.add('nav');
   if (visNodes.some((el) => el.matches('button,[role=button]'))) uiKinds.add('button');
@@ -1628,14 +1764,15 @@ export function collectStudioTelemetry(opts = {}) {
   if (visNodes.some((el) => el.matches('[role=tablist],[role=tab]'))) uiKinds.add('tabs');
   if (visNodes.some((el) => el.matches('table,[role=table],[role=grid]'))) uiKinds.add('table');
   if (chartCount >= 1 || richVizCount >= 1) uiKinds.add('chart');
-  if (cardNodes.size >= 1) uiKinds.add('card');
   if (portraitAvatars.length >= 1 || visNodes.some((el) => /\bavatar\b/i.test(typeof el.className === 'string' ? el.className : '') && el.getBoundingClientRect().width >= 20)) uiKinds.add('avatar');
-  if (badgeChipCount >= 1 || visNodes.some((el) => /\b(?:badge|chip|status-pill|status-badge|nav-badge)\b/i.test(typeof el.className === 'string' ? el.className : ''))) uiKinds.add('badge');
   if (document.querySelector('dialog,[role=dialog],[role=tooltip],[role=menu],[role=listbox],[data-drawer],[data-modal],[data-popover],.modal,.drawer,.tooltip,.popover,.nav-dropdown,.command-palette')) uiKinds.add('overlay');
   if (visNodes.some((el) => el.matches('[role=switch],input[type=checkbox],input[type=radio],input[type=range],button[aria-pressed]'))) uiKinds.add('toggle');
   if (visNodes.some((el) => el.matches('progress,meter,[role=progressbar],[role=meter]')) || visNodes.some((el) => /\b(?:progress|scrubber|meter)\b/i.test(typeof el.className === 'string' ? el.className : '') && el.getBoundingClientRect().width >= 60)) uiKinds.add('progress');
   if (visNodes.some((el) => el.matches('form,[role=search]'))) uiKinds.add('form');
+  if (visNodes.some((el) => el.matches('[role=slider],[data-scrub],[class*="scrub" i],input[type=range]') || (el.tagName.toLowerCase() === 'canvas' && el.getBoundingClientRect().width >= 160 && el.getBoundingClientRect().height >= 64 && getComputedStyle(el).cursor !== 'default'))) uiKinds.add('scrubber');
+  if (document.querySelector('[data-command-palette],[class*="command-palette" i],[class*="cmdk" i],[aria-label*="command" i],kbd')) uiKinds.add('command-palette');
   const distinctUiKindsCount = uiKinds.size;
+  const functionalUiKinds = [...uiKinds].sort();
   const clickableControls = visNodes.filter((el) => {
     if (!el.matches('button:not(:disabled),[role=tab]:not([aria-disabled="true"]),[role=switch]:not([aria-disabled="true"]),[role=button]:not([aria-disabled="true"]),input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')) return false;
     return getComputedStyle(el).pointerEvents !== 'none';
@@ -1699,6 +1836,405 @@ export function collectStudioTelemetry(opts = {}) {
   const isBeigeCharcoalMonochrome = canvasOklch.L >= 0.91 && canvasOklch.C >= 0.004 && canvasOklch.C <= 0.036 && canvasOklch.H >= 45 && canvasOklch.H <= 115 && accentChroma < 0.055 && hasSerifDisplay && monoNonCodeCount >= 2;
   const weightObesityRatio = totalWeightText ? +(visNodes.filter((el) => ownText(el) && !el.closest('svg') && (parseInt(getComputedStyle(el).fontWeight, 10) || 400) >= 700).length / totalWeightText).toFixed(4) : 0;
 
+  // Layout structure snapshot used across multi-width renders to verify genuine responsive adaptation
+  let multiColCount = 0;
+  let maxGridCols = 1;
+  for (const el of visNodes) {
+    if (el.closest('svg,table,[role=table]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < vw * 0.45 || r.height < 40) continue;
+    const cs = getComputedStyle(el);
+    let cols = 1;
+    if ((cs.display === 'grid' || cs.display === 'inline-grid') && cs.gridTemplateColumns && cs.gridTemplateColumns !== 'none') {
+      const tracks = cs.gridTemplateColumns.trim().split(/\s+/).map((t) => parseFloat(t) || 0).filter((n) => n > 0);
+      cols = tracks.length || 1;
+    } else if ((cs.display === 'flex' || cs.display === 'inline-flex') && cs.flexDirection === 'row') {
+      const kids = [...el.children].filter((k) => isVis(k) && k.getBoundingClientRect().width >= 40 && k.getBoundingClientRect().height >= 24);
+      if (kids.length >= 2) {
+        const firstTop = kids[0].getBoundingClientRect().top;
+        const sameRow = kids.filter((k) => Math.abs(k.getBoundingClientRect().top - firstTop) <= 16);
+        if (sameRow.length >= 2) cols = sameRow.length;
+      }
+    }
+    if (cols >= 2) {
+      multiColCount++;
+      if (cols > maxGridCols) maxGridCols = cols;
+    }
+  }
+  const hasVisibleAside = !!(sideAside && sideAside.getBoundingClientRect().right > 1 && sideAside.getBoundingClientRect().left < vw - 1);
+  const layoutSnapshot = {
+    multiColCount,
+    maxGridCols,
+    hasVisibleAside,
+    h1Size,
+    docHeight: Math.round(document.documentElement.scrollHeight),
+    hasResponsiveMediaRules,
+  };
+
+  // =========================================================================
+  // 8f. v6.0 Tier-3 v0 / Tailwind / Tremor Anti-Template DOM Detectors
+  // =========================================================================
+  const clsStr = (el) => (typeof el.className === 'string' ? el.className : el.className?.baseVal || '');
+
+  // 8f-1. Hero Announcement Pill directly above fold H1 (INCLUDING <a>, <button>, <span>, <div>!)
+  let heroAnnouncementPillCount = 0;
+  const tier3AnnouncementPillExamples = [];
+  if (foldH1 && !appSurface) {
+    const h1R = foldH1.getBoundingClientRect();
+    const pillHits = [];
+    for (const el of visNodes) {
+      if (el === foldH1 || el.contains(foldH1) || foldH1.contains(el)) continue;
+      if (isChromeHeader(el) || el.closest('nav,footer,h1,h2,h3,h4,h5,h6')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > h1R.top + 8 || r.top >= foldBottom || r.bottom <= 0) continue;
+      const vGap = h1R.top - r.bottom;
+      if (vGap < -8 || vGap > 100) continue;
+      if (r.right < h1R.left - 48 || r.left > h1R.right + 48) continue;
+      if (r.height < 16 || r.height > 48 || r.width < 56 || r.width > 540) continue;
+      const cs = getComputedStyle(el);
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      const isPillShape = rad >= r.height / 2 - 4 || rad >= 14;
+      const ownBg = toRGBA(cs.backgroundColor);
+      const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].every((side) => (parseFloat(cs[`border${side}Width`]) || 0) >= 0.5 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04);
+      const hasSurface = ownBg[3] > 0.04 || hasBorder || (cs.boxShadow && cs.boxShadow !== 'none');
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (isPillShape && hasSurface && txt.length >= 3 && txt.length <= 96) {
+        pillHits.push(el);
+      }
+    }
+    const outerPills = pillHits.filter((el) => !pillHits.some((other) => other !== el && other.contains(el)));
+    heroAnnouncementPillCount = outerPills.length;
+    for (const p of outerPills.slice(0, 4)) tier3AnnouncementPillExamples.push(`${shortLabel(p)} above h1`);
+  }
+
+  // 8f-2. Fake macOS window chrome (••• traffic-light dots in top bar of a mockup/stage, incl. aria-hidden="true"!)
+  let fakeMacOsChromeCount = 0;
+  const tier3FakeWindowChromeExamples = [];
+  {
+    const chromeMatches = [];
+    const MACOS_DOT_CLASS_RE = /\b(?:chrome-dots|traffic-light|window-dots|macos-dots|browser-dots|titlebar-dots)\b/i;
+    const isSmallPaintedCircle = (el) => {
+      if (!isPaintedVis(el) || el.querySelector('img,svg')) return false;
+      if ((el.textContent || '').trim().length > 0) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 5 || r.width > 18 || r.height < 5 || r.height > 18 || Math.abs(r.width - r.height) > 3) return false;
+      const cs = getComputedStyle(el);
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (rad < Math.min(r.width, r.height) / 2 - 1.5) return false;
+      const bg = toRGBA(cs.backgroundColor);
+      return bg[3] > 0.15 || hasAll4Borders(cs);
+    };
+    for (const el of allNodes) {
+      if (!isPaintedVis(el) || el.closest('svg,[role=tablist],nav,footer')) continue;
+      const cls = clsStr(el);
+      const kids = [...el.children].filter(isPaintedVis);
+      if (MACOS_DOT_CLASS_RE.test(cls) && kids.length >= 3) {
+        chromeMatches.push(el);
+        continue;
+      }
+      if (kids.length >= 3 && kids.length <= 6) {
+        const dots = kids.filter(isSmallPaintedCircle);
+        if (dots.length === 3) {
+          const rs = dots.map((d) => d.getBoundingClientRect());
+          const sameRow = Math.abs(rs[0].top - rs[1].top) <= 4 && Math.abs(rs[1].top - rs[2].top) <= 4;
+          const tightGaps = (rs[1].left - rs[0].right) >= -1 && (rs[1].left - rs[0].right) <= 16
+            && (rs[2].left - rs[1].right) >= -1 && (rs[2].left - rs[1].right) <= 16;
+          if (!sameRow || !tightGaps) continue;
+          // Ensure dots sit near top of a panel/stage (>= 220x140), NOT carousel pagination at bottom
+          let stageHost = null;
+          for (let a = el.parentElement, steps = 0; a && a !== document.body && steps < 5; a = a.parentElement, steps++) {
+            const ar = a.getBoundingClientRect();
+            if (ar.width >= 220 && ar.height >= 140) { stageHost = a; break; }
+          }
+          if (stageHost) {
+            const sr = stageHost.getBoundingClientRect();
+            if (rs[0].top - sr.top <= 76 && rs[0].bottom <= sr.top + sr.height * 0.45) {
+              chromeMatches.push(el);
+            }
+          }
+        }
+      }
+    }
+    const dedupChrome = chromeMatches.filter((el) => !chromeMatches.some((other) => other !== el && other.contains(el)));
+    fakeMacOsChromeCount = dedupChrome.length;
+    for (const c of dedupChrome.slice(0, 4)) tier3FakeWindowChromeExamples.push(shortLabel(c));
+  }
+
+  // 8f-3. Tinted icon-in-rounded-square / circle wrappers inside bento or KPI cards (catches BOTH squares rad>=4 & circles, incl. large KPI <button> tiles!)
+  let tintedIconBoxCount = 0;
+  let iconBoxCardCount = 0;
+  const tier3TintedIconBoxExamples = [];
+  {
+    const iconBoxes = [];
+    const iconCardHosts = new Set();
+    for (const el of allNodes) {
+      if (!isPaintedVis(el)) continue;
+      if (el.closest('header,nav,aside,footer,[data-wordmark],.logo,.brand')) continue;
+      if (el.matches('button,a[href],input,select,textarea,img,svg')) continue;
+      // Exempt compact interactive buttons/links (toolbar buttons, icon buttons), but NOT large KPI/account tile buttons (>=140x56)!
+      const btnAncestor = el.closest('button,a[href]');
+      if (btnAncestor) {
+        const br = btnAncestor.getBoundingClientRect();
+        if (br.width < 140 || br.height < 56) continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 20 || r.width > 64 || r.height < 20 || r.height > 64 || Math.abs(r.width - r.height) > 12) continue;
+      const cs = getComputedStyle(el);
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (rad < 4) continue;
+      const hasSvg = !!el.querySelector('svg');
+      const txtLen = (el.textContent || '').trim().length;
+      if (!hasSvg || txtLen > 2) continue;
+      const ownBg = toRGBA(cs.backgroundColor);
+      const pbg = resolveEffectiveBg(el.parentElement || document.body).bg;
+      const rgbDist = ownBg[3] > 0.03 ? Math.hypot(ownBg[0] - pbg[0], ownBg[1] - pbg[1], ownBg[2] - pbg[2]) : 0;
+      const hasTintedOrBoxedFill = (ownBg[3] > 0.04 && (toOKLCH(ownBg).C >= 0.015 || rgbDist >= 8 || ownBg[3] >= 0.06))
+        || /gradient\(/i.test(cs.backgroundImage)
+        || hasAll4Borders(cs);
+      if (!hasTintedOrBoxedFill) continue;
+      // Find enclosing card/tile (>= 140x56)
+      let host = null;
+      for (let a = el.parentElement, steps = 0; a && a !== document.body && steps < 6; a = a.parentElement, steps++) {
+        const ar = a.getBoundingClientRect();
+        if (ar.width >= 140 && ar.width < vw * 0.92 && ar.height >= 56 && ar.height < vh * 0.95) {
+          const acs = getComputedStyle(a);
+          const aBg = toRGBA(acs.backgroundColor);
+          if (cardNodes.has(a) || hasAll4Borders(acs) || hasDropShadow(acs.boxShadow) || (aBg[3] > 0.5 && (parseFloat(acs.borderTopLeftRadius) || 0) >= 4) || a.matches('article,button,.card,.panel,.tile,.bento-card,.bento-tile,.account-pill')) {
+            host = a;
+            break;
+          }
+        }
+      }
+      if (!host) continue;
+      iconBoxes.push({el, host});
+    }
+    const dedupBoxes = iconBoxes.filter((b) => !iconBoxes.some((o) => o !== b && o.el.contains(b.el)));
+    tintedIconBoxCount = dedupBoxes.length;
+    for (const b of dedupBoxes) {
+      iconCardHosts.add(b.host);
+      if (tier3TintedIconBoxExamples.length < 6) tier3TintedIconBoxExamples.push(shortLabel(b.el));
+    }
+    iconBoxCardCount = iconCardHosts.size;
+  }
+
+  // 8f-4. SaaS Pricing Clone ("Most popular" pill + rounded bordered pricing cards + checkmark bullet wall)
+  let saasPricingClone = false;
+  let pricingCheckmarkCount = 0;
+  const tier3PricingCloneExamples = [];
+  {
+    const PRICING_HINT_RE = /\b(pricing|plans?|tiers?)\b/i;
+    const MOST_POPULAR_RE = /^(?:most\s+popular|popular|recommended|best\s+value)$/i;
+    const PRICE_RE = /[$€£]\s?\d[\d,]*(?:\.\d{2})?/;
+    const PERIOD_RE = /\/(?:mo|yr|month|year|seat|user)\b|per\s+(?:month|year|seat)/i;
+    const candidateSections = [...document.querySelectorAll('section, main > div, body > div')].filter((el) => {
+      if (!isVis(el) || el.getBoundingClientRect().height < 200) return false;
+      const meta = `${el.id || ''} ${clsStr(el)} ${el.getAttribute('aria-label') || ''}`;
+      if (PRICING_HINT_RE.test(meta)) return true;
+      const h = el.querySelector('h1,h2,h3');
+      if (h && PRICING_HINT_RE.test(h.textContent || '')) return true;
+      return false;
+    });
+    for (const sec of candidateSections) {
+      const cardBoxes = [...sec.querySelectorAll('article, div')].filter((el) => {
+        if (!isVis(el)) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width < 200 || r.width > vw * 0.65 || r.height < 180) return false;
+        const txt = el.innerText || '';
+        if (!PRICE_RE.test(txt) || !PERIOD_RE.test(txt)) return false;
+        const cs = getComputedStyle(el);
+        const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+        return rad >= 6 && (hasAll4Borders(cs) || hasDropShadow(cs.boxShadow) || cardNodes.has(el));
+      });
+      const leafPlanCards = cardBoxes.filter((c) => !cardBoxes.some((o) => o !== c && c.contains(o)));
+      if (leafPlanCards.length < 2) continue;
+      let hasMostPopular = false;
+      let checks = 0;
+      for (const card of leafPlanCards) {
+        for (const badge of card.querySelectorAll('span,div,p,strong,em')) {
+          if (!isVis(badge)) continue;
+          const t = (badge.textContent || '').replace(/\s+/g, ' ').trim();
+          if (MOST_POPULAR_RE.test(t)) { hasMostPopular = true; break; }
+        }
+        for (const li of card.querySelectorAll('li')) {
+          if (!isVis(li)) continue;
+          const hasCheckSvg = !!li.querySelector('[data-lucide="check"],.lucide-check,svg polyline,svg path');
+          const hasCheckChar = /[✓✔]/.test(li.textContent || '');
+          if (hasCheckSvg || hasCheckChar) checks++;
+        }
+      }
+      if (checks > pricingCheckmarkCount) pricingCheckmarkCount = checks;
+      if ((hasMostPopular && leafPlanCards.length >= 2) || (leafPlanCards.length >= 2 && checks >= 8)) {
+        saasPricingClone = true;
+        tier3PricingCloneExamples.push(`${shortLabel(sec)} (${leafPlanCards.length} pricing cards, mostPopular=${hasMostPopular}, checkmarks=${checks})`);
+      }
+    }
+  }
+
+  // 8f-5. Badge Soup (maxBadgesInSingleCard + total pill/badge soup count including colored table pills)
+  let maxBadgesInSingleCard = 0;
+  const badgeSoupSet = new Set(badgeSeen);
+  const tier3BadgeSoupExamples = [];
+  // Also catch saturated pill capsules inside table cells (e.g. sable-v5's neon green -86.5% pills)
+  for (const el of visNodes) {
+    if (badgeSoupSet.has(el) || [...badgeSoupSet].some((prev) => prev.contains(el))) continue;
+    if (el.closest('nav,header a,footer,button,select,input,textarea,kbd,[data-seenry-index],[data-seenry-colophon]')) continue;
+    if (el.matches('a[href],button,input,select,textarea,h1,h2,h3,h4,h5,h6,section,main,article,table,tr,td,th')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height < 16 || r.height > 36 || r.width < 24 || r.width > 240) continue;
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length > 36) continue;
+    const cs = getComputedStyle(el);
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    const ownBg = toRGBA(cs.backgroundColor);
+    const isTintedCapsule = rad >= r.height / 2 - 3 && ownBg[3] > 0.08 && (toOKLCH(ownBg).C >= 0.025 || hasAll4Borders(cs));
+    if (isTintedCapsule) badgeSoupSet.add(el);
+  }
+  const badgeSoupCount = badgeSoupSet.size;
+  for (const container of cardNodes) {
+    const cr = container.getBoundingClientRect();
+    if (cr.width > vw * 0.65) continue;
+    const count = [...badgeSoupSet].filter((b) => container.contains(b)).length;
+    if (count > maxBadgesInSingleCard) {
+      maxBadgesInSingleCard = count;
+      if (count >= 3 && tier3BadgeSoupExamples.length < 4) tier3BadgeSoupExamples.push(`${shortLabel(container)} holds ${count} badges`);
+    }
+  }
+  // Also check bento/tile containers not in cardNodes (e.g. .bento-tile with .tile-badges)
+  for (const el of visNodes) {
+    if (cardNodes.has(el) || el.matches('body,main,section,header,footer,nav,table,tbody,thead')) continue;
+    const er = el.getBoundingClientRect();
+    if (er.width < 140 || er.width > vw * 0.65 || er.height < 64 || er.height > vh * 0.85) continue;
+    if (!/\b(?:tile|card|panel|plan|bento|row|item)\b/i.test(clsStr(el))) continue;
+    const count = [...badgeSoupSet].filter((b) => el.contains(b)).length;
+    if (count > maxBadgesInSingleCard) {
+      maxBadgesInSingleCard = count;
+      if (count >= 3 && tier3BadgeSoupExamples.length < 4) tier3BadgeSoupExamples.push(`${shortLabel(el)} holds ${count} badges`);
+    }
+  }
+
+  // 8f-6. Repeated Solid Saturated Row/Card Action Slabs (e.g. meridian-v5's bright green `✓ Approve` buttons!)
+  let repeatedSolidRowActionCount = 0;
+  const tier3RepeatedRowActionExamples = [];
+  {
+    const solidRowBtns = [];
+    for (const el of visNodes) {
+      if (!el.matches('button,[role=button],a[class*="btn" i]')) continue;
+      if (el.closest('header,nav,footer')) continue;
+      const host = el.closest('tr,[role=row],li,[class*="approval" i],[class*="item" i],[class*="row" i],[class*="card" i]');
+      if (!host || host === document.body) continue;
+      const r = el.getBoundingClientRect();
+      const hr = host.getBoundingClientRect();
+      if (r.width < 48 || r.height < 22 || hr.width < 140) continue;
+      const cs = getComputedStyle(el);
+      const ownBg = toRGBA(cs.backgroundColor);
+      if (ownBg[3] < 0.75) continue;
+      const lch = toOKLCH(ownBg);
+      if (lch.C < 0.055) continue; // exempt calm monochrome ink buttons
+      const labelTxt = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      solidRowBtns.push({el, labelTxt, widthShare: r.width / Math.max(1, hr.width)});
+    }
+    const labelCounts = new Map();
+    for (const b of solidRowBtns) labelCounts.set(b.labelTxt, (labelCounts.get(b.labelTxt) || 0) + 1);
+    const flagged = solidRowBtns.filter((b) => (labelCounts.get(b.labelTxt) || 0) >= 2 && (b.widthShare >= 0.25 || b.el.closest('tr,[role=row],[class*="approval" i]')));
+    repeatedSolidRowActionCount = flagged.length;
+    for (const b of flagged.slice(0, 4)) tier3RepeatedRowActionExamples.push(`${shortLabel(b.el)} (${Math.round(b.widthShare * 100)}% row width)`);
+  }
+
+  // 8f-7. Chunky BI Charts vs Bespoke Hairline Canvas/SVG Data Instruments
+  let chunkyBiChartCount = 0;
+  let hasBoilerplatePieDonut = false;
+  let hasBespokeCanvasOrSvgViz = false;
+  const tier3ChunkyChartExamples = [];
+  {
+    const inspectedEcharts = new Set();
+    for (const host of document.querySelectorAll('[_echarts_instance_],[class*="echart" i],[class*="chart" i]')) {
+      if (!isPaintedVis(host)) continue;
+      let opt = null;
+      try {
+        const inst = window.echarts?.getInstanceByDom?.(host);
+        if (inst && !inspectedEcharts.has(inst)) {
+          inspectedEcharts.add(inst);
+          opt = inst.getOption?.();
+        }
+      } catch {}
+      if (!opt || !Array.isArray(opt.series)) continue;
+      let hostChunky = false;
+      for (const s of opt.series) {
+        const stype = String(s?.type || '').toLowerCase();
+        if (stype === 'pie') {
+          const dataLen = Array.isArray(s.data) ? s.data.length : 0;
+          if (dataLen >= 3) {
+            hasBoilerplatePieDonut = true;
+            hostChunky = true;
+            tier3ChunkyChartExamples.push(`${shortLabel(host)} ECharts pie/donut (${dataLen} slices)`);
+          }
+        } else if (stype === 'bar') {
+          const bw = Number(s.barWidth || s.barMaxWidth || 0);
+          const br = s.itemStyle?.borderRadius;
+          const hasRoundedBar = Array.isArray(br) ? br.some((v) => Number(v) >= 2) : Number(br || 0) >= 2;
+          if (bw >= 14 || hasRoundedBar) {
+            hostChunky = true;
+            tier3ChunkyChartExamples.push(`${shortLabel(host)} ECharts chunky bar (width=${bw || 'auto'})`);
+          }
+        }
+      }
+      if (hostChunky) chunkyBiChartCount++;
+    }
+    // Also detect bespoke custom <canvas> or hairline data <svg>
+    const bespokeCanvas = [...document.querySelectorAll('canvas')].some((c) => {
+      if (!isPaintedVis(c)) return false;
+      const r = c.getBoundingClientRect();
+      if (r.width < 160 || r.height < 56) return false;
+      if (c.hasAttribute('_echarts_instance_') || c.closest('[_echarts_instance_]') || c.classList.contains('chartjs-render-monitor')) return false;
+      return true;
+    });
+    const bespokeSvg = [...document.querySelectorAll('svg')].some((sv) => {
+      if (!isSvgVis(sv) || isBrandLogoSvg(sv) || isInLogoWall(sv)) return false;
+      const r = sv.getBoundingClientRect();
+      if (r.width < 160 || r.height < 56) return false;
+      const paths = [...sv.querySelectorAll('path,polyline,line')];
+      const rects = [...sv.querySelectorAll('rect')];
+      const fatRoundedBars = rects.filter((rc) => {
+        const rr = rc.getBoundingClientRect();
+        return rr.width >= 14 && (parseFloat(rc.getAttribute('rx') || '0') >= 3);
+      }).length;
+      if (fatRoundedBars >= 3) {
+        chunkyBiChartCount++;
+        tier3ChunkyChartExamples.push(`${shortLabel(sv)} chunky rounded-bar SVG`);
+        return false;
+      }
+      const thinPaths = paths.filter((p) => {
+        const sw = parseFloat(p.getAttribute('stroke-width') || getComputedStyle(p).strokeWidth || '1.5');
+        return Number.isFinite(sw) && sw > 0 && sw <= 2.5;
+      }).length;
+      const hairlineTicks = rects.filter((rc) => {
+        const rr = rc.getBoundingClientRect();
+        return rr.width >= 1 && rr.width <= 6 && rr.height >= 4;
+      }).length;
+      return thinPaths >= 2 || hairlineTicks >= 4;
+    });
+    hasBespokeCanvasOrSvgViz = bespokeCanvas || bespokeSvg;
+  }
+
+  // 8f-8. Recycled LLM Persona & Startup Cliché Blocklist
+  const LLM_PERSONA_CLICHES = [
+    ['Maya Chen', /\bmaya\s+chen\b/i],
+    ['David Okafor', /\bdavid\s+okafor\b/i],
+    ['Elena Vance', /\belena\s+vance\b/i],
+    ['Marcus Vance', /\bmarcus\s+vance\b/i],
+    ['Sarah Jenkins', /\bsarah\s+jenkins\b/i],
+    ['Alex Rivera', /\balex\s+rivera\b/i],
+    ['Acme Corp', /\bacme\s+corp(?:oration)?\b/i],
+    ['Kitepay', /\bkitepay\b/i],
+    ['Vektor', /\bvektor\b/i],
+    ['NordicLine', /\bnordicline\b/i],
+    ['Atlas Hardware', /\batlas\s+hardware\b/i],
+  ];
+  const llmPersonaClicheHits = [];
+  for (const [name, re] of LLM_PERSONA_CLICHES) {
+    if (re.test(copyText)) llmPersonaClicheHits.push(name);
+  }
+
   return {
     width: vw,
     overflow,
@@ -1734,6 +2270,7 @@ export function collectStudioTelemetry(opts = {}) {
       hasInteractiveHeroControl,
       hasProductUiInHero,
       layeredDepthCount,
+      hasAnnouncementPillAboveH1: heroAnnouncementPillCount >= 1,
     },
     richness: {
       mediaPlateCount,
@@ -1741,11 +2278,18 @@ export function collectStudioTelemetry(opts = {}) {
       richVizCount,
       interactiveWidgetCount,
       distinctUiKindsCount,
+      functionalUiKindsCount: distinctUiKindsCount,
+      functionalUiKinds,
+      workspacePaneCount,
+      hasBoilerplatePieDonut,
+      hasBespokeCanvasOrSvgViz,
       interactiveStateVerified,
       tonalStepCount,
       elevationLayerCount,
       semanticTokenCount,
       nonTextFlatShare,
+      darkLightParity: hasDarkThemeTokens,
+      responsiveAdapted: hasResponsiveMediaRules,
     },
     typography: {
       h1Size,
@@ -1763,6 +2307,9 @@ export function collectStudioTelemetry(opts = {}) {
       kpiWeight,
       uiLabelWeight,
       heavyBoldElementRatio,
+      pctWeightLe500,
+      pctAtOrBelow500,
+      timidDisplayTension,
       monoNonCodeCount,
       weightObesityRatio,
     },
@@ -1780,6 +2327,9 @@ export function collectStudioTelemetry(opts = {}) {
       shadowCount,
       nestedCardDepth,
       distinctRadii,
+      distinctStructuralRadii,
+      structuralRadiiCount,
+      structuralRadiiValues,
       glassmorphismCount,
       fullWidthRuleCount,
       sectionDividerShare,
@@ -1793,11 +2343,21 @@ export function collectStudioTelemetry(opts = {}) {
       harshBorderCount,
       thickBorderCount,
       cardDropShadowCount,
+      restingCardShadowCount,
+      layeredElevationCount,
       dropShadowBlurSum,
       borderedRowButtonCount,
       rowWashCount,
-      structuralRadiiCount,
       microRingOnly,
+      announcementPillCount: heroAnnouncementPillCount,
+      fakeWindowChromeCount: fakeMacOsChromeCount,
+      tintedIconBoxCount,
+      iconBoxCardCount,
+      isSaasPricingClone: saasPricingClone,
+      pricingCheckmarkCount,
+      maxBadgesInSingleCard,
+      badgeSoupCount,
+      repeatedSolidRowActionCount,
     },
     layout: {
       whitespaceEstimate,
@@ -1811,9 +2371,26 @@ export function collectStudioTelemetry(opts = {}) {
     copy: {
       buzzwordHits,
       scamHits,
+      llmPersonaClicheHits,
     },
     motion: {
       respectsReducedMotion,
+      animatedElementsCount,
+    },
+    tier3: {
+      heroAnnouncementPillCount,
+      fakeMacOsChromeCount,
+      tintedIconBoxCount,
+      iconBoxCardCount,
+      saasPricingClone,
+      pricingCheckmarkCount,
+      badgeSoupCount,
+      maxBadgesInSingleCard,
+      repeatedSolidRowActionCount,
+      chunkyBiChartCount,
+      hasBespokeCanvasOrSvgViz,
+      llmPersonaClicheHits,
+      llmPersonaClicheCount: llmPersonaClicheHits.length,
     },
     // Private diagnostics (not sent to MCP unless stripped, used locally by review_board & stderr)
     _diagnostics: {
@@ -1831,6 +2408,9 @@ export function collectStudioTelemetry(opts = {}) {
       hoverLiftExamples,
       untunedGenericHeading,
       hasReducedMotionRule,
+      hasDarkThemeTokens,
+      hasResponsiveMediaRules,
+      layoutSnapshot,
       heavyBoldExamples,
       harshBorderExamples,
       thickBorderExamples,
@@ -1841,6 +2421,13 @@ export function collectStudioTelemetry(opts = {}) {
       heroWidgetExamples,
       heroCopyWordCount,
       hasStagedProductWindow,
+      tier3AnnouncementPillExamples,
+      tier3FakeWindowChromeExamples,
+      tier3TintedIconBoxExamples,
+      tier3PricingCloneExamples,
+      tier3BadgeSoupExamples,
+      tier3RepeatedRowActionExamples,
+      tier3ChunkyChartExamples,
     },
   };
 }
@@ -2087,6 +2674,7 @@ export async function measureUrl({
   if (screenshots) await mkdir(dir, {recursive: true});
 
   const renders = [];
+  const renderMeta = [];
   try {
     for (const theme of themes) {
       const darkScheme = theme === 'dark';
@@ -2147,7 +2735,37 @@ export async function measureUrl({
           await page.screenshot({path: join(dir, `${width}${suffix}.png`), fullPage: true});
         }
         renders.push(data);
+        renderMeta.push({data, theme, snapshot: _diagnostics.layoutSnapshot || null});
         await context.close();
+      }
+    }
+    // Cross-viewport responsive adaptation & light/dark polarity verification
+    for (const theme of themes) {
+      const group = renderMeta.filter((m) => m.theme === theme);
+      const mobile = group.find((m) => m.data.width <= 480);
+      const desktop = group.find((m) => m.data.width >= 1024);
+      if (mobile && desktop && mobile.snapshot && desktop.snapshot) {
+        const ms = mobile.snapshot;
+        const ds = desktop.snapshot;
+        const adapted = mobile.data.overflow <= 1 && (
+          ds.maxGridCols > ms.maxGridCols
+          || ds.multiColCount > ms.multiColCount
+          || (ds.hasVisibleAside && !ms.hasVisibleAside)
+          || (ds.h1Size > ms.h1Size + 4 && ms.docHeight > ds.docHeight * 1.05)
+          || (ds.hasResponsiveMediaRules && ms.docHeight > ds.docHeight * 1.08)
+        );
+        for (const m of group) {
+          if (m.data.richness) m.data.richness.responsiveAdapted = adapted;
+        }
+      }
+    }
+    if (themes.includes('light') && themes.includes('dark')) {
+      const hasLightPol = renderMeta.some((m) => m.theme === 'light' && m.data.color?.backgroundPolarity === 'light');
+      const hasDarkPol = renderMeta.some((m) => m.theme === 'dark' && m.data.color?.backgroundPolarity === 'dark');
+      if (hasLightPol && hasDarkPol) {
+        for (const m of renderMeta) {
+          if (m.data.richness) m.data.richness.darkLightParity = true;
+        }
       }
     }
     if (screenshots) {

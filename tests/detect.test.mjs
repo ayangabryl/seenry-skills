@@ -185,3 +185,63 @@ test('detect.mjs enforces v5.0 calibrated HEAVY_BOLD_SLOP, HARSH_BORDER_SLOP, an
   </style><body><h1>Monographs</h1><div class="rule plate">Exhibition</div></body></html>`, 'pentagram.html');
   assert.equal(pentagramClean.filter(f => f.severity === 'high').length, 0, JSON.stringify(pentagramClean));
 });
+
+test('detect.mjs v6.0 catches Tier-3 v0/Tailwind/Tremor template tells while passing 0-shadow Level-3 Studio builds with 0 blockers', () => {
+  const tier3Template = scanSource(`<!doctype html><html lang="en" data-seenry-archetype="landing"><head><style>
+    body { background: #ffffff; color: #0f172a; font-family: "Schibsted Grotesk", sans-serif; }
+    .hero-title { font-size: clamp(2.15rem, 3.05vw, 2.75rem); font-weight: 700; }
+    .r1 { border-radius: 3px; } .r2 { border-radius: 6px; } .r3 { border-radius: 9px; } .r4 { border-radius: 14px; } .r5 { border-radius: 20px; }
+  </style></head><body>
+    <header><a href="/"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="2" width="8" height="20"/><circle cx="17" cy="12" r="5"/></svg>Kestrel</a></header>
+    <main>
+      <section class="hero">
+        <a class="status-pill" href="#sync"><span class="pulse-dot"></span>Q4 rulings synced</a>
+        <h1 class="hero-title">Recover overpaid duty</h1>
+        <div class="product-stage">
+          <div class="stage-chrome"><div class="chrome-dots"><span></span><span></span><span></span></div></div>
+          <div class="hts-card">Declared HTS</div>
+        </div>
+      </section>
+      <section class="bento">
+        <div class="bento-tile"><span class="bento-icon-wrap"><svg width="16" height="16"></svg></span><div class="tile-badges"><span>A</span><span>B</span><span>C</span></div></div>
+        <div class="bento-tile"><span class="bento-icon-wrap"><svg width="16" height="16"></svg></span></div>
+      </section>
+      <section id="pricing">
+        <article class="plan-card"><h3>Growth</h3></article>
+        <article class="plan-card featured"><span class="plan-pill">Most popular</span><ul><li><i data-lucide="check"></i>Item</li></ul></article>
+      </section>
+      <section><p>Verified by Maya Chen at Atlas Hardware Supply and David Okafor at Kitepay.</p></section>
+      <script>const cfg = { type: 'bar', barMaxWidth: 28 };</script>
+    </main>
+  </body></html>`, 'tier3-v5.html');
+  const t3Codes = new Set(tier3Template.map(f => f.code));
+  for (const code of [
+    'TIER3_ANNOUNCEMENT_PILL',
+    'TIER3_FAKE_WINDOW_CHROME',
+    'TIER3_ICON_BOX_BENTO',
+    'TIER3_SAAS_PRICING_CLONE',
+    'TIER3_BADGE_SOUP',
+    'CARD_SOUP_NESTING',
+    'TIMID_DISPLAY_TENSION',
+    'RADIUS_SPRAWL',
+    'CHUNKY_BI_CHART',
+    'LLM_PERSONA_CLICHE',
+  ]) {
+    assert.ok(t3Codes.has(code), `missing ${code} in ${JSON.stringify([...t3Codes])}`);
+  }
+
+  // Zero-shadow Level-3 Swiss Architectural Grid build with 0 UI icons passes with 0 high blockers!
+  const swissLevel3 = scanSource(`<!doctype html><html lang="en" data-seenry-archetype="landing"><head><style>
+    :root { --paper: #f5f4f0; --ink: #111110; --accent: #e8491d; --rule: rgba(17,17,16,0.09); }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Switzer", sans-serif; }
+    h1 { font-size: 96px; font-weight: 400; line-height: 0.94; letter-spacing: -0.04em; }
+    .btn { border-radius: 2px; border: 1px solid var(--rule); font-weight: 500; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style></head><body>
+    <header><a href="/"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="3"/><rect x="2" y="14" width="12" height="3"/></svg>TARE</a></header>
+    <main>
+      <section class="hero"><h1>Recover overpaid duty before liquidation closes.</h1><canvas width="1440" height="96"></canvas><p>Reviewed by Hendrik Vermeer at Koning &amp; Van Dijk Maritime.</p><a class="btn" href="#audit">Blind Audit</a></section>
+    </main>
+  </body></html>`, 'tare-level3.html');
+  assert.equal(swissLevel3.filter(f => f.severity === 'high').length, 0, JSON.stringify(swissLevel3));
+});

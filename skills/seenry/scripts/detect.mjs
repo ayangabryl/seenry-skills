@@ -52,8 +52,12 @@ const WARM_CREAM_HEX_RE = /#(?:f[2-7][ef][0-9a-f][de][0-9a-f]|f3e9d8|f4f1ea|f6f5
 const TERRACOTTA_HEX_RE = /#(?:c74025|d97757|c2410c|b8391e|b45309|ea580c|cb5a36|a04a2c)\b/i;
 const BEIGE_HEX_RE = /#(?:f2efe9|f4f1ea|ede8dd|e8e2d5|f5f2eb)\b/i;
 const FOREST_HEX_RE = /#(?:14532d|1b4332|166534|2d4a3e|1f4e3d)\b/i;
-const SIDE_STRIPE_CSS_RE = /border-(?:left|right)\s*:\s*[2-9](?:\.\d+)?px\s+solid\s+[^;{}]+/gi;
+const SIDE_STRIPE_CSS_RE = /border-(?:left|right)\s*:\s*([2-9](?:\.\d+)?)px\s+solid\s+([^;{}]+)/gi;
 const SIDE_STRIPE_TW_RE = /\bborder-[lr]-(?:2|4|8)\b/g;
+const QUOTE_OR_RULING_SEL_RE = /\b(?:blockquote|quote|pullquote|pull-quote|ruling|citation|excerpt)\b/i;
+const ACTIVE_STRIPE_SEL_RE = /:(?:focus|hover|active|checked)|aria-(?:selected|current|pressed)|\.(?:active|selected|current|is-active|is-selected|is-current)\b/i;
+const TRANSPARENT_COLOR_RE = /^(?:transparent|none|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0+)?\s*\))(?:\s*!important)?$/i;
+const SLIDER_THUMB_SEL_RE = /(?:scrubber|slider|range)[-_]?thumb|::-(?:webkit-slider|moz-range|ms)-thumb/i;
 const UNDERLINE_CTA_RULE_RE = /(?:\bbutton\b|\.btn\b|\.cta\b|\bh[1-4]\b|\bnav\s+a\b|\.tab\b)[^{:]*\{[^}]*(?:text-decoration(?:-line)?\s*:\s*underline|border-bottom\s*:\s*[1-3](?:\.\d+)?px\s+solid)/gi;
 const ITALIC_ACCENT_HEADING_RE = /<h[12]\b[^>]*>[^<]*(?:<(?:em|i)\b[^>]*>[^<]{1,40}<\/(?:em|i)>|<span[^>]*class(?:Name)?=["'][^"']*italic[^"']*["'][^>]*>[^<]{1,40}<\/span>)[^<]*<\/h[12]>/gi;
 const INSTRUMENT_ITALIC_CSS_RE = /(?:h1|h2|\.hero|\.display)[^{]*\{[^}]*(?:Instrument\s*Serif[^}]*font-style\s*:\s*italic|font-style\s*:\s*italic[^}]*Instrument\s*Serif)/gi;
@@ -98,8 +102,21 @@ const isArchitecturalHairlineShadow = (value) => {
   return false;
 };
 
-const isSmallCircularRule = (body) => {
-  if (!/border-radius\s*:\s*(?:50%|9999?px)(?=[\s;!}]|$)/i.test(body)) return false;
+const isSmallCircularRule = (body, fullSource = '') => {
+  let isRound = /border-radius\s*:\s*(?:50%|9999?px)(?=[\s;!}]|$)/i.test(body);
+  if (!isRound) {
+    const varM = body.match(/border-radius\s*:\s*var\(\s*(--[a-z0-9_-]+)/i);
+    if (varM) {
+      const token = varM[1];
+      if (/(?:dot|round|circle|full|pill)/i.test(token)) {
+        isRound = true;
+      } else if (fullSource) {
+        const defRe = new RegExp(`${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*(50%|9999?px)\\b`, 'i');
+        if (defRe.test(fullSource)) isRound = true;
+      }
+    }
+  }
+  if (!isRound) return false;
   const wm = body.match(/\bwidth\s*:\s*([\d.]+)px\b/i);
   const hm = body.match(/\bheight\s*:\s*([\d.]+)px\b/i);
   const w = wm ? parseFloat(wm[1]) : NaN;
@@ -108,6 +125,15 @@ const isSmallCircularRule = (body) => {
   if (Number.isFinite(w)) return w <= 48;
   if (Number.isFinite(h)) return h <= 48;
   return false;
+};
+
+const selectorAt = (src, idx) => {
+  const brace = src.lastIndexOf('{', idx);
+  if (brace < 0) return '';
+  const prevClose = src.lastIndexOf('}', idx);
+  if (prevClose > brace) return '';
+  const prevDelim = Math.max(src.lastIndexOf('}', brace), src.lastIndexOf(';', brace), src.lastIndexOf('{', brace - 1));
+  return src.slice(prevDelim + 1, brace).trim();
 };
 
 const isMuddyOrHeavyShadow = (value) => {
@@ -178,6 +204,25 @@ const extractVisibleCopy = (source, ext) => {
   return text;
 };
 
+const extractHtmlProseCopy = (source, ext) => {
+  if (['.html', '.htm', '.astro', '.vue', '.svelte'].includes(ext)) {
+    return extractVisibleCopy(source, ext);
+  }
+  if (ext === '.jsx' || ext === '.tsx') {
+    const clean = source
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/^\s*\/\/.*$/gm, ' ')
+      .replace(/<(?:code|pre|script|style)\b[^>]*>[\s\S]*?<\/(?:code|pre|script|style)>/gi, ' ');
+    const chunks = [];
+    for (const m of clean.matchAll(/>([^<>{}]+)</g)) {
+      const t = m[1].replace(/\s+/g, ' ').trim();
+      if (t) chunks.push(t);
+    }
+    return chunks.join(' ');
+  }
+  return '';
+};
+
 const lineOf = (source, index) => source.slice(0, Math.max(0, index)).split('\n').length;
 
 /** Scan one file's text deterministically and return structured findings. */
@@ -220,9 +265,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_DEFAULT_TAILWIND_BLUE', 'high', `Default Tailwind blue/indigo classes (${twBlue.slice(0, 3).map(x => x[0]).join(', ')}).`, twBlue[0].index, 'Bind semantic brand tokens instead of raw default blue utilities.');
   }
 
-  // 3. AI buzzword copy
+  // 3. AI buzzword copy (strictly visible HTML/JSX prose — never JS object keys like `elevated:` in .js files)
   const copy = extractVisibleCopy(raw, ext);
-  const buzzHit = copy.match(AI_BUZZWORD_RE);
+  const proseCopy = extractHtmlProseCopy(raw, ext);
+  const buzzHit = proseCopy ? proseCopy.match(AI_BUZZWORD_RE) : null;
   if (buzzHit) {
     push('AI_BUZZWORD_COPY', 'high', `AI buzzword copy detected: "${buzzHit[0]}".`, raw.toLowerCase().indexOf(buzzHit[0].toLowerCase()), 'Replace vague hype with concrete audience, mechanism, and measurable proof.');
   }
@@ -350,10 +396,18 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const nonTableCss = raw.replace(/(?:table|thead|tbody|tr|td|th)[^{]*\{[^}]*\}/gi, ' ');
   const ruleDecls = [...nonTableCss.matchAll(/border-(?:top|bottom)\s*:\s*[12](?:\.\d+)?px\s+solid\b/gi)];
   const totalRules = hrCount + ruleDecls.length;
+  const nonHairlineShadows = [...raw.matchAll(SHADOW_DECL_RE)].filter((m) => !isArchitecturalHairlineShadow(m[1]));
+  const hasRoundedStructuralRadii = [...raw.matchAll(/(?:border-radius|--[a-z0-9-]*rad(?:ius)?[a-z0-9-]*)\s*:\s*([\d.]+)px\b/gi)]
+    .some((m) => { const px = parseFloat(m[1]); return px >= 4 && px <= 48; })
+    || /\brounded-(?:md|lg|xl|2xl|3xl)\b/.test(raw);
+  const hasRoundedBentoCards = /\b(?:bento-card|bento-tile|plan-card|pricing-card|feature-card)\b/i.test(raw) && (hasRoundedStructuralRadii || nonHairlineShadows.length > 0);
+  const isArchitecturalSwissGrid = realShadows.length === 0 && nonHairlineShadows.length === 0 && twShadows.length === 0 && !hasRoundedStructuralRadii && !hasRoundedBentoCards && hrCount <= 2;
+  const ruleHighThresh = isArchitecturalSwissGrid ? 48 : 8;
+  const ruleWarnThresh = isArchitecturalSwissGrid ? 36 : 5;
   if (!isDashboard && effArch !== 'docs' && !isLedger) {
-    if (totalRules >= 8) {
+    if (totalRules >= ruleHighThresh) {
       push('AI_EXCESSIVE_HR_DIVIDERS', 'high', `${totalRules} horizontal divider rules detected (wireframe fatigue; 19/25 real studios use 0 section rules).`, ruleDecls[0]?.index || 0, 'Separate sections with 80–144px whitespace or borderless tonal surface shifts first.');
-    } else if (totalRules >= 5) {
+    } else if (totalRules >= ruleWarnThresh) {
       push('AI_EXCESSIVE_HR_DIVIDERS', 'warn', `${totalRules} horizontal divider rules detected on an expressive surface.`, ruleDecls[0]?.index || 0, 'Ration 1px rules to 0–3 earned seams; use whitespace and tonal steps elsewhere.');
     }
   }
@@ -363,7 +417,27 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_DECORATIVE_UNDERLINE', 'high', `Permanent decorative underline/bottom-rule on CTA, button, heading, or nav selector (${underlineHits[0][0].split('{')[0].trim().slice(0, 40)}).`, underlineHits[0].index, 'Remove permanent underlines from buttons, hero secondary CTAs, headings, and nav links; reserve underlines strictly for inline <p> prose links.');
   }
 
-  const sideStripes = [...raw.matchAll(SIDE_STRIPE_CSS_RE), ...raw.matchAll(SIDE_STRIPE_TW_RE)];
+  const cssSideStripes = [...raw.matchAll(SIDE_STRIPE_CSS_RE)].filter((m) => {
+    const px = parseFloat(m[1]) || 0;
+    const colorVal = (m[2] || '').trim();
+    if (TRANSPARENT_COLOR_RE.test(colorVal)) return false;
+    const sel = selectorAt(raw, m.index);
+    if (sel) {
+      if (QUOTE_OR_RULING_SEL_RE.test(sel)) return false;
+      if (px <= 2.5 && ACTIVE_STRIPE_SEL_RE.test(sel)) return false;
+    } else {
+      const beforeTag = raw.slice(Math.max(0, m.index - 160), m.index);
+      if (/<blockquote\b/i.test(beforeTag) || QUOTE_OR_RULING_SEL_RE.test(beforeTag)) return false;
+    }
+    return true;
+  });
+  const twSideStripes = [...raw.matchAll(SIDE_STRIPE_TW_RE)].filter((m) => {
+    const around = raw.slice(Math.max(0, m.index - 80), m.index + m[0].length + 60);
+    if (/\bborder-transparent\b/i.test(around)) return false;
+    if (/<blockquote\b/i.test(around) || QUOTE_OR_RULING_SEL_RE.test(around)) return false;
+    return true;
+  });
+  const sideStripes = [...cssSideStripes, ...twSideStripes];
   if (sideStripes.length && effArch !== 'docs') {
     push('AI_SIDE_STRIPE_BORDER', 'high', `Thick single-sided accent border stripe detected (${sideStripes[0][0].trim()}).`, sideStripes[0].index, 'Separate callouts with subtle tonal surface shifts or generous indentation instead of thick side stripes.');
   }
@@ -388,8 +462,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
     for (const m of cssSource.matchAll(HARSH_THICK_BORDER_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
-      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || /::after|::before/i.test(sel)) continue;
-      if (isSmallCircularRule(m[2])) continue;
+      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || SLIDER_THUMB_SEL_RE.test(sel) || /::after|::before/i.test(sel)) continue;
+      if (isSmallCircularRule(m[2], cssSource)) continue;
       if (/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.(?:0|1|2[0-4]?)\s*\)/i.test(m[2])) continue;
       push('HARSH_BORDER_SLOP', 'high', `Harsh thick border (>=2px solid) on resting element "${sel.slice(0, 48)}".`, m.index, 'Use 1px crisp control boundaries (<=0.24α) or tonal separation; reserve 1.5–2px for active/selected states.');
     }
@@ -401,8 +475,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       const body = m[2];
-      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || /::after|::before|@keyframes|@font-face/i.test(sel)) continue;
-      if (isSmallCircularRule(body)) continue;
+      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || SLIDER_THUMB_SEL_RE.test(sel) || /::after|::before|@keyframes|@font-face/i.test(sel)) continue;
+      if (isSmallCircularRule(body, cssSource)) continue;
       const colorHit = HARSH_OPAQUE_BORDER_COLOR_RE.exec(body);
       HARSH_OPAQUE_BORDER_COLOR_RE.lastIndex = 0;
       if (colorHit && !/border-(?:left|right)\s*:\s*[2-9]px/i.test(colorHit[0])) {
@@ -533,7 +607,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 20. v5.0 Static BRAND_IDENTITY_THIN (missing geometric SVG logo mark in <header>/<nav>/<aside> or <4 UI icons on marketing/dashboard HTML)
+  // 20. v6.0 Restraint-First BRAND_IDENTITY_THIN (checks geometric SVG brand mark in <header>/<nav>/<aside>, NO icon-count spam floor!)
   if (['.html', '.htm', '.astro'].includes(ext) && /<(?:header|nav|aside)\b/i.test(raw) && !['studio'].includes(effArch)) {
     const headerMatch = raw.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
     const brandRegions = [...raw.matchAll(/<(header|nav|aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
@@ -544,17 +618,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         return prims >= 2;
       });
     });
-    const allSmallSvgs = [...raw.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi)].filter((sm) => {
-      const wm = sm[1].match(/\bwidth=["']?(\d+(?:\.\d+)?)/i);
-      const vb = sm[1].match(/viewBox=["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)/i);
-      const w = wm ? Number(wm[1]) : (vb ? Number(vb[1]) : 0);
-      return w >= 12 && w <= 40;
-    });
-    const hasIconLibrary = /\blucide\b|\bphosphor\b|ph-[a-z-]+|data-lucide|heroicons/i.test(raw);
-    if (!hasLogoMark && allSmallSvgs.length < 4 && !hasIconLibrary) {
-      push('BRAND_IDENTITY_THIN', 'high', `Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives) and page has only ${allSmallSvgs.length} small UI icon(s).`, headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> and use one consistent icon library (lucide/phosphor).');
-    } else if (!hasLogoMark && ['landing', 'vsl', 'dashboard', 'ecommerce', 'pricing'].includes(effArch)) {
-      push('BRAND_IDENTITY_THIN', 'warn', 'Brand shell (<header>/<nav>/<aside>) lacks a geometric SVG brand mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Pair the wordmark with a crisp 20–28px geometric SVG emblem on an integer viewBox.');
+    if (!hasLogoMark && ['landing', 'vsl', 'dashboard', 'ecommerce', 'pricing'].includes(effArch)) {
+      push('BRAND_IDENTITY_THIN', 'high', 'Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> without padding decorative icon counts.');
     }
   }
 
@@ -589,6 +654,133 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
           break;
         }
       }
+    }
+  }
+
+  // =========================================================================
+  // v6.0 Tier-3 v0 / Tailwind / Tremor Anti-Template Static CI Detectors
+  // =========================================================================
+
+  // 22. TIER3_ANNOUNCEMENT_PILL: rounded pill / pulsing-dot badge directly above hero <h1> (even wrapped in <a>/<button>!)
+  if (!isDashboard && ['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const h1Pos = raw.search(/<h1\b/i);
+    if (h1Pos > 0) {
+      const beforeH1 = raw.slice(Math.max(0, h1Pos - 1200), h1Pos);
+      const pillAboveH1 = beforeH1.match(/<(a|button|div|span)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*(?:status-pill|release-pill|announce-pill|hero-pill|hero-badge|new-badge|changelog-pill)[^"']*["'][^>]*>/i)
+        || beforeH1.match(/class(?:Name)?\s*=\s*["'][^"']*(?:pulse-dot|animate-pulse)[^"']*["']/i);
+      if (pillAboveH1 && !/<\/header>\s*$/i.test(beforeH1.slice(0, pillAboveH1.index))) {
+        const headerClose = beforeH1.lastIndexOf('</header>');
+        if (headerClose < 0 || pillAboveH1.index > headerClose) {
+          push('TIER3_ANNOUNCEMENT_PILL', 'high', 'Tier-3 hero announcement pill / pulsing-dot badge detected directly above <h1>.', Math.max(0, h1Pos - 1200) + pillAboveH1.index, 'Delete the pill above H1 or use an inline borderless link on the subhead baseline.');
+        }
+      }
+    }
+  }
+
+  // 23. TIER3_FAKE_WINDOW_CHROME: fake macOS traffic-light dots or browser titlebar wrapping a mockup
+  {
+    const chromeClassHit = raw.match(/class(?:Name)?\s*=\s*["'][^"']*\b(?:chrome-dots|window-dots|traffic-light|macos-dots|browser-dots|titlebar-dots)\b[^"']*["']/i);
+    const threeEmptySpans = raw.match(/class(?:Name)?\s*=\s*["'][^"']*\b(?:stage-chrome|titlebar|browser-bar|mockup-bar|window-bar)\b[^"']*["'][\s\S]{0,240}<span[^>]*>\s*<\/span>\s*<span[^>]*>\s*<\/span>\s*<span[^>]*>\s*<\/span>/i);
+    const hasMacHexes = /#ff5f56/i.test(raw) && /#ffbd2e/i.test(raw) && /#27c93f/i.test(raw);
+    const hit = chromeClassHit || threeEmptySpans || (hasMacHexes ? raw.match(/#ff5f56/i) : null);
+    if (hit) {
+      push('TIER3_FAKE_WINDOW_CHROME', 'high', 'Tier-3 fake macOS window chrome (••• traffic-light dots / fake browser titlebar) detected.', hit.index || 0, 'Stage live product UI dead-flat and edge-true on the architectural grid with zero fake OS chrome.');
+    }
+  }
+
+  // 24. TIER3_ICON_BOX_BENTO: bento or KPI tiles stamped with icons inside tinted rounded squares or circles
+  {
+    const iconBoxClassHits = [...raw.matchAll(/class(?:Name)?\s*=\s*["'][^"']*\b(?:bento-icon-wrap|bento-icon|icon-box|icon-wrap|tile-icon|feature-icon|card-icon|kpi-icon|account-icon|mini-row-icon)\b[^"']*["']/gi)];
+    const twIconBoxHits = [...raw.matchAll(/class(?:Name)?\s*=\s*["'][^"']*\brounded-(?:md|lg|xl|full)\b[^"']*\bw-(?:7|8|9|10|11|12)\b[^"']*\bbg-[a-z]+-(?:50|100|500\/\d+|600\/\d+)\b[^"']*["']/gi)];
+    const totalIconBoxes = iconBoxClassHits.length + twIconBoxHits.length;
+    if (totalIconBoxes >= 2) {
+      const first = iconBoxClassHits[0] || twIconBoxHits[0];
+      push('TIER3_ICON_BOX_BENTO', 'high', `Tier-3 tinted icon-in-box bento/KPI wrappers detected (${totalIconBoxes} occurrences).`, first.index || 0, 'Delete tinted icon-square wrappers; let typography, flat architectural hairlines, or custom micro-diagrams carry hierarchy.');
+    }
+  }
+
+  // 25. TIER3_SAAS_PRICING_CLONE: "Most popular" ribbon/pill + pricing cards + checkmark bullet walls
+  if (['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const hasPricingCard = /\b(?:plan-card|pricing-card|tier-card)\b/i.test(raw);
+    const popularBadgeHit = raw.match(/class(?:Name)?\s*=\s*["'][^"']*(?:pill|badge|ribbon|tag)[^"']*["'][^>]*>\s*(?:Most\s+popular|Best\s+value|Recommended)\s*</i);
+    const pricingSecMatch = raw.match(/<section\b[^>]*(?:id|class)\s*=\s*["'][^"']*pricing[^"']*["'][^>]*>([\s\S]*?)<\/section>/i);
+    const pricingChecks = pricingSecMatch ? (pricingSecMatch[1].match(/data-lucide=["']check["']|lucide-check|[✓✔]/gi) || []).length : 0;
+    if ((hasPricingCard && popularBadgeHit) || (hasPricingCard && pricingChecks >= 8)) {
+      push('TIER3_SAAS_PRICING_CLONE', 'high', `Tier-3 SaaS pricing clone detected (Most popular badge=${!!popularBadgeHit}, checkmarks=${pricingChecks}).`, popularBadgeHit?.index || pricingSecMatch?.index || 0, 'Replace shadowed/ribbon pricing cards with a flat 1px architectural fee schedule and plain-value quota rows.');
+    }
+  }
+
+  // 26. TIER3_BADGE_SOUP: >= 3 sibling badges inside one tile/card or >= 10 badge markup occurrences on landing/VSL
+  if (['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const tileBadgesBlock = raw.match(/class(?:Name)?\s*=\s*["'][^"']*(?:tile-badges|tag-list|pill-row|badge-group)[^"']*["'][^>]*>([\s\S]{0,600}?)<\/div>/i);
+    const siblingBadges = tileBadgesBlock ? (tileBadgesBlock[1].match(/<span\b/gi) || []).length : 0;
+    const allBadges = [...raw.matchAll(/class(?:Name)?\s*=\s*["'][^"']*\b(?:badge|status-pill|delta-pill|plan-pill|count-pill|apy-badge)\b[^"']*["']/gi)];
+    if (siblingBadges >= 3 || (!isDashboard && allBadges.length >= 10)) {
+      push('TIER3_BADGE_SOUP', 'high', `Tier-3 badge/pill soup detected (${siblingBadges >= 3 ? `${siblingBadges} sibling pills in one tile` : `${allBadges.length} pill/badge occurrences`}).`, tileBadgesBlock?.index || allBadges[0]?.index || 0, 'Cut pastel pill overload; use plain tabular typography and optional 6px semantic status dots.');
+    }
+  }
+
+  // 27. CARD_SOUP_NESTING: bordered/shadowed card containers nested inside outer cards/stages
+  if (['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const nestedOuterRe = /class(?:Name)?\s*=\s*["'][^"']*\b(?:product-stage|bento-card|bento-tile|card|panel)\b[^"']*["'][^>]*>[\s\S]{0,1800}?class(?:Name)?\s*=\s*["'][^"']*\b(?:inner-card|hts-card|mini-row|approval-item|sub-card|kpi-card)\b[^"']*["']/i;
+    const nestedHit = raw.match(nestedOuterRe);
+    if (nestedHit && !/data-seenry-grid|data-hairline-grid/i.test(raw)) {
+      push('CARD_SOUP_NESTING', 'high', 'Tier-3 card-inside-card nesting detected (nestedCardDepth >= 2).', nestedHit.index || 0, 'Flatten container depth to 0–1 using spacing, tonal steps, and single 1px hairlines.');
+    }
+  }
+
+  // 28. TIMID_DISPLAY_TENSION: desktop marketing H1 max font-size < 56px (< 3.5rem)
+  if (!isDashboard && effArch !== 'docs' && effArch !== 'mobile-app' && !hasMonoscale) {
+    const cssNoComments = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    for (const m of cssNoComments.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
+      const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
+      if (!fzM) continue;
+      const val = fzM[1].trim();
+      let maxPx = NaN;
+      const clampM = val.match(/clamp\([^,]+,[^,]+,\s*([\d.]+)(px|rem)\s*\)/i);
+      if (clampM) maxPx = clampM[2].toLowerCase() === 'rem' ? parseFloat(clampM[1]) * 16 : parseFloat(clampM[1]);
+      else {
+        const plainM = val.match(/^([\d.]+)(px|rem)$/i);
+        if (plainM) maxPx = plainM[2].toLowerCase() === 'rem' ? parseFloat(plainM[1]) * 16 : parseFloat(plainM[1]);
+      }
+      if (Number.isFinite(maxPx) && maxPx > 16 && maxPx < 56) {
+        push('TIMID_DISPLAY_TENSION', 'high', `Timid desktop display H1 max size ${Math.round(maxPx)}px (<56px; marketing requires >=56px / >=3.4× body or explicit 1.0× monoscale).`, m.index || 0, 'Raise desktop display H1 to 56–120px (3.8×–7.5×) at weight 400–500 with tight negative tracking (-0.03em to -0.045em).');
+        break;
+      }
+    }
+  }
+
+  // 29. RADIUS_SPRAWL: > 4 distinct structural border-radius px values (1..48px, excluding 0, 50%, 999px)
+  {
+    const structuralRadii = new Set();
+    let firstRadIdx = 0;
+    for (const rm of raw.matchAll(/border-radius\s*:\s*([\d.]+)px\b/gi)) {
+      const px = Math.round(parseFloat(rm[1]));
+      if (px >= 1 && px <= 48) {
+        if (!structuralRadii.size) firstRadIdx = rm.index || 0;
+        structuralRadii.add(px);
+      }
+    }
+    if (structuralRadii.size > 4) {
+      push('RADIUS_SPRAWL', 'high', `Border-radius sprawl: ${structuralRadii.size} distinct structural radii (${[...structuralRadii].sort((a, b) => a - b).join('px, ')}px; cap <= 3–4).`, firstRadIdx, 'Commit to <= 2–3 concentric structural radii (0–2px Swiss OR 6/8/12px product) plus 9999px pills.');
+    }
+  }
+
+  // 30. CHUNKY_BI_CHART: boilerplate ECharts/Chart.js fat rounded bars (>=14px) or thick donut charts
+  if (['.js', '.mjs', '.ts', '.jsx', '.tsx', '.html', '.htm'].includes(ext)) {
+    const chunkyBarHit = raw.match(/\b(?:barWidth|barMaxWidth)\s*:\s*(?:1[4-9]|[2-9]\d|\d{3,})\b/);
+    const donutHit = raw.match(/type\s*:\s*['"]pie['"][\s\S]{0,240}radius\s*:\s*\[\s*['"]\d+%['"]\s*,\s*['"]\d+%['"]\s*\]/i);
+    if (chunkyBarHit || donutHit) {
+      push('CHUNKY_BI_CHART', 'high', `Tier-3 chunky BI chart config detected (${donutHit ? 'multi-hue pie/donut' : chunkyBarHit[0]}).`, (donutHit || chunkyBarHit).index || 0, 'Replace boilerplate BI bars/donuts with bespoke 1–1.5px hairline <canvas>/<svg> curves, 2–4px monochrome ticks, or a 4px segmented allocation track.');
+    }
+  }
+
+  // 31. LLM_PERSONA_CLICHE: recycled cross-project AI persona & startup names
+  if (copy) {
+    const personaRe = /\b(Maya Chen|David Okafor|Elena Vance|Marcus Vance|Sarah Jenkins|Alex Rivera|Acme Corp(?:oration)?|Kitepay|Vektor|NordicLine|Atlas Hardware)\b/i;
+    const pHit = copy.match(personaRe);
+    if (pHit) {
+      push('LLM_PERSONA_CLICHE', 'high', `Recycled LLM persona/company cliché detected: "${pHit[0]}".`, raw.toLowerCase().indexOf(pHit[0].toLowerCase()), 'Use grounded, domain-authentic names and realistic entities unique to this brief.');
     }
   }
 

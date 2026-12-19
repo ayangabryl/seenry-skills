@@ -1,51 +1,52 @@
 # SaaS & Product Landing Mechanics (`landing`)
 
+> **Primary [Studio Lineages](../studio-lineages.md):** `swiss-architectural-grid` (logistics, hardware, infra, customs, data) · `precision-obsidian-tool` (devtools, APIs, CLI, security) · `spatial-craft-product` (interactive apps, payments, consumer software) · `tactile-warm-humanist` (human AI, writing, collaboration) · `kinetic-typographic-poster` (creative launches, brand tools).
+
 ## 1. Job & Mental Model
-Orient a skeptical buyer in 3 seconds on *what this product does, who it serves, and why it works better*, prove it with real flat product evidence or a live interactive specimen, and guide them cleanly to one primary conversion action without generic SaaS conveyor-belt fluff.
+Orient a skeptical buyer in 3 seconds on *what this product does, who it serves, and why it works better* using **one unforgettable, domain-locked interactive focal artifact** and architectural editorial pacing — NEVER the Level-2 v0/Tailwind conveyor belt (hero announcement pill → timid 44px H1 → macOS `•••` window → 6-icon fake logo bar → tinted icon-square bento → dark-gradient `Most popular` pricing cards).
 
 ## 2. Simplicity ↔ Richness Dial Calibration
 
 | Dial Band | Visual Character | Hero & Proof Staging | Live Seenry Benchmark |
 | --- | --- | --- | --- |
-| **`R1–2` Quiet Precision** | Crisp neutral or matte obsidian, restrained micro-rings + tonal steps, focused brand hue | Flat full-res product UI or asymmetric split, zero marketing garnish | Linear (`page:51936621b48340b3af54ddd41d9496c7`), Midday (`page:4758c441259e4b2d86e7d49174c766bf`), Granola (`page:163318f1eaf84d0a8218e1ddd3d4e9ca`) |
-| **`R3` Balanced Interactive** *(Default)* | Crisp light or technical dark, live interactive component/calculator right on canvas | Layered flat product stage or live workbench, varied section skeletons, empirical footnotes | Clerk (`page:41a7a1ff195a4bdfa6f12bf5ebf4298b`), Resend (`page:0108e1dd4a3e456baa3e802c31135ac1`), Wise (`page:b5e0aead73b1419f8470212a79311ccd`) |
-| **`R4–5` Rich Tactile Flagship** | Bold domain color + semantic status tokens, layered stage elevation, confident kinetic choreography | Interactive product stories, dual brand hues + chart tokens, refined tactile depth | Stripe (`page:edbb225b221e486abb324e54280b4933`), Raycast (`page:f303204a97564b5ebacbb6c483693be8`), Framer (`page:9a101f31cf284f6e8c5f58e7d26d45d3`), Figma (`page:c7a3888c937e4ffba1b5f24aa4f79c9d`) |
+| **`R1–2` Architectural Grid / Obsidian** | Sharp `0–2px` Swiss paper (`#f5f4f0`) or pure matte obsidian (`#0a0a0b`), `0` resting card shadows, `1px` exposed hairlines | Edge-to-edge bespoke `<canvas>` signal ribbon OR dead-flat full-res product pane, monumental `64–116px` weight-400 display | Spiral (`page:aaa89096b73645088c5cfaf0fd6e258`), Linear (`page:51936621b48340b3af54ddd41d9496c7`), Midday (`page:4758c441259e4b2d86e7d49174c766bf`) |
+| **`R3` Sculptural / Spatial Product** *(Default)* | Tactile paper or matte charcoal, `0–1` card nesting, `<= 2–3` concentric radii, scrubbable inline parameters | Directly scrubbable domain workbench or interactive spec ledger with empirical margin footnotes | Teenage Engineering (`design:f1653f1f993fee5cf0dbdab7d32f46aa`), Rauno Freiberg (`design:55ccd30567286d84b610c2c791a04fdc`), Clerk (`page:41a7a1ff195a4bdfa6f12bf5ebf4298b`) |
+| **`R4–5` Expressive Flagship** | Committed brand pigment or hard `#fff ↔ #000` chapter cuts, concentrated kinetic centerpiece | Full-bleed live telemetry field, documentary photography plates, bespoke custom Canvas/SVG instruments | Stripe (`page:edbb225b221e486abb324e54280b4933`), Raycast (`page:f303204a97564b5ebacbb6c483693be8`), Figma (`page:c7a3888c937e4ffba1b5f24aa4f79c9d`) |
 
-## 2b. Hero Architecture Diversity Matrix (Never Default to Full-Bleed Photo + Bottom-Left Text)
-
-Select the hero structure from the product's actual proof — **prohibit defaulting to a dark-scrimmed full-bleed stock photo with bottom-left white text** on SaaS/B2B/fintech/devtools.
+## 2b. Level-3 Hero Composition Matrix (Kill the v0 Template Skeleton)
 
 | Hero Architecture | When to Use | Layout & Proof Grammar |
 | --- | --- | --- |
-| **Centered Flat Product Stage** *(Linear / Midday / Raycast)* | B2B SaaS, workspaces, desktop tools | Concise 2-line headline + 1 CTA + quiet directional link above a **full-res layered interactive app frame** (sidebar + toolbar + data view + contextual popover) |
-| **Split Narrative + Real UI Depth** *(Mercury / Ramp / Harvey / Clay)* | Enterprise fintech, vertical SaaS, CRM/GTM | Asymmetric `40/60` or `45/55` split: tight promise + primary CTA left; cropped ultra-crisp real product interface or interactive card stack extending to viewport edge right |
-| **Live Interactive Workbench** *(ElevenLabs / Spiral / Framer)* | AI voice/audio/data tools, sandboxes, calculators | Working stateful widget directly in the fold (playable audio/signal scrub, live calculator, filterable preview) paired with concise thesis |
-| **Dark Developer Terminal / SDK Hero** *(Cursor / Resend / Vercel AI SDK)* | Devtools, APIs, infra, CLI/MCP servers | Matte `#09090b`–`#121212` obsidian canvas, copyable install command, syntax-highlighted SDK snippet, live latency/diff output |
+| **Edge-to-Edge Live Telemetry Ribbon + Monumental Type** *(SpiralDB / Teenage Engineering)* | Logistics, infra, telemetry, data, customs | Flush `100vw` high-DPI `<canvas>` `1.25px` waveform/corridor band above an asymmetric `72–112px` weight-400 headline + directly scrubbable inline calculation sentence |
+| **Dead-Flat Full-Resolution Product Stage** *(Linear / Midday / Raycast)* | Workspaces, devtools, operational SaaS | Left-aligned `64–84px` weight-400/500 display + 1 crisp CTA above a dead-flat edge-true interactive app surface (ZERO fake macOS `•••` dots, ZERO overlapping floating callout cards!) |
+| **Directly Scrubbable Inline Workbench** *(Rauno / ElevenLabs / Family)* | AI instruments, calculators, editors, fintech | Interactive parameter canvas or live diff/audio scrubber woven directly into the first viewport without Russian-doll card nesting (`nestedCardDepth <= 1`) |
+| **Matte Obsidian Developer / SDK Opening** *(Vercel / Resend)* | APIs, CLI, MCP servers, security | Pure matte `#0a0a0b` obsidian (never `#0f172a` navy!), copyable install command, live diff/trace output, zero ambient radial glow blobs |
 
-## 3. Required Production Artifacts & Structural Beats
+## 3. Level-3 Production Craft & Architectural Beats
 
-> **v5.0 Fold Calibration (`1440×900`):** Keep marketing prose crisp (`12–55` words, `4–9` word headline), while allowing `40–110` total fold words when a **live staged product UI, interactive workbench, or SDK terminal** supplies authentic labels. Separate bands with alternating layouts, polarity shifts, and tonal depth — never bare wireframe prose.
+> **v6.0 Fold Calibration (`1440×900`):** Keep marketing copy crisp (`12–55` words, `4–9` word headline; up to `110` total words with a live interactive workbench). Desktop H1 MUST hit **`>= 56px` AND `>= 3.4×` body** (`64–116px` / `3.8×–7.5×` target) at **`font-weight: 400–500`**, unless executing deliberate `1.0×` Swiss archival monoscale.
 
-1. **Authentic Brand Header & Geometric SVG Mark:** Real integer-grid `<svg>` logo mark (`>= 2` primitives, `16–40px`) + tracked wordmark + `3–6` top links + 1 primary CTA. Never plain `<a>Brand</a>` alone.
-2. **Cohesive Icon & Chart Craft:** One unified icon library (`lucide` / `phosphor`, uniform `1.5px` stroke parity, `>= 8` UI icons across the page) and real data visualization library (`echarts` / `chart.js` / `recharts` with axes, ticks, legend, hover crosshair/tooltip).
-3. **Interactive Multi-State Product Depth:** Stage a real multi-pane product surface or live interactive sandbox (`tabs`, `filters`, `rows`, `drawer`, `⌘K`, calculator) with real DOM mutations on click — never static mock KPI boxes.
-4. **Varied Section Rhythm (Anti-Cloning Law):** No two consecutive sections share the same grid skeleton, column ratio, or polarity. Alternate: *hero stage → optically normalized monochrome SVG partner logo row → interactive workbench → asymmetric bento (2/3+1/3) → dark code/proof contrast band → real portrait customer story → focused closing CTA + 4-col footer*.
-5. **Authentic Proof & Cohesive Art-Directed Media:** Consistent lighting/color grade across all plates, real portraits (no initials circles), real partner SVG marks (no typed spans), grounded metrics with methodology footnotes.
-6. **Production CSS & Clean Markup:** Strip all `data-seenry-*` attributes from final production HTML.
+1. **Whisper Chrome & Geometric SVG Mark:** Integer-grid `<svg>` logo mark (`>= 2` primitives) + `3–4` bare nav links (`font-weight: 400`, zero glossy CTA shadows). Zero announcement pill above the H1.
+2. **Restrained Iconography & Bespoke Hairline Instruments:** Use bare uniform `1.5px` icons strictly where functionally needed (NO `>= 8` icon spam floor; ZERO tinted icon-in-square wrappers!). Replace chunky ECharts rounded-top bars (`>= 14px`) and 4-color donuts with **high-DPI bespoke `<canvas>` or hairline `<svg>` instruments** (`1.25–1.5px` crisp curves, `2–4px` monochrome architectural ticks, `4px` segmented hairline allocation tracks, live pointer scrub).
+3. **Architectural Zero-Nesting Workbench (`nestedCardDepth <= 1`):** Replace generic 3-tile tinted-icon bento grids with an exposed `1px` Swiss spec sheet, live diff ledger, or scrubbable parameter workbench separated by spacing and `1px` hairlines (`gap: 0` or tonal plane) — NEVER card-inside-card-inside-card nesting.
+4. **Empirical Monograph Proof (Kill Fake 6-Icon Logo Walls):** Replace generic centered 6-icon startup logo strips (`NordicLine`, `AtlasCargo`) with full-bleed documentary photography (`0px` corners, caption cleanly underneath), verifiable margin footnotes (`11–12.5px` tabular mono), or a grounded single-column customer monograph with authentic naming (NEVER `Maya Chen` / `David Okafor` / `Kitepay` / `Vektor`).
+5. **Architectural Fee Schedule (Kill `Most popular` Dark-Gradient Pricing Cards):** Render pricing as a flat `1px`-ruled CSS subgrid / specification ledger on calm ground with plain-value quota rows (`Unlimited`, `22% verified refund`) and inspectable dotted line items — ZERO `Most popular` ribbons, ZERO dark-navy radial glow slabs, ZERO checkmark bullet walls.
+6. **Clean Delivery:** Strip all `data-seenry-*` attributes from final production HTML.
 
 ## 4. Numeric Ergonomic Floors
-- **Fold budget (`1440×900`):** `12–55` marketing words (`40–110` total with live staged UI/workbench); `h1` `4–9` words (blocker `> 14`).
-- **Whitespace:** `54–70%` outer canvas breathing room paired with rich, authentic density inside embedded product stages. **Display:Body:** `2.8×–7.5×` (`48–88px` desktop, `32–44px` phone), `-0.025em` to `-0.045em` display tracking.
-- **Type, Color & Elevation:** `400–700` weight scale (`500–600` on buttons, tabs, card titles, KPIs allowed); `12–14px` sans UI labels (`>= 4.5:1` AA), `15–16px` prose (`<= 68ch`); 1 primary brand hue + optional secondary accent + semantic status/chart hues; tasteful layered elevation (`0 1px 2px rgba(0,0,0,0.04–0.06), 0 8px 24–32px rgba(0,0,0,0.05–0.10)`) on focal product stages, popovers, and drawers.
-- **Mobile (`390px`):** Hero visual/specimen visible in first `844px`; `0px` horizontal overflow; primary CTA `>= 48px` tall.
+- **Display Tension (`1440px`):** `>= 56px` AND `>= 3.4×` body (`3.8×–7.5×` target; `32–44px` phone), `-0.03em` to `-0.045em` display tracking, `0.90–1.05` leading.
+- **Weight, Radii & Elevation:** `>= 75%` of text at `300–500` (`400` primary display/body/cells, `500` controls/KPIs; `<= 10%` at `700`); `<= 2–3` structural radii; `0` resting card drop shadows (`<= 140px` cumulative blur on focal stage/overlays only); `nestedCardDepth <= 1`.
+- **Whitespace & Mobile (`390px`):** `54–70%` outer canvas breathing room; focal artifact visible in first `844px`; `0px` overflow; primary CTA `>= 48px` tall.
 
-## 5. Domain Anti-Slop Traps to Kill
-- The SaaS conveyor belt: centered purple-gradient hero → logo cloud → 3 equal icon-in-circle feature cards → 3 alternating 50/50 splits → 3 identical boxed pricing cards → gradient banner CTA.
-- Tilted 3D screenshots with neon glow, decorative pill eyebrows above every `<h2>`, sparkle/brain AI badges, and buzzword copy (*Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one*).
-- Dead interactive tabs/calculators that don't actually update the DOM when clicked.
+## 5. Zero Tier-3 Template Clichés Checklist (HARD CAP <= 72 / C)
+- ZERO hero announcement pill above `<h1>` (`TIER3_ANNOUNCEMENT_PILL`), even wrapped in `<a>` or `<button>`.
+- ZERO fake macOS `•••` traffic-light dots (`TIER3_FAKE_WINDOW_CHROME`) or floating overlapping corner callout cards.
+- ZERO bento/KPI cards with icons inside tinted rounded squares or circles (`TIER3_ICON_BOX_BENTO`) and ZERO `>= 3` pastel pills in one card (`TIER3_BADGE_SOUP`).
+- ZERO `Most popular` dark-gradient pricing cards with checkmark walls (`TIER3_SAAS_PRICING_CLONE`) and ZERO nested card-inside-card boxing (`CARD_SOUP_NESTING`).
+- ZERO chunky default ECharts rounded bars/donuts (`CHUNKY_BI_CHART`), ZERO timid `< 56px` H1 (`TIMID_DISPLAY_TENSION`), ZERO `> 4` radii (`RADIUS_SPRAWL`), and ZERO recycled LLM personas (`LLM_PERSONA_CLICHE`).
 
 ## 6. Verified Live Seenry Reference Anchors
-- **Restrained:** Linear `page:51936621b48340b3af54ddd41d9496c7` · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Granola `page:163318f1eaf84d0a8218e1ddd3d4e9ca`.
-- **Balanced Interactive:** Clerk `page:41a7a1ff195a4bdfa6f12bf5ebf4298b` · Resend `page:0108e1dd4a3e456baa3e802c31135ac1` · Wise `page:b5e0aead73b1419f8470212a79311ccd`.
-- **Rich Expressive:** Stripe `page:edbb225b221e486abb324e54280b4933` · Raycast `page:f303204a97564b5ebacbb6c483693be8` · Framer `page:9a101f31cf284f6e8c5f58e7d26d45d3` · Figma `page:c7a3888c937e4ffba1b5f24aa4f79c9d` · Monzo `page:2620ec951e824d52a0724048a968c687` · Superhuman `page:a33bc80fef8042d4bbeae6e466ac5c33`.
+- **Swiss & Obsidian:** Spiral `page:aaa89096b73645088c5cfaf0fd6e258` · Linear `page:51936621b48340b3af54ddd41d9496c7` · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Teenage Engineering `design:f1653f1f993fee5cf0dbdab7d32f46aa`.
+- **Spatial & Humanist:** Rauno Freiberg `design:55ccd30567286d84b610c2c791a04fdc` · Granola `page:163318f1eaf84d0a8218e1ddd3d4e9ca` · Clerk `page:41a7a1ff195a4bdfa6f12bf5ebf4298b` · Resend `page:0108e1dd4a3e456baa3e802c31135ac1`.
+- **Expressive Flagships:** Stripe `page:edbb225b221e486abb324e54280b4933` · Raycast `page:f303204a97564b5ebacbb6c483693be8` · Figma `page:c7a3888c937e4ffba1b5f24aa4f79c9d`.
 - **Verify:** `node scripts/detect.mjs <src> --archetype landing` + `node scripts/measure.mjs <url> --archetype landing --probe`.

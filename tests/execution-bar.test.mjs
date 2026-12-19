@@ -15,7 +15,9 @@ test('one chart in a box is a thin product view, and dashboard enforces higher d
   assert.match(thinProduct[0], new RegExp(`6 kinds of UI, needs ${INVENTORY_FLOOR} for product`));
   assert.match(thinProduct[1], /0 kinds of visualisation/);
 
-  const dash = judgeExecution(page({product: product({kinds: KINDS.slice(0, 8), vis: ['chart: bars']})}), {archetype: 'dashboard'});
+  assert.ok(!KINDS.includes('count badge'), 'count badge must not inflate UI kinds');
+  assert.ok(!KINDS.includes('metric cards'), 'metric cards must not inflate UI kinds');
+  const dash = judgeExecution(page({product: product({kinds: KINDS.slice(0, 5), vis: ['chart: bars']})}), {archetype: 'dashboard'});
   assert.equal(dash.archetype, 'dashboard');
   assert.equal(dash.thinProduct.length, 2);
   assert.match(dash.thinProduct[0], new RegExp(`needs ${ARCHETYPES.dashboard.inventoryFloor} for dashboard`));

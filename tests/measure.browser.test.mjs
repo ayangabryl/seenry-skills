@@ -298,14 +298,14 @@ test('v4.2 quiet-luxury checks catch heavy 700/800 UI, 2px #141517 borders, 0.20
     body { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; background: #f6f7f8; color: #111; padding: 24px; }
     h1 { font-size: 24px; font-weight: 800; margin: 0 0 16px; }
     .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
-    .kpi-card { background: #e6f2ee; border: 2px solid #141517; padding: 16px; border-radius: 0; box-shadow: 0 12px 32px rgba(0,0,0,0.14); }
+    .kpi-card { background: #bbf7d0; border: 2px solid #141517; padding: 16px; border-radius: 0; box-shadow: 0 12px 32px rgba(0,0,0,0.14); }
     .kpi { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .panel { background: #fff; border: 1px solid #c5c7c8; padding: 16px; border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
+    .panel { background: #fff; border: 1px solid #9ca3af; padding: 16px; border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
     table { width: 100%; border-collapse: collapse; }
     th { font-weight: 600; text-align: left; padding: 8px; }
-    td { padding: 10px 8px; border-bottom: 1px solid #cbcccc; }
-    tr.alert { background: #fbecec; }
-    .row-btn { background: #fff; border: 1px solid #cbcccc; padding: 4px 10px; font-weight: 600; color: #111; border-radius: 4px; transition: opacity 120ms; }
+    td { padding: 10px 8px; border-bottom: 1px solid #9ca3af; }
+    tr.alert { background: #fecaca; }
+    .row-btn { background: #fff; border: 1px solid #9ca3af; padding: 4px 10px; font-weight: 600; color: #111; border-radius: 4px; transition: opacity 120ms; }
     .row-btn:active { transform: scale(0.97); }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
   </style></head><body>

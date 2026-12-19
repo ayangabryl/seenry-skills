@@ -38,6 +38,10 @@ test('critic.mjs and evals/level/run.mjs score all 12 v5.0 studio axes alongside
   }
   assert.ok(criticSchema.required.includes('generic_template'));
   assert.ok(criticSchema.required.includes('wireframe_prototype'));
+  assert.ok(criticSchema.required.includes('passes_squint_test'));
+  assert.ok(criticSchema.required.includes('tier3_template_smell'));
+  assert.ok(criticSchema.required.includes('tier3_saas_template'));
+  assert.ok(criticSchema.properties.scores.required.includes('studio_lineage_fidelity'));
 
   for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'human_authorship', 'looks_ai', 'generic_template', 'below_reference']) {
     assert.ok(EVAL_SCHEMA.required.includes(axis), `eval schema missing ${axis}`);
@@ -145,6 +149,50 @@ test('critic allows a genuinely studio-caliber page to keep its 9/10 scores unca
   assert.equal(studio.anti_slop_capped, undefined);
   assert.equal(studio.scores.impact, 9);
   assert.equal(studio.scores.overall, 9);
+});
+
+test('critic v6.0 Squint & Swap Test hard-caps Tailwind/v0/Tremor templates at <= 6/10', () => {
+  const failedSquint = applyStudioCaps({
+    generic_template: false,
+    wireframe_prototype: false,
+    passes_squint_test: false,
+    tier3_template_smell: true,
+    tier3_saas_template: true,
+    scores: fullScores({impact: 9, overall: 9, studio_lineage_fidelity: 6}),
+    slop: ['announcement pill above H1', 'fake macOS window dots'],
+    ai_tells: [],
+  });
+  assert.equal(failedSquint.tier3_capped, true);
+  assert.equal(failedSquint.anti_slop_capped, true);
+  assert.equal(failedSquint.capped.by, 'tier3_template_cap');
+  assert.ok(failedSquint.scores.impact <= 6);
+  assert.ok(failedSquint.scores.overall <= 6);
+
+  const lowLineageOnly = applyStudioCaps({
+    generic_template: false,
+    wireframe_prototype: false,
+    passes_squint_test: true,
+    tier3_template_smell: false,
+    tier3_saas_template: false,
+    scores: fullScores({impact: 8, overall: 8, studio_lineage_fidelity: 5}),
+    slop: [],
+    ai_tells: [],
+  });
+  assert.equal(lowLineageOnly.tier3_capped, true);
+  assert.ok(lowLineageOnly.scores.overall <= 6);
+
+  const passingLevel3 = applyStudioCaps({
+    generic_template: false,
+    wireframe_prototype: false,
+    passes_squint_test: true,
+    tier3_template_smell: false,
+    tier3_saas_template: false,
+    scores: fullScores({studio_lineage_fidelity: 9}),
+    slop: [],
+    ai_tells: [],
+  });
+  assert.equal(passingLevel3.tier3_capped, undefined);
+  assert.equal(passingLevel3.scores.overall, 9);
 });
 
 test('evals/level/run.mjs Hard Anti-Slop Cap caps generic SaaS template at <= 6 impact and fails studio bar', () => {

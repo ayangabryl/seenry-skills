@@ -1,5 +1,30 @@
 # Changelog
 
+## 6.0.0
+
+### Studio Lineage Creative Direction & Tier-3 Anti-Template Overhaul
+
+- **Uniform `v6.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`).
+- **8 Top-10 Studio Lineages (`skills/seenry/references/studio-lineages.md`, `SKILL.md`, `start.mjs`, mechanics playbooks):** replaces generic Level-2 SaaS template recipes with 8 concrete studio lineages wired to Seenry's verified 5★ catalog (`swiss-architectural-grid`, `sculptural-gallery`, `editorial-monograph`, `precision-obsidian-tool`, `tactile-warm-humanist`, `kinetic-typographic-poster`, `spatial-craft-product`, `editorial-commerce`), each with explicit CSS physics, `0–1` card-nesting cap, monumental display tension (`>= 56px` & `>= 3.4×` marketing, or `1.0×` monoscale), `<= 2–3` structural radii, `0` resting card shadows, bespoke high-DPI hairline `<canvas>`/`<svg>` instrument craft, and explicit **NEVER DO** bans.
+- **Tier-3 v0 / Tailwind / Tremor SaaS Template Bans (`bans.md`, `detect.mjs`, `measure.mjs`, `review_board.mjs`):**
+  - `TIER3_ANNOUNCEMENT_PILL`: catches rounded pills & pulsing-dot badges above hero H1 — even wrapped in `<a>` or `<button>`.
+  - `TIER3_FAKE_WINDOW_CHROME`: catches fake macOS `•••` traffic-light dots and browser titlebars wrapping product mockups (including `aria-hidden="true"` dot wrappers).
+  - `TIER3_ICON_BOX_BENTO`: catches bento and KPI tiles stamped with icons inside tinted rounded squares or circles (`rad >= 4px`).
+  - `TIER3_SAAS_PRICING_CLONE`: catches `Most popular` / `Recommended` SaaS pricing cards and checkmark walls.
+  - `TIER3_BADGE_SOUP`: catches `>= 3` pastel pills inside one card or excessive badge sprawl across landing/VSL pages.
+  - `CARD_SOUP_NESTING`: catches card-inside-card boxing (`nestedCardDepth >= 2` or `nestedBorderDepth >= 2`), closing the `[data-seenry-product]` loophole.
+  - `TIMID_DISPLAY_TENSION`: catches timid `< 56px` / `< 3.4×` marketing desktop H1 typography.
+  - `RADIUS_SPRAWL`: flags `> 4` distinct structural corner radii.
+  - `CHUNKY_BI_CHART`, `REPEATED_ROW_ACTION_SLAB`, and `LLM_PERSONA_CLICHE`: catches fat rounded-top ECharts bars / 4-color Tremor donuts, repeated bright solid row action slabs (`✓ Approve`), and recycled LLM persona clichés (`Maya Chen`, `David Okafor`, `Kitepay`, `Vektor`, `Sarah Jenkins`, `Alex Rivera`, `Acme Corp`).
+- **Resolved All 4 v5.0 Track A / Track B Telemetry Contradictions (`measure.mjs`, `execution_bar.mjs`, `review_board.mjs`):**
+  - Emits `surfaces.layeredElevationCount`, `surfaces.restingCardShadowCount`, `surfaces.distinctStructuralRadii`, and `surfaces.structuralRadiiValues` so 0-shadow studio builds earn full credit while resting card shadow spam is caught.
+  - Fixes `typography.heavyBoldElementRatio` to measure `>= 700` (not `>= 600`) and emits `typography.pctWeightLe500` (`pctAtOrBelow500`) + `typography.timidDisplayTension`.
+  - Aligns `surfaces.harshBorderCount` alpha threshold (`>= 0.24α` on interactive controls, `>= 0.18α` on passive containers — eliminating `0.14α` false positives).
+  - Removes `card` and `badge` padding from `richness.distinctUiKindsCount` and `execution_bar.mjs` `KINDS` (counting real functional instruments: nav, button, input, tabs, table, chart, avatar, overlay, toggle, progress, form, scrubber, command-palette) and handles SPA dashboard views cleanly in `sections.list` + `richness.workspacePaneCount`.
+  - Drops the `>= 8` / `< 4` icon spam floor from `BRAND_IDENTITY_THIN` so zero-icon & restrained Top-10 studio builds never false-flag.
+- **Blind Studio Critic Squint & Swap Test (`critic.mjs`):** adds `passes_squint_test`, `studio_lineage_fidelity`, and `tier3_template_smell` (`tier3_saas_template`) hard-capping any Tailwind/v0/Tremor template at `<= 6/10`.
+- **Browser Regression Proof (`tests/v60-studio-craft.browser.test.mjs`):** proves via real Playwright execution against `kestrel-v5`, `meridian-v5`, and `sable-v5` that v6.0 catches their exact Tier-3 template tells while real 0-shadow Level-3 studio fixtures pass cleanly with zero false positives.
+
 ## 5.0.0
 
 ### Production Craft Overhaul (Dual-Track Scoring, Anti-Template-Cloning & Positive Craft Signals)

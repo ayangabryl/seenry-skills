@@ -4,22 +4,22 @@ description: "Designs and builds studio-grade web pages, sites, dashboards and p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "5.0.0"
+  version: "6.0.0"
 ---
 
 # Seenry
 
-Build directly in the project's stack (React, Astro, Next.js, Vite, Tailwind, SwiftUI), held to real studio craft with zero AI slop. Use Canvas only when alternatives are asked, rules require it, or preferences opt in. Run without setup questions.
+Build directly in the project's stack (React, Astro, Next.js, Vite, Tailwind, SwiftUI), held to Top-10 studio craft with zero AI or template slop. Use Canvas only when alternatives are asked, rules require it, or preferences opt in. Run without setup questions.
 
 Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studio discipline, never the page.
 
 ## The 5-Stage Studio Creative Direction Loop
 
-1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [routing](references/mcp-routing.md)), open **3 full-size refs**. Write `.seenry/studio-brief.md`: Archetype, Hero Pattern (10 choices), Dials (`RICHNESS·DENSITY·VARIANCE·MOTION·POLARITY`, [verbs](references/dials-and-verbs.md)), Cliché Cut, Palette/Type.
-2. **Design system first.** Pick 16+ synced OFL/foundry fonts (`seenry-identity`, no untuned `Inter`/italic tropes). Calibrate **domain-true color** (brand hue + semantic tokens, no warm-beige/charcoal clone), **`400–700` weights** (`500–600` UI labels/`th` legal), **layered elevation** (`0 1px 2px` + `0 8px 24–32px rgba(0,0,0,<=0.10)`), SVG brand mark, icon library (`lucide`/`phosphor`), chart library (`echarts`/`chart.js`/`recharts`).
-3. **Composition & anti-cloning.** Build in code (or Canvas v2). Rotate **10 hero architectures** (never default to full-bleed photo + bottom-left text). Budget `12–55w` marketing copy (`40–110w` with live staged UI). **Vary section skeletons** — no consecutive clones. Allow `12–14px` sans UI labels (`>=4.5:1` AA); `15–16px` prose. Strip `data-seenry-*` attributes from final HTML.
-4. **Motion & states.** Apply `seenry-motion`'s frequency gate (`0ms` frequent actions), one signature moment, `prefers-reduced-motion`, focus rings, hover tint, press `0.97`, loading/empty/error.
-5. **Dual-track CI + visual + probe loop (<= 3 rounds).** Run `detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, check `DESIGN.md` (`design_md.mjs`). Verify zero blockers AND positive production craft.
+1. **Diagnose archetype, lineage & pixels.** Run `node scripts/start.mjs "<brief>"`, pick **1 of 8 [Studio Lineages](references/studio-lineages.md)** + an [archetype playbook](references/mechanics/index.md), call MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [routing](references/mcp-routing.md)), open **3 full-size refs**. Write `.seenry/studio-brief.md`: Archetype, Lineage, Dials ([verbs](references/dials-and-verbs.md)), Signature Artifact, Cliché Cut.
+2. **Design system first.** Pick OFL/foundry fonts (`seenry-identity`, `>= 75%` at `300–500`), domain-true color, **`0` resting card shadows** (soft elevation on 1–2 focal stages/overlays), `<= 2–3` radii, `0–1` card nesting, SVG mark, restrained icons, and **hairline `<canvas>`/`<svg>` instruments**.
+3. **Composition & anti-template discipline.** Build in code (or Canvas v2) with **monumental display tension** (`>= 56px` & `>= 3.4×` marketing, or `1.0×` monoscale; `20–36px` dashboard) and **1 focal artifact**. Refuse Tier-3 tells (hero pill, macOS `•••` dots, tinted icon boxes, `Most popular` pricing, badge soup, `Maya Chen`/`David Okafor`). Strip `data-seenry-*`.
+4. **Motion & states.** Follow `seenry-motion`'s frequency gate (`0ms` frequent actions), concentrate motion in 1–2 moments, keep chrome still (`prefers-reduced-motion`, focus rings, press `0.97`, loading/empty/error).
+5. **Dual-track CI + visual + probe loop (<= 3 rounds).** Run `detect.mjs <src> --archetype <id>`, pass the **Squint & Swap Test** (`1440`/`1024`/`390` L+D), run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, check `DESIGN.md` (`design_md.mjs`).
 
 ## Route & 14 Surgical Steering Verbs
 
@@ -27,7 +27,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studi
 | --- | --- |
 | **`direct`** · **`options`** | Run the 5-Stage Studio Loop in code · Run Options Mode (`start.mjs --options`) |
 | **`bolder`** · **`quieter`** · **`distill`** | Shift `RICHNESS`/`VARIANCE` via real anchors, or cut noise via `seenry-subtract` ([dials & verbs](references/dials-and-verbs.md)) |
-| **`unslop`** ("generic / AI-made") | Run `detect.mjs` + [unslop](references/unslop.md), then rebuild via Studio Loop |
+| **`unslop`** ("generic / AI-made") | Run `detect.mjs` + [unslop](references/unslop.md), then rebuild via a [Studio Lineage](references/studio-lineages.md) |
 | **`typeset`** · **`arrange`** · **`colorize`** | Single-axis tuning via `seenry-identity` + `seenry-craft` |
 | **`clarify`** · **`animate`** | Concrete domain/CRO copy · `seenry-motion` frequency gate + `MOTION.md` |
 | **`critique`** · **`harden`** · **`polish`** | `seenry-review` · `seenry-break` · optical + `measure.mjs --probe` + `design_md.mjs --check` |
@@ -53,12 +53,12 @@ Pass `--studio` on `verify` and `check.mjs` for teardown, pair judge and blind c
 
 ## Hard rules (Studio Laws)
 
-1. **Kill the cliché first.** Name the default LLM layout, palette and font; refuse it.
-2. **One bold idea, hero to footer.** Carry one organizing principle through type, grid, media and motion.
+1. **Kill the template first.** Name the default v0/Tailwind layout, palette and font; refuse it via a [Studio Lineage](references/studio-lineages.md).
+2. **One signature artifact, hero to footer.** Carry one organizing principle and one domain instrument through type, grid, media and motion.
 3. **References give principles; product gives design.** Never copy one source wholesale unless replicating.
-4. **Real material at real scale.** Stage flat UI or art-directed media — never tilted mockups or icon circles.
-5. **Restraint amplifies real craft.** Use whitespace + tonal steps + crisp `<=0.24α` control rims and tasteful layered elevation on stages/overlays; zero muddy spam, row washes, or leaked `data-seenry-*` attributes.
-6. **True proof, concrete copy.** Zero AI buzzwords, fake scarcity or invented proof unless fictional (`Assumed`).
+4. **Real material at real scale.** Stage dead-flat UI, hairline `<canvas>`/`<svg>` instruments, or art-directed media — never OS chrome or tinted icon boxes.
+5. **Architectural restraint.** `0–1` card nesting, `<= 2–3` radii, `0` resting card shadows, `<= 0.24α` control rims, `>= 75%` weights `<= 500`, zero `data-seenry-*` leaks.
+6. **True proof, concrete copy.** Zero AI buzzwords, fake scarcity, or recycled LLM personas unless fictional (`Assumed`).
 7. **Everything works.** Wire or delete every control, link, shortcut and state.
 8. **Patch, never regenerate.** Fix faults surgically; never rewrite approved screens.
 9. **Never ship the [bans](references/bans.md).** Keep studio idioms (`11–12.5px` mono indices, `>80px` mastheads, `1px` ledgers) distinct from slop.
@@ -86,8 +86,8 @@ Companions beside these: [companions](references/companions.md).
 
 ```
 Held to:     3 studied refs (IDs/URLs + principle from each)
-Archetype:   <id> · Dials: R/D/V/M/Polarity · Cliché cut
-Tokens:      font pairing, scale ratio, palette origin
+Lineage:     <studioLineage> · Archetype: <id> · Dials: R/D/V/M/Polarity · Cliché cut
+Tokens:      font pairing, scale ratio, radii (<=3), palette origin
 Checked:     detect.mjs / measure.mjs --probe / design_review (1440, 1024, 390 L+D)
 Not checked: anything unverified
 Assumed:     fictional copy, stand-in media or facts to replace
@@ -97,8 +97,8 @@ Assumed:     fictional copy, stand-in media or facts to replace
 
 | Need | Read |
 | --- | --- |
+| 8 Studio Lineages & Squint Test | [Studio Lineages](references/studio-lineages.md), [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
 | Archetype playbooks & chart matrix | [Mechanics router](references/mechanics/index.md), [Dials & verbs](references/dials-and-verbs.md) |
-| Studio laws & voices | [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
 | MCP routing & research | [MCP routing](references/mcp-routing.md), [research](references/research.md) |
 | Style grammars | `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Anti-slop bans & practices | [bans](references/bans.md), [design practices](references/design-practices.md) |

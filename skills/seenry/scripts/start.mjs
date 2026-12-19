@@ -50,6 +50,56 @@ const ARCHETYPE_DEFAULTS = {
   'mobile-app': {richness: 3, density: 3, variance: 3, motion: 3, polarity: 'dual-adaptive', typeVoice: 'humanist-warm'},
 };
 
+export const STUDIO_LINEAGES = [
+  'swiss-architectural-grid',
+  'sculptural-gallery',
+  'editorial-monograph',
+  'precision-obsidian-tool',
+  'tactile-warm-humanist',
+  'kinetic-typographic-poster',
+  'spatial-craft-product',
+  'editorial-commerce',
+];
+
+/** Resolve one of Seenry v6.0's 8 Top-10 Studio Lineages deterministically from archetype + brief + dials. */
+export function resolveStudioLineage(archetype = 'landing', brief = '', dials = {}) {
+  const arch = String(archetype || 'landing').toLowerCase();
+  const t = String(brief || '').toLowerCase();
+  const dark = dials.polarity === 'dark' || /\b(dark|obsidian|noir|terminal|sre|devtools|cli|security)\b/.test(t);
+  if (arch === 'dashboard' || arch === 'docs') {
+    if (dark) return 'precision-obsidian-tool';
+    if (/\b(telemetry|hardware|industrial|customs|scientific|logistics|swiss)\b/.test(t)) return 'swiss-architectural-grid';
+    return 'sculptural-gallery';
+  }
+  if (arch === 'vsl') {
+    if (dark || /\b(postgres|latency|sre|engineering|infra|technical|devops)\b/.test(t)) return 'precision-obsidian-tool';
+    if (/\b(clinical|health|cinema|product|voice|audio)\b/.test(t)) return 'sculptural-gallery';
+    return 'editorial-monograph';
+  }
+  if (arch === 'ecommerce') {
+    if (/\b(audio|synth|instrument|industrial|hardware|monitor|camera)\b/.test(t)) return 'swiss-architectural-grid';
+    if (/\b(consumer tech|phone|laptop|wearable|spatial)\b/.test(t)) return 'sculptural-gallery';
+    return 'editorial-commerce';
+  }
+  if (arch === 'studio') {
+    if (/\b(foundry|type|motion|festival|poster|kinetic|avant[- ]garde)\b/.test(t)) return 'kinetic-typographic-poster';
+    if (/\b(archive|index|monoscale|swiss|catalog)\b/.test(t)) return 'swiss-architectural-grid';
+    return 'editorial-monograph';
+  }
+  if (arch === 'pricing') {
+    return dark ? 'precision-obsidian-tool' : 'swiss-architectural-grid';
+  }
+  if (arch === 'mobile-app') {
+    return /\b(wellness|sleep|habit|journal|companion|health|calm)\b/.test(t) ? 'tactile-warm-humanist' : 'spatial-craft-product';
+  }
+  // landing
+  if (/\b(logistics|customs|tariff|freight|hardware|infra|industrial|supply chain|data|swiss|telemetry)\b/.test(t)) return 'swiss-architectural-grid';
+  if (dark || /\b(devtools|cli|api|sdk|security|database|cloud|developer)\b/.test(t)) return 'precision-obsidian-tool';
+  if (/\b(creative|launch|brand|design tool|foundry|poster|kinetic)\b/.test(t)) return 'kinetic-typographic-poster';
+  if (/\b(human|writing|notes|health|collaboration|essay|calm|warm)\b/.test(t)) return 'tactile-warm-humanist';
+  return 'spatial-craft-product';
+}
+
 /** Detect one of Seenry v4.1's 8 first-class archetypes deterministically from brief text. */
 export function detectArchetype(brief) {
   const t = String(brief || '').toLowerCase();
@@ -201,6 +251,7 @@ async function main(args) {
   const visitor=intent(brief,flag('suggested'));
   const archetype=detectArchetype(brief);
   const dials=defaultDialsFor(archetype,brief);
+  const studioLineage=resolveStudioLineage(archetype,brief,dials);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
   const action=buildMode(args,brief,mine);
   const directSteps=[
@@ -209,7 +260,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,playbook,dials,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,studioLineage,playbook,dials,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -226,7 +277,7 @@ async function main(args) {
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Dials: R${dials.richness} D${dials.density} V${dials.variance} M${dials.motion} ${dials.polarity}`);
+  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Lineage: ${studioLineage} · Dials: R${dials.richness} D${dials.density} V${dials.variance} M${dials.motion} ${dials.polarity}`);
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());

@@ -20,7 +20,7 @@ import {resolve, join} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 
-export const KINDS = ['side navigation', 'tabs or segmented control', 'search', 'breadcrumb or top bar', 'avatars', 'status or sync line', 'primary action', 'secondary action', 'count badge', 'keyboard hint', 'metric cards', 'chart', 'mini visual', 'legend', 'value axis', 'tooltip or selected state', 'toggle', 'list or table rows', 'date or filter control', 'icons'];
+export const KINDS = ['side navigation', 'tabs or segmented control', 'search', 'breadcrumb or top bar', 'avatars', 'status or sync line', 'primary action', 'secondary action', 'keyboard hint', 'command palette', 'chart', 'mini visual', 'legend', 'value axis', 'tooltip or selected state', 'toggle', 'list or table rows', 'date or filter control', 'inline scrubber', 'icons'];
 export const ARCHETYPES = {
   editorial: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320, wsFloor: 0.65},
   studio: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320, wsFloor: 0.66},
@@ -32,7 +32,7 @@ export const ARCHETYPES = {
   ecommerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220, wsFloor: 0.48},
   product: {inventoryFloor: 7, visFloor: 1, headLines: 2, headMaxSize: 160, wsFloor: 0.54},
   landing: {inventoryFloor: 5, visFloor: 0, headLines: 2, headMaxSize: 180, wsFloor: 0.56},
-  dashboard: {inventoryFloor: 10, visFloor: 2, headLines: 2, headMaxSize: 64, wsFloor: 0.36},
+  dashboard: {inventoryFloor: 7, visFloor: 2, headLines: 2, headMaxSize: 64, wsFloor: 0.36},
   mobile: {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
   'mobile-app': {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
 };
@@ -62,12 +62,9 @@ export function collectExecution() {
     const fills = new Set(solid.map(el => getComputedStyle(el).backgroundColor));
     if (solid.length) kinds.add('primary action');
     if (quietControls.length || fills.size > 1) kinds.add('secondary action');
-    if (named(/badge|count|pill\b/) || all.some(el => /^\d{1,3}$/.test(text(el)) && !el.children.length && parseFloat(getComputedStyle(el).borderTopLeftRadius) >= 6 && filled(el) && el.getBoundingClientRect().width <= 32)) kinds.add('count badge');
     if (has('kbd')) kinds.add('keyboard hint');
-    const figure = el => /^[−+\-–]?[$€£]?\d[\d.,]*\s?(%|[kmb]|bn|wk|weeks?|days?|hrs?|min)?$/i.test(text(el).split(/\s{2,}|\n/)[0]) && parseFloat(getComputedStyle(el).fontSize) >= 18;
-    const groups = new Map();
-    for (const el of all.filter(figure)) { let p = el.parentElement; while (p && p !== root && p.parentElement && p.parentElement.children.length < 3) p = p.parentElement; const g = p && p.parentElement; if (g) groups.set(g, (groups.get(g) || 0) + 1); }
-    if ([...groups.values()].some(n => n >= 3)) kinds.add('metric cards');
+    if (has('[data-command-palette],[class*="command-palette" i],[aria-label*="command" i]')) kinds.add('command palette');
+    if (has('[role=slider],[data-scrub],[class*="scrub" i],input[type=range]')) kinds.add('inline scrubber');
     for (const svg of root.querySelectorAll('svg, canvas')) {
       if (!visible(svg)) continue;
       const r = svg.getBoundingClientRect(); if (r.width < 28 || r.height < 14) continue;

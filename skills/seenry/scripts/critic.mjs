@@ -30,10 +30,12 @@ export const STUDIO_AXES = [
 ];
 export const ANTI_SLOP_CAP = 6;
 export const PROTOTYPE_CAP = 6;
+export const TIER3_TEMPLATE_CAP = 6;
 
 export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {}) {
   const KEYS = [
     ...STUDIO_AXES,
+    'studio_lineage_fidelity',
     'execution', 'impact', 'human_authorship', 'looks_ai',
     'premium', 'clean', 'no_slop', 'seniority', 'clarity',
     'idea', 'identity', 'category_fit', 'imagery', 'typography', 'layout', 'craft', 'mobile',
@@ -44,7 +46,7 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
     type: 'object',
     additionalProperties: false,
     required: [
-      'scores', 'generic_template', 'wireframe_prototype', 'slop', 'ai_tells', 'junior_tells', 'unclear', 'verdict', 'fixes',
+      'scores', 'generic_template', 'wireframe_prototype', 'passes_squint_test', 'tier3_template_smell', 'tier3_saas_template', 'slop', 'ai_tells', 'junior_tells', 'unclear', 'verdict', 'fixes',
       ...(refs.length ? ['copies_reference'] : []),
       ...(beyond ? ['beats_reference'] : []),
       ...(patterns ? ['missing_signatures'] : []),
@@ -59,6 +61,9 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
       },
       generic_template: {type: 'boolean'},
       wireframe_prototype: {type: 'boolean'},
+      passes_squint_test: {type: 'boolean'},
+      tier3_template_smell: {type: 'boolean'},
+      tier3_saas_template: {type: 'boolean'},
       slop: {type: 'array', items: {type: 'string'}},
       ai_tells: {type: 'array', items: {type: 'string'}},
       junior_tells: {type: 'array', items: {type: 'string'}},
@@ -85,8 +90,8 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
   };
 }
 
-/** Enforce studio score invariants including the Hard Anti-Slop Cap:
- *  a "clean generic SaaS template" or page failing Zero-Slop / Concept Originality is capped at <= 6/10 impact & overall. */
+/** Enforce studio score invariants including the Hard Anti-Slop Cap & v6.0 Squint & Swap Test:
+ *  any Tailwind/v0/Tremor template, failed Squint Test, or sparse wireframe prototype is capped at <= 6/10 impact & overall. */
 export function applyStudioCaps(verdict, {patterns = ''} = {}) {
   const out = {...verdict, scores: {...(verdict.scores || {})}};
   const s = out.scores;
@@ -99,11 +104,16 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
     s.overall = s.reference_fit;
   }
   const authorship = Number.isFinite(s.human_authorship) ? s.human_authorship : s.looks_ai;
+  const triggeredTier3 = out.passes_squint_test === false
+    || out.tier3_template_smell === true
+    || out.tier3_saas_template === true
+    || (Number.isFinite(s.studio_lineage_fidelity) && s.studio_lineage_fidelity <= 5);
   const triggeredPrototype = out.wireframe_prototype === true
     || (Number.isFinite(s.visual_richness_depth) && s.visual_richness_depth <= 5)
     || (Number.isFinite(s.identity_originality) && s.identity_originality <= 5)
     || (Number.isFinite(s.production_believability) && s.production_believability <= 5);
   const triggeredAntiSlop = out.generic_template === true
+    || triggeredTier3
     || triggeredPrototype
     || (Number.isFinite(s.zero_slop) && s.zero_slop <= 5)
     || (Number.isFinite(s.no_slop) && s.no_slop <= 5)
@@ -114,25 +124,29 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
 
   if (triggeredAntiSlop) {
     const prevImpact = s.impact, prevOverall = s.overall;
-    const capVal = triggeredPrototype ? PROTOTYPE_CAP : ANTI_SLOP_CAP;
+    const capVal = triggeredTier3 ? TIER3_TEMPLATE_CAP : triggeredPrototype ? PROTOTYPE_CAP : ANTI_SLOP_CAP;
     if (Number.isFinite(s.impact) && s.impact > capVal) s.impact = capVal;
     if (Number.isFinite(s.overall) && s.overall > capVal) s.overall = capVal;
     out.anti_slop_capped = true;
     if (triggeredPrototype) out.prototype_capped = true;
+    if (triggeredTier3) out.tier3_capped = true;
     out.capped = {
       from: prevOverall,
       to: s.overall,
       ...(Number.isFinite(prevImpact) ? {impact_from: prevImpact, impact_to: s.impact} : {}),
-      by: triggeredPrototype ? 'prototype_cap' : 'anti_slop_cap',
-      reason: triggeredPrototype
-        ? 'sparse wireframe prototype / thin identity hard cap (<= 6/10 impact & overall)'
-        : out.generic_template
-          ? 'clean generic SaaS template hard cap (<= 6/10 impact & overall)'
-          : 'AI slop / weak studio originality hard cap (<= 6/10 impact & overall)',
+      by: triggeredTier3 ? 'tier3_template_cap' : triggeredPrototype ? 'prototype_cap' : 'anti_slop_cap',
+      reason: triggeredTier3
+        ? 'Tier-3 v0/Tailwind/Tremor SaaS template / Squint & Swap Test hard cap (<= 6/10 impact & overall)'
+        : triggeredPrototype
+          ? 'sparse wireframe prototype / thin identity hard cap (<= 6/10 impact & overall)'
+          : out.generic_template
+            ? 'clean generic SaaS template hard cap (<= 6/10 impact & overall)'
+            : 'AI slop / weak studio originality hard cap (<= 6/10 impact & overall)',
     };
   }
   const capFrom = [
     ...STUDIO_AXES,
+    'studio_lineage_fidelity',
     'idea', 'identity', 'category_fit', 'imagery', 'no_slop', 'human_authorship', 'looks_ai', 'seniority', 'clarity', 'impact', 'execution',
   ].filter(k => Number.isFinite(s[k]));
   if (capFrom.length) {
@@ -193,8 +207,19 @@ async function main() {
     const scores = Object.fromEntries(keys.map(k => [k, median(results.map(r => r.scores[k]))]));
     const genericVotes = results.filter(r => r.generic_template === true).length;
     const protoVotes = results.filter(r => r.wireframe_prototype === true).length;
+    const squintFailVotes = results.filter(r => r.passes_squint_test === false).length;
+    const tier3Votes = results.filter(r => r.tier3_template_smell === true || r.tier3_saas_template === true).length;
     const chosen = results.find(r => r.scores.overall === scores.overall) || results[0];
-    const merged = applyStudioCaps({...chosen, scores, generic_template: genericVotes >= Math.ceil(results.length / 2), wireframe_prototype: protoVotes >= Math.ceil(results.length / 2), runs: results.map(r => r.scores.overall)}, {patterns});
+    const merged = applyStudioCaps({
+      ...chosen,
+      scores,
+      generic_template: genericVotes >= Math.ceil(results.length / 2),
+      wireframe_prototype: protoVotes >= Math.ceil(results.length / 2),
+      passes_squint_test: squintFailVotes < Math.ceil(results.length / 2),
+      tier3_template_smell: tier3Votes >= Math.ceil(results.length / 2),
+      tier3_saas_template: tier3Votes >= Math.ceil(results.length / 2),
+      runs: results.map(r => r.scores.overall),
+    }, {patterns});
     mkdirSync(dirname(out), {recursive: true});
     writeFileSync(out, JSON.stringify(merged, null, 2));
     console.log(formatSummaryLine(`Blind studio critic (${chosen.cli}, median of ${results.length} runs: ${merged.runs.join('/')})`, merged.scores));
@@ -230,12 +255,10 @@ async function main() {
   const schema = buildCriticSchema({refs, beyond, patterns});
   const prompt = `You are a creative director at an independent design studio on the level of RXK Studio, Aino, The New Company, Bürocratik, Metalab, Cosmos, Midday, Spiral, Pangram Pangram, DAIKUHARA, and Rauno Freiberg — who has also shipped flagship product craft at Stripe, Linear, and Apple. You are reviewing one candidate before it goes to the client. You did not make it and owe it nothing.
 
-HARD PROTOTYPE & ANTI-SLOP CAP: "Clean and competent" OR a sterile monochrome wireframe is NOT production craft. A generic SaaS template (generic_template: true) OR a sparse AI wireframe prototype lacking brand identity, layered UI depth, icons, charts, or varied section rhythm (wireframe_prototype: true, or visual_richness_depth / identity_originality / production_believability <= 5) is HARD-CAPPED at <= 6/10 on impact and overall.
-
-DO NOT REWARD STERILE MONOCHROME WIREFRAMES:
-- Do NOT praise empty warm-paper/stone + charcoal + serif + mono-label pages with zero brand mark, zero icons, and zero layered depth as "tasteful restraint." Restraint only counts when the underlying artifact is rich, specific, and real.
-- Do NOT penalize legitimate production craft: 500–600 UI button/label weights, 400–700 type scales, crisp <=0.24α control rims, tasteful layered elevation (0 1px 2px + 0 8px 24–32px rgba(0,0,0,<=0.10)) on focal product stages/popovers, semantic status dots/colors, or real 12–14px sans UI labels.
-- Intentional 11–12.5px tabular monospace archival catalog indices, timestamps, coordinates, and colophons remain protected studio provenance (never decorative marketing caption garnish).
+HARD PROTOTYPE, TIER-3 ANTI-TEMPLATE & SQUINT-AND-SWAP CAP: "Clean and competent", a sterile monochrome wireframe, OR a polished Level-2 v0 / Tailwind UI / Shadcn / Tremor / Framer SaaS template is NOT Level-3 studio craft.
+- SQUINT & SWAP TEST (MANDATORY): Zoom out mentally to a 25% thumbnail. If you can clock the layout as a Tailwind/v0/Tremor/Framer SaaS template BEFORE reading a word — OR if it ships ANY Tier-3 tell (announcement pill above hero H1, fake macOS ••• traffic-light window chrome, bento/KPI cards with icons inside tinted rounded squares, card-inside-card Russian-doll nesting, Most popular pricing cards with checkmark walls, chunky ECharts rounded bars or 4-color Tremor donuts, repeated bright solid ✓ Approve row slabs, timid <56px Tailwind hero type, or recycled Maya Chen / David Okafor personas) — you MUST set passes_squint_test: false, tier3_template_smell: true, tier3_saas_template: true, and studio_lineage_fidelity <= 5. This HARD-CAPS impact & overall at <= 6/10 regardless of icon sharpness or ECharts polish.
+- DO NOT PENALIZE 0-SHADOW LEVEL-3 STUDIO CRAFT: Real Top-10 studios (Teenage Engineering, RXK, Metalab, Collins, ElevenLabs, Linear, Midday, SpiralDB) ship 0 resting card shadows, 0–1 card nesting, <= 2–3 radii, >= 75% text at weight 300–500, restrained icon counts (0–4 icons), bespoke hairline <canvas>/<svg> instruments, and monumental 64–140px display tension.
+- DO NOT REWARD STERILE MONOCHROME WIREFRAMES: Empty warm-paper/stone + charcoal + serif + mono-label pages lacking brand identity, media/instrument depth, or interactive craft still set wireframe_prototype: true (capped <= 6/10).
 
 ${listing}
 
@@ -258,9 +281,12 @@ Score 1–10 on ALL 12 STUDIO AXES plus execution, impact, human_authorship (and
 11. section_rhythm_variety (Section Rhythm Variety): Do sections change visual grammar, column ratios, polarity, and pacing down the scroll, or repeat the same 40/60 split skeleton?
 12. production_believability (Production Believability): Side-by-side with Linear / Stripe / ElevenLabs / Ramp / Metalab / Apple, would a senior design director believe a real product team shipped this? (<= 5 triggers Hard Prototype Cap <= 6/10.)
 
-Supporting required scores (1–10):
+Supporting required scores (1–10) & v6.0 Squint & Swap verdicts:
+- studio_lineage_fidelity (1–10 inside scores): How faithfully the page commits to one of Seenry's 8 Top-10 Studio Lineages (0–1 nesting, <=3 radii, bespoke hairline canvas/svg instrument, monumental scale or surgical app restraint, 0 Tier-3 tells). <= 5 triggers Hard Tier-3 Cap <= 6/10.
+- passes_squint_test (boolean): false if a 25% thumbnail immediately reads as a v0/Tailwind/Shadcn/Tremor/Framer template (triggers Hard Cap <= 6/10).
+- tier3_template_smell / tier3_saas_template (boolean): true if any Tier-3 SaaS template tell appears (hero pill above H1, macOS dots, tinted icon-square bento/KPIs, Most popular pricing cards, nested card soup, chunky BI donuts/bars, repeated solid row action slabs) (triggers Hard Cap <= 6/10).
 - generic_template: true if interchangeable SaaS template (triggers Hard Cap <= 6/10).
-- wireframe_prototype: true if sparse empty wireframe lacking brand mark, icons, media/product depth, or real craft (triggers Hard Prototype Cap <= 6/10).
+- wireframe_prototype: true if sparse empty wireframe lacking brand mark, media/instrument depth, or real craft (triggers Hard Prototype Cap <= 6/10).
 - execution: finish and material at real size carried through every section down to the footer on one grid.
 - impact: the scroll-stop test (10 = studio portfolio save; 8 = stops a design director; <= 6 = generic template or wireframe prototype).
 - human_authorship: the 1-second glance test (10 = unmistakably human studio-directed; <= 4 = obviously AI-generated). Set looks_ai to the exact same integer as human_authorship for backwards compatibility.
