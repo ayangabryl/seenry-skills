@@ -34,7 +34,7 @@ const TAILWIND_DEFAULT_BLUE_CLASS_RE = /\b(?:bg|text|border|ring)-(?:blue-(?:500
 
 const GLASS_CLASS_RE = /\bbackdrop-blur-(?:sm|md|lg|xl|2xl|3xl)\b/g;
 
-const GLASS_CSS_RE = /backdrop-filter\s*:\s*blur\(\s*(?:[6-9]|\d{2,})(?:\.\d+)?px\s*\)/gi;
+const GLASS_CSS_RE = /(?<![-\w])backdrop-filter\s*:\s*blur\(\s*(?:[6-9]|\d{2,})(?:\.\d+)?px\s*\)/gi;
 
 const TRANSITION_ALL_RE = /\btransition\s*:\s*all\b|\btransition-all\b/gi;
 
