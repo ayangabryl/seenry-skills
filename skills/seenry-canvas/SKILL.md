@@ -4,7 +4,7 @@ description: "Designs live interactive screens and divergent options on Seenry C
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Canvas
@@ -24,8 +24,8 @@ When `https://mcp.seenry.design` is connected, **ALWAYS prefer live Canvas v2 MC
 1. **Create or open canvas:** Call `canvas_list` or `canvas_create` with intentional OFL studio typography (e.g. `fonts: ["Hedvig Letters Serif", "Instrument Sans", "Geist Mono"]` — **never** default `"Inter"` alone!) and semantic Light/Dark tokens (`color/bg`, `color/surface`, `color/ink`, `color/muted`, `color/accent`, `color/border`, `space/*`, `radius/*`). Share the live studio URL immediately.
 2. **Ground in real studio refs (optional):** `canvas_build_moodboard` (3 credits) places 3–8 curated references + palette/type tokens onto a CSS Grid research wall, or `get_design_kit` (5 credits) emits verified OKLab tokens and OFL studio pairings.
 3. **Import existing UI (Code-to-Design):** Call `canvas_import_url` (0 credits, passing `url` or raw localhost `html`) to turn an existing page into editable Auto Layout / CSS Grid layers first.
-4. **Author live, section by section:** Use `canvas_set_variables`, `canvas_upsert_frame`, `canvas_add_child`, `canvas_patch_node`, `canvas_delete_node`, or **`canvas_batch_ops`** (up to 60 atomic mutations/call). Always pass real `agent_name` + `status`, bind `fillVar`/`strokeVar` so `detachedCount === 0`, use Auto Layout / CSS Grid, `component`/`instance` nodes with `codeConnect` and state variants, rich inline `runs`, and `linkToFrameId` for clickable flows.
-5. **Audit & visually verify before asking for review:** ALWAYS call **`canvas_audit`** (WCAG 2.1 contrast, detached tokens, anti-slop checks, tap targets, overflow, 0–100 score) AND **`canvas_screenshot`** (inspect actual PNG pixels!). Fix every contrast, overflow or AI-slop defect with `canvas_patch_node` — never rewrite the whole frame for a small edit.
+4. **Author live, section by section:** Use `canvas_set_variables`, `canvas_upsert_frame` (frame defaults: `crm` `1440×900` workspace + `440px` inspector drawer, `marketing` `1440×900` editorial tableau, `mobile-app` `393×852` iPhone 15/16 Pro with `59pt`/`34pt` Dynamic Island & safe-area guides), `canvas_add_child`, `canvas_patch_node`, `canvas_delete_node`, or **`canvas_batch_ops`** (up to 60 atomic mutations/call). Always pass real `agent_name` + `status`, bind `fillVar`/`strokeVar` so `detachedCount === 0`, use Auto Layout / CSS Grid, `component`/`instance` nodes with `codeConnect` and state variants, rich inline `runs`, and `linkToFrameId` for clickable flows.
+5. **Audit & visually verify before asking for review:** ALWAYS call **`canvas_audit`** (WCAG 2.1 contrast, detached tokens, Tier-1–4 anti-slop checks incl. `TIER4_SPEC_SHEET_SLOP` & `SYNTHETIC_CANVAS_CRUTCH`, tap targets, overflow, 0–100 score) AND **`canvas_screenshot`** (inspect actual PNG pixels!). Fix every contrast, overflow or AI-slop defect with `canvas_patch_node` — never rewrite the whole frame for a small edit.
 6. **Close the loop & export:** Read human picks/pins via `canvas_get_feedback` (`agent_status: "waiting"`), apply surgical patches, reply/resolve via `canvas_resolve_comment`, and export clean React + Tailwind + Code Connect + `tokens.css` with **`canvas_export_code`**.
 7. **Optional Git sync:** Version `.seenry.json` in Git with `node <skill>/scripts/sync.mjs studio-pull <canvas_id> design.seenry.json` and `studio-push`.
 

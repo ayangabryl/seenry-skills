@@ -49,9 +49,10 @@ Use `--background transparent` with OpenAI. Check that stroke weight, perspectiv
 **Texture or background**
 `Seamless tileable texture of <material>, even lighting, low contrast, <color>, 2048x2048, no objects.`
 
-## Consistency across a set
+## Consistency across a set (Unified Lighting, Lens & Color-Grade Bible)
 
-- Keep one style suffix (lighting, material, palette, lens) and change only the subject.
+- Keep one shared style bible across every plate (sunlight direction, color temperature, physical surface material, camera lens, and hex color grade from `tokens.css`) and change only the subject — so an Otherkind/Apple/Daylight campaign reads as one commissioned shoot, never mismatched stock.
+- For **CRM & VSL human presence**, generate or source natural-light editorial portraits with calm matte backdrops (zero studio-smile corporate clichés) and pair them with crisp geometric `<svg>` company marks rather than bare two-letter initials circles.
 - Generate 3–4 options per asset, pick with the contact sheet (`assets.py sheet`), and regenerate the ones that break the set.
 - Keep the prompt, model and date in the manifest.
 

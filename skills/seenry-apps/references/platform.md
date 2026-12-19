@@ -18,8 +18,8 @@ Native metrics, screen rules, alignment, the native transitions by situation, an
 | Grid | 4pt base, layout multiples of 8 | 4dp base, layout multiples of 8 |
 | Screen margin | 16 (20 on large phones and inset grouped lists) | 16 (24 on larger) |
 | Min touch target | 44×44 pt | 48×48 dp |
-| Nav bar | 44 + large title 52 | Top app bar 64 |
-| Tab bar | 49 + home indicator; 3–5 items; icon 24–28 + label 10/500 | Navigation bar 80; 3–5 items |
+| Nav bar | 44 + large title 52; Dynamic Island top safe area **59pt** (`393×852`) / notch `47pt` (`390×844`) | Top app bar 64 |
+| Tab bar | **49pt** + **34pt** home indicator (`83pt` total), or floating iOS 26 Liquid Glass capsule (`blur(24px) saturate(180%)` + `1px` specular rim); **3–5 items max** | Navigation bar 80; 3–5 items |
 | List row | 44 min; 60–76 with subtitle or 40pt image | 56 one-line, 72 two-line |
 | Grouped list | inset 16, radius 10–12, separators inset to text | cards or full-width with dividers |
 | Buttons | 50 tall full-width primary, radius 12–14 or capsule | 40 filled/tonal, radius full |
@@ -30,7 +30,8 @@ Use Dynamic Type text styles (iOS) and `sp` with font scale (Android) instead of
 
 ## Screen rules
 
-- **One primary action per screen**, placed where the thumb is: a bottom-pinned full-width button above the home indicator, or the trailing nav bar item for "Save/Done".
+- **One primary action per screen in the thumb zone**, placed at **`y >= 62%`** of the viewport: a bottom-pinned full-width button (`50–56pt` tall, `16–20pt` inset) above the `34pt` home indicator, or the trailing nav bar item for "Save/Done".
+- **iOS 26 Liquid Glass & Haptic Vocabulary:** Translucent floating controls use `backdrop-filter: blur(24px) saturate(180%)` + crisp `1px` top specular rim over rich maps/photography (never over neon blobs). Wire native haptics (`expo-haptics` / `.sensoryFeedback`): tab/stepper → `selection`, press/snap → `impactLight`, sheet commit → `impactMedium`, completion → `notificationSuccess`, error → `notificationError`.
 - **Per component: ≤3 text styles.** A player card uses Headline, Subhead and Caption; nothing else.
 - **Concentric corners** on nested shapes (`inner = outer − inset`), and continuous corner curves (`.continuous` / squircle) on iOS.
 - **Content first.** Lists, media and records get the screen; summaries and headers stay compact. Large titles collapse on scroll.
@@ -67,7 +68,8 @@ Exits are faster than entrances, only transform and opacity move in lists, and e
 
 | Tell | Fix |
 | --- | --- |
-| Web-style centered hero screens inside an app | Content-first native layout |
+| Web-style centered hero, top nav links, hamburger primary nav, or multi-column web footer inside an app (`MOBILE_WEB_SHRINK`) | Native `3–5` bottom tab bar, Dynamic Island `59pt`/`34pt` safe areas, thumb-zone CTA (`y >= 62%`), and spring detented sheets |
+| Warm-stone `#F5F4F0` + `#E8491D` vermilion spec-sheet cosplay (`TIER4_SPEC_SHEET_SLOP`) | Domain-true `tactile-native-mobile` palette (iOS Porcelain/OLED + crisp tactile object pigments) |
 | Custom tab bar with glows, gradients or floating blobs | System tab bar or a quiet custom one with native metrics |
 | Every row in its own colored gradient card | Grouped inset list |
 | 12px body text, fixed font sizes | Dynamic Type styles, 17pt body |

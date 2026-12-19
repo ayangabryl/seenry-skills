@@ -4,16 +4,17 @@ This guide decides *what* material a design needs. Sourcing, downloading, genera
 
 Material decides whether a page feels real. Generated gradients and stock illustrations are the fastest route to "AI template".
 
-## Choose the material first
+## Choose the material first (Positive Art-Direction Law)
 
-Before styling, decide what the main visual is:
+Every build must commit to one explicit primary visual medium aligned to its archetype and [12 Studio Lineages](studio-lineages.md) — **never** hide behind empty CSS rectangles, flat gradients, or procedural `<canvas>` sine waves where art direction belongs (`SYNTHETIC_CANVAS_CRUTCH` / `ART_DIRECTION_DEFICIT`):
 
-1. **The product itself on a stage** (best for software): a real, cropped UI with plausible data, built as HTML/CSS so it stays sharp, set on a ground with light and material: a generated render or photograph behind or around it, an atmospheric gradient field, or a full brand-color field. The UI alone on the page background is not a finished hero.
-2. **The subject** (for physical products, places, food, people): real photography supplied by the user; otherwise a generated photograph, art-directed for the exact subject, light, colour and crop the page needs (free stock rarely fits that well). Use a licensed photo (`seenry-assets`) only when a specific real place or product must appear as itself.
-3. **Type-led** (for tools, docs, editorial): no hero image; the headline, a precise grid and one detail carry the identity.
-4. **A crafted brand visual** (Raycast's diagonal light, Resend's rendered cube, Vercel's triangle): one abstract object with material and light, used in one place. Only when there is a way to produce it at quality (supplied asset, 3D render, carefully built CSS/SVG/canvas).
+1. **`editorial-photography`** *(Marketing, E-Commerce, VSL, Brand Landing, Editorial)*: Sunlit architectural, lifestyle, human portrait, or macro studio photography with real shadows, natural light direction, and cohesive color grading matching the page's chromatic world (`>= 2` cohesive plates via supplied photography or `image.mjs --batch` with one shared Lighting/Lens/Surface/Color-Grade bible).
+2. **`tactile-3d-object`** *(Marketing, Brand Launch, Native Mobile, Consumer Software)*: Sculptural physical 3D renders (ceramic, anodized aluminum, hand-blown glass, matte resin, woven fabric) staged cleanly on matching matte ground — never generic purple isometric SaaS blobs.
+3. **`bespoke-editorial-illustration`** *(Marketing, Brand, Onboarding, CRM Empty States)*: Hand-crafted editorial line, risograph, or cut-paper illustration strictly graded to the brand palette.
+4. **`staged-live-product-ui`** *(SaaS Landing, CRM, Dashboard, Pricing)*: Working interactive DOM product UI staged dead-flat on the grid with **150ms visual entity anchors** — real photographic human portraits and crisp geometric `<svg>` company marks or studio thumbnails (ban bare two-letter initials circles on primary CRM/dashboard lists!).
+5. **`hairline-data-instrument`** *(Dashboard, Docs, Hardware Metrology ONLY)*: Scrubbable `1–1.5px` `<canvas>`/`<svg>` analytical curves with live cursors and tabular telemetry. **Never** use a procedural `<canvas>` squiggle or oscilloscope as hero art on `marketing`, `vsl`, or `ecommerce`.
 
-For software, combine 1 and 4: the stage art is the crafted visual and the product is what stands on it. `scripts/image.mjs` produces renders and atmospheres at quality on any host, so "no way to produce it" is rarely true; generate three variants and keep the photo check's best. If none of these can be produced at quality, choose type-led. A weak illustration is worse than none, so the drawn layer stays simple: one stroke weight, one ink color, diagrams and marks drawn from the device, never clip art.
+For software, combine `staged-live-product-ui` with real human portraits, geometric company marks, or a sculptural brand visual. `scripts/image.mjs` produces renders and photographs at quality on any host; generate three variants and keep the photo check's best. If none of these can be produced at quality on an editorial/docs surface, commit cleanly to type-led monoscale (`monochrome-gallery` / `kinetic-typographic-poster`) — never fake placeholders.
 
 ## Rules
 

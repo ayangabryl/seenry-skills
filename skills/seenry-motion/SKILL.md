@@ -4,7 +4,7 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Motion
@@ -26,7 +26,7 @@ Motion explains a change: where something came from, that input was heard, or wh
 | Occasionally (menu, dialog, sheet, toast, accordion) | Measured values below |
 | Rarely or once (onboarding, success, studio landing) | Room for one concept-native signature moment |
 
-Name what the motion explains in one word: **feedback, origin, state, continuity**. If none fits, it stays still. Data people read never moves for style.
+Name what the motion explains in one word: **feedback, origin, state, continuity**. If none fits, it stays still. Data people read never moves for style. Calibrate amplitude directly to the v7.0 **`MOTION` Taste Dial (`0–4`)**: CRM filtering stays `0ms` while kanban drop & slide-over contact drawers use crisp spring snaps; marketing campaigns concentrate choreography into 1–2 focal scroll/product moments; native mobile spring detented sheets & haptics follow `seenry-apps`.
 
 ## 2. Exact values
 

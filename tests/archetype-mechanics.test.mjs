@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
-import {detectArchetype, defaultDialsFor, ARCHETYPE_PLAYBOOKS} from '../skills/seenry/scripts/start.mjs';
+import {detectArchetype, defaultDialsFor, resolveStudioLineage, STUDIO_LINEAGES, ARCHETYPE_PLAYBOOKS} from '../skills/seenry/scripts/start.mjs';
 import {intent} from '../skills/seenry/scripts/intent.mjs';
 import {ARCHETYPES, judgeExecution} from '../skills/seenry/scripts/execution_bar.mjs';
 import {measureUrl, loadPlaywright} from '../skills/seenry/scripts/measure.mjs';
@@ -13,41 +13,55 @@ let playwright = process.env.SEENRY_PLAYWRIGHT;
 if (!playwright) { try { playwright = createRequire(join(process.cwd(), 'x.js')).resolve('playwright'); } catch {} }
 const skip = playwright ? false : 'Playwright is not installed';
 
-test('start.mjs detects all 8 archetypes and emits calibrated dials + existing playbook paths', () => {
+test('start.mjs detects all 10 archetypes, 12 studio lineages, and 5 Taste Dials + existing playbook paths', () => {
   const cases = [
     ['High-ticket VSL funnel and webinar offer for engineering leaders', 'vsl'],
     ['Signed-in multi-currency corporate treasury dashboard and cash ledger', 'dashboard'],
+    ['Relationship-first B2B CRM workspace with pipeline deals and contacts', 'crm'],
     ['B2B SaaS landing page for customs brokerage platform', 'landing'],
+    ['Otherkind editorial brand campaign and flagship launch site for ceramic lighting', 'marketing'],
     ['Transparent subscription pricing plans and checkout page', 'pricing'],
     ['DTC ecommerce product detail page for studio monitors with add to bag', 'ecommerce'],
     ['Independent architectural design studio portfolio and exhibition archive', 'studio'],
     ['Developer API reference documentation and CLI quickstart portal', 'docs'],
     ['Native iOS mobile app onboarding flow and trial paywall', 'mobile-app'],
   ];
+  assert.equal(STUDIO_LINEAGES.length, 12);
   for (const [brief, expected] of cases) {
     const detected = detectArchetype(brief);
     assert.equal(detected, expected, `brief "${brief}" -> expected ${expected}, got ${detected}`);
     const playbook = ARCHETYPE_PLAYBOOKS[detected];
     assert.ok(existsSync(resolve('skills/seenry', playbook)), `missing playbook ${playbook}`);
     const dials = defaultDialsFor(detected, brief);
+    assert.ok(dials.variance >= 1 && dials.variance <= 5);
+    assert.ok(dials.warmth >= 1 && dials.warmth <= 5);
+    assert.ok(dials.artDirection >= 1 && dials.artDirection <= 5);
     assert.ok(dials.richness >= 1 && dials.richness <= 5);
     assert.ok(dials.density >= 1 && dials.density <= 5);
-    assert.ok(dials.variance >= 1 && dials.variance <= 5);
     assert.ok(dials.motion >= 0 && dials.motion <= 4);
+    const lineage = resolveStudioLineage(detected, brief, dials);
+    assert.ok(STUDIO_LINEAGES.includes(lineage), `unknown lineage ${lineage}`);
   }
+  assert.equal(resolveStudioLineage('marketing', 'editorial brand launch'), 'editorial-brand-craft');
+  assert.equal(resolveStudioLineage('crm', 'relationship pipeline workspace'), 'spatial-crm-workspace');
+  assert.equal(resolveStudioLineage('mobile-app', 'ios travel companion'), 'tactile-native-mobile');
+  assert.equal(resolveStudioLineage('vsl', 'longevity health film funnel'), 'warm-cinema-campaign');
+  assert.equal(resolveStudioLineage('landing', 'teenage engineering hardware synth'), 'swiss-architectural-grid');
   assert.equal(intent('High-trust VSL sales letter and course offer funnel').journey, 'vsl');
 
-  // Verify brief tone modifiers shift richness & density & polarity appropriately
+  // Verify brief tone modifiers shift artDirection/richness, warmth, density & polarity appropriately
   const quiet = defaultDialsFor('landing', 'quiet minimal monochrome light landing page');
   const bold = defaultDialsFor('landing', 'bold rich expressive vibrant flagship landing page');
   assert.ok(bold.richness > quiet.richness);
+  assert.ok(bold.artDirection > quiet.artDirection);
+  assert.ok(bold.warmth > quiet.warmth);
   assert.equal(quiet.polarity, 'light');
   assert.equal(bold.polarity, 'pigment-ground');
 });
 
-test('all 8 mechanics playbooks + vsl-funnel style + dials-and-verbs exist with live catalog anchors & chart matrix', () => {
+test('all 10 mechanics playbooks + vsl-funnel style + dials-and-verbs exist with live catalog anchors & chart matrix', () => {
   const mechanicsDir = resolve('skills/seenry/references/mechanics');
-  for (const f of ['index.md', 'vsl-funnel.md', 'dashboard.md', 'landing.md', 'pricing-checkout.md', 'ecommerce.md', 'studio-editorial.md', 'docs-devtools.md', 'mobile-app.md']) {
+  for (const f of ['index.md', 'vsl-funnel.md', 'dashboard.md', 'crm.md', 'landing.md', 'marketing.md', 'pricing-checkout.md', 'ecommerce.md', 'studio-editorial.md', 'docs-devtools.md', 'mobile-app.md']) {
     const text = readFileSync(join(mechanicsDir, f), 'utf8');
     assert.ok(text.length > 800, `${f} too short`);
     assert.match(text, /(?:page|design):[a-f0-9]{32}/, `${f} must cite verified Seenry catalog IDs`);
@@ -63,11 +77,11 @@ test('all 8 mechanics playbooks + vsl-funnel style + dials-and-verbs exist with 
     assert.ok(dialsText.includes(`**\`${verb}\`**`), `missing verb ${verb}`);
   }
   const skillLines = readFileSync(resolve('skills/seenry/SKILL.md'), 'utf8').split('\n').length;
-  assert.ok(skillLines <= 140, `SKILL.md has ${skillLines} lines (must stay <= 140)`);
+  assert.ok(skillLines <= 120, `SKILL.md has ${skillLines} lines (must stay <= 120)`);
 });
 
-test('execution_bar.mjs supports all 8 archetypes and relaxes hue ceiling for rich commerce', () => {
-  for (const k of ['vsl', 'dashboard', 'landing', 'pricing', 'ecommerce', 'studio', 'docs', 'mobile-app']) {
+test('execution_bar.mjs supports all 10 archetypes and relaxes hue ceiling for rich commerce', () => {
+  for (const k of ['vsl', 'dashboard', 'crm', 'landing', 'marketing', 'pricing', 'ecommerce', 'studio', 'docs', 'mobile-app']) {
     assert.ok(ARCHETYPES[k], `missing archetype ${k}`);
   }
   const richEcom = judgeExecution({

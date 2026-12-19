@@ -172,7 +172,7 @@ test('Level-3 0-shadow Swiss Architectural Grid build with bespoke hairline <can
   t.after(() => rmSync(dir, {recursive: true, force: true}));
   const level3Html = join(dir, 'index.html');
   writeFileSync(level3Html, `<!doctype html>
-<html lang="en" data-seenry-archetype="landing">
+<html lang="en" data-seenry-archetype="landing" data-seenry-lineage="swiss-architectural-grid" data-seenry-hardware="true">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TARE — Trade &amp; Tariff Engineering</title>
 <style>
@@ -255,7 +255,7 @@ test('Level-3 0-shadow Swiss Architectural Grid build with bespoke hairline <can
       </div>
       <div class="spec-cell">
         <h2>Ruling Citation Dossier</h2>
-        <p class="lead">Reviewed by Hendrik Vermeer, Director of Customs Operations at Koning &amp; Van Dijk Maritime, Rotterdam.</p>
+        <p class="lead">Reviewed by Tomoko Hayashi, Head of Calibration at Kansei Acoustic Instruments, Kyoto.</p>
       </div>
     </section>
     <section class="monograph" id="monograph">

@@ -15,7 +15,7 @@ const rules = [
  ['docs','example',/\b(setup|deploy\w*|install\w*|run|walk|explain|example|sample|first)\b.{0,90}\b(command|cli|curl|api|sdk|example|errors?|output|response|steps?|configur\w*|integration)\b/],
  ['portfolio','projects',/\b(portfolio|selected (?:work|projects)|showreel|reel|commissions|realisations|published (?:work|drawings)|completed (?:projects|spaces|interiors)|installations|case studies|proyectos)\b/],
  ['portfolio','commission',/\b(hire (?:a |an |the |this )?(?:photographer|artist|designer|studio|her|him|them)|commission (?:a |an |the |this )?(?:piece|project|artist|her|him|them)|curator\w*|creative directors?|encargo\w*)\b/],
- ['app','session',/\b(admin dashboard|moderators?|signed[ -]in|logged[ -]in|authenticated|operator\w*|workspace|internal tool|staff|connectes|conectado\w*)\b/],
+ ['app','session',/\b(admin dashboard|moderators?|signed[ -]in|logged[ -]in|authenticated|operator\w*|workspace|internal tool|staff|crm|pipeline|deals|revops|connectes|conectado\w*)\b/],
  ['docs','setup',/\b(api|sdk|cli|library|plugin|integration)\b.{0,60}\b(setup|first request|getting started|installation|configure|developer guide)\b/],
  ['campaign','inbound',/\b(ad|poster|newsletter|email|qr code)\b.{0,80}\b(registration|signup|signups|waitlist|download|reserve|rsvp)\b/],
  ['app','operation',/\b(filter|sort|review|search|update|mark\w*|assign\w*|triage|record|retry|attribuer|marcar)\b.{0,75}\b(records?|status|assigned|owner|assign\w*|table|seated|tasks?|stock|submissions?|orders?|tickets?|save|retry|reviewer|envios|requests?|returns?|loans?)\b/]

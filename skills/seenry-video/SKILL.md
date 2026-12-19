@@ -4,14 +4,14 @@ description: "Directs and renders a short product film as code: launch video, fe
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Direct the film, then render it
 
 A good product film proves one thing. Everything in it, picture, words, music and cuts, serves that proof, and every fact it shows is true. The film is built as a web page whose every frame is a pure function of time, rendered by seeking frame by frame. That makes it exact, repeatable and editable like code: change a number, re-render, and the cut is identical except for that number.
 
-Use this for 6–90 second films about a product: launches, feature reveals, "how it works" explainers, MCP and agent demos, social cuts. For interface motion inside a product use [seenry-motion](../seenry-motion/SKILL.md); for the page or product being shown use [seenry](../seenry/SKILL.md).
+Use this for 6–90 second films about a product: launches, feature reveals, "how it works" explainers, MCP and agent demos, social cuts, and seamless handoff to/from `marketing` (`editorial-brand-craft` / `warm-cinema-campaign`) and `vsl` campaign film stages. For interface motion inside a product use [seenry-motion](../seenry-motion/SKILL.md); for the page or product being shown use [seenry](../seenry/SKILL.md).
 
 ## Hand-off
 

@@ -4,11 +4,12 @@ Compact workflow map for `https://mcp.seenry.design` (55 tools across 4 stages, 
 
 ## 4 Workflow Stages
 
-### 1. Director (3 tools — Start & Close Every Build)
+### 1. Director (3 tools — Mandatory 4-Call v7.0 Grounding Loop)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Plan a new page, screen or redesign | `design_direction` | Pass 1–2 short public terms + `surface` (`landing`, `dashboard`, `pricing`, `editorial`, `checkout`, `mobile`, `component`). Returns studio DNA anchors, measured CSS, taste profile and anti-slop guardrails. |
-| Verify finished local render | `design_review` | Send real observed measurements from `measure.mjs` / `check.mjs` at 390 and 1440px (contrast, typography scale, surfaces, overflow, keyboard). Fix and re-check up to twice. |
+| Plan a new page, screen or redesign | `design_direction` | Pass 1–2 short public terms + `surface` + `archetype` (10 archetypes incl. `crm`, `marketing`, `mobile-app`) + `studioLineage` (1 of 12) + **5 Taste Dials** (`variance`, `warmth`, `artDirection`, `density`, `motion`). Returns grounded `studioDna`, art-direction plan, chromatic world, and anti-slop guardrails. |
+| Study 3 real studio pixels + tokens | `get_level_bar` / `search_curated_references` / `compare_app_flows` → `get_design_kit` | Inspect 3 full-size real studio screenshots matched to `(archetype, lineage, warmth)`, then pull lineage-true OKLab/OFL tokens via `get_design_kit` (never vermilion autopilot!). |
+| Verify finished local render | `design_review` | Send real observed measurements from `measure.mjs --probe` at 390/1024/1440px L+D (incl. `tier4`, `crm`, and `mobile` ergonomics bags). Fix and re-check up to twice. |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
 
 ### 2. Research & Craft Synthesis (10 tools)

@@ -1,51 +1,49 @@
 # VSL Funnel & High-Trust Conversion Mechanics (`vsl`)
 
-> **Primary [Studio Lineages](../studio-lineages.md):** `editorial-monograph` (advisory, agency, executive monograph) · `precision-obsidian-tool` (dark technical/SRE/engineering briefings with hard-cut paper chapters) · `sculptural-gallery` (clinical/product cinema).
+> **Primary [Studio Lineages](../studio-lineages.md):** `warm-cinema-campaign` (Cosmos × Function Health × MasterClass × Shift Nudge — default) · `editorial-brand-craft` (warm founder/health/brand film) · `precision-obsidian-tool` (dark technical/CTO engineering briefing — still anchored in real human documentary framing, NEVER bare red `<canvas>` spaghetti!).
 
 ## 1. Job & Mental Model
-Convert a skeptical buyer into one high-conviction action (enroll, purchase, book a scoping call, or claim an offer) by letting a focal briefing instrument and verifiable engineering/clinical proof earn trust before asking for commitment. Execute direct-response conversion at **Top-10 independent studio caliber** — NEVER the centered dark Framer template (floating release pill → centered 53px bold H1 → 2 centered pills → centered 16:9 stock-photo box with giant center play button → 5 equal dark cards → neon green uppercase eyebrows → Calendly pill grid).
+Convert a skeptical buyer into one high-conviction action (enroll, purchase, book a scoping call, or qualify for membership) through **Cinematic Direct Response** — leading with a real, warmly lit human film frame, interactive chaptered story, editorial proof, and frictionless qualification. **NEVER** ship a centered dark Framer pill-template, **NEVER** ship scammy ClickFunnels urgency timers (`VSL_SCAM_SLOP`), and **NEVER** replace cinema and human eyes with procedural red sine-wave `<canvas>` spaghetti or raw SQL/telemetry dumps (`SYNTHETIC_CANVAS_CRUTCH` / `TIER4_SPEC_SHEET_SLOP`).
 
-## 2. Simplicity ↔ Richness Dial Calibration
+## 2. Taste Dial Calibration (`Var 3 · Warm 4 · Art 4 · Den 2 · Mot 2`)
 
-| Dial Band | Visual Character | Surface & Media Strategy | Live Seenry Benchmark |
+| Register | Visual Character | Cinema & Proof Strategy | Live Seenry Benchmark |
 | --- | --- | --- | --- |
-| **`R1–2` Editorial Monograph** | Archival paper (`#f3f2ee` / `#f8f8f7`), sharp `1px` rules, upright serif/grotesk, `0` shadows | Asymmetric monograph opening, inline documentary audio/video scrubber, ruled deliverables ledger | Screen Studio (`page:5692c8e100ea4c8a9d5e618783c28125`), Voy (`design:78126c3637e6fd2b9a3e5c769268df31`), Fey (`page:3d5f9b4ab2ea4109a6bd656cd7f91751`) |
-| **`R3` Obsidian ↔ Paper Duality** *(Default)* | Matte `#0a0a0b` obsidian opening hard-cutting cleanly to warm archival paper (`#f3f2ee`), `0` radial glows | Live bespoke `<canvas>` diagnostic/signal field + inline hairline documentary audio/video bar + scrubbable proof diff | Metalab (`page:a3ccfe1cf04347b399b596abda70494d`), Linear (`page:51936621b48340b3af54ddd41d9496c7`), Loom (`page:94e7043b2dc64e67bfdc5ab6b505e80f`) |
-| **`R4–5` Cinematic Flagship** | Pure dark theater (`#0d0d0c`–`#141414`), monumental `72–116px` weight-300/400 serif/grotesk | Full-bleed art-directed documentary film stage, chapter scrubber, verifiable outcomes ledger | MasterClass (`design:91961a2fcc8b40c8a95265f9e54f1e4a`), Shift Nudge (`page:d66b5e95cee44d8e8f2a8dc5a8f8331e`), Stripe Sessions (`page:9147a86980204c35bb49125e2506f332`) |
+| **`Warm 4` Warm Editorial Cinema** *(Default)* | Warm Cream Linen (`#FBF8F3`) + Deep Botanical Ink (`#18211C`) + Editorial Oxblood (`#5B1F26`) & Soft Sky (`#D8E8F2`), `0` resting shadows | 2.39:1 / 16:9 35mm-lit human documentary film frame inside generous linen margins, clickable 4–5 chapter switcher with synchronized captions, portrait stories | Cosmos (`page:4cd8dcd8693a4a65a2471b7d0437530a`), Voy (`design:78126c3637e6fd2b9a3e5c769268df31`), Shift Nudge (`page:d66b5e95cee44d8e8f2a8dc5a8f8331e`) |
+| **`Dark` Warm Cinema Theater** | Warm Cinema Charcoal (`#111010`) + Warm Ivory (`#F7F4EF`) + Warm Gold (`#D99B38`) or Sapphire CTA, `0` neon glows | Full-bleed studio-lit founder/presenter 16:9 film stage, quiet play trigger + runtime badge, interactive chapters & transcript drawer | MasterClass (`design:91961a2fcc8b40c8a95265f9e54f1e4a`), Stripe Sessions (`page:9147a86980204c35bb49125e2506f332`) |
+| **`Warm 2` Executive Technical Briefing** | Crisp Matte Obsidian (`#0A0A0C`) + Electric Mint/Ice Cobalt cutting cleanly to crisp alabaster (`#FFFFFF`) monograph | Studio-lit founder briefing poster (`<img>`/`<video>`), clickable engineering chapters, methodology-footnoted proof ledger (ZERO `#F5F4F0 + #E8491D` vermilion spaghetti!) | Screen Studio (`page:5692c8e100ea4c8a9d5e618783c28125`), Loom (`page:94e7043b2dc64e67bfdc5ab6b505e80f`), Linear (`page:51936621b48340b3af54ddd41d9496c7`) |
 
-## 2b. Level-3 Hero Composition Matrix (Kill the Centered Dark Framer Skeleton)
+## 2b. Level-4 VSL Hero Composition Matrix (Real Human Cinema — Zero `<canvas>` Crutches)
 
 | Hero Architecture | When to Use | Layout & Media Grammar |
 | --- | --- | --- |
-| **Asymmetric Obsidian Field + Documentary Scrubber** *(Metalab / ElevenLabs / Locomotive)* | Technical/SRE advisories, engineering briefings, software audits | Sparse 3-point Metalab chrome (`Brand` · `3 links` · `City time / slots`), live high-DPI `<canvas>` telemetry/waveform field spanning upper-right depth, staggered `72–116px` weight-300/400 serif/grotesk bottom-left + inline `48-bar` hairline audio/video briefing scrubber |
-| **Split Architectural Briefing Stage** *(Screen Studio / Spiral)* | B2B SaaS diagnostics, founder offers | Asymmetric `5fr / 7fr` split: monumental left-aligned claim (`>= 56px`) + 1 calm CTA left; crisp 16:9 framed video/canvas briefing stage right (`0` floating pills above H1, `0` macOS dots) |
-| **Archival Letter + Framed Artifact** *(Fey / Are.na)* | High-trust institutional advisories, executive retainers | Narrow `52–60ch` factual opening claim + speaker provenance + unframed editorial video/documentary specimen |
-| **Campaign Full-Bleed** *(Earned Documentary Film Only)* | Real documentary film with natural negative space | Whisper scrim (`<= 0.35α`) only — never stacked dark gradients over generic stock photos |
+| **Warm Linen Documentary Film Stage** *(Cosmos / Function Health / Oura)* | Health, longevity, consumer flagship, founder brand VSL | Calm whisper header, crisp 5–12 word emotional serif headline (`>= 56px`), framed 16:9 or 2.39:1 warm human documentary `<img>`/`<video>` with bespoke play pill + 4–5 clickable chapters underneath |
+| **Cinema Charcoal Theater Opening** *(MasterClass / Shift Nudge)* | Courses, high-ticket advisory, executive briefings | Pure warm charcoal ground, monumental display claim, real studio presenter frame (`< 15` overlaid words), synchronized readable subtitles so silent visitors absorb the full story immediately |
+| **Split Architectural Briefing Stage** *(Screen Studio / Voy)* | B2B fixed-fee engineering/advisory offers | Asymmetric `5fr / 7fr` split: calibrated non-hype CTO/buyer claim + primary CTA left; real studio-lit 16:9 video frame right (`0` floating pills above H1, `0` macOS dots) |
 
-## 3. Level-3 Production Craft & All 7 Required Studio VSL Beats
+## 3. Level-4 Production Craft & All 7 Required Studio VSL Beats
 
-> **v6.0 Fold Calibration (`1440×900`):** Keep marketing thesis crisp (`12–55` words, `4–9` word headline), `h1 >= 56px` AND `>= 3.4×` body (`72–116px` weight `300–400` target), with real `<img>`/`<video>` or high-DPI `<canvas>` briefing stage (`< 15` overlaid words without real media, `< 25` even with real media). Rotate cleanly across hard polarity cuts and distinct section grammars below the fold.
+> **Fold Calibration (`1440×900`):** Keep marketing thesis crisp (`12–55` words, `4–9` word headline), `h1 >= 52px` (`56–108px` / `3.4×–6.2×` weight `300–500` target), anchored by a **real commissioned `<img>`/`<video>` human cinema frame** (`heroHasCommissionedMedia === true`, `mediaPlateCount >= 2` across the page, `< 15` overlaid words inside the player).
 
-1. **Zero-Leakage Whisper Strip + Qualified Hook:** Geometric SVG brand mark + `0–3` calm anchors (zero multi-dropdown nav leakage, **ZERO floating release/avatar pill above H1**). Promise headline names exact audience + concrete outcome.
-2. **Focal Briefing Stage (Video OR Live Documentary Canvas + Audio Scrubber):** Real 16:9 photographic/cinematic `<video>`/`<img>` OR live generative `<canvas>` diagnostic field paired with an inline hairline waveform scrubber, **interactive chapter timeline**, speed toggle, and **collapsible full transcript** cleanly below. Zero fake text-inside-SVG posters (`FAKE_TEXT_MEDIA`).
+1. **Zero-Leakage Whisper Strip + Calibrated Promise Hook:** Geometric SVG brand mark + `0–3` calm links (**ZERO floating release/avatar pill above H1**). Promise names exact audience + concrete human outcome in plain spoken English.
+2. **Focal 16:9 / 2.39:1 Human Film Stage + Chapters + Transcript:** Real studio/documentary `<video>`/`<img>` featuring real human presence and natural lighting (NEVER a procedural `<canvas>` sine wave!), bespoke play/pause & sound toggle, **clickable 4–5 chapter markers** with synchronized editorial captions, and a **collapsible full transcript drawer** cleanly below. Zero fake text-inside-SVG posters (`FAKE_TEXT_MEDIA`).
 3. **Honest Time / Scroll-Paced Offer Reveal:** Single calm primary CTA + explicit *"Jump to scope & fee ↓"* anchor for returning buyers.
-4. **Dead-Flat Proof & Scrubbable Mechanism Workbench:** Replace rainbow ECharts horizontal bars and tinted-icon bento tiles with a dead-flat `1px`-hairline diagnostic waterfall, scrubbable code/parameter diff (`nestedCardDepth <= 1`, `0` tinted icon boxes), and a `1px`-ruled **Measured Outcomes Ledger** (`48px` rows, bare tabular mono deltas — ZERO neon green table pills!).
-5. **Ruled Offer Stack & Transparent Fee Schedule:** Clean `1px` deliverables specification naming exact outputs, timeline, and honest total price (`tabular-nums`, zero fake `$29,997 VALUE — FREE` stacks).
-6. **Hard-Cut Paper Monograph Guarantee & Objection-Clearing FAQ:** Shift cleanly to archival paper (`#f3f2ee`) for a `52ch` editorial pull-quote + plain-spoken SLA/refund guarantee (NO stock-avatar two-card split or fake squiggle signature!) + `1px`-ruled `400`-weight FAQ accordion.
-7. **Conversational Inline Scoping / Checkout Sheet (Kill Calendly Pill Grids):** Stripped-down 3-field technical intake or checkout sheet carrying chosen scope, exact price, guarantee reminder, inline validation, and confirmation state — zero 12-pill Calendly clone widgets. Strip `data-seenry-*` before shipping.
+4. **Editorial Contrast Spread & Verifiable Proof:** Magazine-style comparison or methodology-footnoted case outcomes with real human portraits (`>= 1` additional art-directed plate — NEVER 5-star spam widgets, NEVER tinted icon-box bentos, NEVER neon green table pills).
+5. **Transparent Offer Stack & Honest Fee Schedule:** Clean `1px`-ruled deliverables breakdown naming exact timeline, deliverables, and total price (`tabular-nums` — zero fake `$29,997 VALUE — FREE` stacks).
+6. **Plain-Spoken Risk-Reversal Guarantee & Objection FAQ:** Clear, verifiable guarantee paired with a crisp `400`-weight FAQ accordion clearing real buyer objections (zero DACH persona clichés like `Martin Lindqvist` or `Soren Lindholm`, zero footer font colophons!).
+7. **Frictionless Personalized Qualification / Booking Drawer:** Interactive 2–3 step eligibility quiz or scoping intake carrying chosen plan, exact fee, guarantee reminder, inline validation, and confirmation state — zero 12-pill Calendly clone grids. Strip `data-seenry-*` before shipping.
 
 ## 4. Numeric Ergonomic Floors
-- **Display Tension (`1440px`):** `>= 56px` AND `>= 3.4×` body (`4.2×–7.5×` target; `32–42px` phone), `>= 75%` of text at `300–500` (zero weight-600/700 UI obesity).
-- **Surface & Radii:** Matte obsidian `#0a0a0b`–`#121212` (never `#080a0f`/`#0f172a` blue-slate, zero ambient radial glow blobs!) + archival paper cut; `<= 2–3` structural radii; `nestedCardDepth <= 1`; `0` resting card shadows.
-- **Whitespace & Mobile (`390px`):** `52–68%` outer canvas breathing room; tap targets `>= 44px`; `0px` overflow.
+- **Display Tension (`1440px`):** `>= 52px` (`56–108px` target, `3.0×–6.2×` body; `32–42px` phone), `>= 75%` of text at `300–500`.
+- **Media & Surface:** `heroHasCommissionedMedia === true`, `mediaPlateCount >= 2` (zero procedural `<canvas>` hero crutches!), `<= 2–3` structural radii, `nestedCardDepth <= 1`, `0` resting card drop shadows, `44–68%` outer breathing room, `0px` mobile overflow.
 
-## 5. Anti-Scam (`VSL_SCAM_SLOP`) & Zero Tier-3 Template Clichés
+## 5. Anti-Scam (`VSL_SCAM_SLOP`), Tier-3 & Tier-4 Blockers
 - **Anti-Scam (`VSL_SCAM_SLOP`):** Fake looping evergreen countdown timers (`04:59 left!`), flashing urgency banners, `"Only 3 spots left!"` fabricated scarcity, exit-intent hostage modals, fake live-buyer toasts, or inflated `$19,487 VALUE — YOURS FREE` stacks.
-- **Zero Tier-3 Tells:** ZERO release/avatar pill above H1 (`TIER3_ANNOUNCEMENT_PILL`), ZERO colored uppercase section eyebrows above every H2, ZERO tinted teal icon-in-square bento tiles (`TIER3_ICON_BOX_BENTO`), ZERO neon green pills in every table row (`TIER3_BADGE_SOUP`), ZERO chunky ECharts horizontal bars (`CHUNKY_BI_CHART`), ZERO nested cards (`CARD_SOUP_NESTING`), and ZERO recycled personas (`David Okafor` / `Maya Chen` / `Kitepay` / `Vektor` — `LLM_PERSONA_CLICHE`).
+- **Tier-4 Slop (`TIER4_SPEC_SHEET_SLOP` / `SYNTHETIC_CANVAS_CRUTCH` / `ART_DIRECTION_DEFICIT`):** Zero procedural red `<canvas>` sine waves standing in for VSL film, zero `#F5F4F0 + #E8491D` vermilion autopilot, zero cold telemetry prose (`LAT`, `EPOCH`, `Plate 02`, `Monograph Rev. 6`, `Set in Newsreader`), and zero DACH/LLM persona clones (`Martin Lindqvist`, `Soren Lindholm`, `David Okafor`, `Maya Chen`).
+- **Tier-3 Slop:** Zero hero announcement pills, tinted icon-box bentos, badge soup, chunky BI charts, or nested cards.
 
 ## 6. Verified Live Seenry Reference Anchors
-- **Metalab / Locomotive / Linear:** `page:a3ccfe1cf04347b399b596abda70494d` · `page:51936621b48340b3af54ddd41d9496c7` · `page:3d5f9b4ab2ea4109a6bd656cd7f91751`.
-- **Shift Nudge / MasterClass:** `page:d66b5e95cee44d8e8f2a8dc5a8f8331e` · `design:91961a2fcc8b40c8a95265f9e54f1e4a`.
-- **Voy 5★ Curated Funnel:** Hero `design:78126c3637e6fd2b9a3e5c769268df31` · Outcomes `design:d1a76fdfac3d2385d12d8219ee3ab4bc` · Trust `design:1f07637c8a44b564feb8598a71387f97` · Highlight `design:a65ec0db77236d84b610c2c791a04fdc` · CTA `design:03ed0cc8040e9f22b9e8ac032340f5fb`.
-- **Loom / Descript / Hims:** `page:94e7043b2dc64e67bfdc5ab6b505e80f` · `design:cc98e51f11470035fca497a9542f80a1` · `design:20831edf518c0b38b5fe5e9cd26199af`.
+- **Cosmos / MasterClass / Shift Nudge:** Cosmos `page:4cd8dcd8693a4a65a2471b7d0437530a` · MasterClass `design:91961a2fcc8b40c8a95265f9e54f1e4a` · Shift Nudge `page:d66b5e95cee44d8e8f2a8dc5a8f8331e`.
+- **Voy 5★ Curated Funnel:** Hero `design:78126c3637e6fd2b9a3e5c769268df31` · Outcomes `design:d1a76fdfac3d2385d12d8219ee3ab4bc` · Trust `design:1f07637c8a44b564feb8598a71387f97` · CTA `design:03ed0cc8040e9f22b9e8ac032340f5fb`.
+- **Loom / Screen Studio / Metalab:** `page:94e7043b2dc64e67bfdc5ab6b505e80f` · `page:5692c8e100ea4c8a9d5e618783c28125` · `page:a3ccfe1cf04347b399b596abda70494d`.
 - **Verify:** `node scripts/detect.mjs <src> --archetype vsl` + `node scripts/measure.mjs <url> --archetype vsl --probe`.

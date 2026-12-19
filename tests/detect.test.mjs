@@ -230,18 +230,18 @@ test('detect.mjs v6.0 catches Tier-3 v0/Tailwind/Tremor template tells while pas
     assert.ok(t3Codes.has(code), `missing ${code} in ${JSON.stringify([...t3Codes])}`);
   }
 
-  // Zero-shadow Level-3 Swiss Architectural Grid build with 0 UI icons passes with 0 high blockers!
-  const swissLevel3 = scanSource(`<!doctype html><html lang="en" data-seenry-archetype="landing"><head><style>
+  // Zero-shadow Level-3 Swiss Architectural Grid hardware build with 0 UI icons passes with 0 high blockers!
+  const swissLevel3 = scanSource(`<!doctype html><html lang="en" data-seenry-archetype="landing" data-seenry-lineage="swiss-architectural-grid" data-seenry-hardware="true"><head><style>
     :root { --paper: #f5f4f0; --ink: #111110; --accent: #e8491d; --rule: rgba(17,17,16,0.09); }
     body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Switzer", sans-serif; }
     h1 { font-size: 96px; font-weight: 400; line-height: 0.94; letter-spacing: -0.04em; }
     .btn { border-radius: 2px; border: 1px solid var(--rule); font-weight: 500; }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
   </style></head><body>
-    <header><a href="/"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="3"/><rect x="2" y="14" width="12" height="3"/></svg>TARE</a></header>
+    <header><a href="/"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="3"/><rect x="2" y="14" width="12" height="3"/></svg>KANSEI</a></header>
     <main>
-      <section class="hero"><h1>Recover overpaid duty before liquidation closes.</h1><canvas width="1440" height="96"></canvas><p>Reviewed by Hendrik Vermeer at Koning &amp; Van Dijk Maritime.</p><a class="btn" href="#audit">Blind Audit</a></section>
+      <section class="hero"><h1>Precision acoustic field monitor calibration.</h1><canvas width="1440" height="96"></canvas><p>Reviewed by Tomoko Hayashi at Kansei Acoustic Instruments, Kyoto.</p><a class="btn" href="#spec">Inspect Spec</a></section>
     </main>
-  </body></html>`, 'tare-level3.html');
+  </body></html>`, 'kansei-level3.html');
   assert.equal(swissLevel3.filter(f => f.severity === 'high').length, 0, JSON.stringify(swissLevel3));
 });

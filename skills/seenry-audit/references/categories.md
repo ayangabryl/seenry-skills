@@ -104,7 +104,7 @@ Against [seenry-craft](../../seenry-craft/SKILL.md): few type sizes and weights,
 
 ## 9. Generated-looking design
 
-Against the default named in [seenry](../../seenry/SKILL.md): the same composition in three or more consecutive sections, a clever one-line title on every section, labels in a side column, cards around everything, lettered lists where order means nothing, one accent on warm off-white with a serif over Inter, type-only sections where real material belongs, stock photos standing in for the product's own work, invented proof (testimonials, logos, statistics). Each is a finding only where it is the whole screen's pattern, not where one instance is the right answer.
+Against the defaults named in [seenry](../../seenry/SKILL.md) and [bans](../../seenry/references/bans.md): the same composition in three or more consecutive sections, a clever one-line title on every section, cards around everything, Tier-3 SaaS tells (hero pills, macOS `•••` dots, tinted icon boxes, `Most popular` pricing cards), **Tier-4 Tech-Brutalist Vermilion Spec-Sheet slop** (`TIER4_SPEC_SHEET_SLOP`: unprompted `#F5F4F0 + #E8491D`, `SYNTHETIC_CANVAS_CRUTCH` procedural `<canvas>` waves standing in for hero art, `ART_DIRECTION_DEFICIT`, cold `LAT`/`EPOCH`/`Plate 02` telemetry prose, DACH persona monoculture), **`CRM_TABLE_SLOP`** (bare static gray tables with initials circles and zero view switcher/contact drawer), and **`MOBILE_WEB_SHRINK`** (desktop headers/footers or `< 44pt` touch targets on phone frames without `59pt`/`34pt` safe areas). Each is a finding only where it is the whole screen's pattern, not where one explicit studio idiom is the right answer.
 
 ## 10. Missed opportunities
 

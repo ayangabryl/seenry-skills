@@ -4,7 +4,7 @@ description: "Removes what an interface does not need: animation on frequent act
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Subtract
@@ -55,7 +55,7 @@ Is it repeated on every section or item in the same form?
           ├── Yes → KEEP.
           └── No → REDUCE to the one place it matters most.
 
-Is it a banned AI-slop default named in seenry ([bans](../seenry/references/bans.md))?
+Is it a banned Tier-1–4 AI-slop default named in seenry ([bans](../seenry/references/bans.md)) — including unprompted coordinate/telemetry prose (`LAT`, `EPOCH`, `VERNIER`, `Plate 02`), footer font colophons, decorative oscilloscope `<canvas>` squiggles, or gratuitous exposed wireframe boxes on human-facing brands?
 └── Yes → DELETE, or REDUCE to one instance.
 ```
 

@@ -4,7 +4,7 @@ description: "Stress-tests a component or screen with realistic worst-case data 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Break
@@ -25,6 +25,8 @@ Two ways to fail, the first worse:
 
 1. **Nonsense data.** Thirty `a`s prove nothing; the designer says "that never happens" and stops listening. Every value is something a real person could produce, or the longest value the backend accepts.
 2. **Stopping at long text.** The breaks that ship are the short name, the missing avatar, "1 members", the empty list, the translated badge.
+   - **CRM stress kit:** 1,000 deals, 60-char company/contact names, missing deal value (`$0` / `TBD`), multi-owner avatars, filtered-empty pipeline, RTL, and keyboard stage moves.
+   - **Native Mobile stress kit:** Dynamic Type XXL, Dynamic Island (`59pt`) / notch & `34pt` home-indicator clearance, virtual keyboard open over thumb-zone bottom CTA, and slow/offline image load.
 
 ## Words this skill uses
 

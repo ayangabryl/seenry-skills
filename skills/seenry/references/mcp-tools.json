@@ -1,11 +1,11 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
     {
       "name": "design_direction",
       "title": "Plan a UI implementation",
-      "description": "Start here for a new UI or redesign. Pass short search terms and surface. Synthesizes studioDna in parallel from human-curated 4–5★ studio reviews, captured CSS measurements, high-craft visual metrics, cross-industry borrows, motion storyboards, empirical anti-patterns, and your full Taste Profile. One credit.",
+      "description": "Start here for any UI or redesign (10 archetypes incl. crm/marketing, 12 human studio lineages, 5 Taste Dials: variance/warmth/artDirection/density/motion). Synthesizes studioDna from curated 4–5★ studio reviews, measured CSS, art-direction plans, motion storyboards, anti-patterns, and your Taste Profile. One credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20,15 +20,17 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "description": "Target surface or synonym: landing, dashboard, checkout, editorial, mobile, component, pricing, vsl, saas, pdp, studio, docs, onboarding, paywall."
+            "description": "Target surface or synonym (landing, marketing, dashboard, crm, vsl, pricing, ecommerce, studio, mobile, docs, checkout, component)."
           },
           "archetype": {
-            "description": "Optional explicit archetype override.",
+            "description": "Explicit archetype override.",
             "type": "string",
             "enum": [
               "vsl",
               "dashboard",
+              "crm",
               "landing",
+              "marketing",
               "pricing",
               "ecommerce",
               "studio",
@@ -37,7 +39,7 @@
             ]
           },
           "studioLineage": {
-            "description": "Optional Top-10 Studio Lineage override.",
+            "description": "Human Studio Lineage override.",
             "type": "string",
             "enum": [
               "swiss-architectural-grid",
@@ -47,19 +49,43 @@
               "tactile-warm-humanist",
               "kinetic-typographic-poster",
               "spatial-craft-product",
-              "editorial-commerce"
+              "editorial-commerce",
+              "editorial-brand-craft",
+              "spatial-crm-workspace",
+              "tactile-native-mobile",
+              "warm-cinema-campaign"
             ]
           },
           "dials": {
-            "description": "Optional Creative Calibration Dials.",
+            "description": "v7.0 Taste Dials (variance, warmth, artDirection, density, motion) + legacy aliases.",
             "type": "object",
             "properties": {
-              "richness": {
+              "variance": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "warmth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "artDirection": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
               },
               "density": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "motion": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "richness": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
@@ -474,6 +500,7 @@
             "enum": [
               "marketing",
               "campaign",
+              "crm",
               "vsl",
               "product",
               "docs",
@@ -510,7 +537,7 @@
     {
       "name": "design_review",
       "title": "Check the rendered implementation",
-      "description": "Submit measured counts plus optional studio craft telemetry (typography, color, surfaces, layout, motion, copy) and directionRefIds/benchmarkTargets from actual local renders. Runs deterministic studio anti-slop and reference-drift critics (0–100 studioScore) while respecting real studio idioms (11–12.5px tabular mono metadata, >80px mastheads, 1px hairline grids, 1.0× Swiss monoscale). Free.",
+      "description": "Submit render counts + optional studio telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile) and directionRefIds/benchmarkTargets. Runs deterministic v7.0 anti-slop, Tier-3/Tier-4 spec-sheet, positive art-direction, CRM, and iOS 26 mobile critics (0–100 studioScore). Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -525,15 +552,17 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "description": "Target surface or synonym: landing, dashboard, checkout, editorial, mobile, component, pricing, vsl, saas, pdp, studio, docs, onboarding, paywall."
+            "description": "Target surface or synonym (landing, marketing, dashboard, crm, vsl, pricing, ecommerce, studio, mobile, docs, checkout, component)."
           },
           "archetype": {
-            "description": "Optional explicit archetype override.",
+            "description": "Explicit archetype override.",
             "type": "string",
             "enum": [
               "vsl",
               "dashboard",
+              "crm",
               "landing",
+              "marketing",
               "pricing",
               "ecommerce",
               "studio",
@@ -542,7 +571,7 @@
             ]
           },
           "studioLineage": {
-            "description": "Optional Top-10 Studio Lineage override.",
+            "description": "Human Studio Lineage override.",
             "type": "string",
             "enum": [
               "swiss-architectural-grid",
@@ -552,19 +581,43 @@
               "tactile-warm-humanist",
               "kinetic-typographic-poster",
               "spatial-craft-product",
-              "editorial-commerce"
+              "editorial-commerce",
+              "editorial-brand-craft",
+              "spatial-crm-workspace",
+              "tactile-native-mobile",
+              "warm-cinema-campaign"
             ]
           },
           "dials": {
-            "description": "Optional Creative Calibration Dials.",
+            "description": "v7.0 Taste Dials (variance, warmth, artDirection, density, motion) + legacy aliases.",
             "type": "object",
             "properties": {
-              "richness": {
+              "variance": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "warmth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "artDirection": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
               },
               "density": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "motion": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "richness": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5
@@ -665,708 +718,125 @@
                     "unchecked"
                   ]
                 },
-                "studioLineage": {
-                  "description": "Optional Top-10 Studio Lineage override.",
+                "theme": {
                   "type": "string",
                   "enum": [
-                    "swiss-architectural-grid",
-                    "sculptural-gallery",
-                    "editorial-monograph",
-                    "precision-obsidian-tool",
-                    "tactile-warm-humanist",
-                    "kinetic-typographic-poster",
-                    "spatial-craft-product",
-                    "editorial-commerce"
+                    "light",
+                    "dark"
                   ]
+                },
+                "studioLineage": {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                "heroWordCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "heroHeadlineWords": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "heroWidgetCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "heroNestedBorderDepth": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "heroHasRealMedia": {
+                  "type": "boolean"
+                },
+                "heroHasCommissionedMedia": {
+                  "type": "boolean"
+                },
+                "heroHasProceduralCanvas": {
+                  "type": "boolean"
+                },
+                "heroMediaWordCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "interactivity": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "typography": {
                   "type": "object",
-                  "properties": {
-                    "h1Px": {
-                      "type": "number"
-                    },
-                    "h2Px": {
-                      "type": "number"
-                    },
-                    "bodyPx": {
-                      "type": "number"
-                    },
-                    "h1LineHeight": {
-                      "type": "number"
-                    },
-                    "h1LetterSpacingEm": {
-                      "type": "number"
-                    },
-                    "bodyLineHeight": {
-                      "type": "number"
-                    },
-                    "bodyMeasureCh": {
-                      "type": "number"
-                    },
-                    "monoscale": {
-                      "type": "boolean"
-                    },
-                    "tabularNums": {
-                      "type": "boolean"
-                    },
-                    "italicAccentWordInHeading": {
-                      "type": "boolean"
-                    },
-                    "fontRequested": {
-                      "type": "boolean"
-                    },
-                    "loadedFamilies": {
-                      "maxItems": 12,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "maxLength": 80
-                      }
-                    },
-                    "weightsUsed": {
-                      "maxItems": 12,
-                      "type": "array",
-                      "items": {
-                        "type": "number"
-                      }
-                    },
-                    "heavyHeadingWeight": {
-                      "type": "number"
-                    },
-                    "kpiWeight": {
-                      "type": "number"
-                    },
-                    "uiLabelWeight": {
-                      "type": "number"
-                    },
-                    "bodyWeight": {
-                      "type": "number"
-                    },
-                    "heavyBoldElementRatio": {
-                      "type": "number"
-                    },
-                    "weightObesityRatio": {
-                      "type": "number"
-                    },
-                    "pctAtOrBelow500": {
-                      "type": "number"
-                    },
-                    "pctWeightLe500": {
-                      "type": "number"
-                    },
-                    "timidDisplayTension": {
-                      "type": "boolean"
-                    },
-                    "distinctWeightsCount": {
-                      "type": "number"
-                    },
-                    "monoNonCodeCount": {
-                      "type": "number"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "color": {
                   "type": "object",
-                  "properties": {
-                    "canvasHex": {
-                      "type": "string",
-                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-                    },
-                    "inkHex": {
-                      "type": "string",
-                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-                    },
-                    "accentHexes": {
-                      "maxItems": 12,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-                      }
-                    },
-                    "distinctSaturatedHues": {
-                      "type": "number"
-                    },
-                    "surfaceCount": {
-                      "type": "number"
-                    },
-                    "accentRequested": {
-                      "type": "boolean"
-                    },
-                    "canvasOklch": {
-                      "type": "array",
-                      "prefixItems": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "number"
-                        }
-                      ]
-                    },
-                    "accentChroma": {
-                      "type": "number"
-                    },
-                    "isBeigeCharcoalMonochrome": {
-                      "type": "boolean"
-                    },
-                    "hasSemanticStatusTokens": {
-                      "type": "boolean"
-                    },
-                    "semanticTokenCount": {
-                      "type": "number"
-                    },
-                    "domainEditorialRequested": {
-                      "type": "boolean"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "surfaces": {
                   "type": "object",
-                  "properties": {
-                    "cardCount": {
-                      "type": "number"
-                    },
-                    "borderedBoxCount": {
-                      "type": "number"
-                    },
-                    "shadowedBoxCount": {
-                      "type": "number"
-                    },
-                    "nestedCardDepth": {
-                      "type": "number"
-                    },
-                    "distinctRadii": {
-                      "maxItems": 24,
-                      "type": "array",
-                      "items": {
-                        "type": "number"
-                      }
-                    },
-                    "structuralRadiiValues": {
-                      "maxItems": 24,
-                      "type": "array",
-                      "items": {
-                        "type": "number"
-                      }
-                    },
-                    "distinctStructuralRadii": {
-                      "type": "number"
-                    },
-                    "structuralRadiiCount": {
-                      "type": "number"
-                    },
-                    "eyebrowCount": {
-                      "type": "number"
-                    },
-                    "coloredEyebrowCount": {
-                      "type": "number"
-                    },
-                    "badgeChipCount": {
-                      "type": "number"
-                    },
-                    "badgeSoupCount": {
-                      "type": "number"
-                    },
-                    "maxBadgesInSingleCard": {
-                      "type": "number"
-                    },
-                    "iconCircleCount": {
-                      "type": "number"
-                    },
-                    "tintedIconBoxCount": {
-                      "type": "number"
-                    },
-                    "iconBoxCardCount": {
-                      "type": "number"
-                    },
-                    "announcementPillCount": {
-                      "type": "number"
-                    },
-                    "heroAnnouncementPillCount": {
-                      "type": "number"
-                    },
-                    "fakeWindowChromeCount": {
-                      "type": "number"
-                    },
-                    "fakeMacOsChromeCount": {
-                      "type": "number"
-                    },
-                    "isSaasPricingClone": {
-                      "type": "boolean"
-                    },
-                    "saasPricingClone": {
-                      "type": "boolean"
-                    },
-                    "pricingCheckmarkCount": {
-                      "type": "number"
-                    },
-                    "repeatedSolidRowActionCount": {
-                      "type": "number"
-                    },
-                    "floatingCalloutCount": {
-                      "type": "number"
-                    },
-                    "glossyGradientCardCount": {
-                      "type": "number"
-                    },
-                    "gradientCount": {
-                      "type": "number"
-                    },
-                    "equalColumnCardGrids": {
-                      "type": "number"
-                    },
-                    "fullWidthRuleCount": {
-                      "type": "number"
-                    },
-                    "sectionDividerShare": {
-                      "type": "number"
-                    },
-                    "decorativeUnderlineCount": {
-                      "type": "number"
-                    },
-                    "heroSecondaryUnderline": {
-                      "type": "boolean"
-                    },
-                    "nestedBorderDepth": {
-                      "type": "number"
-                    },
-                    "boxBorderRatio": {
-                      "type": "number"
-                    },
-                    "sideStripeBorderCount": {
-                      "type": "number"
-                    },
-                    "listRowRuleClusters": {
-                      "type": "number"
-                    },
-                    "isLedger": {
-                      "type": "boolean"
-                    },
-                    "harshBorderCount": {
-                      "type": "number"
-                    },
-                    "thickBorderCount": {
-                      "type": "number"
-                    },
-                    "cardDropShadowCount": {
-                      "type": "number"
-                    },
-                    "restingCardShadowCount": {
-                      "type": "number"
-                    },
-                    "dropShadowBlurSum": {
-                      "type": "number"
-                    },
-                    "borderedRowButtonCount": {
-                      "type": "number"
-                    },
-                    "rowWashCount": {
-                      "type": "number"
-                    },
-                    "microRingOnly": {
-                      "type": "boolean"
-                    },
-                    "muddyShadowCount": {
-                      "type": "number"
-                    },
-                    "neonGlowCount": {
-                      "type": "number"
-                    },
-                    "layeredElevationCount": {
-                      "type": "number"
-                    },
-                    "opaqueBlackBoxCount": {
-                      "type": "number"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "layout": {
                   "type": "object",
-                  "properties": {
-                    "viewportHeight": {
-                      "type": "number"
-                    },
-                    "documentHeight": {
-                      "type": "number"
-                    },
-                    "heroHeightPx": {
-                      "type": "number"
-                    },
-                    "aboveFoldPrimaryCtaVisible": {
-                      "type": "boolean"
-                    },
-                    "centeredBlockShare": {
-                      "type": "number"
-                    },
-                    "whitespaceEstimate": {
-                      "type": "number"
-                    },
-                    "navLinkCount": {
-                      "type": "number"
-                    },
-                    "maxSectionTextDensity": {
-                      "type": "number"
-                    },
-                    "heroWordCount": {
-                      "type": "number"
-                    },
-                    "heroHeadlineWords": {
-                      "type": "number"
-                    },
-                    "heroWidgetCount": {
-                      "type": "number"
-                    },
-                    "heroNestedBorderDepth": {
-                      "type": "number"
-                    },
-                    "heroMediaWordCount": {
-                      "type": "number"
-                    },
-                    "heroHasRealMedia": {
-                      "type": "boolean"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "motion": {
                   "type": "object",
-                  "properties": {
-                    "animatedElementsCount": {
-                      "type": "number"
-                    },
-                    "layoutPropertyAnimations": {
-                      "type": "number"
-                    },
-                    "hasReducedMotionRule": {
-                      "type": "boolean"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "copy": {
                   "type": "object",
-                  "properties": {
-                    "placeholderMatches": {
-                      "type": "number"
-                    },
-                    "loremMatches": {
-                      "type": "number"
-                    },
-                    "buzzwordMatches": {
-                      "type": "number"
-                    },
-                    "genericCtaCount": {
-                      "type": "number"
-                    },
-                    "headlineWordCount": {
-                      "type": "number"
-                    },
-                    "llmPersonaClicheHits": {
-                      "type": "number"
-                    },
-                    "llmPersonaClichéHits": {
-                      "type": "number"
-                    },
-                    "samples": {
-                      "maxItems": 16,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "maxLength": 240
-                      }
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "brand": {
                   "type": "object",
-                  "properties": {
-                    "hasSvgLogoMark": {
-                      "type": "boolean"
-                    },
-                    "logoPrimitiveCount": {
-                      "type": "number"
-                    },
-                    "hasDistinctiveWordmark": {
-                      "type": "boolean"
-                    },
-                    "iconCount": {
-                      "type": "number"
-                    },
-                    "iconStrokeVariance": {
-                      "type": "number"
-                    },
-                    "unicodeGlyphIconCount": {
-                      "type": "number"
-                    },
-                    "hasAvatarOrPartnerProof": {
-                      "type": "boolean"
-                    },
-                    "partnerLogoCount": {
-                      "type": "number"
-                    },
-                    "avatarCount": {
-                      "type": "number"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "sections": {
                   "type": "object",
-                  "properties": {
-                    "totalSections": {
-                      "type": "number"
-                    },
-                    "sectionRhythmUniqueRatio": {
-                      "type": "number"
-                    },
-                    "consecutiveClonedSections": {
-                      "type": "number"
-                    },
-                    "maxRepeatedSkeletonCount": {
-                      "type": "number"
-                    },
-                    "items": {
-                      "maxItems": 32,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "tag": {
-                            "type": "string",
-                            "maxLength": 24
-                          },
-                          "gridCols": {
-                            "type": "number"
-                          },
-                          "layoutGrammar": {
-                            "type": "string",
-                            "maxLength": 64
-                          },
-                          "hasMedia": {
-                            "type": "boolean"
-                          },
-                          "hasProductStage": {
-                            "type": "boolean"
-                          },
-                          "hasChart": {
-                            "type": "boolean"
-                          },
-                          "hasInteractive": {
-                            "type": "boolean"
-                          },
-                          "bgHex": {
-                            "type": "string",
-                            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-                          },
-                          "wordCount": {
-                            "type": "number"
-                          },
-                          "height": {
-                            "type": "number"
-                          }
-                        },
-                        "additionalProperties": false
-                      }
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "richness": {
                   "type": "object",
-                  "properties": {
-                    "mediaPlateCount": {
-                      "type": "number"
-                    },
-                    "chartCount": {
-                      "type": "number"
-                    },
-                    "richVizCount": {
-                      "type": "number"
-                    },
-                    "chunkyBiChartCount": {
-                      "type": "number"
-                    },
-                    "hasBoilerplatePieDonut": {
-                      "type": "boolean"
-                    },
-                    "hasCustomFocalArtifact": {
-                      "type": "boolean"
-                    },
-                    "hasBespokeCanvasOrSvgViz": {
-                      "type": "boolean"
-                    },
-                    "workspacePaneCount": {
-                      "type": "number"
-                    },
-                    "interactiveWidgetCount": {
-                      "type": "number"
-                    },
-                    "distinctUiKindsCount": {
-                      "type": "number"
-                    },
-                    "functionalUiKindsCount": {
-                      "type": "number"
-                    },
-                    "functionalUiKinds": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "maxItems": 32,
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "maxLength": 48
-                          }
-                        }
-                      ]
-                    },
-                    "interactiveStateVerified": {
-                      "type": "boolean"
-                    },
-                    "hasCommandPaletteOrSearch": {
-                      "type": "boolean"
-                    },
-                    "tonalStepCount": {
-                      "type": "number"
-                    },
-                    "elevationLayerCount": {
-                      "type": "number"
-                    },
-                    "semanticTokenCount": {
-                      "type": "number"
-                    },
-                    "nonTextFlatShare": {
-                      "type": "number"
-                    },
-                    "responsiveAdapted": {
-                      "type": "boolean"
-                    },
-                    "darkLightParity": {
-                      "type": "boolean"
-                    },
-                    "componentCraftScore": {
-                      "type": "number"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "hero": {
                   "type": "object",
-                  "properties": {
-                    "architectureGuess": {
-                      "type": "string",
-                      "maxLength": 48
-                    },
-                    "studioLineage": {
-                      "description": "Optional Top-10 Studio Lineage override.",
-                      "type": "string",
-                      "enum": [
-                        "swiss-architectural-grid",
-                        "sculptural-gallery",
-                        "editorial-monograph",
-                        "precision-obsidian-tool",
-                        "tactile-warm-humanist",
-                        "kinetic-typographic-poster",
-                        "spatial-craft-product",
-                        "editorial-commerce"
-                      ]
-                    },
-                    "hasAnnouncementPillAboveH1": {
-                      "type": "boolean"
-                    },
-                    "heroAnnouncementPillCount": {
-                      "type": "number"
-                    },
-                    "centeredDarkSaasSkeleton": {
-                      "type": "boolean"
-                    },
-                    "isFullBleedBottomLeftClone": {
-                      "type": "boolean"
-                    },
-                    "mediaAreaRatio": {
-                      "type": "number"
-                    },
-                    "hasInteractiveHeroControl": {
-                      "type": "boolean"
-                    },
-                    "hasProductUiInHero": {
-                      "type": "boolean"
-                    },
-                    "layeredDepthCount": {
-                      "type": "number"
-                    },
-                    "justifiedCampaignFullbleed": {
-                      "type": "boolean"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
                 },
                 "tier3": {
                   "type": "object",
-                  "properties": {
-                    "heroAnnouncementPillCount": {
-                      "type": "number"
-                    },
-                    "fakeMacOsChromeCount": {
-                      "type": "number"
-                    },
-                    "tintedIconBoxCount": {
-                      "type": "number"
-                    },
-                    "iconBoxCardCount": {
-                      "type": "number"
-                    },
-                    "saasPricingClone": {
-                      "type": "boolean"
-                    },
-                    "pricingCheckmarkCount": {
-                      "type": "number"
-                    },
-                    "badgeSoupCount": {
-                      "type": "number"
-                    },
-                    "maxBadgesInSingleCard": {
-                      "type": "number"
-                    },
-                    "chunkyBiChartCount": {
-                      "type": "number"
-                    },
-                    "repeatedSolidRowActionCount": {
-                      "type": "number"
-                    },
-                    "hasBespokeCanvasOrSvgViz": {
-                      "type": "boolean"
-                    },
-                    "llmPersonaClicheHits": {
-                      "type": "number"
-                    },
-                    "llmPersonaClichéHits": {
-                      "type": "number"
-                    },
-                    "coloredEyebrowCount": {
-                      "type": "number"
-                    },
-                    "centeredDarkSaasSkeleton": {
-                      "type": "boolean"
-                    },
-                    "floatingCalloutCount": {
-                      "type": "number"
-                    },
-                    "glossyGradientCardCount": {
-                      "type": "number"
-                    }
-                  },
-                  "additionalProperties": false
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "tier4": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "mobile": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "crm": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
                 }
               },
               "required": [
@@ -1399,303 +869,8 @@
           "benchmarkTargets": {
             "description": "Optional benchmarkTargets from design_direction.",
             "type": "object",
-            "properties": {
-              "surface": {
-                "type": "string",
-                "enum": [
-                  "landing",
-                  "dashboard",
-                  "checkout",
-                  "editorial",
-                  "mobile",
-                  "component",
-                  "pricing"
-                ]
-              },
-              "archetype": {
-                "type": "string",
-                "enum": [
-                  "vsl",
-                  "dashboard",
-                  "landing",
-                  "pricing",
-                  "ecommerce",
-                  "studio",
-                  "mobile-app",
-                  "docs"
-                ]
-              },
-              "studioLineage": {
-                "description": "Optional Top-10 Studio Lineage override.",
-                "type": "string",
-                "enum": [
-                  "swiss-architectural-grid",
-                  "sculptural-gallery",
-                  "editorial-monograph",
-                  "precision-obsidian-tool",
-                  "tactile-warm-humanist",
-                  "kinetic-typographic-poster",
-                  "spatial-craft-product",
-                  "editorial-commerce"
-                ]
-              },
-              "richness": {
-                "type": "number"
-              },
-              "density": {
-                "type": "number"
-              },
-              "typeVoice": {
-                "type": "string",
-                "enum": [
-                  "editorial-serif",
-                  "neo-grotesk",
-                  "technical-mono",
-                  "expressive-display",
-                  "monoscale"
-                ]
-              },
-              "motionEnergy": {
-                "type": "number"
-              },
-              "polarity": {
-                "type": "string",
-                "enum": [
-                  "light",
-                  "dark",
-                  "dual",
-                  "pigment"
-                ]
-              },
-              "referenceIds": {
-                "maxItems": 6,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{32}$"
-                }
-              },
-              "monoscale": {
-                "type": "boolean"
-              },
-              "displayToBodyRatio": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "minDisplayPx": {
-                "type": "number"
-              },
-              "headlinePxRange": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "bodyPxRange": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "maxDisplayLineHeight": {
-                "type": "number"
-              },
-              "maxDisplayTrackingEm": {
-                "type": "number"
-              },
-              "maxBodyMeasureCh": {
-                "type": "number"
-              },
-              "targetWhitespaceRatio": {
-                "type": "number"
-              },
-              "whitespaceTarget": {
-                "type": "number"
-              },
-              "maxSaturatedHues": {
-                "type": "number"
-              },
-              "maxCardNestingDepth": {
-                "type": "number"
-              },
-              "maxEqualCardGrids": {
-                "type": "number"
-              },
-              "maxDistinctRadii": {
-                "type": "number"
-              },
-              "maxStructuralRadii": {
-                "type": "number"
-              },
-              "zeroCardShadows": {
-                "type": "boolean"
-              },
-              "maxShadowedBoxes": {
-                "type": "number"
-              },
-              "maxBadgeChips": {
-                "type": "number"
-              },
-              "minTapTargetPx": {
-                "type": "number"
-              },
-              "maxNavLinks": {
-                "type": "number"
-              },
-              "requireDistinctiveFont": {
-                "type": "boolean"
-              },
-              "expectedPairingRole": {
-                "type": "string",
-                "maxLength": 40
-              },
-              "observedFamilies": {
-                "maxItems": 12,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "maxLength": 80
-                }
-              },
-              "tier3Bans": {
-                "maxItems": 20,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "maxLength": 200
-                }
-              },
-              "tabularNums": {
-                "type": "boolean"
-              },
-              "maxH1Px": {
-                "type": "number"
-              },
-              "maxUiWeight": {
-                "type": "number"
-              },
-              "maxBorderAlphaLight": {
-                "type": "number"
-              },
-              "maxBorderAlphaDark": {
-                "type": "number"
-              },
-              "maxBorderWidthPx": {
-                "type": "number"
-              },
-              "maxBlurryShadows": {
-                "type": "number"
-              },
-              "panelRadiusPx": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "controlRadiusPx": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "cardPaddingPx": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "rowHeightPx": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "iconStrokePx": {
-                "type": "number"
-              },
-              "videoStageAboveFold": {
-                "type": "boolean"
-              },
-              "honestOfferReveal": {
-                "type": "boolean"
-              },
-              "zeroFakeTimers": {
-                "type": "boolean"
-              },
-              "alignedTierBaselines": {
-                "type": "boolean"
-              },
-              "variantSyncRequired": {
-                "type": "boolean"
-              },
-              "stickyBuyBox": {
-                "type": "boolean"
-              },
-              "runnableQuickstart": {
-                "type": "boolean"
-              },
-              "cmdKSearch": {
-                "type": "boolean"
-              },
-              "safeAreaRespected": {
-                "type": "boolean"
-              },
-              "heroWordBudget": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              },
-              "maxHeroWidgets": {
-                "type": "number"
-              },
-              "requireRealMedia": {
-                "type": "boolean"
-              }
-            },
-            "additionalProperties": false
+            "properties": {},
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -1811,6 +986,10 @@
               "chip-cloud",
               "placeholder-content",
               "initials-avatars",
+              "tier4_spec_sheet_slop",
+              "synthetic_canvas_crutch",
+              "crm_table_slop",
+              "mobile_web_shrink",
               "dead-buttons"
             ]
           },

@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Craft
@@ -49,6 +49,8 @@ A screen uses five to nine type sizes and two or three weights. Each size is pai
 
 - **~70% negative space floor** on editorial, portfolio and landing pages (`5/5` studio benchmarks average `70.5%` whitespace and reach `80–87%` on openings). Treat open paper as structural material, not space to plug with badges.
 - **Vary section skeletons:** No two consecutive sections share the same column count, alignment and width. Alternate asymmetric splits, full-bleed plates, ruled indices and offset statements (see [Studio DNA](../seenry/references/studio-dna.md)).
+- **CRM dense-but-warm craft (`warmth` & `density` calibrated):** `36–44px` table rows, `<= 2` soft pastel semantic relation chips/row, `420–480px` slide-over contact drawer, whisper `0.06–0.10α` warm dividers, real photographic avatars + geometric company marks (zero dead gray `#E5E7EB` spreadsheet walls).
+- **Native Mobile tactile craft (`tactile-native-mobile`):** `>= 44×44pt` hit areas (`8pt` target separation), concentric continuous squircles (`R_outer = R_inner + pad`), Dynamic Island `59pt` top / `34pt` bottom safe areas, `49pt` floating capsule tab bar (`3–5` tabs), and thumb-zone primary CTA (`y >= 62%`).
 - **Default to `0` drop shadows** on in-flow surfaces: over half of inspected 5/5 studios declare zero `box-shadow`s, relying on space, warm paper shifts and crisp `1px` hairlines (`<= 2` radii per system).
 
 ## Group with space before lines

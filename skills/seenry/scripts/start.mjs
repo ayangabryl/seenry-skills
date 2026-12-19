@@ -31,7 +31,9 @@ const stem = w => w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, '') : w;
 export const ARCHETYPE_PLAYBOOKS = {
   vsl: 'references/mechanics/vsl-funnel.md',
   dashboard: 'references/mechanics/dashboard.md',
+  crm: 'references/mechanics/crm.md',
   landing: 'references/mechanics/landing.md',
+  marketing: 'references/mechanics/marketing.md',
   pricing: 'references/mechanics/pricing-checkout.md',
   ecommerce: 'references/mechanics/ecommerce.md',
   studio: 'references/mechanics/studio-editorial.md',
@@ -40,67 +42,94 @@ export const ARCHETYPE_PLAYBOOKS = {
 };
 
 const ARCHETYPE_DEFAULTS = {
-  vsl: {richness: 3, density: 2, variance: 3, motion: 2, polarity: 'dark', typeVoice: 'editorial-serif'},
-  dashboard: {richness: 2, density: 4, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
-  landing: {richness: 3, density: 2, variance: 3, motion: 2, polarity: 'light', typeVoice: 'architectural-grotesk'},
-  pricing: {richness: 2, density: 3, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
-  ecommerce: {richness: 4, density: 3, variance: 3, motion: 2, polarity: 'light', typeVoice: 'editorial-serif'},
-  studio: {richness: 3, density: 1, variance: 5, motion: 3, polarity: 'light', typeVoice: 'editorial-serif'},
-  docs: {richness: 2, density: 3, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'technical-mono'},
-  'mobile-app': {richness: 3, density: 3, variance: 3, motion: 3, polarity: 'dual-adaptive', typeVoice: 'humanist-warm'},
+  landing: {variance: 3, warmth: 3, artDirection: 3, richness: 3, density: 3, motion: 2, polarity: 'light', typeVoice: 'architectural-grotesk'},
+  marketing: {variance: 4, warmth: 4, artDirection: 5, richness: 5, density: 2, motion: 3, polarity: 'light', typeVoice: 'editorial-serif'},
+  dashboard: {variance: 2, warmth: 2, artDirection: 2, richness: 2, density: 4, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
+  crm: {variance: 2, warmth: 3, artDirection: 3, richness: 3, density: 4, motion: 1, polarity: 'light', typeVoice: 'humanist-warm'},
+  vsl: {variance: 3, warmth: 4, artDirection: 4, richness: 4, density: 2, motion: 2, polarity: 'light', typeVoice: 'editorial-serif'},
+  pricing: {variance: 1, warmth: 2, artDirection: 2, richness: 2, density: 3, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
+  ecommerce: {variance: 3, warmth: 4, artDirection: 5, richness: 5, density: 3, motion: 2, polarity: 'light', typeVoice: 'editorial-serif'},
+  studio: {variance: 5, warmth: 3, artDirection: 5, richness: 5, density: 1, motion: 3, polarity: 'light', typeVoice: 'editorial-serif'},
+  docs: {variance: 2, warmth: 2, artDirection: 2, richness: 2, density: 3, motion: 1, polarity: 'dual-adaptive', typeVoice: 'technical-mono'},
+  'mobile-app': {variance: 3, warmth: 4, artDirection: 4, richness: 4, density: 3, motion: 3, polarity: 'dual-adaptive', typeVoice: 'humanist-warm'},
 };
 
 export const STUDIO_LINEAGES = [
+  'editorial-brand-craft',
+  'spatial-crm-workspace',
+  'tactile-native-mobile',
+  'warm-cinema-campaign',
   'swiss-architectural-grid',
-  'sculptural-gallery',
   'editorial-monograph',
   'precision-obsidian-tool',
-  'tactile-warm-humanist',
-  'kinetic-typographic-poster',
   'spatial-craft-product',
-  'editorial-commerce',
+  'kinetic-typographic-poster',
+  'monochrome-gallery',
+  'postmodern-pigment-block',
+  'warm-luxury-atelier',
 ];
 
-/** Resolve one of Seenry v6.0's 8 Top-10 Studio Lineages deterministically from archetype + brief + dials. */
+/** Resolve one of Seenry v7.0's 12 Diverse Human Studio Lineages deterministically from archetype + brief + 5 Taste Dials. */
 export function resolveStudioLineage(archetype = 'landing', brief = '', dials = {}) {
   const arch = String(archetype || 'landing').toLowerCase();
   const t = String(brief || '').toLowerCase();
   const dark = dials.polarity === 'dark' || /\b(dark|obsidian|noir|terminal|sre|devtools|cli|security)\b/.test(t);
-  if (arch === 'dashboard' || arch === 'docs') {
+  const explicitHardware = /\b(hardware|synth|synthesizer|metrology|oscilloscope|audio instrument|camera body|industrial instrument|teenage engineering|braun)\b/.test(t);
+  if (arch === 'marketing') {
+    if (dials.polarity === 'pigment-ground' || /\b(memphis|bragg|wise|colorful|pigment|vibrant|pop)\b/.test(t)) return 'postmodern-pigment-block';
+    if (/\b(film|cinema|keynote|documentary|video launch)\b/.test(t)) return 'warm-cinema-campaign';
+    if (/\b(luxury|atelier|ceramic|watch|speaker|audio|sculpture|bespoke object)\b/.test(t)) return 'warm-luxury-atelier';
+    return 'editorial-brand-craft';
+  }
+  if (arch === 'crm') {
     if (dark) return 'precision-obsidian-tool';
-    if (/\b(telemetry|hardware|industrial|customs|scientific|logistics|swiss)\b/.test(t)) return 'swiss-architectural-grid';
-    return 'sculptural-gallery';
+    return 'spatial-crm-workspace';
+  }
+  if (arch === 'mobile-app') {
+    return 'tactile-native-mobile';
+  }
+  if (arch === 'dashboard') {
+    if (dark) return 'precision-obsidian-tool';
+    if (explicitHardware || /\b(scientific|metrology|swiss)\b/.test(t)) return 'swiss-architectural-grid';
+    return 'spatial-craft-product';
+  }
+  if (arch === 'docs') {
+    if (dark) return 'precision-obsidian-tool';
+    if (explicitHardware || /\b(swiss|spec|archival)\b/.test(t)) return 'swiss-architectural-grid';
+    return 'spatial-craft-product';
   }
   if (arch === 'vsl') {
     if (dark || /\b(postgres|latency|sre|engineering|infra|technical|devops)\b/.test(t)) return 'precision-obsidian-tool';
-    if (/\b(clinical|health|cinema|product|voice|audio)\b/.test(t)) return 'sculptural-gallery';
-    return 'editorial-monograph';
+    if (/\b(brand|otherkind|editorial|lifestyle)\b/.test(t)) return 'editorial-brand-craft';
+    return 'warm-cinema-campaign';
   }
   if (arch === 'ecommerce') {
-    if (/\b(audio|synth|instrument|industrial|hardware|monitor|camera)\b/.test(t)) return 'swiss-architectural-grid';
-    if (/\b(consumer tech|phone|laptop|wearable|spatial)\b/.test(t)) return 'sculptural-gallery';
-    return 'editorial-commerce';
+    if (dials.polarity === 'pigment-ground' || /\b(vibrant|bragg|beverage|colorful|cpg|pop)\b/.test(t)) return 'postmodern-pigment-block';
+    if (/\b(monochrome|gallery|archive|fashion catalog)\b/.test(t)) return 'monochrome-gallery';
+    if (explicitHardware) return 'swiss-architectural-grid';
+    if (/\b(sunlit|brand|lifestyle|editorial)\b/.test(t)) return 'editorial-brand-craft';
+    return 'warm-luxury-atelier';
   }
   if (arch === 'studio') {
     if (/\b(foundry|type|motion|festival|poster|kinetic|avant[- ]garde)\b/.test(t)) return 'kinetic-typographic-poster';
-    if (/\b(archive|index|monoscale|swiss|catalog)\b/.test(t)) return 'swiss-architectural-grid';
+    if (/\b(archive|index|monoscale|gallery)\b/.test(t)) return 'monochrome-gallery';
+    if (/\b(otherkind|collins|brand studio|creative direction)\b/.test(t)) return 'editorial-brand-craft';
     return 'editorial-monograph';
   }
   if (arch === 'pricing') {
-    return dark ? 'precision-obsidian-tool' : 'swiss-architectural-grid';
+    if (dark) return 'precision-obsidian-tool';
+    if (explicitHardware || /\b(metered|swiss|infra)\b/.test(t)) return 'swiss-architectural-grid';
+    return 'spatial-craft-product';
   }
-  if (arch === 'mobile-app') {
-    return /\b(wellness|sleep|habit|journal|companion|health|calm)\b/.test(t) ? 'tactile-warm-humanist' : 'spatial-craft-product';
-  }
-  // landing
-  if (/\b(logistics|customs|tariff|freight|hardware|infra|industrial|supply chain|data|swiss|telemetry)\b/.test(t)) return 'swiss-architectural-grid';
+  // landing (vermilion swiss-architectural-grid scoped strictly to explicit hardware/metrology!)
+  if (explicitHardware) return 'swiss-architectural-grid';
   if (dark || /\b(devtools|cli|api|sdk|security|database|cloud|developer)\b/.test(t)) return 'precision-obsidian-tool';
-  if (/\b(creative|launch|brand|design tool|foundry|poster|kinetic)\b/.test(t)) return 'kinetic-typographic-poster';
-  if (/\b(human|writing|notes|health|collaboration|essay|calm|warm)\b/.test(t)) return 'tactile-warm-humanist';
+  if (/\b(foundry|poster|kinetic)\b/.test(t)) return 'kinetic-typographic-poster';
+  if (/\b(otherkind|collins|daylight|warm|editorial|lifestyle|consumer|brand|health|calm)\b/.test(t)) return 'editorial-brand-craft';
   return 'spatial-craft-product';
 }
 
-/** Detect one of Seenry v4.1's 8 first-class archetypes deterministically from brief text. */
+/** Detect one of Seenry v7.0's 10 first-class archetypes deterministically from brief text. */
 export function detectArchetype(brief) {
   const t = String(brief || '').toLowerCase();
   if (!t.trim()) return 'landing';
@@ -108,24 +137,36 @@ export function detectArchetype(brief) {
   if (/\b(pricing|plans?|tiers?|billing page|subscription plans?|compare plans?|checkout|payment form|order summary)\b/.test(t) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
   if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
   if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
-  if (/\b(dashboard|admin|console|workspace|crm|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
+  if (/\b(crm|pipeline|deals|contacts|accounts|relationship(?:s)?(?:\s+intelligence)?|sales workspace|revops|lead tracker|attio|folk|clay|hubspot|salesforce|kanban crm|prospects|outreach)\b/.test(t)) return 'crm';
+  if (/\b(dashboard|admin|console|workspace|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
   if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';
+  if (/\b(marketing|campaign|product launch|brand site|brand campaign|brand launch|launch page|editorial brand|otherkind|collins|daylight|storytelling|rebrand|flagship launch)\b/.test(t)) return 'marketing';
   if (/\b(studio|agency|portfolio|selected works?|case stud(?:y|ies)|architect(?:ure)?|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel)\b/.test(t)) return 'studio';
   return 'landing';
 }
 
-/** Resolve brief-calibrated creative dials (simple OR rich depending on project cues). */
+/** Resolve brief-calibrated 5 Taste Dials (variance, warmth, artDirection, density, motion + polarity & legacy richness). */
 export function defaultDialsFor(archetype, brief = '') {
   const id = Object.hasOwn(ARCHETYPE_DEFAULTS, archetype) ? archetype : 'landing';
   const d = {...ARCHETYPE_DEFAULTS[id]};
   const t = String(brief || '').toLowerCase();
-  if (/\b(minimal|simple|quiet|clean|austere|swiss|calm|brutalist|plain|monochrome|archival|restrained)\b/.test(t)) d.richness = Math.max(1, d.richness - 1);
-  if (/\b(rich|bold|expressive|editorial luxury|cinematic|tactile|playful|vibrant|maximal|colorful|lush|kinetic|immersive|flagship)\b/.test(t)) d.richness = Math.min(5, d.richness + 1);
+  if (/\b(minimal|simple|quiet|clean|austere|swiss|calm|brutalist|plain|monochrome|archival|restrained)\b/.test(t)) {
+    d.artDirection = Math.max(1, d.artDirection - 1);
+    d.warmth = Math.max(1, d.warmth - 1);
+  }
+  if (/\b(rich|bold|expressive|editorial luxury|cinematic|tactile|playful|vibrant|maximal|colorful|lush|kinetic|immersive|flagship|otherkind)\b/.test(t)) {
+    d.artDirection = Math.min(5, d.artDirection + 1);
+    d.warmth = Math.min(5, d.warmth + 1);
+  }
+  if (/\b(warm|sunlit|human|ceramic|plaster|linen|cozy|inviting|organic)\b/.test(t)) d.warmth = Math.min(5, Math.max(4, d.warmth));
+  if (/\b(clinical|cold|obsidian|sterile|terminal)\b/.test(t)) d.warmth = Math.min(2, d.warmth);
   if (/\b(dense|power[- ]user|terminal|bloomberg|compact|telemetry|trading|ops|observability|crm|table)\b/.test(t)) d.density = Math.min(5, Math.max(4, d.density));
   if (/\b(airy|spacious|gallery|magazine|luxury|zen)\b/.test(t)) d.density = Math.min(2, d.density);
+  if (/\b(asymmetric|editorial|avant[- ]garde|unconventional|poster)\b/.test(t)) d.variance = Math.min(5, d.variance + 1);
   if (/\b(dark|obsidian|noir|night|cinema|black)\b/.test(t)) d.polarity = 'dark';
-  else if (/\b(colorful|vibrant|pastel|terracotta|green|yellow|cobalt|pigment)\b/.test(t)) d.polarity = 'pigment-ground';
-  else if (/\b(light|paper|white|bright|daylight)\b/.test(t)) d.polarity = 'light';
+  else if (/\b(colorful|vibrant|pastel|terracotta|green|yellow|cobalt|pigment|celadon|ochre|butter|oxblood)\b/.test(t)) d.polarity = 'pigment-ground';
+  else if (/\b(light|paper|white|bright|daylight|sunlit|alabaster)\b/.test(t)) d.polarity = 'light';
+  d.richness = d.artDirection;
   return d;
 }
 
@@ -277,7 +318,7 @@ async function main(args) {
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Lineage: ${studioLineage} · Dials: R${dials.richness} D${dials.density} V${dials.variance} M${dials.motion} ${dials.polarity}`);
+  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}`);
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());

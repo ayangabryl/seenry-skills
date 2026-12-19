@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.0.0
+
+### Otherkind Studio Taste, 10 First-Class Archetypes (`+crm`, `+marketing`), iOS 26 Native Mobile, 12 Diverse Studio Lineages, 5 Taste Dials & Tier-4 Anti-Spec-Sheet Gates
+
+- **Uniform `v7.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`), with `skills/seenry/SKILL.md` strictly `<= 120` lines & `< 1297` words and zero broken markdown links/anchors.
+- **8 → 12 Diverse Human Studio Worlds (`skills/seenry/references/studio-lineages.md`, `start.mjs`, `seenry-identity/SKILL.md`):**
+  - Permanently retires `#F5F4F0`/`#F3F2EE` warm stone + `#E8491D` vermilion autopilot by de-vermilionizing `editorial-monograph`, `precision-obsidian-tool`, and `spatial-craft-product` — scoping signal vermilion strictly to explicit hardware/metrology builds in `swiss-architectural-grid` (`1/12` lineages).
+  - Adds 4 flagship human studio worlds: **`editorial-brand-craft`** (Otherkind / Collins / Daylight / Aesop — Sunlit Plaster & Lacquered Forest, Butter & Espresso, Cobalt & Alabaster, Oxblood & Chalk, Soft Sky), **`spatial-crm-workspace`** (Attio × Folk × Clay × Linear), **`tactile-native-mobile`** (Family × Flighty × Amie × Opal × Apple iOS 26 Liquid Glass HIG), and **`warm-cinema-campaign`** (Cosmos × Function Health × MasterClass × Shift Nudge), plus refines `monochrome-gallery`, `postmodern-pigment-block`, and `warm-luxury-atelier`.
+  - Codifies the **Positive Art-Direction & Imagery Law** across `studio-lineages.md`, `imagery.md`, `seenry-assets/SKILL.md`, and `generation.md` (5 explicit visual modes + unified Lighting/Lens/Surface/Color-Grade prompt bible + 150ms visual entity anchors in software).
+- **8 → 10 First-Class Archetypes (`+crm`, `+marketing`) & Major `seenry-apps` Overhaul:**
+  - Adds **`skills/seenry/references/mechanics/crm.md`** (Attio × Folk relationship workspace: switchable Board/Table/Timeline, `420–480px` slide-over contact dossier drawer, inline property editing, `<= 2` semantic relation chips/row, photographic portraits + geometric SVG company marks, `CRM_TABLE_SLOP` gate).
+  - Adds **`skills/seenry/references/mechanics/marketing.md`** (Otherkind × Collins × Apple brand campaign: sculptural opening tableau `>= 38%` commissioned media, Chromatic Courage, 5-act emotional narrative arc, `>= 2` cohesive media plates, zero `<canvas>` hero crutches).
+  - Overhauls **`skills/seenry-apps/SKILL.md`**, `references/platform.md`, `mechanics/mobile-app.md`, and **`scripts/app_preflight.mjs`**: adds Direct-Build fast path alongside Canvas options, `tactile-native-mobile` lineage, iOS 26 Liquid Glass concentric squircles (`R_outer = R_inner + pad`), Dynamic Island `59pt` / `34pt` safe areas, `49pt` `3–5` tab bar, thumb-zone CTA (`y >= 62%`), spring detented sheets, native haptic vocabulary (`selection`/`impactLight`/`impactMedium`/`notificationSuccess`/`notificationError`), and dual-track Simulator + Playwright `390×844`/`393×852` ergonomics verification.
+- **5 Harmonized Taste Dials & Zero `data-seenry-*` Contradiction (`dials-and-verbs.md`, `start.mjs`):**
+  - Unifies **`variance`**, **`warmth`**, **`artDirection`** (backwards-compatible `richness` alias), **`density`**, and **`motion`** across docs, `start.mjs`, and MCP grounding.
+  - Resolves the `dials-and-verbs.md` vs `bans.md` `data-seenry-*` contradiction by recording resolved contracts in `.seenry/studio-brief.md` and passing CLI `--archetype` / `--lineage` flags instead of leaking authoring attributes into shipped HTML.
+- **Tier-4 Anti-Spec-Sheet Slop & Surface Gates (`bans.md`, `detect.mjs`, `measure.mjs`, `review_board.mjs`, `critic.mjs`):**
+  - Adds **`TIER4_SPEC_SHEET_SLOP`**, **`SYNTHETIC_CANVAS_CRUTCH`**, **`ART_DIRECTION_DEFICIT`**, **`CRM_TABLE_SLOP`**, **`MOBILE_WEB_SHRINK`**, and DACH/LLM persona & colophon monoculture detection (`Hendrik Vermeer`, `Lukas Brenner`, `Martin Lindqvist`, `Soren Lindholm`, `LAT/EPOCH/VERNIER/Plate 02/Typeset in`) while sparing explicit hardware `swiss-architectural-grid` builds.
+  - Upgrades `measure.mjs` with `tier4`, `crm`, and `mobile` telemetry bags (`isBoneVermilionSpecSheet`, `hasSyntheticCanvasWithoutRealMedia`, `coldSpecJargonCount`, `entityAnchorCount`, `artDirectionRichness`, `mobileBottomTabCount`, `touchTargetFailures`, `thumbZonePrimaryCta`, `safeAreaRespected`, `hasHorizontalOverflow390`) + live **`probeArchetype('crm')`**, **`probeArchetype('marketing')`**, and **`probeArchetype('mobile-app')`**.
+  - Upgrades `critic.mjs` with the **2-Second First-Glance Human Taste Test** (`passes_first_glance_human_test`, `tier4_spec_sheet_smell`), hard-capping Tier-4 spec-sheet slop at `<= 6/10`.
+- **Browser Proof Suite (`tests/v70-otherkind-taste.browser.test.mjs`):** proves via real Playwright execution + `detect.mjs` + `review_board.mjs` + `app_preflight.mjs` + `critic.mjs` that v7.0 catches bone+vermilion+synthetic-canvas Tier-4 slop, bare gray CRM tables, and shrunk mobile web layouts while passing rich human Otherkind Marketing, Attio×Folk CRM, iOS 26 Native Mobile, and explicit hardware `swiss-architectural-grid` builds cleanly.
+
 ## 6.0.0
 
 ### Studio Lineage Creative Direction & Tier-3 Anti-Template Overhaul

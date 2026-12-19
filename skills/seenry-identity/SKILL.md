@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Identity
@@ -48,7 +48,7 @@ When `seenry` builds directly in project code without Canvas options, never skip
 1. **Kill the cliché:** Write one line in `.seenry/studio-brief.md` naming the obvious font and obvious color any model would pick for this domain, and reject both unless the brand already owns them.
 2. **Pick a proven studio pairing (100% OFL / self-hosted):** Select from [Studio DNA](../seenry/references/studio-dna.md) or [type catalog](references/type.md) (`Hedvig Letters Serif + Sans`, `EB Garamond / Instrument Serif + Instrument Sans`, `Funnel Display + Instrument Sans`, `Geist`, `Switzer / General Sans + Newsreader` — paired with `Geist Mono` for tabular archival indices). Never ship untuned `Inter` or `system-ui` on a brand surface. Fetch WOFF2 + license via `node scripts/identity.mjs fetch`.
 3. **Commit bimodal scale & optical tuning:** Expressive display (`3.4×–12×` H1:body, `-0.025em` to `-0.045em` tracking, `0.95–1.08` leading) OR deliberate `1.0×` Swiss monoscale — never `1.5×–2.0×`.
-4. **Lock 1 Paper + 1 Ink + 0–1 Razor Accent:** Sample from real material or warm archival paper (`#f4f3ed`, `#f5f5f0`, `#f6f5f1`, `#fafafa`) ↔ matte darkroom charcoal (`#121212`–`#181818`). Generate OKLCH tokens via `node scripts/identity.mjs ramp`, verify WCAG AA+ contrast, and write directly into the project's `tokens.css` or Tailwind `@theme`.
+4. **Commit to a Living Chromatic World (Anti-Vermilion Autopilot):** Calibrate **`warmth` (`1–5`)** to the brand's physical reality and pick a domain-authentic world from the [12 Studio Lineages](../seenry/references/studio-lineages.md) — e.g., **Sunlit Plaster & Lacquered Forest** (`#faf6ee` + `#1b3226` + `#e9c46a`), **Warm Cream & Oxblood** (`#fbf8f3` + `#5b1f26` + `#d8e8f2`), **Crisp Alabaster & Cobalt** (`#fcfcfa` + `#2653e5`), **Warm Alabaster & Deep Juniper** (`#f9f8f5` + `#152822` + `#b58a3e`), **Celadon-Moss** (`#929482`), or **Matte Obsidian & Electric Mint/Ice** (`#0a0a0c` + `#10b981`/`#38bdf8`). **Hard ban:** NEVER default to `#f5f4f0`/`#f3f2ee` warm stone + `#e8491d`/`#e2452a` vermilion unless explicitly building an industrial hardware/metrology instrument (`TIER4_SPEC_SHEET_SLOP`). Generate OKLCH tokens via `node scripts/identity.mjs ramp`, verify WCAG AA+ contrast, and write directly into `tokens.css` or Tailwind `@theme`.
 
 ## Workflow (Canvas options & full brand studies)
 
@@ -100,7 +100,7 @@ Each specimen sets the real lines at 160px bold and regular, a 56px heading, bod
 Follow [color](references/color.md): collect real images from three different sources into `refs/`, sample each into a palette with ground, ink, dominant, one accent and support, and build one study screen per palette, each with a designed dark set:
 
 ```sh
-node scripts/identity.mjs study --name "Limestone" --source "street plaques and shutters" --ground "#e7e2d6" --ink "#14213a" --dominant "#2f5a4c" --accent "#e2452a" --display "Familjen Grotesk" --body "Geist" --photo refs/shutters.jpg --lines "The real headline|A real sentence|€38,000" --dark-ground "#0f1514"
+node scripts/identity.mjs study --name "Sunlit Plaster" --source "travertine and lacquered forest shutters" --ground "#faf6ee" --ink "#191714" --dominant "#1b3226" --accent "#e9c46a" --display "Cormorant Garamond" --body "Plus Jakarta Sans" --photo refs/shutters.jpg --lines "The real headline|A real sentence|€38,000" --dark-ground "#111010"
 ```
 
 Set the leading type candidate in each study so the person judges type and color together. Check each study in grayscale first ([lightness before hue](references/color.md#lightness-before-hue)), and generate the chosen colors' scales with `identity.mjs ramp`.

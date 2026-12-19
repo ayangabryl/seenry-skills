@@ -4,7 +4,7 @@ description: "Finds or generates the images a design needs: photos, hero art, pr
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Assets
@@ -17,9 +17,14 @@ Real material is the difference between a studio result and a template. A placeh
 | --- | --- | --- |
 | `.seenry/compose.md` or the screen that needs material, and `tokens.css` for the grade | The files and a provenance row for each in `DESIGN.md` | Back to `seenry-canvas` to place them |
 
-## Decide the material first
+## Decide the material first (Positive Art-Direction Law)
 
-Before searching, write one line per asset: its job, subject, crop and aspect, mood (light, color temperature, texture), and where it sits in the layout. "Album cover, 1:1, a person with warm autumn tones, face in upper third, used at 136px and 48px" beats "a nice image".
+Every surface commits to one primary visual medium aligned with its [Studio Lineage](../seenry/references/studio-lineages.md) — **NEVER** hide behind bare CSS rectangles, flat gradients, or procedural `<canvas>` sine waves/oscilloscopes where photography, tactile 3D, or human presence belongs (`SYNTHETIC_CANVAS_CRUTCH` / `ART_DIRECTION_DEFICIT`):
+
+- **Marketing / Brand / E-Commerce / VSL:** Ship **`>= 2` cohesive commissioned visual plates** (`editorial-photography`, `tactile-3d-object`, or `bespoke-editorial-illustration`) sharing **one Lighting, Lens, Surface, and Color-Grade prompt bible** so every plate looks shot on the same day by one creative director (Otherkind / Apple / Daylight standard).
+- **CRM & Executive Dashboards:** Ship **150ms visual entity anchors** — natural-light photographic human portraits (`<img>`) + crisp geometric `<svg>` company marks or studio thumbnails. Ban bare grey two-letter initials circles (`<span>MC</span>`) on primary contact lists and drawers.
+
+Before searching or generating, write one line per asset: its job, subject, crop and aspect, lighting/temperature/surface bible, and where it sits in the layout. "Sunlit travertine interior, 3:2, brushed brass lamp on right third, dappled late-afternoon window light, warm plaster highlights #FAF6EE" beats "a nice image".
 
 Then take the first route that can produce it at quality:
 
@@ -75,3 +80,5 @@ The assets tool writes `manifest.json` next to the files (source page, creator, 
 - Fabricate a real company's logo, a real person's likeness, customer testimonials, press quotes or product screenshots.
 - Ship a reference image from Seenry MCP or any gallery as final material; references teach direction, not files.
 - Use an image whose license you could not verify. Say so and use a type-led or code-built alternative.
+- Never substitute a procedural `<canvas>` wave/particle squiggle or empty gradient box for hero art direction on `marketing`, `vsl`, or `ecommerce`.
+- Never use bare initials circles for people in CRMs or dashboards when real portraits belong.

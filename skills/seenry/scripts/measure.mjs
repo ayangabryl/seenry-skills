@@ -198,8 +198,8 @@ export function collectStudioTelemetry(opts = {}) {
   const visNodes = allNodes.filter(isVis);
   const textNodes = visNodes.filter((el) => !el.closest('svg') && ownText(el).length > 0);
   const headings = visNodes.filter((el) => el.matches('h1,h2,h3,[role=heading]'));
-  const mediaRects = visNodes
-    .filter((el) => el.matches('img,video,canvas,picture'))
+  const mediaRects = [...document.body.querySelectorAll('img,video,canvas,picture')]
+    .filter((el) => isPaintedVis(el) && !isVisuallyHidden(el))
     .map((m) => [m, m.getBoundingClientRect()])
     .filter(([, q]) => q.width > 80 && q.height > 48);
 
@@ -397,7 +397,8 @@ export function collectStudioTelemetry(opts = {}) {
     || !!navAside.querySelector('nav,[role="navigation"],[data-nav]')
   ));
   const docArchetype = String(opts.archetype || document.documentElement.getAttribute('data-seenry-archetype') || document.body.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
-  const appSurface = !!(opts.app || docArchetype === 'dashboard' || document.querySelector('[data-seenry-surface="app"]') || (!docArchetype && hasAsideMainShell));
+  const docLineage = String(opts.lineage || document.documentElement.getAttribute('data-seenry-lineage') || document.body.getAttribute('data-seenry-lineage') || '').trim().toLowerCase();
+  const appSurface = !!(opts.app || docArchetype === 'dashboard' || docArchetype === 'crm' || document.querySelector('[data-seenry-surface="app"]') || (!docArchetype && hasAsideMainShell));
   const minRatioForWidth = appSurface ? 1.35 : (docArchetype === 'docs' || docArchetype === 'mobile-app' ? 1.6 : (vw < 768 ? 1.75 : 2.2));
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
@@ -1201,6 +1202,14 @@ export function collectStudioTelemetry(opts = {}) {
   for (const [label, re] of BUZZWORDS) {
     const m = copyText.match(re);
     if (!m) continue;
+    // Avoid false-positives on clinical/medical biomarker phrases ("elevated uric acid", "elevated cortisol", etc.)
+    if (label === 'Elevate') {
+      const CLINICAL_ELEVATED_RE = /\belevated\s+(?:uric\s+acid|cortisol|glucose|insulin|inflammation|blood\s+pressure|cholesterol|triglycerides|homocysteine|ferritin|(?:hs-)?crp|apob|ldl|a1c|hba1c|lipids?|enzymes?|biomarkers?|markers?|tsh|creatinine|bilirubin|heart\s+rate|levels?|risk)\b/gi;
+      if (CLINICAL_ELEVATED_RE.test(copyText)) {
+        const stripped = copyText.replace(CLINICAL_ELEVATED_RE, '');
+        if (!re.test(stripped)) continue;
+      }
+    }
     // Avoid false-positives on technical "CSS transform" / "Fourier transform" / "data transform"
     if (label === 'Transform' && /\b(css|fourier|linear|matrix|data|view|laplace)\s+transform/i.test(copyText)) {
       const stripped = copyText.replace(/\b(css|fourier|linear|matrix|data|view|laplace)\s+transform(?:s|ed|ing)?\b/gi, '');
@@ -1210,7 +1219,9 @@ export function collectStudioTelemetry(opts = {}) {
   }
   const VSL_SCAM_RE = /\b(only \d+ spots? left|offer expires in \d+:\d+|act now before|don'?t miss out|wait!\s*don'?t leave|\$[0-9,]+\s*value\s*[—–-]\s*(?:yours\s*)?free|limited time only!|secret hack|instant millions|\d+ people (?:are )?viewing)\b/gi;
   const scamHits = [...new Set([...copyText.matchAll(VSL_SCAM_RE)].map((m) => m[0].trim()))].slice(0, 8);
-  const hasFakeTimerDom = !!document.querySelector('[class*="countdown" i], [id*="countdown" i], [class*="urgency-timer" i], [class*="scarcity" i]');
+  const hasFakeTimerDom = docArchetype === 'mobile-app'
+    ? !!document.querySelector('[class*="urgency-timer" i], [class*="scarcity" i]')
+    : !!document.querySelector('[class*="countdown" i], [id*="countdown" i], [class*="urgency-timer" i], [class*="scarcity" i]');
   if (hasFakeTimerDom && !scamHits.includes('countdown timer')) scamHits.push('countdown timer');
 
   // 5d. v4.3 First-Screen Agency Restraint telemetry (fold y < 900, excluding chrome <header>/<nav>)
@@ -1302,7 +1313,9 @@ export function collectStudioTelemetry(opts = {}) {
     if (tag === 'video') return el.readyState >= 1 || el.videoWidth > 0 || !!el.getAttribute('poster');
     return false;
   };
-  const heroHasRealMedia = [...document.querySelectorAll('img,video,canvas')].some(isLoadedRealMedia);
+  const heroHasCommissionedMedia = [...document.querySelectorAll('img,video')].some(isLoadedRealMedia);
+  const heroHasProceduralCanvas = [...document.querySelectorAll('canvas')].some(isHeroCanvasMedia);
+  const heroHasRealMedia = heroHasCommissionedMedia || heroHasProceduralCanvas;
 
   // Count distinct visual sub-panels / tables / forms / lists / KPI-grids inside y < foldBottom
   const inFold = (r) => r.bottom > 0 && r.top < foldBottom && r.left < vw && r.right > 0;
@@ -1618,10 +1631,15 @@ export function collectStudioTelemetry(opts = {}) {
       const cr = c.getBoundingClientRect();
       return isSvgVis(c) && cr.width >= 160 && cr.height >= 70 && (c.tagName.toLowerCase() === 'canvas' || c.querySelectorAll('path,rect,polyline,circle').length >= 3);
     });
-    const hasTable = !!sec.querySelector('table,[role=table]');
+    const hasTable = sec.matches('table,[role=table],[role=grid]') || !!sec.querySelector('table,[role=table],[role=grid]');
     const hasInteractive = !!sec.querySelector('[role=tablist],[role=tab],form,input,select,details,textarea');
+    const hasInteractiveToolbar = !!(
+      sec.matches('[role=toolbar],[role=tablist],[role=search]')
+      || sec.querySelector('[role=toolbar],[role=tablist],[role=search],[data-filter],[data-view],[aria-pressed],[aria-selected]')
+      || [...sec.querySelectorAll('[role=group],[class*="toolbar" i],[class*="filter" i],[class*="view-switch" i]')].some((g) => g.querySelectorAll('button,input,select,[role=tab]').length >= 2)
+    );
     const secWords = countWords(sec.innerText || '');
-    const layoutGrammar = `${splitBucket}|${hasMedia ? 'M' : ''}${hasProductStage ? 'P' : ''}${hasChart ? 'C' : ''}${hasTable ? 'T' : ''}${hasInteractive ? 'I' : ''}${sPol === 'dark' ? 'D' : 'L'}`;
+    const layoutGrammar = `${splitBucket}|${hasMedia ? 'M' : ''}${hasProductStage ? 'P' : ''}${hasChart ? 'C' : ''}${hasTable ? 'T' : ''}${hasInteractive || hasInteractiveToolbar ? 'I' : ''}${sPol === 'dark' ? 'D' : 'L'}`;
     return {
       tag: sec.tagName.toLowerCase(),
       gridCols,
@@ -1629,7 +1647,9 @@ export function collectStudioTelemetry(opts = {}) {
       hasMedia,
       hasProductStage,
       hasChart,
+      hasTable,
       hasInteractive,
+      hasInteractiveToolbar,
       bgHex: rgbToHex(sBg),
       wordCount: secWords,
       height: Math.round(sr.height),
@@ -1679,7 +1699,9 @@ export function collectStudioTelemetry(opts = {}) {
   const h1ColorL = foldH1 ? toOKLCH(toRGBA(getComputedStyle(foldH1).color)).L : 0;
   const isFullBleedHeroMedia = !!maxMediaRect && maxMediaRect.iw >= vw * 0.8 && maxMediaRect.ih >= foldBottom * 0.65;
   const h1InBottomLeft = !!h1Rect && h1Rect.top >= foldBottom * 0.38 && h1Rect.left <= vw * 0.18 && h1ColorL >= 0.7;
-  const isFullBleedBottomLeftClone = isFullBleedHeroMedia && h1InBottomLeft && !hasInteractiveHeroControl && !hasStagedProductWindow && heroPatternAttr !== 'campaign-fullbleed';
+  const isJustifiedCinemaCampaign = (docLineage === 'warm-cinema-campaign' || docArchetype === 'vsl') && heroHasCommissionedMedia;
+  const justifiedCampaignFullbleed = heroPatternAttr === 'campaign-fullbleed' || isJustifiedCinemaCampaign;
+  const isFullBleedBottomLeftClone = isFullBleedHeroMedia && h1InBottomLeft && !hasInteractiveHeroControl && !hasStagedProductWindow && !justifiedCampaignFullbleed;
   const hasCodeInFold = [...document.querySelectorAll('pre,code')].some((el) => {
     if (!isVis(el)) return false;
     const r = el.getBoundingClientRect();
@@ -1687,7 +1709,7 @@ export function collectStudioTelemetry(opts = {}) {
   });
   let architectureGuess = 'minimal-text';
   if (isFullBleedBottomLeftClone) architectureGuess = 'fullbleed-bottom-left';
-  else if (isFullBleedHeroMedia && heroPatternAttr === 'campaign-fullbleed') architectureGuess = 'fullbleed-campaign';
+  else if (isFullBleedHeroMedia && justifiedCampaignFullbleed) architectureGuess = 'fullbleed-campaign';
   else if (hasCodeInFold && backgroundPolarity === 'dark') architectureGuess = 'terminal-sdk';
   else if (hasInteractiveHeroControl && !hasStagedProductWindow) architectureGuess = 'interactive-workbench';
   else if (hasStagedProductWindow) architectureGuess = (h1Rect && h1Rect.left < vw * 0.3 && maxMediaRect && maxMediaRect.r.left > vw * 0.35) ? 'split-ui' : 'centered-product-stage';
@@ -1802,21 +1824,33 @@ export function collectStudioTelemetry(opts = {}) {
     }
   }
   const totalPageH = Math.max(1, document.documentElement.scrollHeight);
-  const richSectionH = sectionsList.filter((s) => s.hasMedia || s.hasProductStage || s.hasChart || s.hasInteractive || (s.bgHex !== rgbToHex(bodyBg))).reduce((sum, s) => sum + s.height, 0);
+  const richSectionH = sectionsList.filter((s) => s.hasMedia || s.hasProductStage || s.hasChart || s.hasTable || s.hasInteractive || s.hasInteractiveToolbar || (s.bgHex !== rgbToHex(bodyBg))).reduce((sum, s) => sum + s.height, 0);
   const nonTextFlatShare = sectionsList.length ? +Math.max(0, Math.min(1, 1 - richSectionH / totalPageH)).toFixed(2) : 0;
 
   // 8e. Extended color OKLCH & 2026 AI Beige/Editorial monochrome detection
   const rawCanvasLch = toOKLCH(bodyBg);
   const canvasOklch = {L: +rawCanvasLch.L.toFixed(3), C: +rawCanvasLch.C.toFixed(4), H: Math.round(rawCanvasLch.H)};
   let accentChroma = 0;
+  let accentLightness = 1;
+  let accentOklch = null;
+  let hasChromaticAccent = false;
   let hasSemanticStatusTokens = false;
   const statusHueBuckets = new Set();
   for (const el of visNodes) {
     if (el.matches('button,.btn,.cta,a[class*=btn],a[class*=cta],[data-accent]')) {
       const bg = toRGBA(getComputedStyle(el).backgroundColor);
       if (bg[3] >= 0.7) {
-        const c = toOKLCH(bg).C;
-        if (c > accentChroma) accentChroma = c;
+        const lch = toOKLCH(bg);
+        const isChromatic = lch.L < 0.36 ? lch.C >= 0.020 : lch.C >= 0.045;
+        if (isChromatic) hasChromaticAccent = true;
+        const beatsBest = !accentOklch
+          || (isChromatic && !(accentOklch.L < 0.36 ? accentOklch.C >= 0.020 : accentOklch.C >= 0.045))
+          || (isChromatic === (accentOklch.L < 0.36 ? accentOklch.C >= 0.020 : accentOklch.C >= 0.045) && lch.C > accentOklch.C);
+        if (beatsBest) {
+          accentOklch = {L: +lch.L.toFixed(3), C: +lch.C.toFixed(4), H: Math.round(lch.H)};
+          accentLightness = accentOklch.L;
+        }
+        if (lch.C > accentChroma) accentChroma = lch.C;
       }
     }
     const cFg = toOKLCH(toRGBA(getComputedStyle(el).color));
@@ -1833,7 +1867,8 @@ export function collectStudioTelemetry(opts = {}) {
     if (el.closest('pre,code,kbd,samp,table,[role=table],[data-seenry-index],[data-seenry-colophon]')) return false;
     return isMonoFamily(getComputedStyle(el).fontFamily) && ownText(el).length > 2;
   }).length;
-  const isBeigeCharcoalMonochrome = canvasOklch.L >= 0.91 && canvasOklch.C >= 0.004 && canvasOklch.C <= 0.036 && canvasOklch.H >= 45 && canvasOklch.H <= 115 && accentChroma < 0.055 && hasSerifDisplay && monoNonCodeCount >= 2;
+  const accentIsMonochrome = !hasChromaticAccent && (accentLightness < 0.36 ? accentChroma < 0.020 : accentChroma < 0.045);
+  const isBeigeCharcoalMonochrome = canvasOklch.L >= 0.91 && canvasOklch.C >= 0.004 && canvasOklch.C <= 0.036 && canvasOklch.H >= 45 && canvasOklch.H <= 115 && accentIsMonochrome && hasSerifDisplay && monoNonCodeCount >= 2;
   const weightObesityRatio = totalWeightText ? +(visNodes.filter((el) => ownText(el) && !el.closest('svg') && (parseInt(getComputedStyle(el).fontWeight, 10) || 400) >= 700).length / totalWeightText).toFixed(4) : 0;
 
   // Layout structure snapshot used across multi-width renders to verify genuine responsive adaptation
@@ -2216,7 +2251,7 @@ export function collectStudioTelemetry(opts = {}) {
     hasBespokeCanvasOrSvgViz = bespokeCanvas || bespokeSvg;
   }
 
-  // 8f-8. Recycled LLM Persona & Startup Cliché Blocklist
+  // 8f-8. Recycled LLM & Tier-4 DACH Industrial Persona Cliché Blocklist
   const LLM_PERSONA_CLICHES = [
     ['Maya Chen', /\bmaya\s+chen\b/i],
     ['David Okafor', /\bdavid\s+okafor\b/i],
@@ -2229,11 +2264,221 @@ export function collectStudioTelemetry(opts = {}) {
     ['Vektor', /\bvektor\b/i],
     ['NordicLine', /\bnordicline\b/i],
     ['Atlas Hardware', /\batlas\s+hardware\b/i],
+    ['Hendrik Vermeer', /\bhendrik\s+vermeer\b/i],
+    ['Lukas Brenner', /\blukas\s+brenner\b/i],
+    ['Martin Lindqvist', /\bmartin\s+lindqvist\b/i],
+    ['Soren Lindholm', /\bsoren\s+lindholm\b/i],
+    ['Koning & Van Dijk', /\bkoning\s*&\s*van\s*dijk\b/i],
+    ['Heller Precision', /\bheller\s+precision\b/i],
+    ['Nordhavn Clearing', /\bnordhavn\s+clearing\b/i],
   ];
   const llmPersonaClicheHits = [];
   for (const [name, re] of LLM_PERSONA_CLICHES) {
     if (re.test(copyText)) llmPersonaClicheHits.push(name);
   }
+
+  // =========================================================================
+  // 8g. v7.0 Tier-4 Otherkind Taste, CRM & iOS 26 Native Mobile Telemetry
+  // =========================================================================
+
+  // 8g-1. Tier-4 Tech-Brutalist Vermilion Spec-Sheet & Positive Art-Direction Telemetry
+  const isWarmStoneBg = (lch) => lch.L >= 0.90 && lch.C >= 0.004 && lch.C <= 0.036 && lch.H >= 45 && lch.H <= 115;
+  const isSignalVermilion = (lch) => lch.C >= 0.14 && lch.H >= 15 && lch.H <= 52 && lch.L >= 0.40 && lch.L <= 0.72;
+  let hasWarmStoneSurface = isWarmStoneBg(canvasOklch);
+  let hasVermilionAccent = false;
+  for (const el of visNodes) {
+    const cs = getComputedStyle(el);
+    const bg = toRGBA(cs.backgroundColor);
+    const r = el.getBoundingClientRect();
+    if (!hasWarmStoneSurface && bg[3] >= 0.85 && r.width >= vw * 0.5 && r.height >= 200) {
+      if (isWarmStoneBg(toOKLCH(bg))) hasWarmStoneSurface = true;
+    }
+    if (!hasVermilionAccent) {
+      if (bg[3] >= 0.75 && isSignalVermilion(toOKLCH(bg))) hasVermilionAccent = true;
+      const fg = toRGBA(cs.color);
+      if (!hasVermilionAccent && fg[3] >= 0.75 && isSignalVermilion(toOKLCH(fg))) hasVermilionAccent = true;
+      const bc = toRGBA(cs.borderTopColor);
+      if (!hasVermilionAccent && parseFloat(cs.borderTopWidth) >= 1 && bc[3] >= 0.75 && isSignalVermilion(toOKLCH(bc))) hasVermilionAccent = true;
+    }
+  }
+  if (!hasVermilionAccent) {
+    for (const sEl of document.querySelectorAll('svg path, svg rect, svg circle, svg line')) {
+      const cs = getComputedStyle(sEl);
+      for (const col of [cs.fill, cs.stroke]) {
+        if (!col || col === 'none') continue;
+        const rgba = toRGBA(col);
+        if (rgba[3] >= 0.75 && isSignalVermilion(toOKLCH(rgba))) { hasVermilionAccent = true; break; }
+      }
+      if (hasVermilionAccent) break;
+    }
+  }
+  const isBoneVermilionSpecSheet = hasWarmStoneSurface && hasVermilionAccent;
+  const anyVisibleCanvas = [...document.querySelectorAll('canvas')].some((c) => {
+    if (!isPaintedVis(c)) return false;
+    const r = c.getBoundingClientRect();
+    return r.width >= 160 && r.height >= 64;
+  });
+  const hasSyntheticCanvasWithoutRealMedia = (heroHasProceduralCanvas || (!appSurface && docArchetype !== 'docs' && anyVisibleCanvas)) && !heroHasCommissionedMedia && mediaPlateCount === 0;
+  const TIER4_JARGON_RE = /\b(LAT\s*\d{1,2}\.\d|LON\s*\d{1,3}\.\d|EPOCH\s*[\d./-]+|VERNIER|OSCILLOSCOPE|TELEMETRY\s+CORRIDOR|DATUM\s*\/\/|SPEC\s*\/\/\s*\d+|CALIBRATION\s+INDEX|SIGNAL\s+FLOOR|INSTRUMENT\s+NO\.\s*\d+|REV\.\s*\d+(?:\.\d+)?\s*\/\/|PLATE\s*0\d|TYPESET\s+IN\s+[A-Z]|SET\s+IN\s+(?:NEWSREADER|INSTRUMENT|GEIST|SWITZER|INTER|IBM\s+PLEX)|MONOGRAPH\s+REV\.)\b/gi;
+  const coldSpecJargonHits = [...new Set([...copyText.matchAll(TIER4_JARGON_RE)].map((m) => m[0].trim()))].slice(0, 8);
+  const coldSpecJargonCount = coldSpecJargonHits.length;
+
+  // 150ms visual entity anchors: photographic avatars + geometric company marks + studio product thumbnails
+  const entityThumbs = [...document.querySelectorAll('img')].filter((img) => {
+    if (!isVis(img) || !(img.complete && img.naturalWidth > 0)) return false;
+    const r = img.getBoundingClientRect();
+    return r.width >= 20 && r.width <= 160 && r.height >= 20 && r.height <= 160 && !img.closest('header nav');
+  });
+  const companyMarkSvgs = [...document.querySelectorAll('table svg, [role="table"] svg, [data-deal-card] svg, .deal-card svg, .kanban-card svg, [data-entity-mark], .company-mark svg')].filter((sv) => {
+    if (!isSvgVis(sv)) return false;
+    const r = sv.getBoundingClientRect();
+    return r.width >= 12 && r.width <= 40 && r.height >= 12 && r.height <= 40 && sv.querySelectorAll('path,rect,circle,polygon,polyline,line,ellipse').length >= 2;
+  });
+  const entityAnchorCount = new Set([...portraitAvatars, ...entityThumbs, ...companyMarkSvgs]).size;
+  const explicitHardwareSwissGrid = docLineage === 'swiss-architectural-grid'
+    || document.documentElement.hasAttribute('data-seenry-hardware')
+    || document.body.hasAttribute('data-seenry-hardware');
+  const effArchForTier4 = docArchetype || (appSurface ? 'dashboard' : 'landing');
+  const exemptHardwareSwiss = explicitHardwareSwissGrid
+    && ['landing', 'docs', 'studio', 'pricing'].includes(effArchForTier4)
+    && coldSpecJargonCount < 2;
+  const isArtLedSurface = ['marketing', 'vsl', 'crm', 'ecommerce', 'mobile-app'].includes(effArchForTier4);
+  const tier4SignalScore = (isBoneVermilionSpecSheet ? 2 : 0)
+    + (hasSyntheticCanvasWithoutRealMedia ? 1 : 0)
+    + (coldSpecJargonCount >= 2 ? 1 : 0)
+    + (coldSpecJargonCount >= 4 ? 1 : 0)
+    + (isArtLedSurface && monoNonCodeCount >= 8 ? 1 : 0);
+  const tier4SpecSheetSlop = !exemptHardwareSwiss && ((isArtLedSurface && (tier4SignalScore >= 2 || coldSpecJargonCount >= 2)) || tier4SignalScore >= 3);
+  const syntheticCanvasCrutch = !exemptHardwareSwiss && hasSyntheticCanvasWithoutRealMedia && ['marketing', 'vsl', 'ecommerce'].includes(effArchForTier4);
+  const artDirectionDeficit = ['marketing', 'ecommerce', 'vsl'].includes(effArchForTier4) && mediaPlateCount < 2 && !heroHasCommissionedMedia;
+
+  let artDirectionRichness = 0;
+  artDirectionRichness += Math.min(4, mediaPlateCount * 1.5 + (heroHasCommissionedMedia ? 1 : 0));
+  artDirectionRichness += Math.min(2, entityAnchorCount * 0.4);
+  artDirectionRichness += Math.min(2, (tonalStepCount >= 3 ? 1 : 0) + (nonTextFlatShare < 0.65 ? 1 : 0));
+  artDirectionRichness += (accentChroma >= 0.06 && !isBoneVermilionSpecSheet && !isBeigeCharcoalMonochrome) ? 2 : 0;
+  if (hasSyntheticCanvasWithoutRealMedia && !exemptHardwareSwiss) artDirectionRichness = Math.max(0, artDirectionRichness - 3);
+  if (isBoneVermilionSpecSheet && !exemptHardwareSwiss) artDirectionRichness = Math.max(0, artDirectionRichness - 3);
+  artDirectionRichness = +Math.max(0, Math.min(10, artDirectionRichness)).toFixed(1);
+
+  // 8g-2. CRM Workspace Ergonomics Telemetry (Attio × Folk × Clay standard)
+  const viewSwitchControls = visNodes.filter((el) => el.matches('[role="tab"], button, [role="button"]') && /\b(board|kanban|table|list|timeline|graph|pipeline)\b/i.test((el.textContent || '').trim()) && (el.textContent || '').trim().length <= 28);
+  const crmHasViewSwitcher = viewSwitchControls.length >= 2;
+  const crmHasContactDrawer = !!document.querySelector('[data-drawer],[data-dossier],[data-inspector],[role="dialog"],dialog,aside.drawer,.drawer,.dossier,.inspector,.slide-over');
+  const crmAvatarPhotoCount = [...document.querySelectorAll('img')].filter((img) => {
+    if (!isVis(img) || !(img.complete && img.naturalWidth > 0)) return false;
+    const r = img.getBoundingClientRect();
+    const cs = getComputedStyle(img);
+    const round = parseFloat(cs.borderTopLeftRadius) >= Math.min(r.width, r.height) * 0.35;
+    return r.width >= 16 && r.width <= 64 && Math.abs(r.width - r.height) <= 8 && (round || /avatar|portrait|owner|contact|member/i.test(`${img.className} ${img.alt || ''}`));
+  }).length;
+  const crmInitialsCircleCount = visNodes.filter((el) => {
+    if (el.closest('svg') || el.querySelector('img,svg')) return false;
+    const t = (el.textContent || '').trim();
+    if (!/^[A-Z]{1,2}$/.test(t)) return false;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return r.width >= 16 && r.width <= 64 && Math.abs(r.width - r.height) <= 6 && parseFloat(cs.borderTopLeftRadius) >= r.width * 0.4;
+  }).length;
+  let crmMaxChipsPerRow = 0;
+  for (const row of document.querySelectorAll('tbody tr, [role="row"], [data-deal-card], .deal-card, .kanban-card')) {
+    if (!isVis(row)) continue;
+    const chips = [...row.querySelectorAll('span, div, a')].filter((el) => {
+      if (!isVis(el) || el.children.length > 1) return false;
+      const t = (el.textContent || '').trim();
+      if (!t || t.length > 28) return false;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      const bg = toRGBA(cs.backgroundColor);
+      return r.height >= 16 && r.height <= 32 && r.width <= 180 && rad >= 6 && (bg[3] >= 0.08 || parseFloat(cs.borderTopWidth) >= 1) && /\b(chip|badge|pill|tag|stage|status)\b/i.test(clsStr(el));
+    }).length;
+    if (chips > crmMaxChipsPerRow) crmMaxChipsPerRow = chips;
+  }
+  const crmHasInlinePropertyEdit = !!document.querySelector('table select, .drawer select, [data-drawer] select, [data-inline-edit], [contenteditable="true"], .dossier select, .inspector select');
+  const crmHasCmdKOrSearch = !!document.querySelector('input[type="search"], input[placeholder*="search" i], input[aria-label*="search" i], [data-command-palette], kbd');
+  const crmTableSlop = docArchetype === 'crm' && (
+    (document.querySelectorAll('table').length >= 1 && !crmHasViewSwitcher && !crmHasContactDrawer)
+    || (crmInitialsCircleCount >= 4 && crmAvatarPhotoCount === 0)
+    || crmMaxChipsPerRow >= 4
+  );
+
+  // 8g-3. iOS 26 Native Mobile Ergonomics Telemetry
+  const mobileTabBars = [...document.querySelectorAll('nav, [role="tablist"], [data-tab-bar], .tab-bar, .bottom-tabs, .bottom-nav, .capsule-tabs')].filter((el) => {
+    if (!isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    const tabs = [...el.querySelectorAll('a, button, [role="tab"]')].filter(isVis);
+    return tabs.length >= 2 && r.height >= 40 && r.height <= 112 && (r.bottom >= vh - 96 || r.top >= vh * 0.68 || /tab-bar|bottom-tab|bottom-nav|capsule-tab/i.test(clsStr(el)));
+  });
+  const primaryMobileTabBar = mobileTabBars[0] || null;
+  const mobileBottomTabCount = primaryMobileTabBar ? [...primaryMobileTabBar.querySelectorAll('a, button, [role="tab"]')].filter(isVis).length : 0;
+  const bottomTabBarPresent = mobileBottomTabCount >= 3 && mobileBottomTabCount <= 5;
+  const bottomTabBarHeightPx = primaryMobileTabBar ? Math.round(primaryMobileTabBar.getBoundingClientRect().height) : 0;
+
+  let minTouchTargetPx = Infinity;
+  let touchTargetFailures = 0;
+  const interactiveMobileEls = visNodes.filter((el) => {
+    if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]):not(:disabled), select:not(:disabled)')) return false;
+    if (el.tagName === 'A' && el.closest('p, li') && !el.closest('nav, header, [role="tablist"]')) return false;
+    return true;
+  });
+  for (const el of interactiveMobileEls) {
+    const r = el.getBoundingClientRect();
+    const dim = Math.min(r.width, r.height);
+    if (dim < minTouchTargetPx) minTouchTargetPx = dim;
+    if (dim < 43.5) touchTargetFailures++;
+  }
+  if (!Number.isFinite(minTouchTargetPx)) minTouchTargetPx = 44;
+  minTouchTargetPx = Math.round(minTouchTargetPx);
+
+  const thumbZonePrimaryCta = interactiveMobileEls.some((el) => {
+    if (el.closest('footer')) return false;
+    const r = el.getBoundingClientRect();
+    const inThumbArc = r.top >= vh * 0.62 || (r.bottom >= vh * 0.68 && r.height >= 44);
+    const isCtaOrAction = el.matches('button, [role="button"], a.cta, a.btn, [data-primary-cta]') || r.height >= 44;
+    return inThumbArc && isCtaOrAction;
+  });
+
+  // Safe-area clearance: top primary content/interactive chrome should clear status bar / notch (>= 40px) or declare safe-area CSS;
+  // bottom interactive actions should not jam flush within 8px of the bottom screen edge without safe-area padding.
+  let hasSafeAreaCss = false;
+  for (const sheet of document.styleSheets) {
+    try {
+      for (const r of sheet.cssRules || []) {
+        if (/safe-area-inset/i.test(r.cssText || '')) { hasSafeAreaCss = true; break; }
+      }
+    } catch {}
+    if (hasSafeAreaCss) break;
+  }
+  const topInteractiveOverlap = interactiveMobileEls.some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.top < 24 && r.height < 48;
+  });
+  const bodyPadTop = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+  const mainEl = document.querySelector('main, .app-shell, .phone-screen, [data-mobile-shell]') || document.body;
+  const shellPadTop = Math.max(bodyPadTop, parseFloat(getComputedStyle(mainEl).paddingTop) || 0);
+  const topStatusBarEl = document.querySelector('.status-bar, .dynamic-island, [data-safe-area-top]');
+  const topClearance = topStatusBarEl ? topStatusBarEl.getBoundingClientRect().bottom : shellPadTop;
+  const firstVisibleTop = Math.min(...interactiveMobileEls.slice(0, 6).map((el) => el.getBoundingClientRect().top), 999);
+  const safeAreaRespected = vw > 480
+    ? true
+    : (!topInteractiveOverlap && (hasSafeAreaCss || topClearance >= 40 || firstVisibleTop >= 40));
+
+  const hasDetentedSheetOrDrawer = !!document.querySelector('[data-sheet], .sheet, .bottom-sheet, .detent-sheet, [role="dialog"], dialog, .grabber, .sheet-grabber');
+  let desktopWebLeakageCount = 0;
+  const webFooter = document.querySelector('footer');
+  if (webFooter && isVis(webFooter) && webFooter.querySelectorAll('a[href]').length >= 4) desktopWebLeakageCount++;
+  const mobileTopHeader = document.querySelector('header');
+  if (mobileTopHeader && isVis(mobileTopHeader) && mobileTopHeader.querySelectorAll('nav a[href], a[href]').length >= 4) desktopWebLeakageCount++;
+  const hasHamburgerOnly = !!document.querySelector('.hamburger, .menu-toggle, button[aria-label*="menu" i]') && !bottomTabBarPresent;
+  if (hasHamburgerOnly) desktopWebLeakageCount++;
+  const hasHorizontalOverflow390 = vw <= 430 ? overflow > 1 : false;
+  const mobileWebShrink = docArchetype === 'mobile-app' && (
+    desktopWebLeakageCount >= 1
+    || touchTargetFailures >= 3
+    || !safeAreaRespected
+    || hasHorizontalOverflow390
+  );
 
   return {
     width: vw,
@@ -2249,6 +2494,8 @@ export function collectStudioTelemetry(opts = {}) {
     heroWidgetCount,
     heroNestedBorderDepth,
     heroHasRealMedia,
+    heroHasCommissionedMedia,
+    heroHasProceduralCanvas,
     heroMediaWordCount,
     brand: {
       hasSvgLogoMark,
@@ -2266,6 +2513,7 @@ export function collectStudioTelemetry(opts = {}) {
     hero: {
       architectureGuess,
       isFullBleedBottomLeftClone,
+      justifiedCampaignFullbleed,
       mediaAreaRatio,
       hasInteractiveHeroControl,
       hasProductUiInHero,
@@ -2320,6 +2568,8 @@ export function collectStudioTelemetry(opts = {}) {
       gradientCount,
       canvasOklch,
       accentChroma,
+      accentLightness,
+      ...(accentOklch ? {accentOklch} : {}),
       isBeigeCharcoalMonochrome,
       hasSemanticStatusTokens,
     },
@@ -2391,6 +2641,46 @@ export function collectStudioTelemetry(opts = {}) {
       hasBespokeCanvasOrSvgViz,
       llmPersonaClicheHits,
       llmPersonaClicheCount: llmPersonaClicheHits.length,
+    },
+    tier4: {
+      isBoneVermilionSpecSheet,
+      hasSyntheticCanvasWithoutRealMedia,
+      coldSpecJargonCount,
+      coldSpecJargonHits,
+      entityAnchorCount,
+      artDirectionRichness,
+      explicitHardwareSwissGrid,
+      signalScore: tier4SignalScore,
+      tier4SpecSheetSlop,
+      syntheticCanvasCrutch,
+      artDirectionDeficit,
+    },
+    crm: {
+      hasViewSwitcher: crmHasViewSwitcher,
+      hasContactDrawer: crmHasContactDrawer,
+      maxRelationChipsPerRow: crmMaxChipsPerRow,
+      avatarPhotoCount: crmAvatarPhotoCount,
+      companyMarkCount: companyMarkSvgs.length,
+      initialsCircleCount: crmInitialsCircleCount,
+      entityAnchorCount: crmAvatarPhotoCount + companyMarkSvgs.length,
+      hasInlinePropertyEdit: crmHasInlinePropertyEdit,
+      hasCmdKOrSearch: crmHasCmdKOrSearch,
+      crmTableSlop,
+    },
+    mobile: {
+      viewportW: vw,
+      viewportH: vh,
+      mobileBottomTabCount,
+      bottomTabBarPresent,
+      bottomTabBarHeightPx,
+      minTouchTargetPx,
+      touchTargetFailures,
+      thumbZonePrimaryCta,
+      safeAreaRespected,
+      hasDetentedSheetOrDrawer,
+      desktopWebLeakageCount,
+      hasHorizontalOverflow390,
+      mobileWebShrink,
     },
     // Private diagnostics (not sent to MCP unless stripped, used locally by review_board & stderr)
     _diagnostics: {
@@ -2614,6 +2904,56 @@ export async function probeArchetype(page, archetype = '') {
       await searchLoc.fill('').catch(() => {});
     }
     checks.push(await tryClick('row-or-drawer', ['tbody tr button', 'tbody tr[tabindex]', '[data-drawer-open]', '[data-row-select]']));
+  } else if (detected === 'crm') {
+    checks.push(await tryClick('view-switch', ['[data-view]', '[role="tab"]', 'button:has-text("Board")', 'button:has-text("Kanban")', 'button:has-text("Table")', 'button:has-text("Timeline")']));
+    const searchLoc = page.locator('input[type="search"], input[placeholder*="search" i], input[aria-label*="search" i]').filter({visible: true}).first();
+    if (await searchLoc.count().catch(() => 0)) {
+      const before = await snapshotDom();
+      await searchLoc.fill('__no_match_zzz__').catch(() => {});
+      await page.waitForTimeout(120);
+      const after = await snapshotDom();
+      checks.push({name: 'filter-search', tested: true, changed: after.text !== before.text || after.rows !== before.rows});
+      await searchLoc.fill('').catch(() => {});
+      await page.waitForTimeout(80);
+    }
+    checks.push(await tryClick('record-drawer-open', ['[data-deal-card]', '.deal-card', '.kanban-card', 'tbody tr[tabindex]', 'tbody tr button', '[data-drawer-open]', '[data-row-select]']));
+    const stageSel = page.locator('.drawer select, [data-drawer] select, .dossier select, [role="dialog"] select, select[data-inline-edit]').filter({visible: true}).first();
+    if (await stageSel.count().catch(() => 0)) {
+      const before = await snapshotDom();
+      const opts = await stageSel.locator('option').allTextContents().catch(() => []);
+      if (opts.length >= 2) {
+        const cur = await stageSel.inputValue().catch(() => '');
+        const vals = await stageSel.locator('option').evaluateAll((els) => els.map((e) => e.value));
+        const nextVal = vals.find((v) => v !== cur) || vals[0];
+        await stageSel.selectOption(nextVal).catch(() => {});
+        await page.waitForTimeout(120);
+        const after = await snapshotDom();
+        checks.push({name: 'inline-property-mutate', tested: true, changed: after.text !== before.text || after.inputs !== before.inputs});
+      }
+    }
+    const noteInput = page.locator('textarea[data-note-input], input[data-note-input], textarea[placeholder*="note" i], input[placeholder*="note" i]').filter({visible: true}).first();
+    const noteBtn = page.locator('button[data-note-submit], button:has-text("Log note"), button:has-text("Add note"), button:has-text("Save note")').filter({visible: true}).first();
+    if (await noteInput.count().catch(() => 0) && await noteBtn.count().catch(() => 0)) {
+      const before = await snapshotDom();
+      await noteInput.fill('Follow-up scheduled with design lead').catch(() => {});
+      await noteBtn.click({timeout: 1500}).catch(() => {});
+      await page.waitForTimeout(120);
+      const after = await snapshotDom();
+      checks.push({name: 'note-append', tested: true, changed: after.text !== before.text && after.text.includes('Follow-up scheduled')});
+    }
+  } else if (detected === 'marketing') {
+    const heroMediaOk = await page.evaluate(() => [...document.querySelectorAll('img, video')].some((m) => {
+      const r = m.getBoundingClientRect();
+      return r.width >= 240 && r.height >= 140 && (m.tagName === 'VIDEO' ? (m.readyState >= 1 || !!m.getAttribute('poster')) : (m.complete && m.naturalWidth > 0));
+    }));
+    checks.push({name: 'hero-media-loaded', tested: true, changed: heroMediaOk});
+    checks.push(await tryClick('interactive-moment-state', ['[data-scene]', '[data-solar]', '[data-colorway]', '[data-finish]', '[data-variant]', '[role="radio"]', '[role="tab"]', 'button[aria-pressed]', 'input[type="range"]']));
+    checks.push(await tryClick('cta-conversion-path', ['[data-reserve]', '[data-add-to-bag]', 'button:has-text("Reserve")', 'button:has-text("Pre-order")', 'button:has-text("Add to bag")', 'button[aria-expanded]']));
+  } else if (detected === 'mobile-app') {
+    checks.push(await tryClick('bottom-tab-switch', ['[data-tab-bar] button', '[data-tab-bar] a', '.tab-bar button', '.tab-bar a', '.capsule-tabs button', '[role="tablist"] [role="tab"]']));
+    checks.push(await tryClick('detent-sheet-open', ['[data-sheet-open]', 'button:has-text("Boarding")', 'button:has-text("Details")', 'button:has-text("Add Stop")', 'button:has-text("Edit")', '[data-primary-cta]', 'button[aria-expanded]']));
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    checks.push({name: 'mobile-no-overflow', tested: true, changed: noOverflow});
   } else if (detected === 'ecommerce') {
     checks.push(await tryClick('variant-swatch', ['[data-variant]', '[data-finish]', '[role="radio"]', 'button[aria-pressed]', '[role="tab"]']));
     checks.push(await tryClick('add-to-bag-drawer', ['button:has-text("Add to bag")', 'button:has-text("Add to cart")', '[data-add-to-bag]', '[data-add-to-cart]']));
@@ -2654,6 +2994,7 @@ export async function measureUrl({
   screenshots = true,
   app = false,
   archetype = '',
+  lineage = '',
   probe = false,
 } = {}) {
   const url = new URL(rawUrl);
@@ -2694,11 +3035,15 @@ export async function measureUrl({
         await page.evaluate(() => document.fonts && document.fonts.ready);
         if (darkScheme) await activateDarkThemeIfDeclared(page);
 
-        const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype});
+        const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype, lineage});
         const kb = await probeKeyboard(page);
         const {_diagnostics, ...data} = raw;
         data.keyboard = kb.status;
-        if (probe && width >= 1200 && theme === themes[0]) {
+        const shouldProbe = probe && theme === themes[0] && (
+          (archetype === 'mobile-app' && width <= 480)
+          || (archetype !== 'mobile-app' && (width >= 1200 || width === widths[widths.length - 1]))
+        );
+        if (shouldProbe) {
           data.interactivity = await probeArchetype(page, archetype || _diagnostics.archetype);
           if (data.interactivity.testedCount > 0 && data.richness) {
             data.richness.interactiveStateVerified = data.inertActions === 0 && data.interactivity.passedCount > 0;
@@ -2782,10 +3127,10 @@ const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(
 if (isMain) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-  const valued = new Set(['--widths', '--themes', '--out', '--playwright', '--archetype']);
+  const valued = new Set(['--widths', '--themes', '--out', '--playwright', '--archetype', '--lineage']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!positional[0]) {
-    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--probe] [--out dir] [--playwright path]');
+    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--lineage id] [--probe] [--out dir] [--playwright path]');
     process.exit(2);
   }
   const expected = positional[1] ? JSON.parse(await readFile(positional[1], 'utf8')) : null;
@@ -2798,8 +3143,9 @@ if (isMain) {
     themes,
     dir: flag('out', '.seenry/review'),
     playwright: flag('playwright'),
-    app: args.includes('--app') || flag('archetype', '') === 'dashboard',
+    app: args.includes('--app') || ['dashboard', 'crm'].includes(flag('archetype', '')),
     archetype: flag('archetype', ''),
+    lineage: flag('lineage', ''),
     probe: args.includes('--probe'),
   });
   if (args.includes('--json')) {

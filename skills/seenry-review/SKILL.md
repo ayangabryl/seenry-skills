@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "6.0.0"
+  version: "7.0.0"
 ---
 
 # Seenry Review
@@ -33,7 +33,7 @@ Report what you can show: a measurement, a screenshot, a failing check, a rule w
 - truncated content with no way to reach the full value; an error with no way to recover
 - a semantic color used against its meaning (danger color on a safe action)
 - placeholder material shipped as final (gradient standing in for an image, lorem ipsum, fake testimonials)
-- **generic / AI-slop template shipped as finished** (purple/indigo gradient meshes, 3-col centered icon-in-circle feature cards, decorative eyebrow pills above every heading, untuned `Inter` with flat `1.5×–2.0×` H1:body scale, nested drop-shadowed cards, AI buzzwords like *Elevate / Seamless / Supercharge / Unlock / All-in-one*). A clean-but-bland SaaS template NEVER gets a **Ship** verdict — block it and cite the studio structural fix!
+- **generic / Tier-1–4 AI-slop template shipped as finished** (purple/indigo gradient meshes, 3-col centered icon-in-circle cards, hero pills, macOS `•••` dots, `Most popular` pricing clones, AI buzzwords, **OR** Tier-4 spec-sheet slop: `TIER4_SPEC_SHEET_SLOP` unprompted `#F5F4F0 + #E8491D` bone+vermilion + cold telemetry `LAT`/`EPOCH`/`Plate 02`, `SYNTHETIC_CANVAS_CRUTCH` procedural `<canvas>` waves standing in for hero art, `ART_DIRECTION_DEFICIT`, `CRM_TABLE_SLOP` bare gray static tables with initials circles, and `MOBILE_WEB_SHRINK` shrunk desktop web layouts on phone frames). A clean-but-bland template or Tier-4 spec sheet NEVER gets a **Ship** verdict — block it and cite the studio structural fix!
 
 **Never false-flag real studio idioms:** intentional `11–12.5px` tabular monospace archival indices/colophons (`A002`, `01 · IST 22:09`), monumental `>80px` editorial mastheads (`88–284px`), `1px` zero-shadow architectural grids, and deliberate `1.0×` Swiss monoscale are verified studio craft ([Studio DNA](../seenry/references/studio-dna.md)), not defects.
 

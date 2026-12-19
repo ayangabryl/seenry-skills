@@ -32,7 +32,9 @@ export const ARCHETYPES = {
   ecommerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220, wsFloor: 0.48},
   product: {inventoryFloor: 7, visFloor: 1, headLines: 2, headMaxSize: 160, wsFloor: 0.54},
   landing: {inventoryFloor: 5, visFloor: 0, headLines: 2, headMaxSize: 180, wsFloor: 0.56},
+  marketing: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 220, wsFloor: 0.56},
   dashboard: {inventoryFloor: 7, visFloor: 2, headLines: 2, headMaxSize: 64, wsFloor: 0.36},
+  crm: {inventoryFloor: 7, visFloor: 0, headLines: 2, headMaxSize: 44, wsFloor: 0.36},
   mobile: {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
   'mobile-app': {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
 };
@@ -219,7 +221,7 @@ export function judgeExecution(data, {allow = [], archetype: explicitArchetype =
     ? rawArch
     : (data.product ? 'product' : 'studio');
   const bar = ARCHETYPES[archetype];
-  const p = data.product || ((archetype === 'dashboard' || (archetype === 'landing' && data.isSoftwareLike)) ? data.fallbackProduct : null);
+  const p = data.product || ((archetype === 'dashboard' || archetype === 'crm' || (archetype === 'landing' && data.isSoftwareLike)) ? data.fallbackProduct : null);
   if (p && bar.inventoryFloor > 0) {
     const missing = KINDS.filter(k => !p.kinds.includes(k));
     const minKinds = (!data.product && archetype === 'landing') ? Math.max(bar.inventoryFloor, 6) : bar.inventoryFloor;
@@ -234,7 +236,7 @@ export function judgeExecution(data, {allow = [], archetype: explicitArchetype =
   const SEMANTIC_STATUS_HUES = new Set(['green', 'red', 'orange', 'yellow']);
   const nonSemanticFamilies = families.filter(f => !(f.product && SEMANTIC_STATUS_HUES.has(f.name) && f.share <= 0.12));
   // v5.0: allow 1 primary brand hue + 1 secondary accent + semantic status/chart hues without false multiHue warnings.
-  const maxHues = archetype === 'dashboard' ? 4 : (archetype === 'landing' || archetype === 'vsl' || archetype === 'pricing' || archetype === 'docs' || archetype === 'ecommerce' || Number(data.richness) >= 4) ? 3 : 2;
+  const maxHues = (archetype === 'dashboard' || archetype === 'crm') ? 4 : (archetype === 'landing' || archetype === 'marketing' || archetype === 'vsl' || archetype === 'pricing' || archetype === 'docs' || archetype === 'ecommerce' || archetype === 'mobile-app' || Number(data.richness) >= 4) ? 3 : 2;
   if (nonSemanticFamilies.length > maxHues && !allowed.has('multiHue')) notes.push(`${nonSemanticFamilies.length} saturated hue families outside the images (${nonSemanticFamilies.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): keep to <= ${maxHues} brand hues plus semantic status/chart colors [multiHue]`);
   const h = data.head;
   if (h && data.width >= 1200 && !allowed.has('bigHead')) {

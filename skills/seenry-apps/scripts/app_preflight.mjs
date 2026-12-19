@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mechanical slop count for app UI source (web prototypes, React Native, CSS, SwiftUI, Compose, Flutter). Counts, not taste.
+// Mechanical slop & iOS 26 / native mobile craft pre-flight for app UI source (web prototypes, React Native, Expo, CSS, SwiftUI, Compose, Flutter).
 // node app_preflight.mjs <file or dir>... [--json]   exits 1 when any check fails
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join, extname} from 'node:path';
@@ -21,9 +21,12 @@ for (const m of all.matchAll(/#([0-9a-f]{3}|[0-9a-f]{6})\b/gi)) { let h = m[1]; 
 for (const m of all.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/gi)) colors.push(hsl(+m[1], +m[2], +m[3]));
 for (const m of all.matchAll(/(?:0x|Color\(0xFF|Color\(0xff)([0-9a-fA-F]{6})\b/g)) colors.push(hsl(...[0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16))));
 for (const m of all.matchAll(/red:\s*([\d.]+)\s*,\s*green:\s*([\d.]+)\s*,\s*blue:\s*([\d.]+)/g)) { const v = [m[1], m[2], m[3]].map(Number); const k = v.some(x => x > 1) ? 1 : 255; colors.push(hsl(...v.map(x => x * k))); }
-// The palettes the skills list as generated: cream or warm off-white with terracotta, clay or rust.
+// The palettes the skills list as generated: cream + terracotta, OR Tier-4 warm-stone #F5F4F0 + vermilion #E8491D.
 const creamGround = colors.some(([h, s, l]) => l > 0.88 && h >= 20 && h < 60 && s > 0.12);
 const terracotta = colors.some(([h, s, l]) => h >= 8 && h < 32 && s > 0.35 && l > 0.3 && l < 0.7);
+const boneStoneHex = /#(?:f5f4f0|f3f2ee|f4f3ed|f6f5f1|f5f3ee)\b/i.test(all);
+const vermilionHex = /#(?:e8491d|e5533d|ff2f00|e2452a|c74025|e04018)\b/i.test(all);
+const tier4SpecSheet = boneStoneHex && vermilionHex;
 
 const status = h => h < 15 || h >= 345 || (h >= 90 && h < 165) || (h >= 30 && h < 55);
 const fam = h => Math.round(h / 30) % 12;
@@ -37,6 +40,7 @@ const warm = greys.filter(([h]) => h >= 15 && h < 75).length, cool = greys.filte
 const radii = new Set();
 for (const m of all.matchAll(/border(?:-[a-z-]+)?-radius\s*:\s*([^;}"']+)/gi)) for (const v of m[1].match(/[\d.]+px/g) || []) radii.add(parseFloat(v));
 for (const m of all.matchAll(/borderRadius\s*:\s*([\d.]+)/g)) radii.add(+m[1]);
+for (const m of all.matchAll(/cornerRadius\s*:\s*([\d.]+)/g)) radii.add(+m[1]);
 const scale = [...radii].filter(r => r > 4 && r < 40).sort((a, b) => a - b);
 
 const visible = src.filter(([f]) => /\.(html?|jsx|tsx|vue|svelte)$/.test(f)).map(([, s]) => s.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, m => m.replace(/\/\/[^\n]*/g, ''))).join('\n');
@@ -47,6 +51,18 @@ const fonts = new Set([...all.matchAll(/(?:font-family|--[\w-]*(?:font|-f-)[\w-]
 const starts = new Set([...visible.matchAll(/>\s*(get started|start now|let'?s go|begin|start)\s*</gi)].map(m => m[1].toLowerCase()));
 const html = src.filter(([f]) => /\.html?$/.test(f));
 const head = html.flatMap(([f, s]) => [!/<!doctype html>/i.test(s) && `${f}: no <!doctype html>`, !/<meta[^>]+charset/i.test(s) && `${f}: no <meta charset="utf-8">`, !/<meta[^>]+name=["']?viewport/i.test(s) && `${f}: no viewport meta`].filter(Boolean));
+
+// iOS 26 / React Native / SwiftUI safe-area, touch-target, haptics, and MOBILE_WEB_SHRINK checks
+const hasNativeSource = src.some(([f]) => /\.(swift|kt|dart|jsx|tsx)$/.test(f));
+const hasSafeAreaHandling = /\b(?:SafeAreaView|SafeAreaProvider|useSafeAreaInsets|safeAreaInset|safeAreaPadding|EdgesIgnoringSafeArea|ignoresSafeArea|WindowInsets|SafeArea\(|env\(safe-area-inset-|safe-area-top|safe-area-bottom|padding-top\s*:\s*(?:4[7-9]|5\d|6\d)px|padding-bottom\s*:\s*(?:3[0-9]|4\d|8\d)px)/i.test(all);
+const hasHaptics = /\b(?:expo-haptics|Haptics\.|impactAsync|selectionAsync|notificationAsync|sensoryFeedback|UIImpactFeedbackGenerator|UISelectionFeedbackGenerator|UINotificationFeedbackGenerator|HapticFeedback|performHapticFeedback)\b/.test(all);
+const undersizedTouchHits = [
+  ...all.matchAll(/(?:button|\.btn|\.tab-item|Pressable|TouchableOpacity|a\[role=["']?button)[^{]*\{[^}]*\b(?:height|min-height)\s*:\s*([1-3]?\d(?:\.\d+)?)px/gi),
+  ...all.matchAll(/\.frame\([^)]*(?:minWidth|width|minHeight|height)\s*:\s*([1-3]?\d(?:\.\d+)?)\b/gi),
+].filter(m => parseFloat(m[1]) > 0 && parseFloat(m[1]) < 44);
+const hasDesktopWebFooter = /<footer\b[^>]*>[\s\S]{0,1200}?(?:grid-template-columns|footer-col|footer-links|sitemap|©\s*20\d\d[\s\S]{0,400}<a\b)/i.test(all);
+const headerNavLinks = (all.match(/<header\b[^>]*>[\s\S]{0,1200}?<\/header>/i)?.[0] || '').match(/<a\b[^>]*href=/gi) || [];
+const hasMobileWebShrink = hasDesktopWebFooter || headerNavLinks.length >= 4;
 
 // Generated tells that screenshot critics miss: tracked uppercase labels, numbered labels, italic accent words,
 // monospace used as texture and dots in front of text.
@@ -72,7 +88,12 @@ for (const r of roots) for (const lp of [join(r, '.seenry', 'look.md'), join(r, 
 const checks = [
   ['one accent', accentFams.length <= 1, accentFams.length ? `non-status hue families: ${accentFams.join(', ')}` : 'neutrals and status colors only'],
   ['one grey family', !(warm >= 3 && cool >= 3), `warm greys ${warm}, cool greys ${cool}`],
-  ['radius scale', scale.length <= 6, `${scale.length} radii between 5 and 39: ${scale.join(', ') || 'none'} (state the scale as a rule)`],
+  ['concentric radii', scale.length <= 4 ? true : scale.length <= 6 ? 'warn' : false, `${scale.length} structural radii between 5 and 39: ${scale.join(', ') || 'none'} (target <= 3–4 concentric squircles)`],
+  ['safe areas (iOS 26)', hasSafeAreaHandling ? true : (hasNativeSource ? false : 'warn'), hasSafeAreaHandling ? 'safe-area insets / 59pt+34pt clearance present' : 'missing SafeAreaView / useSafeAreaInsets / .safeAreaInset / env(safe-area-inset-*)'],
+  ['haptics wired', hasHaptics ? true : (hasNativeSource ? 'warn' : true), hasHaptics ? 'native haptics detected' : (hasNativeSource ? 'no expo-haptics / .sensoryFeedback / HapticFeedback found' : 'n/a (web prototype)')],
+  ['touch targets >=44pt', undersizedTouchHits.length === 0, undersizedTouchHits.length ? `${undersizedTouchHits.length} interactive control(s) declared under 44pt/px` : 'all declared controls >= 44pt'],
+  ['no MOBILE_WEB_SHRINK', !hasMobileWebShrink, hasMobileWebShrink ? `desktop web leakage detected (footer=${hasDesktopWebFooter}, headerNavLinks=${headerNavLinks.length}); use native 3–5 bottom tab bar & spring sheets` : 'native mobile chrome'],
+  ['no TIER4_SPEC_SHEET', !tier4SpecSheet, tier4SpecSheet ? 'warm-stone #F5F4F0 + vermilion #E8491D Tier-4 spec-sheet palette detected on mobile' : 'clear'],
   ['no emoji in UI', emoji.length === 0, emoji.length ? `${emoji.length}: ${[...new Set(emoji)].join(' ')}` : 'none'],
   ['gradients', gradients <= 2 || 'warn', `${gradients} (each needs a reason from the reference look)`],
   ['type families', fonts.size <= 2, [...fonts].join(', ') || 'system'],

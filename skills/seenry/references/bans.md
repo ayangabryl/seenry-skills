@@ -1,6 +1,15 @@
 # Bans
 
-The habits that make a page read as AI-generated or Level-2 Tailwind/v0 template slop. Never ship these unless the person asks for one by name or their Seenry taste lists it under Allowed. Enforced across `detect.mjs`, `measure.mjs`, `review_board.mjs`, `check.mjs`, `critic.mjs` and MCP `design_review`.
+The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template slop, or Tier-4 Tech-Brutalist Vermilion spec-sheet slop. Never ship these unless the person asks for one by name or their Seenry taste lists it under Allowed. Enforced across `detect.mjs`, `measure.mjs`, `review_board.mjs`, `check.mjs`, `critic.mjs` and MCP `design_review`.
+
+## Tier-4 Tech-Brutalist Vermilion Spec-Sheet & Surface Bans (Hard Cap <= 72 / C)
+
+- **`TIER4_SPEC_SHEET_SLOP`**: unprompted `#F5F4F0` stone + `#E8491D` vermilion + `<canvas>` squiggle or `LAT`/`EPOCH`/`Plate 02` copy. Commit to 1 of 12 domain-true [Studio Lineages](studio-lineages.md); vermilion is hardware-only.
+- **`SYNTHETIC_CANVAS_CRUTCH`**: procedural sine-wave or particle `<canvas>` standing in for hero art on marketing, VSL or e-commerce. Stage commissioned photography, tactile 3D, editorial illustration or live product UI.
+- **`ART_DIRECTION_DEFICIT`**: sparse wireframe boxes or empty gradients when `artDirection >= 4` calls for cohesive visual craft. Ship >= 2 art-directed media plates with unified lighting, lens and color grade.
+- **`CRM_TABLE_SLOP`**: bare static gray table with initials circles, >= 4 chips/row and zero view switcher or contact drawer. Ship warm multi-view kanban/table, slide-over dossier drawer, inline edits and real avatars.
+- **`MOBILE_WEB_SHRINK`**: desktop header, web footer, hamburger primary nav or < 44pt targets shrunk onto a phone frame. Use iOS 26 safe areas, 3–5 bottom tabs, thumb-zone CTAs and spring detented sheets.
+- **DACH / LLM monoculture**: recycled names (`Hendrik Vermeer`, `Lukas Brenner`, `Martin Lindqvist`, `Soren Lindholm`) or font colophons. Use globally diverse human names and authentic brand voice.
 
 ## Tier-3 v0 / Tailwind / Tremor SaaS Template Bans (Hard Cap <= 72 / C)
 
@@ -19,7 +28,7 @@ The habits that make a page read as AI-generated or Level-2 Tailwind/v0 template
 
 - **`FIRST_SCREEN_WORD_BLOAT`**: > 55 marketing words (> 110 total with staged UI/workbench) in `y < 900`, or > 14-word headlines. Calibrate word budget to hero architecture.
 - **`HERO_ELEMENT_CLUTTER`**: > 3 unrelated clutter widgets or nested border depth >= 2 in Screen 1. Stage one clean architectural centerpiece instead of floating collage cards.
-- **`HERO_TEMPLATE_CLICHE`**: cloned full-bleed stock photo + bottom-left white text stack repeated across domains. Rotate across the 8 [Studio Lineages](studio-lineages.md) with whisper scrims (`<= 0.35α`).
+- **`HERO_TEMPLATE_CLICHE`**: cloned full-bleed stock photo + bottom-left white text stack repeated across domains. Rotate across the 12 [Studio Lineages](studio-lineages.md) with whisper scrims (`<= 0.35α`).
 - **`FAKE_TEXT_MEDIA`**: fake text-inside-SVG posters or text-heavy media frames without `<img>`/`<video>`/`<canvas>`. Keep `< 15` overlaid words (`>= 25` is a blocker) + 1 quiet play trigger.
 - **`SECTION_RHYTHM_MONOTONY`**: consecutive cloned sections or >= 3 sections sharing one grid skeleton. Rotate layout grammar, column ratio, surface polarity, width, and proof type down the scroll.
 - **`VISUAL_RICHNESS_DEFICIT`**: sparse empty wireframe lacking media, product depth, tonal steps, or focal artifact. Restraint amplifies craft only when the underlying artifact is rich and real.
@@ -62,7 +71,7 @@ The habits that make a page read as AI-generated or Level-2 Tailwind/v0 template
 
 | Studio idiom | Real Seenry benchmark | How it differs from slop |
 | --- | --- | --- |
-| **`11–12.5px` tabular monospace catalog indices & colophons** | Aino (`A002 SANDISK`), Lué Studio (`01 · IST 22:09`), Spiral (`episode_1c88a4`), Mosby's Files | Real provenance, taxonomy, timestamps or measured telemetry — unboxed, never tinted pill eyebrows. |
+| **`11–12.5px` tabular monospace catalog indices & colophons** | Aino (`A002 SANDISK`), Lué Studio (`01 · IST 22:09`), Spiral (`episode_1c88a4`), Mosby's Files | Real provenance, taxonomy, timestamps or measured telemetry — unboxed, never tinted pill eyebrows or fake GPS/plate cosplay. |
 | **Monumental editorial mastheads (`88–284px`)** | RXK Studio (`120px`), Pangram Pangram (`145px`), Dennis Snellenberg (`216px`), Bürocratik (`284px`) | Deliberate `4×–16×` optical scale at weight `300–500` with tight tracking (`-0.03em` to `-0.05em`). |
 | **Deliberate `1.0×` Swiss archival monoscale** | The New Company (`13px` Neue Haas), Are.na (`12.5/19.2px`), Fey (`21px` letter) | Grid position, ink contrast, open paper and hairlines replace size scaling across the whole surface. |
 | **Earned `1px` architectural hairline grids & ledgers** | RXK Studio, Spiral, Vercel (`0px–2px` sharp corners, `0` drop shadows) | Crisp zero-shadow geometry aligning real columns/indices, never rounded Russian-doll boxes. |

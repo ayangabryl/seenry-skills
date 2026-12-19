@@ -65,13 +65,19 @@ const INSTRUMENT_ITALIC_CSS_RE = /(?:h1|h2|\.hero|\.display)[^{]*\{[^}]*(?:Instr
 const STUDIO_ARCHETYPE_DEFAULTS = {
   vsl: {maxShadows: 2, maxBadges: 3},
   dashboard: {maxShadows: 2, maxBadges: 8},
+  crm: {maxShadows: 2, maxBadges: 10},
   landing: {maxShadows: 2, maxBadges: 4},
+  marketing: {maxShadows: 2, maxBadges: 4},
   pricing: {maxShadows: 2, maxBadges: 4},
   ecommerce: {maxShadows: 4, maxBadges: 5},
   studio: {maxShadows: 0, maxBadges: 2},
   docs: {maxShadows: 2, maxBadges: 6},
   'mobile-app': {maxShadows: 3, maxBadges: 5},
 };
+
+export const WARM_STONE_HEX_RE = /#(?:f5f4f0|f3f2ee|f4f3ed|f6f5f1|f5f3ee)\b/i;
+export const VERMILION_HEX_RE = /#(?:e8491d|e5533d|ff2f00|e2452a|c74025|e04018)\b/i;
+export const TIER4_TELEMETRY_PROSE_RE = /\b(LAT\s*\d{1,2}\.\d|LON\s*\d{1,3}\.\d|EPOCH\s*[\d./-]+|VERNIER|OSCILLOSCOPE|TELEMETRY\s+CORRIDOR|DATUM\s*\/\/|SPEC\s*\/\/\s*\d+|CALIBRATION\s+INDEX|SIGNAL\s+FLOOR|INSTRUMENT\s+NO\.\s*\d+|REV\.\s*\d+(?:\.\d+)?\s*\/\/|PLATE\s*0\d|TYPESET\s+IN\s+[A-Z]|SET\s+IN\s+(?:NEWSREADER|INSTRUMENT|GEIST|SWITZER|INTER|IBM\s+PLEX)|MONOGRAPH\s+REV\.)\b/gi;
 
 const HEAVY_WEIGHT_CSS_RE = /([^{}]+)\{([^{}]*font-weight\s*:\s*(?:800|900|black|extrabold)\b[^{}]*)\}/gi;
 const HEAVY_UI_SELECTOR_RE = /(?:^|[\s,>~+])(?:body|p|td|th|tr|li|button|\.btn|\.cta|nav\s+a|label|input|select|textarea)\b/i;
@@ -87,6 +93,113 @@ const CHARCOAL_MONOCHROME_ACCENT_RE = /--(?:accent|primary|brand|cta)[^:]*:\s*#(
 const SERIF_DISPLAY_RE = /(?:Newsreader|Instrument\s*Serif|Fraunces|EB\s*Garamond|Source\s*Serif\s*4|Libre\s*Baskerville|Playfair|Cormorant|Hedvig\s*Letters)/i;
 const MONO_META_RE = /(?:Geist\s*Mono|IBM\s*Plex\s*Mono|JetBrains\s*Mono|Berkeley\s*Mono|Commit\s*Mono|SF\s*Mono|Fira\s*Code|ui-monospace)/i;
 const CSS_RULE_BLOCK_RE = /([^{}]+)\{([^{}]+)\}/g;
+const CLINICAL_ELEVATED_RE = /\belevated\s+(?:uric\s+acid|cortisol|glucose|insulin|inflammation|blood\s+pressure|cholesterol|triglycerides|homocysteine|ferritin|(?:hs-)?crp|apob|ldl|a1c|hba1c|lipids?|enzymes?|biomarkers?|markers?|tsh|creatinine|bilirubin|heart\s+rate|levels?|risk)\b/gi;
+const IOS_LIQUID_GLASS_SEL_RE = /(?:tab-?bar|tabbar|bottom-?nav|bottom-?tab|dock|capsule|sheet|drawer|modal|nav|header|toolbar|pill|strip|overlay|floating|glass-?bar|liquid)/i;
+
+const hexToOklch = (hex) => {
+  const h = String(hex || '').replace('#', '').trim();
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return null;
+  const lin = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  const R = lin(parseInt(full.slice(0, 2), 16));
+  const G = lin(parseInt(full.slice(2, 4), 16));
+  const B = lin(parseInt(full.slice(4, 6), 16));
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const Bk = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return {L, C: Math.hypot(A, Bk), H: (Math.atan2(Bk, A) * 180 / Math.PI + 360) % 360};
+};
+
+// Deep dark pigments (e.g. Deep Juniper #18352D L=0.30 C=0.038, Lacquered Forest #1C3429 L=0.30 C=0.036)
+// naturally sit at lower OKLCH chroma than mid-tone accents while pure charcoals sit at C < 0.010.
+const isMonochromeOklch = (L, C) => (L < 0.36 ? C < 0.020 : C < 0.045);
+
+const splitTopLevelComma = (str) => {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      parts.push(str.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(str.slice(start).trim());
+  return parts;
+};
+
+const extractBalancedFnArgs = (val, fnName) => {
+  const re = new RegExp(`\\b${fnName}\\s*\\(`, 'i');
+  const m = re.exec(val);
+  if (!m) return null;
+  let depth = 1;
+  const bodyStart = m.index + m[0].length;
+  for (let i = bodyStart; i < val.length; i++) {
+    if (val[i] === '(') depth++;
+    else if (val[i] === ')') {
+      depth--;
+      if (depth === 0) return val.slice(bodyStart, i);
+    }
+  }
+  return null;
+};
+
+const parseDesktopFontSizePx = (rawVal) => {
+  const val = String(rawVal || '').trim();
+  if (!val) return NaN;
+  const clampInner = extractBalancedFnArgs(val, 'clamp');
+  if (clampInner !== null) {
+    const args = splitTopLevelComma(clampInner);
+    if (args.length >= 3) return parseDesktopFontSizePx(args[2]);
+    return NaN;
+  }
+  const minInner = extractBalancedFnArgs(val, 'min');
+  if (minInner !== null) {
+    const nums = splitTopLevelComma(minInner).map(parseDesktopFontSizePx).filter(Number.isFinite);
+    return nums.length ? Math.min(...nums) : NaN;
+  }
+  const maxInner = extractBalancedFnArgs(val, 'max');
+  if (maxInner !== null) {
+    const nums = splitTopLevelComma(maxInner).map(parseDesktopFontSizePx).filter(Number.isFinite);
+    return nums.length ? Math.max(...nums) : NaN;
+  }
+  const plainM = val.match(/^([\d.]+)(px|rem|em)$/i);
+  if (!plainM) return NaN;
+  const unit = plainM[2].toLowerCase();
+  return unit === 'px' ? parseFloat(plainM[1]) : parseFloat(plainM[1]) * 16;
+};
+
+const maskMobileMediaBlocks = (source) => {
+  const masked = source.replace(/\/\*[\s\S]*?\*\//g, s => s.replace(/[^\n]/g, ' '));
+  const chars = [...masked];
+  const mediaRe = /@media\b([^{;]+)\{/gi;
+  let m;
+  while ((m = mediaRe.exec(masked))) {
+    const cond = m[1] || '';
+    const maxM = cond.match(/(?:max-width\s*:\s*|width\s*<=?\s*)([\d.]+)(px|rem|em)/i);
+    if (!maxM) continue;
+    const maxPx = maxM[2].toLowerCase() === 'px' ? parseFloat(maxM[1]) : parseFloat(maxM[1]) * 16;
+    if (!(maxPx < 1024)) continue;
+    const openIdx = m.index + m[0].length - 1;
+    let depth = 1;
+    let endIdx = openIdx + 1;
+    while (endIdx < masked.length && depth > 0) {
+      if (masked[endIdx] === '{') depth++;
+      else if (masked[endIdx] === '}') depth--;
+      endIdx++;
+    }
+    for (let i = m.index; i < endIdx; i++) {
+      if (chars[i] !== '\n') chars[i] = ' ';
+    }
+  }
+  return chars.join('');
+};
 
 const isArchivalMonoContext = (snippet) => {
   const s = String(snippet || '');
@@ -226,17 +339,19 @@ const extractHtmlProseCopy = (source, ext) => {
 const lineOf = (source, index) => source.slice(0, Math.max(0, index)).split('\n').length;
 
 /** Scan one file's text deterministically and return structured findings. */
-export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0} = {}) {
+export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0, lineage = ''} = {}) {
   const ext = extname(filePath).toLowerCase() || '.html';
   const raw = stripCommentsAndCode(String(content || ''), ext);
   const archAttr = raw.match(/data-seenry-archetype\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
   const richAttr = Number(raw.match(/data-seenry-richness\s*=\s*["']([1-5])["']/i)?.[1] || 0);
+  const linAttr = raw.match(/data-seenry-lineage\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
   const effArch = (archetype || archAttr || 'landing').toLowerCase();
-  const effRich = richness || richAttr || (effArch === 'ecommerce' ? 4 : effArch === 'dashboard' || effArch === 'docs' ? 2 : 3);
+  const effLineage = (lineage || linAttr || '').toLowerCase();
+  const effRich = richness || richAttr || (effArch === 'ecommerce' || effArch === 'marketing' ? 4 : effArch === 'dashboard' || effArch === 'docs' ? 2 : 3);
   const policy = STUDIO_ARCHETYPE_DEFAULTS[effArch] || STUDIO_ARCHETYPE_DEFAULTS.landing;
   const maxShadows = effRich >= 4 ? Math.max(policy.maxShadows, 4) : effRich <= 2 ? 0 : policy.maxShadows;
   const hasMonoscale = /data-seenry-monoscale/i.test(raw);
-  const isDashboard = effArch === 'dashboard' || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
+  const isDashboard = effArch === 'dashboard' || effArch === 'crm' || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
 
   const findings = [];
   const push = (code, severity, message, idx = 0, fix = '') => {
@@ -265,20 +380,23 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_DEFAULT_TAILWIND_BLUE', 'high', `Default Tailwind blue/indigo classes (${twBlue.slice(0, 3).map(x => x[0]).join(', ')}).`, twBlue[0].index, 'Bind semantic brand tokens instead of raw default blue utilities.');
   }
 
-  // 3. AI buzzword copy (strictly visible HTML/JSX prose — never JS object keys like `elevated:` in .js files)
+  // 3. AI buzzword copy (strictly visible HTML/JSX prose — never JS object keys like `elevated:` in .js files or clinical biomarker phrases)
   const copy = extractVisibleCopy(raw, ext);
   const proseCopy = extractHtmlProseCopy(raw, ext);
-  const buzzHit = proseCopy ? proseCopy.match(AI_BUZZWORD_RE) : null;
+  const proseWithoutClinical = proseCopy ? proseCopy.replace(CLINICAL_ELEVATED_RE, ' ') : '';
+  const buzzHit = proseWithoutClinical ? proseWithoutClinical.match(AI_BUZZWORD_RE) : null;
   if (buzzHit) {
     push('AI_BUZZWORD_COPY', 'high', `AI buzzword copy detected: "${buzzHit[0]}".`, raw.toLowerCase().indexOf(buzzHit[0].toLowerCase()), 'Replace vague hype with concrete audience, mechanism, and measurable proof.');
   }
 
-  // 4. VSL scam / fake scarcity & countdown timers
+  // 4. VSL scam / fake scarcity & countdown timers (allow live transit/boarding ETAs on mobile-app)
   const scamHit = copy.match(VSL_SCAM_RE);
   if (scamHit && (effArch === 'vsl' || effArch === 'ecommerce' || effArch === 'pricing' || /countdown\s+timer|ends in|expires in|spots? left|value\s*[—–-]\s*(?:yours\s*)?free/i.test(scamHit[0]))) {
     push('VSL_SCAM_SLOP', 'high', `Scammy scarcity / fake-urgency pattern detected: "${scamHit[0]}".`, raw.toLowerCase().indexOf(scamHit[0].toLowerCase()), 'Use honest deliverables, verifiable proof, and a plain-spoken risk-reversal guarantee.');
   }
   for (const m of raw.matchAll(FAKE_TIMER_DOM_RE)) {
+    const isCountdownOnly = /countdown/i.test(m[0]) && !/urgency-timer|scarcity-bar|fake-toast|exit-intent|live-buyer/i.test(m[0]);
+    if (effArch === 'mobile-app' && isCountdownOnly) continue;
     push('VSL_SCAM_SLOP', 'high', `Urgency/scarcity widget marker "${m[0].slice(0, 60)}" detected.`, m.index, 'Remove countdown timers, exit-intent hostage modals, and fake live-buyer toasts.');
   }
   if (effArch === 'pricing') {
@@ -297,8 +415,19 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_EYEBROW_SPAM', 'high', `${eyebrows.length} decorative eyebrow/pill badges detected.`, eyebrows[0].index, 'Let section headings carry hierarchy; keep quiet unboxed tabular mono solely for real indices/timestamps.');
   }
 
-  // 6. Frosted glassmorphism spam
-  const glassHits = [...raw.matchAll(GLASS_CSS_RE), ...raw.matchAll(GLASS_CLASS_RE)];
+  // 6. Frosted glassmorphism spam (allows authentic iOS 26 Liquid Glass floating controls on mobile-app)
+  const isMobileLiquidGlass = effArch === 'mobile-app' || effLineage === 'tactile-native-mobile';
+  const glassCssHits = [...raw.matchAll(GLASS_CSS_RE)].filter((m) => {
+    if (!isMobileLiquidGlass) return true;
+    const sel = selectorAt(raw, m.index);
+    return !(sel && IOS_LIQUID_GLASS_SEL_RE.test(sel));
+  });
+  const glassTwHits = [...raw.matchAll(GLASS_CLASS_RE)].filter((m) => {
+    if (!isMobileLiquidGlass) return true;
+    const around = raw.slice(Math.max(0, m.index - 120), m.index + m[0].length + 60);
+    return !IOS_LIQUID_GLASS_SEL_RE.test(around);
+  });
+  const glassHits = [...glassCssHits, ...glassTwHits];
   if (glassHits.length >= 2 && effRich < 5) {
     push('AI_GLASSMORPHISM_SPAM', 'high', `${glassHits.length} frosted glassmorphism blur declarations detected.`, glassHits[0].index, 'Use crisp matte opaque surfaces and 1px hairlines instead of blurred glass cards.');
   }
@@ -583,24 +712,24 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 19. v5.0 Static AI_BEIGE_SLOP / PALETTE_MONOTONY (2026 warm paper + charcoal + serif + mono convergence)
+  // 19. v5.0 Static AI_BEIGE_SLOP / PALETTE_MONOTONY (2026 warm paper + charcoal + serif + mono convergence;
+  //     calibrated in OKLCH so deep dark pigments like #18352D / #1C3429 are recognized as rich color, not charcoal)
   if (!/data-seenry-brand-palette/i.test(raw)) {
     const warmPaperHit = WARM_BEIGE_PAPER_RE.exec(raw);
     const charcoalHit = CHARCOAL_MONOCHROME_ACCENT_RE.exec(raw);
     const serifHit = SERIF_DISPLAY_RE.exec(raw);
     const monoHit = MONO_META_RE.exec(raw);
-    const hasAccentHueToken = /--(?:accent|brand|primary)[^:]*:\s*(?:#(?!([0-9a-f])\1{5}|[0-9a-f]{2}[0-9a-f]{2}[0-9a-f]{2}\b)(?:[0-9a-f]{6})|oklch\(\s*[\d.]+%?\s+0?\.(?:0[7-9]|[1-9]))/i.test(
-      raw.replace(/--(?:accent|brand|primary)[^:]*:\s*#(?:0[0-9a-f]|1[0-9a-f]|2[0-9a-f]|3[0-3][0-9a-f]|e[0-9a-f]|f[0-9a-f])[0-9a-f]{4}\b/gi, '')
-    );
-    const isNearNeutralHex = (hex) => {
-      const h = hex.replace('#', '');
-      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
-      if (full.length !== 6) return true;
-      const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
-      return (Math.max(r, g, b) - Math.min(r, g, b)) < 26;
-    };
     const accentHexes = [...raw.matchAll(/--(?:accent|brand|primary|cta)[^:]*:\s*(#[0-9a-f]{3,6})\b/gi)].map(m => m[1]);
-    const hasRealBrandHex = accentHexes.some(h => !isNearNeutralHex(h));
+    const hasRealBrandHex = accentHexes.some((h) => {
+      const lch = hexToOklch(h);
+      return lch ? !isMonochromeOklch(lch.L, lch.C) : false;
+    });
+    const hasOklchAccent = [...raw.matchAll(/--(?:accent|brand|primary|cta)[^:]*:\s*oklch\(\s*([\d.]+)(%?)\s+([\d.]+)/gi)].some((m) => {
+      const L = m[2] === '%' ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+      const C = parseFloat(m[3]);
+      return Number.isFinite(L) && Number.isFinite(C) && !isMonochromeOklch(L, C);
+    });
+    const hasAccentHueToken = hasRealBrandHex || hasOklchAccent;
     if (warmPaperHit && (charcoalHit || !hasRealBrandHex) && serifHit && monoHit && !hasAccentHueToken) {
       const sev = effArch === 'studio' ? 'warn' : 'high';
       push('AI_BEIGE_SLOP', sev, `2026 AI Beige/Editorial clone detected (${warmPaperHit[0]} warm paper + monochrome charcoal + ${serifHit[0]} + ${monoHit[0]}).`, warmPaperHit.index, 'Commit to a domain-authentic palette with an intentional brand hue and semantic status tokens instead of warm-paper monochrome serif+mono.');
@@ -618,7 +747,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         return prims >= 2;
       });
     });
-    if (!hasLogoMark && ['landing', 'vsl', 'dashboard', 'ecommerce', 'pricing'].includes(effArch)) {
+    if (!hasLogoMark && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
       push('BRAND_IDENTITY_THIN', 'high', 'Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> without padding decorative icon counts.');
     }
   }
@@ -730,23 +859,24 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   }
 
   // 28. TIMID_DISPLAY_TENSION: desktop marketing H1 max font-size < 56px (< 3.5rem)
+  //     Parses the desktop max (3rd arg) of clamp(min, pref, max) and ignores mobile @media (max-width) overrides.
   if (!isDashboard && effArch !== 'docs' && effArch !== 'mobile-app' && !hasMonoscale) {
-    const cssNoComments = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
-    for (const m of cssNoComments.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
+    const desktopCss = maskMobileMediaBlocks(raw);
+    let maxDesktopPx = NaN;
+    let maxRuleIdx = 0;
+    for (const m of desktopCss.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
       const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
       if (!fzM) continue;
-      const val = fzM[1].trim();
-      let maxPx = NaN;
-      const clampM = val.match(/clamp\([^,]+,[^,]+,\s*([\d.]+)(px|rem)\s*\)/i);
-      if (clampM) maxPx = clampM[2].toLowerCase() === 'rem' ? parseFloat(clampM[1]) * 16 : parseFloat(clampM[1]);
-      else {
-        const plainM = val.match(/^([\d.]+)(px|rem)$/i);
-        if (plainM) maxPx = plainM[2].toLowerCase() === 'rem' ? parseFloat(plainM[1]) * 16 : parseFloat(plainM[1]);
+      const px = parseDesktopFontSizePx(fzM[1]);
+      if (Number.isFinite(px) && px > 16) {
+        if (!Number.isFinite(maxDesktopPx) || px > maxDesktopPx) {
+          maxDesktopPx = px;
+          maxRuleIdx = m.index || 0;
+        }
       }
-      if (Number.isFinite(maxPx) && maxPx > 16 && maxPx < 56) {
-        push('TIMID_DISPLAY_TENSION', 'high', `Timid desktop display H1 max size ${Math.round(maxPx)}px (<56px; marketing requires >=56px / >=3.4× body or explicit 1.0× monoscale).`, m.index || 0, 'Raise desktop display H1 to 56–120px (3.8×–7.5×) at weight 400–500 with tight negative tracking (-0.03em to -0.045em).');
-        break;
-      }
+    }
+    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < 56) {
+      push('TIMID_DISPLAY_TENSION', 'high', `Timid desktop display H1 max size ${Math.round(maxDesktopPx)}px (<56px; marketing requires >=56px / >=3.4× body or explicit 1.0× monoscale).`, maxRuleIdx, 'Raise desktop display H1 to 56–120px (3.8×–7.5×) at weight 400–500 with tight negative tracking (-0.03em to -0.045em).');
     }
   }
 
@@ -775,12 +905,86 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 31. LLM_PERSONA_CLICHE: recycled cross-project AI persona & startup names
+  // 31. LLM_PERSONA_CLICHE: recycled cross-project AI & Tier-4 DACH industrial persona/startup names
   if (copy) {
-    const personaRe = /\b(Maya Chen|David Okafor|Elena Vance|Marcus Vance|Sarah Jenkins|Alex Rivera|Acme Corp(?:oration)?|Kitepay|Vektor|NordicLine|Atlas Hardware)\b/i;
+    const personaRe = /\b(Maya Chen|David Okafor|Elena Vance|Marcus Vance|Sarah Jenkins|Alex Rivera|Acme Corp(?:oration)?|Kitepay|Vektor|NordicLine|Atlas Hardware|Hendrik Vermeer|Lukas Brenner|Martin Lindqvist|Soren Lindholm|Koning\s*&\s*Van\s*Dijk|Heller Precision|Nordhavn Clearing)\b/i;
     const pHit = copy.match(personaRe);
     if (pHit) {
-      push('LLM_PERSONA_CLICHE', 'high', `Recycled LLM persona/company cliché detected: "${pHit[0]}".`, raw.toLowerCase().indexOf(pHit[0].toLowerCase()), 'Use grounded, domain-authentic names and realistic entities unique to this brief.');
+      push('LLM_PERSONA_CLICHE', 'high', `Recycled LLM/DACH persona or company cliché detected: "${pHit[0]}".`, raw.toLowerCase().indexOf(pHit[0].toLowerCase()), 'Use grounded, globally diverse human names and realistic entities unique to this brief.');
+    }
+  }
+
+  // =========================================================================
+  // v7.0 Tier-4 Tech-Brutalist Vermilion Spec-Sheet, CRM & Mobile CI Detectors
+  // =========================================================================
+
+  // 32. TIER4_SPEC_SHEET_SLOP & SYNTHETIC_CANVAS_CRUTCH (spares explicit hardware swiss-architectural-grid builds!)
+  {
+    const stoneHit = WARM_STONE_HEX_RE.exec(raw);
+    const vermilionHit = VERMILION_HEX_RE.exec(raw);
+    const warmStoneVermilionPair = !!(stoneHit && vermilionHit);
+    const hasCanvasEl = /<canvas\b/i.test(raw);
+    const hasRealMediaEl = /<(?:img|video|picture)\b/i.test(raw);
+    const syntheticCanvasWithoutMedia = hasCanvasEl && !hasRealMediaEl && !isDashboard && effArch !== 'docs';
+    const coldText = proseCopy || copy;
+    const coldTelemetryHits = coldText ? [...coldText.matchAll(TIER4_TELEMETRY_PROSE_RE)] : [];
+    const isExplicitHardwareSwiss = (effLineage === 'swiss-architectural-grid' || /data-seenry-hardware\s*=\s*["']?true["']?/i.test(raw))
+      && ['landing', 'docs', 'studio', 'pricing'].includes(effArch)
+      && coldTelemetryHits.length < 2;
+
+    if (!isExplicitHardwareSwiss) {
+      const tier4Score = (warmStoneVermilionPair ? 2 : 0)
+        + (syntheticCanvasWithoutMedia ? 1 : 0)
+        + (coldTelemetryHits.length >= 2 ? 1 : 0)
+        + (coldTelemetryHits.length >= 4 ? 1 : 0);
+      const artSurface = ['marketing', 'vsl', 'crm', 'ecommerce', 'mobile-app'].includes(effArch);
+      if ((artSurface && tier4Score >= 2) || tier4Score >= 3 || (artSurface && coldTelemetryHits.length >= 2)) {
+        const reasons = [];
+        if (warmStoneVermilionPair) reasons.push(`${stoneHit[0]}+${vermilionHit[0]} bone/vermilion`);
+        if (syntheticCanvasWithoutMedia) reasons.push('<canvas> without <img>/<video>');
+        if (coldTelemetryHits.length) reasons.push(`${coldTelemetryHits.length} cold telemetry/colophon hit(s): ${coldTelemetryHits.slice(0, 2).map(m => m[0]).join(', ')}`);
+        push('TIER4_SPEC_SHEET_SLOP', 'high', `Tier-4 Tech-Brutalist Vermilion Spec-Sheet AI slop detected (${reasons.join('; ')}).`, (vermilionHit || stoneHit || coldTelemetryHits[0])?.index || 0, 'Commit to 1 of 12 domain-true Studio Lineages with a living chromatic world and commissioned art direction; vermilion is strictly hardware-only.');
+      }
+      if (syntheticCanvasWithoutMedia && ['marketing', 'vsl', 'ecommerce'].includes(effArch)) {
+        push('SYNTHETIC_CANVAS_CRUTCH', 'high', `Procedural <canvas> standing in for hero art direction on ${effArch} with 0 <img>/<video> media plates.`, raw.search(/<canvas\b/i), 'Replace procedural <canvas> waves/oscilloscopes with commissioned editorial photography, tactile 3D, film frame, or bespoke illustration.');
+      }
+    }
+  }
+
+  // 33. CRM_TABLE_SLOP (archetype === 'crm'): bare static gray table without switcher/drawer, initials circles, or row chip soup
+  if (effArch === 'crm' && ['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const hasTable = /<table\b/i.test(raw);
+    const hasViewSwitcher = /\b(?:kanban|board|timeline|graph|view-switch|role\s*=\s*["']tablist["'])\b/i.test(raw);
+    const hasDrawer = /\b(?:drawer|dossier|inspector|detail-pane|slide-over|data-drawer|role\s*=\s*["']dialog["']|<dialog)\b/i.test(raw);
+    const initialsSpans = [...raw.matchAll(/<(?:span|div)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*avatar[^"']*["'][^>]*>\s*[A-Z]{1,2}\s*<\/(?:span|div)>/g)];
+    const hasAvatarImg = /<img\b[^>]*class(?:Name)?\s*=\s*["'][^"']*avatar|class(?:Name)?\s*=\s*["'][^"']*avatar[^"']*["'][^>]*>\s*<img\b/i.test(raw);
+    const rowWithChipSoup = [...raw.matchAll(/<tr\b[^>]*>([\s\S]{0,1800}?)<\/tr>/gi)]
+      .some((m) => (m[1].match(/class(?:Name)?\s*=\s*["'][^"']*\b(?:chip|badge|pill|tag)\b/gi) || []).length >= 4);
+    const crmIssues = [];
+    if (hasTable && !hasViewSwitcher && !hasDrawer) crmIssues.push('bare static <table> with zero view switcher and zero contact dossier drawer');
+    if (initialsSpans.length >= 4 && !hasAvatarImg) crmIssues.push(`${initialsSpans.length} bare initials avatar circles with 0 photographic avatars`);
+    if (rowWithChipSoup) crmIssues.push('>=4 chips/badges stuffed inside a single table row (cap <=2)');
+    if (crmIssues.length) {
+      push('CRM_TABLE_SLOP', 'high', `CRM table slop detected: ${crmIssues.join('; ')}.`, raw.search(/<table\b|avatar/i), 'Build a warm Attio×Folk spatial CRM with switchable Board/Table/Timeline views, slide-over contact drawer, inline property edits, real portraits, and <=2 chips/row.');
+    }
+  }
+
+  // 34. MOBILE_WEB_SHRINK (archetype === 'mobile-app'): desktop web chrome/footer/hamburger/tiny tap targets shrunk onto mobile
+  if (effArch === 'mobile-app') {
+    const hasDesktopWebFooter = /<footer\b[^>]*>[\s\S]{0,1800}?(?:footer-col|footer-links|sitemap|grid-template-columns|©\s*20\d\d[\s\S]{0,400}<a\b)/i.test(raw);
+    const headerBlock = raw.match(/<header\b[^>]*>([\s\S]{0,1800}?)<\/header>/i)?.[1] || '';
+    const headerLinks = (headerBlock.match(/<a\b[^>]*href=/gi) || []).length;
+    const hasBottomTabs = /\b(?:tab-bar|tabbar|bottom-nav|bottom-tabs|capsule-tabs|role\s*=\s*["']tablist["'])\b/i.test(raw);
+    const hasHamburgerOnly = /class(?:Name)?\s*=\s*["'][^"']*\b(?:hamburger|menu-toggle|mobile-menu-btn)\b/i.test(raw) && !hasBottomTabs;
+    const undersizedBtns = [...raw.matchAll(/(?:button|\.btn|\.cta|\.tab-item)[^{]*\{[^}]*\b(?:height|min-height)\s*:\s*([1-3]?\d(?:\.\d+)?)px/gi)]
+      .filter((m) => parseFloat(m[1]) > 0 && parseFloat(m[1]) < 44);
+    const mobileIssues = [];
+    if (hasDesktopWebFooter) mobileIssues.push('multi-column desktop web <footer>');
+    if (headerLinks >= 4) mobileIssues.push(`${headerLinks} horizontal desktop top-nav links`);
+    if (hasHamburgerOnly) mobileIssues.push('hamburger drawer replacing native 3–5 bottom tab bar');
+    if (undersizedBtns.length >= 3) mobileIssues.push(`${undersizedBtns.length} interactive controls under 44px height`);
+    if (mobileIssues.length) {
+      push('MOBILE_WEB_SHRINK', 'high', `Shrunk desktop web layout on mobile-app: ${mobileIssues.join('; ')}.`, raw.search(/<footer\b|<header\b|hamburger|button/i), 'Use iOS 26 safe areas (59pt/34pt), 49pt 3–5 bottom tab bar, thumb-zone primary CTA (y>=62%), >=44pt touch targets, and spring detented bottom sheets.');
     }
   }
 
@@ -847,11 +1051,12 @@ const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(
 if (isMain) {
   const args = process.argv.slice(2);
   const flag = (n, d = '') => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
-  const valued = new Set(['--archetype', '--richness']);
+  const valued = new Set(['--archetype', '--richness', '--lineage']);
   const targets = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   const result = detectPaths(targets, {
     archetype: flag('archetype', ''),
     richness: Number(flag('richness', '0')) || 0,
+    lineage: flag('lineage', ''),
   });
   if (args.includes('--json')) {
     console.log(JSON.stringify(result, null, 2));
