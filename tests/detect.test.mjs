@@ -104,26 +104,66 @@ test('detect.mjs protects authentic studio idioms (11px tabular mono indices, >8
   assert.equal(detectPaths([studioFile]).blockers, 0);
 });
 
-test('detect.mjs enforces v4.2 HEAVY_BOLD_SLOP, HARSH_BORDER_SLOP, and DROP_SHADOW_SLOP while sparing micro-rings & floating popovers', () => {
+test('detect.mjs enforces v5.0 calibrated HEAVY_BOLD_SLOP, HARSH_BORDER_SLOP, and DROP_SHADOW_SLOP while permitting production 600 UI, <=0.24α rims & layered elevation', () => {
   const heavySlop = scanSource(`<!doctype html><html data-seenry-archetype="dashboard"><style>
     body { background: #fafafa; color: #09090b; font-family: "Geist", sans-serif; }
-    h1 { font-size: 24px; font-weight: 800; }
-    .kpi { font-weight: 700; }
-    button { font-weight: 700; border: 2px solid #141517; }
-    .card { border: 1px solid #cbcccc; box-shadow: 0 12px 32px rgba(0,0,0,0.14); }
-  </style><body><h1>Treasury</h1><div class="kpi">$1.2M</div><div class="card">Data</div><button>Approve</button></body></html>`, 'v42-slop.html');
+    td { font-weight: 800; }
+    button { font-weight: 900; border: 2px solid #000000; }
+    .card { border: 2px solid #141517; box-shadow: 0 24px 48px rgba(0,0,0,0.28); }
+    .glow { box-shadow: 0 0 32px rgba(99,102,241,0.45); }
+  </style><body><h1>Treasury</h1><table><tr><td>$1.2M</td></tr></table><div class="card glow">Data</div><button>Approve</button></body></html>`, 'v50-slop.html');
   const codes = new Set(heavySlop.map(f => f.code));
   assert.ok(codes.has('HEAVY_BOLD_SLOP'), `missing HEAVY_BOLD_SLOP in ${JSON.stringify([...codes])}`);
   assert.ok(codes.has('HARSH_BORDER_SLOP'), `missing HARSH_BORDER_SLOP in ${JSON.stringify([...codes])}`);
   assert.ok(codes.has('DROP_SHADOW_SLOP'), `missing DROP_SHADOW_SLOP in ${JSON.stringify([...codes])}`);
 
-  // Tailwind utility equivalents
-  const twSlop = scanSource(`<div class="border-2 border-zinc-300"><h2 class="font-bold">Revenue</h2><button class="font-extrabold">Save</button></div>`, 'tw.tsx', {archetype: 'dashboard'});
+  // Production Stripe/Linear/Ramp fixture: 600 UI labels, 700 KPI, crisp border-zinc-300 / 1.5px active border, tasteful layered shadow
+  const prodClean = scanSource(`<!doctype html><html data-seenry-archetype="landing"><style>
+    :root { --accent: #0f766e; }
+    body { background: #ffffff; color: #09090b; font-family: "Schibsted Grotesk", sans-serif; }
+    h1 { font-size: 56px; font-weight: 600; letter-spacing: -0.03em; }
+    .kpi { font-weight: 700; }
+    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.08); }
+    .tab.active { border: 1.5px solid rgba(0,0,0,0.20); }
+    button { font-weight: 600; border: 1px solid rgba(0,0,0,0.18); }
+    th { font-weight: 600; color: #52525b; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+  </style><body><h1>Treasury engine</h1><div class="kpi">$1.2M</div><div class="card">Data</div><button>Launch</button></body></html>`, 'prod-clean.html');
+  assert.equal(prodClean.filter(f => f.severity === 'high').length, 0, JSON.stringify(prodClean));
+
+  // v5.0 static checks: AI_BEIGE_SLOP, BRAND_IDENTITY_THIN, SECTION_RHYTHM_MONOTONY
+  const beigeClone = scanSource(`<!doctype html><html data-seenry-archetype="landing"><style>
+    :root { --bg: #f5f3ee; --accent: #161614; }
+    body { background: var(--bg); color: #161614; font-family: "Hanken Grotesk", sans-serif; }
+    h1 { font-family: "Newsreader", serif; font-size: 56px; }
+    .meta { font-family: "Geist Mono", monospace; font-size: 11px; }
+  </style><body>
+    <header><a href="/">Kestrel</a></header>
+    <main>
+      <section class="split"><h1>Customs cleared</h1></section>
+      <section class="split"><h2>Lane A</h2></section>
+      <section class="split"><h2>Lane B</h2></section>
+      <section class="split"><h2>Lane C</h2></section>
+    </main>
+  </body></html>`, 'beige-clone.html');
+  const beigeCodes = new Set(beigeClone.map(f => f.code));
+  assert.ok(beigeCodes.has('AI_BEIGE_SLOP'), `missing AI_BEIGE_SLOP in ${JSON.stringify([...beigeCodes])}`);
+  assert.ok(beigeCodes.has('BRAND_IDENTITY_THIN'), `missing BRAND_IDENTITY_THIN in ${JSON.stringify([...beigeCodes])}`);
+  assert.ok(beigeCodes.has('SECTION_RHYTHM_MONOTONY'), `missing SECTION_RHYTHM_MONOTONY in ${JSON.stringify([...beigeCodes])}`);
+
+  // Synced hasDistinctFont check: Schibsted Grotesk / Geist / Archivo / Bricolage / DM Sans / Plus Jakarta Sans / Source Serif 4 / Libre Baskerville
+  for (const font of ['Schibsted Grotesk', 'Geist', 'Archivo', 'Bricolage Grotesque', 'DM Sans', 'Plus Jakarta Sans', 'Source Serif 4', 'Libre Baskerville']) {
+    const res = scanSource(`<!doctype html><html data-seenry-archetype="landing"><style>h1 { font-family: Inter, sans-serif; } body { font-family: "${font}", sans-serif; }</style><body><h1>Hello</h1></body></html>`, 'font.html');
+    assert.ok(!res.some(f => f.code === 'AI_GENERIC_FONT_DEFAULT'), `font ${font} should be recognized by hasDistinctFont`);
+  }
+
+  // Tailwind utility equivalents for weight obesity & heavy border
+  const twSlop = scanSource(`<div class="border-4 border-black"><td class="font-extrabold">Row</td><p class="font-black">Heavy</p></div>`, 'tw.tsx', {archetype: 'dashboard'});
   const twCodes = new Set(twSlop.map(f => f.code));
   assert.ok(twCodes.has('HEAVY_BOLD_SLOP'), JSON.stringify([...twCodes]));
   assert.ok(twCodes.has('HARSH_BORDER_SLOP'), JSON.stringify([...twCodes]));
 
-  // Whisper-clean ElevenLabs / Metalab / Pentagram fixture passes with 0 blockers (sparing 1px micro-ring + floating popover!)
+  // Whisper-clean ElevenLabs / Metalab / Pentagram fixture passes with 0 blockers
   const elevenClean = scanSource(`<!doctype html><html data-seenry-archetype="dashboard"><style>
     body { background: #fafafa; color: #09090b; font-family: "Geist", sans-serif; }
     h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }

@@ -37,17 +37,31 @@ test('editorial and studio archetypes allow bold >80px display headlines (RXK 12
   }
 });
 
-test('a second hue across the page is a note, and the level reference can allow it', () => {
-  const data = page({hues: [[190, 700000], [8, 120000]], productHues: []});
-  assert.match(judgeExecution(data).notes[0], /2 saturated hue families.*teal.*red.*\[multiHue\]/);
-  assert.deepEqual(judgeExecution(data, {allow: ['multiHue']}).notes, []);
+test('v5.0 allows brand hue + secondary accent + semantic status hues, while flagging >3 unrelated hues', () => {
+  const twoHue = page({hues: [[190, 700000], [8, 120000]], productHues: []});
+  assert.deepEqual(judgeExecution(twoHue).notes, []);
+  const fourHue = page({hues: [[190, 400000], [260, 200000], [320, 200000], [50, 200000]], productHues: []});
+  assert.match(judgeExecution(fourHue).notes[0], /4 saturated hue families.*\[multiHue\]/);
+  assert.deepEqual(judgeExecution(fourHue, {allow: ['multiHue']}).notes, []);
 });
 
-test('a status hue that is small on the page still counts inside the product view', () => {
+test('semantic status hues inside a product view do not false-flag multiHue, and dashboard never skips missing data-seenry-product', () => {
   const data = page({hues: [[190, 990000], [8, 3000], [150, 2000]], productHues: [[190, 60000], [8, 3000]]});
   const {families, notes} = judgeExecution(data);
   assert.deepEqual(families.map(f => f.name), ['teal', 'red']);
-  assert.match(notes[0], /red 5% of the product view/);
+  assert.deepEqual(notes, []);
+
+  const dashOmitted = judgeExecution({
+    width: 1440,
+    product: null,
+    fallbackProduct: {el: 'main', w: 1200, h: 800, kinds: ['primary action'], vis: [], explicit: false},
+    isSoftwareLike: true,
+    chart: false,
+    hues: [],
+    productHues: [],
+    head: {size: 24, weight: 500, lines: 1, text: 'Treasury'},
+  }, {archetype: 'dashboard'});
+  assert.ok(dashOmitted.thinProduct.some(t => t.includes('PRODUCT_DEPTH_MISSING')), JSON.stringify(dashOmitted));
 });
 
 test('reds on both sides of zero degrees are one family', () => {

@@ -18,10 +18,21 @@ Let prospective clients, curators, or collaborators judge authorship, taste, and
 4. **Exposed Inline Filtering (Multi-Work Archives):** Typographic `Discipline / Year / View: Grid | Index` controls inline on a `1px` hairline that genuinely filter the DOM live — zero heavy sidebar dropdowns.
 5. **Direct Case-Study Proof, Enquiry & Colophon:** Concrete project outcomes and roles leading to a direct human commission enquiry drawer/link + monumental footer wordmark.
 
+## 2b. Hero Architecture Diversity Matrix & Required Production Artifacts
+
+| Hero Architecture | When to Use | Layout & Media Grammar |
+| --- | --- | --- |
+| **Monumental Kinetic / Poster Type** *(Bürocratik / Pangram / Dennis Snellenberg)* | Foundries, cultural institutions, motion & brand studios | Giant tightly tracked lettering (`72–280px`, `0.85–1.00` leading) owning the fold; minimal chrome or floating bottom dock |
+| **Asymmetric Editorial Statement** *(The Bones Co. / RXK / DAIKUHARA)* | Architecture, monographs, luxury craft, advisories | Open paper (`70–85%` void), off-center 3-link nav or vertical spine, diagonal counterbalance with unbordered artifact plate |
+| **Floating Artifact Constellation** *(Cosmos / Aino / Ang Studio)* | Visual archives, creative direction reels, moodboards | Concise promise surrounded by choreographed varied-aspect imagery plates supplying 100% of chroma |
+| **Campaign Full-Bleed** *(Earned Photography Only)* | Bespoke studio/editorial photography with natural negative space | Zero heavy dark scrim stacks (`<= 0.35α`); never recycle stock moody architecture + bottom-left white text |
+
+**Required Production Artifacts:** bespoke SVG monogram or deliberate foundry wordmark, unified icon stroke parity when UI icons appear, live inline filtering (`Discipline / Year / View: Grid | Index`), varied exhibition plate cadence (`2-up → asymmetric void → panoramic → 3-up contact strip → ruled ledger`), pointer-intent hover previews on work index rows, and cohesive art-directed photographic grading. Avoid reflexive warm-beige paper + charcoal monochrome + serif + mono garnish unless genuinely domain-earned. Strip all `data-seenry-*` attributes from final HTML.
+
 ## 4. Numeric Ergonomic Floors
 - **Whitespace:** `66–85%` (`D1`). **Display:Body:** `3.4×–16.2×` (`88–284px` desktop, `44–64px` phone) with `-0.03em` to `-0.05em` tracking and `0.95–1.05` leading — OR deliberate `1.0×` Swiss monoscale (`12.5–13px`).
 - **Nav budget:** `3–5` top links (`Menu | Brand | City time`) OR floating bottom dock (`Bürocratik`).
-- **Shadows:** `0` drop shadows; `0–4px` sharp corners (or cohesive `10px` media plates across the whole archive).
+- **Elevation & Corners:** `0` resting card shadows on archival modes (subtle popover/preview elevation allowed on interactive index previews); `0–4px` sharp corners (or cohesive `10px` media plates across the whole archive).
 - **Protected Studio Idioms:** `11–12.5px` tabular mono provenance, `> 80px` editorial mastheads, `1px` hairline grids, and `1.0×` monoscale are authentic craft — never false-flagged.
 
 ## 5. Domain Anti-Slop Traps to Kill

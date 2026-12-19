@@ -1,5 +1,25 @@
 # Changelog
 
+## 5.0.0
+
+### Production Craft Overhaul (Dual-Track Scoring, Anti-Template-Cloning & Positive Craft Signals)
+
+- **Uniform `v5.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`).
+- **Dual-Track Production Craft Standard (`SKILL.md`, `bans.md`, 5 archetype mechanics playbooks):** replaces the sterile quiet-luxury wireframe dogma (`0 shadows`, `400–500` ceiling, `<=40w` hero, `700w` page cap) with shipped production calibration across **10 distinct hero architectures**, domain-authentic color palettes with semantic status/chart tokens, `400–700` weight discipline (`500–600` UI labels/buttons/`th` allowed), tasteful layered elevation (`0 1px 2px` + `0 8px 24–32px rgba(0,0,0,<=0.10)`), real geometric SVG brand marks, unified icon libraries (`lucide`/`phosphor`), real chart libraries (`echarts`/`chart.js`/`recharts`), anti-template-cloning section rhythm, and zero `data-seenry-*` attributes leaked into final production HTML.
+- **New v5.0 Positive-Craft & Tier-2 Anti-Clone Detectors (`detect.mjs`, `measure.mjs`, `review_board.mjs`, `execution_bar.mjs`):**
+  - `AI_BEIGE_SLOP` / `PALETTE_MONOTONY`: catches the 2026 LLM convergence of warm paper/stone + charcoal monochrome CTA + serif display + monospace metadata garnish.
+  - `BRAND_IDENTITY_THIN`: catches missing geometric SVG brand marks in `<header>` or icon-starved marketing/dashboard UIs and inconsistent icon stroke widths.
+  - `SECTION_RHYTHM_MONOTONY`: fingerprints per-section layout grammar and flags consecutive cloned sections or `>= 3` repeated identical grid skeletons.
+  - `HERO_TEMPLATE_CLICHE`: catches the cloned full-bleed photo + bottom-left white text stack repeated across unrelated domains.
+  - `PRODUCT_DEPTH_MISSING`: never silently skips when `[data-seenry-product]` is omitted on `dashboard`/`landing` software surfaces.
+  - `VISUAL_RICHNESS_DEFICIT`: catches sparse wireframe prototypes lacking media/UI depth, tonal stepping, charts, icons, and interactive states, plus adds a positive Production Craft summary line in `review_board.mjs`.
+- **Reconciled & Calibrated Rules:**
+  - Synced `hasDistinctFont` in `detect.mjs` across all 16+ pairings (`Schibsted Grotesk`, `Geist`, `Archivo`, `Bricolage Grotesque`, `DM Sans`, `Plus Jakarta Sans`, `Source Serif 4`, `Libre Baskerville`) and reconciled `bans.md` font guidance.
+  - Relaxed `DROP_SHADOW_SLOP` (blocks muddy heavy spam / neon glow, spares refined layered product/popover elevation), `HEAVY_BOLD_SLOP` (allows `400–700`, `600` UI chrome), and `HARSH_BORDER_SLOP` (allows `<=0.24α` crisp control rims and `1.5–2px` active indicators).
+  - Removed `tooMuchCopy > 700` page cap and `weights.length > 3` blocker (warn at `> 5`); allowed crisp `12–14px` sans UI labels (`>=4.5:1` AA) instead of forcing monospace loopholes; eliminated `dotText` false positives inside status cells, badges, and lists; fixed `measure.mjs` `hasPanelSurface` RGB delta (`7` → `18`) and `rowWashCount` chroma (`0.012` → `0.045`); raised `execution_bar.mjs` `maxHues` so brand + semantic status/chart hues pass cleanly.
+- **Blind Studio Critic v5.0 (`critic.mjs`):** added `visual_richness_depth`, `identity_originality`, `section_rhythm_variety`, and `production_believability` axes with a **Hard Prototype Cap (`<= 6/10`)** when any of those axes is `<= 5` or `wireframe_prototype === true`.
+- **Regression Suite (`tests/v50-production-craft.browser.test.mjs`):** validates v5.0 catches real Tier-2 clone/beige/brand-thin/prototype defects on v4.3 `sable-vsl` and `kestrel-customs`.
+
 ## 4.3.0
 
 ### First-Screen Agency Restraint Law (`FIRST_SCREEN_WORD_BLOAT`, `HERO_ELEMENT_CLUTTER`, `FAKE_TEXT_MEDIA`)

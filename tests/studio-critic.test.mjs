@@ -20,9 +20,13 @@ const EXPECTED_AXES = [
   'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
+  'visual_richness_depth',
+  'identity_originality',
+  'section_rhythm_variety',
+  'production_believability',
 ];
 
-test('critic.mjs and evals/level/run.mjs score all 8 studio axes alongside execution, impact, human_authorship, and looks_ai', () => {
+test('critic.mjs and evals/level/run.mjs score all 12 v5.0 studio axes alongside execution, impact, human_authorship, and looks_ai', () => {
   assert.deepEqual(STUDIO_AXES, EXPECTED_AXES);
   assert.deepEqual(EVAL_AXES, EXPECTED_AXES);
   assert.equal(ANTI_SLOP_CAP, 6);
@@ -33,6 +37,7 @@ test('critic.mjs and evals/level/run.mjs score all 8 studio axes alongside execu
     assert.ok(criticSchema.properties.scores.required.includes(axis), `critic schema missing ${axis}`);
   }
   assert.ok(criticSchema.required.includes('generic_template'));
+  assert.ok(criticSchema.required.includes('wireframe_prototype'));
 
   for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'human_authorship', 'looks_ai', 'generic_template', 'below_reference']) {
     assert.ok(EVAL_SCHEMA.required.includes(axis), `eval schema missing ${axis}`);
@@ -54,6 +59,10 @@ const fullScores = (overrides = {}) => ({
   domain_mechanics_conversion: 9,
   copy_authenticity: 9,
   zero_slop: 9,
+  visual_richness_depth: 9,
+  identity_originality: 9,
+  section_rhythm_variety: 9,
+  production_believability: 9,
   execution: 9,
   impact: 9,
   human_authorship: 9,
@@ -73,6 +82,31 @@ const fullScores = (overrides = {}) => ({
   mobile: 9,
   overall: 9,
   ...overrides,
+});
+
+test('critic Hard Prototype Cap clamps sparse wireframe prototypes (<= 6/10 impact & overall)', () => {
+  const protoVerdict = {
+    generic_template: false,
+    wireframe_prototype: true,
+    scores: fullScores({impact: 9, overall: 9, visual_richness_depth: 5, identity_originality: 5, production_believability: 5}),
+    slop: [],
+    ai_tells: [],
+  };
+  const capped = applyStudioCaps(protoVerdict);
+  assert.equal(capped.prototype_capped, true);
+  assert.ok(capped.scores.impact <= 6);
+  assert.ok(capped.scores.overall <= 6);
+  assert.equal(capped.capped.by, 'prototype_cap');
+
+  const lowBelievability = applyStudioCaps({
+    generic_template: false,
+    wireframe_prototype: false,
+    scores: fullScores({impact: 9, overall: 9, production_believability: 5}),
+    slop: [],
+    ai_tells: [],
+  });
+  assert.equal(lowBelievability.prototype_capped, true);
+  assert.ok(lowBelievability.scores.overall <= 6);
 });
 
 test('critic Hard Anti-Slop Cap clamps a clean generic SaaS template to <= 6/10 impact and overall', () => {

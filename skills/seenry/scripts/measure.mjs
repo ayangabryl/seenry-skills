@@ -119,12 +119,29 @@ export function collectStudioTelemetry(opts = {}) {
     return {L, C: Math.hypot(A, Bk), H: (Math.atan2(Bk, A) * 180 / Math.PI + 360) % 360};
   };
 
+  const hiddenVisCache = new WeakMap();
+  const isAncestorHidden = (el) => {
+    const chain = [];
+    let hidden = false;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      if (hiddenVisCache.has(n)) { hidden = hiddenVisCache.get(n); break; }
+      chain.push(n);
+      const ns = getComputedStyle(n);
+      if (ns.display === 'none' || ns.visibility === 'hidden' || ns.visibility === 'collapse' || Number(ns.opacity) <= 0.01) {
+        hidden = true;
+        break;
+      }
+    }
+    for (const n of chain) hiddenVisCache.set(n, hidden);
+    return hidden;
+  };
+
   const isVis = (el) => {
     if (!el || el.nodeType !== 1) return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 0.5 || r.height <= 0.5) return false;
+    if (isAncestorHidden(el)) return false;
     const s = getComputedStyle(el);
-    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) <= 0.01) return false;
     if (r.width <= 2 && r.height <= 2 && (s.overflow === 'hidden' || s.clip === 'rect(0px, 0px, 0px, 0px)')) return false;
     if (el.closest('[aria-hidden="true"], template, script, style, noscript')) return false;
     return true;
@@ -709,13 +726,13 @@ export function collectStudioTelemetry(opts = {}) {
       }
     }
 
-    // Full-width pastel alert row washes (#fbecec) or mint KPI slabs (#e6f2ee)
+    // Full-width pastel alert row washes (#fbecec) or saturated KPI slabs (v5.0 chroma floor 0.045 allows subtle semantic tints)
     if (el.matches('tbody tr,[role=row],[data-kpi],.kpi,.kpi-card') && r.width >= 120 && r.height >= 28) {
       const ownBg = toRGBA(cs.backgroundColor);
       if (ownBg[3] >= 0.5) {
         const lch = toOKLCH(ownBg);
-        const tintedLight = backgroundPolarity === 'light' && lch.C >= 0.012 && lch.L > 0.85;
-        const tintedDark = backgroundPolarity === 'dark' && lch.C >= 0.035 && lch.L < 0.32;
+        const tintedLight = backgroundPolarity === 'light' && lch.C >= 0.045 && lch.L > 0.85;
+        const tintedDark = backgroundPolarity === 'dark' && lch.C >= 0.06 && lch.L < 0.32;
         if (tintedLight || tintedDark) {
           rowWashCount++;
           if (rowWashExamples.length < 6) rowWashExamples.push(`${shortLabel(el)} (C=${lch.C.toFixed(3)}, L=${lch.L.toFixed(2)})`);
@@ -1215,7 +1232,7 @@ export function collectStudioTelemetry(opts = {}) {
     if (obg[3] >= 0.45) {
       const pbg = resolveParentBg(el);
       const dist = Math.hypot(obg[0] - pbg[0], obg[1] - pbg[1], obg[2] - pbg[2]);
-      if (dist >= 7) return true;
+      if (dist >= 18) return true;
     }
     return false;
   };
@@ -1334,6 +1351,354 @@ export function collectStudioTelemetry(opts = {}) {
   const untunedGenericHeading = !appSurface && !!h1 && headingGeneric && !hasDistinctPairing
     && (h1TrackingEm > -0.015 || displayToBodyRatio < 3.0 || loadedFonts.every((f) => GENERIC_FONTS.has(f.toLowerCase())));
 
+  // =========================================================================
+  // 8. v5.0 Production Craft Telemetry (brand, sections, hero, richness, color OKLCH, mono garnish)
+  // =========================================================================
+  const rgbToHex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const isMonoFamily = (ff) => /mono|courier|consolas|menlo|berkeley|geist\s*mono|jetbrains|ibm\s*plex\s*mono|sf\s*mono|fira\s*code|commit\s*mono/i.test(String(ff || ''));
+  const isSerifFamily = (ff) => /serif|garamond|newsreader|fraunces|playfair|cormorant|libre\s*baskerville|hedvig|georgia|times|source\s*serif/i.test(String(ff || ''));
+
+  // 8a. Brand identity & icon parity (real accessible SVG marks & Lucide/Phosphor icons carry aria-hidden="true"!)
+  const isSvgVis = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0.5 || r.height <= 0.5) return false;
+    if (isAncestorHidden(el)) return false;
+    if (el.closest('template, script, style, noscript')) return false;
+    return true;
+  };
+  const topHeader = [...document.querySelectorAll('header')].find((h) => isVis(h) && !h.closest('main,article,section,aside'));
+  const sideAside = [...document.querySelectorAll('aside')].find((a) => isVis(a) && !a.closest('main,article,section'));
+  const brandContainers = [topHeader, sideAside].filter(Boolean);
+  const headerSvgCandidates = brandContainers.flatMap((c) => [...c.querySelectorAll('svg')]).filter((sv) => {
+    if (!isSvgVis(sv)) return false;
+    const r = sv.getBoundingClientRect();
+    return r.width >= 14 && r.width <= 64 && r.height >= 14 && r.height <= 64;
+  });
+  const logoSvgs = headerSvgCandidates.filter((sv) => {
+    const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
+    return prims >= 2;
+  });
+  const logoMarkEl = logoSvgs.find((sv) => sv.closest('a,[data-wordmark],.logo,.brand,.wordmark,.brand-mark-btn')) || logoSvgs[0] || null;
+  const hasSvgLogoMark = !!logoMarkEl;
+  const logoPrimitiveCount = logoMarkEl ? logoMarkEl.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length : 0;
+
+  const isInLogoWall = (sv) => !!sv.closest('[data-proof], .logo-wall, .logo-row, .logo-grid, .logo-item, .logo-strip, .logo-marquee, .partners, .partner-logos, .merchant-badge, .brand-badge, [class*="logo-wall" i], [class*="logo-row" i], [class*="partner-logo" i]');
+  const isBrandLogoSvg = (sv) => sv === logoMarkEl
+    || (!!sv.closest('header, aside, footer') && !!sv.closest('[data-wordmark], .logo, .brand-logo, .brand-mark, .wordmark, .brand-mark-btn, a.brand, a[href="/"]'));
+  const isStrokedSvg = (node) => {
+    const attr = node.getAttribute('stroke');
+    if (attr && attr !== 'none' && attr !== 'transparent') return true;
+    const cs = getComputedStyle(node);
+    return !!(cs.stroke && cs.stroke !== 'none' && toRGBA(cs.stroke)[3] > 0.05);
+  };
+
+  const uiIconSvgs = [...document.querySelectorAll('svg')].filter((sv) => {
+    if (!isSvgVis(sv) || isBrandLogoSvg(sv) || isInLogoWall(sv)) return false;
+    const r = sv.getBoundingClientRect();
+    return r.width >= 12 && r.width <= 32 && r.height >= 12 && r.height <= 32;
+  });
+  const iconCount = uiIconSvgs.length;
+  // Measure stroke-width variance strictly across 12-28px inline UI icons (buttons/nav/cards),
+  // excluding brand logo marks, partner logo walls, >=48px charts/illustrations, and fill-only SVGs.
+  const strokeIconSvgs = uiIconSvgs.filter((sv) => {
+    const r = sv.getBoundingClientRect();
+    if (r.width > 28 || r.height > 28) return false;
+    return !!sv.closest('button, nav, a, [role=tab], [role=button], label, th, td, li, header, aside, [class*="card" i], [class*="panel" i], [class*="badge" i], [class*="chip" i], [class*="stage" i], main');
+  });
+  const iconStrokes = [];
+  for (const sv of strokeIconSvgs) {
+    let sw = NaN;
+    if (isStrokedSvg(sv)) {
+      sw = parseFloat(sv.getAttribute('stroke-width') || getComputedStyle(sv).strokeWidth);
+    }
+    if (!Number.isFinite(sw) || sw <= 0 || sw > 4) {
+      for (const ch of sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')) {
+        if (!isStrokedSvg(ch)) continue;
+        const csw = parseFloat(ch.getAttribute('stroke-width') || getComputedStyle(ch).strokeWidth);
+        if (Number.isFinite(csw) && csw > 0 && csw <= 4) { sw = csw; break; }
+      }
+    }
+    if (Number.isFinite(sw) && sw > 0 && sw <= 4) iconStrokes.push(sw);
+  }
+  const iconStrokeVariance = iconStrokes.length >= 2 ? +(Math.max(...iconStrokes) - Math.min(...iconStrokes)).toFixed(2) : 0;
+
+  const portraitAvatars = [...document.querySelectorAll('img')].filter((img) => {
+    if (!isVis(img) || !(img.complete && img.naturalWidth > 0)) return false;
+    const r = img.getBoundingClientRect();
+    const cs = getComputedStyle(img);
+    return r.width >= 24 && r.width <= 96 && Math.abs(r.width - r.height) <= 12 && parseFloat(cs.borderTopLeftRadius) >= r.width * 0.4;
+  });
+  const logoWallCount = [...document.querySelectorAll('section,div')].filter((el) => {
+    if (isChromeHeader(el) || !isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.height > 200 || r.width < vw * 0.4) return false;
+    const marks = el.querySelectorAll('svg');
+    return marks.length >= 4 && marks.length <= 16;
+  }).length;
+  const hasAvatarOrPartnerProof = portraitAvatars.length >= 2 || logoWallCount >= 1 || !!(document.querySelector('[data-proof],blockquote img,.logo-wall,.partners'));
+
+  // 8b. Section rhythm & skeleton fingerprinting
+  const rawSections = [...document.querySelectorAll('main > section, body > section')].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 80 && !el.matches('header,footer,nav'));
+  const sectionEls = rawSections.length >= 2 ? rawSections : [...document.querySelectorAll('main > div, main > article')].filter((el) => isVis(el) && el.getBoundingClientRect().height >= 120 && !el.matches('header,footer,nav'));
+  const sectionsList = sectionEls.slice(0, 24).map((sec) => {
+    const sr = sec.getBoundingClientRect();
+    const scs = getComputedStyle(sec);
+    const sBg = resolveEffectiveBg(sec).bg;
+    const sPol = toOKLCH(sBg).L < 0.45 ? 'dark' : 'light';
+    // Find primary layout grid container inside section (or section itself)
+    const gridHost = [sec, ...sec.querySelectorAll('div')].find((d) => {
+      const ds = getComputedStyle(d);
+      const dr = d.getBoundingClientRect();
+      if (dr.width < sr.width * 0.55 || dr.height < 80) return false;
+      const gtc = ds.gridTemplateColumns && ds.gridTemplateColumns !== 'none' ? ds.gridTemplateColumns.trim().split(/\s+/).length : 0;
+      const flexRow = ds.display === 'flex' && ds.flexDirection === 'row' && d.children.length >= 2;
+      return gtc >= 2 || flexRow;
+    }) || sec;
+    const gs = getComputedStyle(gridHost);
+    let gridCols = 1;
+    let splitBucket = '1col';
+    if (gs.gridTemplateColumns && gs.gridTemplateColumns !== 'none') {
+      const tracks = gs.gridTemplateColumns.trim().split(/\s+/).map((t) => parseFloat(t) || 0).filter((n) => n > 0);
+      gridCols = tracks.length || 1;
+      if (gridCols === 2) {
+        const sum = tracks[0] + tracks[1] || 1;
+        const pct = Math.round((tracks[0] / sum) * 10) * 10;
+        splitBucket = `2col-${pct}/${100 - pct}`;
+      } else if (gridCols >= 3) {
+        splitBucket = `${Math.min(gridCols, 6)}col`;
+      }
+    } else if (gs.display === 'flex' && gs.flexDirection === 'row' && gridHost.children.length >= 2) {
+      gridCols = Math.min(gridHost.children.length, 6);
+      if (gridCols === 2) {
+        const w0 = gridHost.children[0].getBoundingClientRect().width;
+        const w1 = gridHost.children[1].getBoundingClientRect().width;
+        const pct = Math.round((w0 / Math.max(1, w0 + w1)) * 10) * 10;
+        splitBucket = `2col-${pct}/${100 - pct}`;
+      } else {
+        splitBucket = `${gridCols}col`;
+      }
+    }
+    const hasMedia = [...sec.querySelectorAll('img,video,canvas')].some((m) => { const mr = m.getBoundingClientRect(); return isVis(m) && mr.width >= 160 && mr.height >= 90; });
+    const hasProductStage = !!sec.querySelector('[data-seenry-product]');
+    const hasChart = [...sec.querySelectorAll('canvas,svg')].some((c) => {
+      const cr = c.getBoundingClientRect();
+      return isSvgVis(c) && cr.width >= 160 && cr.height >= 70 && (c.tagName.toLowerCase() === 'canvas' || c.querySelectorAll('path,rect,polyline,circle').length >= 3);
+    });
+    const hasTable = !!sec.querySelector('table,[role=table]');
+    const hasInteractive = !!sec.querySelector('[role=tablist],[role=tab],form,input,select,details,textarea');
+    const secWords = countWords(sec.innerText || '');
+    const layoutGrammar = `${splitBucket}|${hasMedia ? 'M' : ''}${hasProductStage ? 'P' : ''}${hasChart ? 'C' : ''}${hasTable ? 'T' : ''}${hasInteractive ? 'I' : ''}${sPol === 'dark' ? 'D' : 'L'}`;
+    return {
+      tag: sec.tagName.toLowerCase(),
+      gridCols,
+      layoutGrammar,
+      hasMedia,
+      hasProductStage,
+      hasChart,
+      hasInteractive,
+      bgHex: rgbToHex(sBg),
+      wordCount: secWords,
+      height: Math.round(sr.height),
+    };
+  });
+  // Exclude the first section (hero) when counting repeated body skeletons so hero doesn't dilute clone detection.
+  const bodySections = sectionsList.length >= 3 ? sectionsList.slice(1) : sectionsList;
+  const grammarCounts = new Map();
+  for (const s of bodySections) grammarCounts.set(s.layoutGrammar, (grammarCounts.get(s.layoutGrammar) || 0) + 1);
+  const maxRepeatedSkeletonCount = grammarCounts.size ? Math.max(...grammarCounts.values()) : 0;
+  let consecutiveClonedSections = 0;
+  for (let i = 1; i < sectionsList.length; i++) {
+    const a = sectionsList[i - 1], b = sectionsList[i];
+    if (a.layoutGrammar === b.layoutGrammar && a.gridCols === b.gridCols) consecutiveClonedSections++;
+  }
+  const sectionRhythmUniqueRatio = bodySections.length ? +(new Set(bodySections.map((s) => s.layoutGrammar)).size / bodySections.length).toFixed(2) : 1;
+
+  // 8c. Hero architecture & full-bleed bottom-left clone detection
+  const foldMediaEls = [...document.querySelectorAll('img,video,canvas')].filter((el) => {
+    if (!isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 0 && r.width >= 160 && r.height >= 100;
+  });
+  let maxMediaRect = null;
+  let mediaAreaSum = 0;
+  for (const el of foldMediaEls) {
+    const r = el.getBoundingClientRect();
+    const iw = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+    const ih = Math.max(0, Math.min(r.bottom, foldBottom) - Math.max(r.top, 0));
+    const a = iw * ih;
+    mediaAreaSum += a;
+    if (!maxMediaRect || a > maxMediaRect.area) maxMediaRect = {el, r, area: a, iw, ih};
+  }
+  const mediaAreaRatio = +Math.min(1, mediaAreaSum / Math.max(1, vw * foldBottom)).toFixed(2);
+  const hasInteractiveHeroControl = [...document.querySelectorAll('[role=tablist],input,select,textarea,form,audio')].some((el) => {
+    if (!isVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 0;
+  }) || [...document.querySelectorAll('button,[role=tab]')].filter((el) => {
+    if (!isVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 0;
+  }).length >= 3;
+  const heroPatternAttr = (document.documentElement.getAttribute('data-seenry-hero-pattern') || document.querySelector('[data-seenry-hero-pattern]')?.getAttribute('data-seenry-hero-pattern') || '').toLowerCase();
+  const h1Rect = foldH1 ? foldH1.getBoundingClientRect() : null;
+  const h1ColorL = foldH1 ? toOKLCH(toRGBA(getComputedStyle(foldH1).color)).L : 0;
+  const isFullBleedHeroMedia = !!maxMediaRect && maxMediaRect.iw >= vw * 0.8 && maxMediaRect.ih >= foldBottom * 0.65;
+  const h1InBottomLeft = !!h1Rect && h1Rect.top >= foldBottom * 0.38 && h1Rect.left <= vw * 0.18 && h1ColorL >= 0.7;
+  const isFullBleedBottomLeftClone = isFullBleedHeroMedia && h1InBottomLeft && !hasInteractiveHeroControl && !hasStagedProductWindow && heroPatternAttr !== 'campaign-fullbleed';
+  const hasCodeInFold = [...document.querySelectorAll('pre,code')].some((el) => {
+    if (!isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 0 && r.width >= 200;
+  });
+  let architectureGuess = 'minimal-text';
+  if (isFullBleedBottomLeftClone) architectureGuess = 'fullbleed-bottom-left';
+  else if (isFullBleedHeroMedia && heroPatternAttr === 'campaign-fullbleed') architectureGuess = 'fullbleed-campaign';
+  else if (hasCodeInFold && backgroundPolarity === 'dark') architectureGuess = 'terminal-sdk';
+  else if (hasInteractiveHeroControl && !hasStagedProductWindow) architectureGuess = 'interactive-workbench';
+  else if (hasStagedProductWindow) architectureGuess = (h1Rect && h1Rect.left < vw * 0.3 && maxMediaRect && maxMediaRect.r.left > vw * 0.35) ? 'split-ui' : 'centered-product-stage';
+  else if (foldMediaEls.some((el) => el.tagName.toLowerCase() === 'video') || document.querySelector('[class*=player],[class*=video-stage]')) architectureGuess = 'video-stage';
+  else if (h1Size >= 64) architectureGuess = 'editorial-type';
+  else if (mediaAreaRatio >= 0.2) architectureGuess = 'split-ui';
+
+  const hasPlayerInFold = [...document.querySelectorAll('video,[class*="player" i],[class*="video-stage" i],[class*="workbench" i],[data-stage]')].some((el) => {
+    if (!isVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 40 && r.width >= 280 && r.height >= 160;
+  });
+  const hasDataSurfaceInFold = [...document.querySelectorAll('table,[role=table],canvas,svg')].some((el) => {
+    if (!isSvgVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.top >= foldBottom || r.bottom <= 40) return false;
+    if (el.tagName.toLowerCase() === 'svg') return r.width >= 200 && r.height >= 80 && el.querySelectorAll('path,rect,polyline,circle,line').length >= 3;
+    return r.width >= 220 && r.height >= 90;
+  });
+  const hasProductUiInHero = !isFullBleedBottomLeftClone && (hasStagedProductWindow || hasInteractiveHeroControl || hasPlayerInFold || hasDataSurfaceInFold);
+
+  // Layered depth inside fold (distinct elevated/shadowed or z-indexed layers)
+  let layeredDepthCount = 0;
+  const foldTonalBgs = new Set();
+  for (const el of visNodes) {
+    const r = el.getBoundingClientRect();
+    if (r.top >= foldBottom || r.bottom <= 0 || r.width < 120 || r.height < 60) continue;
+    const cs = getComputedStyle(el);
+    const bg = toRGBA(cs.backgroundColor);
+    if (bg[3] >= 0.5) foldTonalBgs.add(`${Math.round(bg[0] / 8)}-${Math.round(bg[1] / 8)}-${Math.round(bg[2] / 8)}`);
+    if ((cs.boxShadow && cs.boxShadow !== 'none') || ((cs.position === 'relative' || cs.position === 'absolute' || cs.position === 'fixed') && (parseInt(cs.zIndex, 10) || 0) >= 2)) {
+      layeredDepthCount++;
+    }
+  }
+  layeredDepthCount = Math.min(20, layeredDepthCount + Math.max(0, foldTonalBgs.size - 1));
+
+  // 8d. Visual richness & craft depth
+  const mediaPlateCount = [...document.querySelectorAll('img,video')].filter((m) => {
+    if (!isVis(m)) return false;
+    const r = m.getBoundingClientRect();
+    if (r.width < 220 || r.height < 140) return false;
+    return m.tagName.toLowerCase() === 'video' ? (m.readyState >= 1 || !!m.getAttribute('poster')) : !!(m.complete && m.naturalWidth > 0);
+  }).length;
+  const chartCount = [...document.querySelectorAll('canvas,svg')].filter((el) => {
+    if (!isSvgVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 160 || r.height < 80) return false;
+    if (el.tagName.toLowerCase() === 'canvas') return true;
+    return el.querySelectorAll('path,rect,polyline,circle').length >= 3;
+  }).length;
+  const richVizCount = [...document.querySelectorAll('canvas,svg')].filter((el) => {
+    if (!isSvgVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 160 || r.height < 80) return false;
+    if (el.tagName.toLowerCase() === 'canvas') {
+      if (r.width >= vw * 0.92 && r.height >= vh * 0.72) return false;
+      const isChartCanvas = el.hasAttribute('_echarts_instance_')
+        || el.hasAttribute('data-chart')
+        || !!el.closest('[data-chart],[_echarts_instance_],[class*="chart" i],[class*="echart" i],[class*="graph" i],[class*="viz" i],[class*="plot" i]')
+        || /chart|graph|trend|cash|revenue|spend|volume|flow|duty|margin|rate/i.test(`${el.id} ${el.className} ${el.getAttribute('aria-label') || ''}`);
+      return isChartCanvas || (r.width >= 200 && r.height >= 100);
+    }
+    if (isBrandLogoSvg(el) || isInLogoWall(el)) return false;
+    const dataMarks = el.querySelectorAll('path,rect,polyline,circle,polygon,line').length;
+    const textTicks = el.querySelectorAll('text').length;
+    return dataMarks >= 3 && textTicks >= 2;
+  }).length;
+  const uiKinds = new Set();
+  if (visNodes.some((el) => el.matches('nav,[role=navigation]'))) uiKinds.add('nav');
+  if (visNodes.some((el) => el.matches('button,[role=button]'))) uiKinds.add('button');
+  if (visNodes.some((el) => el.matches('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea'))) uiKinds.add('input');
+  if (visNodes.some((el) => el.matches('[role=tablist],[role=tab]'))) uiKinds.add('tabs');
+  if (visNodes.some((el) => el.matches('table,[role=table],[role=grid]'))) uiKinds.add('table');
+  if (chartCount >= 1 || richVizCount >= 1) uiKinds.add('chart');
+  if (cardNodes.size >= 1) uiKinds.add('card');
+  if (portraitAvatars.length >= 1 || visNodes.some((el) => /\bavatar\b/i.test(typeof el.className === 'string' ? el.className : '') && el.getBoundingClientRect().width >= 20)) uiKinds.add('avatar');
+  if (badgeChipCount >= 1 || visNodes.some((el) => /\b(?:badge|chip|status-pill|status-badge|nav-badge)\b/i.test(typeof el.className === 'string' ? el.className : ''))) uiKinds.add('badge');
+  if (document.querySelector('dialog,[role=dialog],[role=tooltip],[role=menu],[role=listbox],[data-drawer],[data-modal],[data-popover],.modal,.drawer,.tooltip,.popover,.nav-dropdown,.command-palette')) uiKinds.add('overlay');
+  if (visNodes.some((el) => el.matches('[role=switch],input[type=checkbox],input[type=radio],input[type=range],button[aria-pressed]'))) uiKinds.add('toggle');
+  if (visNodes.some((el) => el.matches('progress,meter,[role=progressbar],[role=meter]')) || visNodes.some((el) => /\b(?:progress|scrubber|meter)\b/i.test(typeof el.className === 'string' ? el.className : '') && el.getBoundingClientRect().width >= 60)) uiKinds.add('progress');
+  if (visNodes.some((el) => el.matches('form,[role=search]'))) uiKinds.add('form');
+  const distinctUiKindsCount = uiKinds.size;
+  const clickableControls = visNodes.filter((el) => {
+    if (!el.matches('button:not(:disabled),[role=tab]:not([aria-disabled="true"]),[role=switch]:not([aria-disabled="true"]),[role=button]:not([aria-disabled="true"]),input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')) return false;
+    return getComputedStyle(el).pointerEvents !== 'none';
+  });
+  const interactiveStateVerified = inertActions === 0 && clickableControls.length >= 1;
+  const interactiveWidgetCount = document.querySelectorAll('[role=tablist],form,details,[data-seenry-product],input[type=range],select').length;
+  const tonalSet = new Set();
+  for (const el of visNodes) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 120 || r.height < 60) continue;
+    const bg = toRGBA(getComputedStyle(el).backgroundColor);
+    if (bg[3] >= 0.6) tonalSet.add(`${Math.round(bg[0] / 8)}-${Math.round(bg[1] / 8)}-${Math.round(bg[2] / 8)}`);
+  }
+  const tonalStepCount = tonalSet.size;
+  const elevationLayerCount = visNodes.filter((el) => {
+    const cs = getComputedStyle(el);
+    return cs.boxShadow && cs.boxShadow !== 'none';
+  }).length;
+  let semanticTokenCount = 0;
+  for (const sheet of document.styleSheets) {
+    let rules; try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of rules) {
+      if (rule.selectorText && /:root|html/i.test(rule.selectorText)) {
+        const matches = (rule.cssText || '').match(/--[a-z0-9-]+(?=\s*:)/gi);
+        if (matches) semanticTokenCount += matches.length;
+      }
+    }
+  }
+  const totalPageH = Math.max(1, document.documentElement.scrollHeight);
+  const richSectionH = sectionsList.filter((s) => s.hasMedia || s.hasProductStage || s.hasChart || s.hasInteractive || (s.bgHex !== rgbToHex(bodyBg))).reduce((sum, s) => sum + s.height, 0);
+  const nonTextFlatShare = sectionsList.length ? +Math.max(0, Math.min(1, 1 - richSectionH / totalPageH)).toFixed(2) : 0;
+
+  // 8e. Extended color OKLCH & 2026 AI Beige/Editorial monochrome detection
+  const rawCanvasLch = toOKLCH(bodyBg);
+  const canvasOklch = {L: +rawCanvasLch.L.toFixed(3), C: +rawCanvasLch.C.toFixed(4), H: Math.round(rawCanvasLch.H)};
+  let accentChroma = 0;
+  let hasSemanticStatusTokens = false;
+  const statusHueBuckets = new Set();
+  for (const el of visNodes) {
+    if (el.matches('button,.btn,.cta,a[class*=btn],a[class*=cta],[data-accent]')) {
+      const bg = toRGBA(getComputedStyle(el).backgroundColor);
+      if (bg[3] >= 0.7) {
+        const c = toOKLCH(bg).C;
+        if (c > accentChroma) accentChroma = c;
+      }
+    }
+    const cFg = toOKLCH(toRGBA(getComputedStyle(el).color));
+    if (cFg.C >= 0.09) {
+      if (cFg.H >= 115 && cFg.H <= 175) statusHueBuckets.add('green');
+      else if (cFg.H >= 5 && cFg.H <= 42) statusHueBuckets.add('red-amber');
+      else if (cFg.H >= 200 && cFg.H <= 275) statusHueBuckets.add('blue');
+    }
+  }
+  accentChroma = +accentChroma.toFixed(4);
+  if (statusHueBuckets.size >= 2) hasSemanticStatusTokens = true;
+  const hasSerifDisplay = isSerifFamily(headingFont);
+  const monoNonCodeCount = textNodes.filter((el) => {
+    if (el.closest('pre,code,kbd,samp,table,[role=table],[data-seenry-index],[data-seenry-colophon]')) return false;
+    return isMonoFamily(getComputedStyle(el).fontFamily) && ownText(el).length > 2;
+  }).length;
+  const isBeigeCharcoalMonochrome = canvasOklch.L >= 0.91 && canvasOklch.C >= 0.004 && canvasOklch.C <= 0.036 && canvasOklch.H >= 45 && canvasOklch.H <= 115 && accentChroma < 0.055 && hasSerifDisplay && monoNonCodeCount >= 2;
+  const weightObesityRatio = totalWeightText ? +(visNodes.filter((el) => ownText(el) && !el.closest('svg') && (parseInt(getComputedStyle(el).fontWeight, 10) || 400) >= 700).length / totalWeightText).toFixed(4) : 0;
+
   return {
     width: vw,
     overflow,
@@ -1349,6 +1714,39 @@ export function collectStudioTelemetry(opts = {}) {
     heroNestedBorderDepth,
     heroHasRealMedia,
     heroMediaWordCount,
+    brand: {
+      hasSvgLogoMark,
+      logoPrimitiveCount,
+      iconCount,
+      iconStrokeVariance,
+      hasAvatarOrPartnerProof,
+    },
+    sections: {
+      list: sectionsList,
+      sectionRhythmUniqueRatio,
+      consecutiveClonedSections,
+      maxRepeatedSkeletonCount,
+    },
+    hero: {
+      architectureGuess,
+      isFullBleedBottomLeftClone,
+      mediaAreaRatio,
+      hasInteractiveHeroControl,
+      hasProductUiInHero,
+      layeredDepthCount,
+    },
+    richness: {
+      mediaPlateCount,
+      chartCount,
+      richVizCount,
+      interactiveWidgetCount,
+      distinctUiKindsCount,
+      interactiveStateVerified,
+      tonalStepCount,
+      elevationLayerCount,
+      semanticTokenCount,
+      nonTextFlatShare,
+    },
     typography: {
       h1Size,
       bodySize,
@@ -1365,12 +1763,18 @@ export function collectStudioTelemetry(opts = {}) {
       kpiWeight,
       uiLabelWeight,
       heavyBoldElementRatio,
+      monoNonCodeCount,
+      weightObesityRatio,
     },
     color: {
       distinctSaturatedHues,
       usesDefaultBlue,
       backgroundPolarity,
       gradientCount,
+      canvasOklch,
+      accentChroma,
+      isBeigeCharcoalMonochrome,
+      hasSemanticStatusTokens,
     },
     surfaces: {
       shadowCount,
@@ -1708,6 +2112,9 @@ export async function measureUrl({
         data.keyboard = kb.status;
         if (probe && width >= 1200 && theme === themes[0]) {
           data.interactivity = await probeArchetype(page, archetype || _diagnostics.archetype);
+          if (data.interactivity.testedCount > 0 && data.richness) {
+            data.richness.interactiveStateVerified = data.inertActions === 0 && data.interactivity.passedCount > 0;
+          }
         }
         if (themes.length > 1) data.theme = theme;
 

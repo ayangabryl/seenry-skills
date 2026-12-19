@@ -7,7 +7,7 @@ Let the object's materiality, lighting, and lived utility create desire while ma
 
 | Dial Band | Visual Character | Gallery & Buy-Box Treatment | Live Seenry Benchmark |
 | --- | --- | --- | --- |
-| **`R1–2` Quiet Artisan / Luxury** | Warm ivory or mineral paper (`#929479`), `0` shadows, generous gallery void | Full-bleed architectural photography, understated sticky buy rail, heritage provenance | Bang & Olufsen (`page:cd130d3ce79141bdac3cbb3db10e0e90`), DAIKUHARA (`page:97012fcd5ced4f66b8877e8da84ca0da`), Mesh Optical (`page:dac58a6149cb4d8fa67f6a9d45e9e4a3`) |
+| **`R1–2` Quiet Artisan / Luxury** | Crisp alabaster, cool stone, or mineral paper (`#929479`), subtle hardware contact shadows, generous gallery void | Full-bleed architectural photography, understated sticky buy rail, heritage provenance | Bang & Olufsen (`page:cd130d3ce79141bdac3cbb3db10e0e90`), DAIKUHARA (`page:97012fcd5ced4f66b8877e8da84ca0da`), Mesh Optical (`page:dac58a6149cb4d8fa67f6a9d45e9e4a3`) |
 | **`R3` Industrial Precision** | Dieter-Rams utility grid, crisp technical mono specs, flat hardware light | Synced finish swatches, ruled `1px` spec table, honest flat packshots | Polestar (`page:34ce9b0b5a67417395a6c016866dd3a5`), Teenage Engineering (`design:f1653f1f993fee5cf0dbdab7d32f46aa`), Nothing (`page:8c6c70d542a949d4a3fbd1ad249df33d`) |
 | **`R4–5` Rich Expressive / DTC** *(Default)* | Bold brand pigment, editorial photography, tactile finish configurator | Interactive hardware storytelling, live SKU/price sync, vibrant flat color blocks | Apple (`page:2596e89daf8e48ea86693c1596d118bd`), Nike (`page:677604d6c6d740b0b801e51a49910c9a`), Bragg (`page:39ad18c1639240e39fa1cff07c4c0cb5`), Memphis Milano (`page:c8012a9f01134eb7bbb7d3d9756185b9`) |
 
@@ -19,9 +19,19 @@ Let the object's materiality, lighting, and lived utility create desire while ma
 5. **Verified Reviews & Attribute Breakdown:** Score distribution bar + filterable verified buyer reviews with structured attributes (fit, room size, use case) — never generic unverified 5-star carousel cards.
 6. **Slide-Over Bag Drawer Continuity:** Clicking **Add to Bag** opens a crisp slide-over drawer showing the exact selected finish/variant, quantity `−/+` steppers updating subtotal live, remove-to-empty-bag recovery state, and Checkout summary without losing scroll position.
 
+## 2b. Hero Architecture Diversity Matrix & Required Production Artifacts
+
+| Hero Architecture | When to Use | Layout & Media Grammar |
+| --- | --- | --- |
+| **60/40 Asymmetric Studio Stage** *(Default Hardware/PDP)* | Audio, cameras, furniture, appliances, eyewear | Multi-angle studio gallery left (seamless ground, soft finish switcher); `400–600` title, `$price` `tabular-nums`, swatches, Add-to-Bag right |
+| **Monumental Launch Stage** *(Apple / Teenage Engineering / Nothing)* | Flagship product drops, iconic hardware | Centered studio object + bold tight display headline + single hairline pill / buy link |
+| **Campaign Full-Bleed** *(Bang & Olufsen — Earned Media Only)* | Flagship lifestyle/luxury photography with natural negative space | Whisper scrim (`<= 0.35α`) only; minimal edge chrome (`Menu | Brand | Bag`) + pill trigger |
+
+**Required Production Artifacts:** geometric SVG brand mark, unified icon library (`lucide`/`phosphor`, uniform `1.5px` stroke), live finish/variant → SKU/price/gallery switching, interactive feature hotspots or schematic cutaway, slide-over bag drawer with quantity steppers & subtotal sync, real attribute-distribution chart (`echarts`/`chart.js`/`recharts`) for reviews, varied section grammar (`60/40 stage → unequal macro strip → dark hotspot cutaway → ruled spec ledger → in-situ lifestyle → 3-model comparison → related objects`), and cohesive lighting grade across every shot. Strip all `data-seenry-*` attributes from final HTML.
+
 ## 4. Numeric Ergonomic Floors
 - **Whitespace:** `48–66%` (`D3`). **Display:Body:** `2.8×–7.5×` (`44–96px` desktop, `30–40px` phone).
-- **Color & Elevation (`R4–5`):** Up to `2` disciplined brand hues + subtle tactile elevation on buy-box/drawer (`<= 4` shadowed surfaces) while keeping `0` nested cards and `0` purple/default-blue slop.
+- **Type, Color & Elevation:** `400–700` weight scale (`500–600` prices, CTAs, active swatches allowed); `12–14px` sans UI metadata (`>= 4.5:1` AA); up to `2` disciplined brand hues + semantic stock/rating tokens; refined layered elevation (`0 1px 2px` + `0 8px 24–32px rgba(0,0,0,<=0.10)`) on hardware stages, sticky buy-boxes, and bag drawers.
 - **Tap targets:** `>= 44×44px` on variant swatches, quantity steppers, and bag controls; exact `tabular-nums` on every price and subtotal.
 
 ## 5. Domain Anti-Slop Traps to Kill

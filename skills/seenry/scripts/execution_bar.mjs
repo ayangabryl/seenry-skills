@@ -44,9 +44,8 @@ export function collectExecution() {
   const cls = el => (typeof el.className === 'string' ? el.className : el.className?.baseVal || '').toLowerCase();
   const label = el => `${cls(el)} ${el.getAttribute('role') || ''} ${el.getAttribute('aria-label') || ''} ${el.id || ''}`.toLowerCase();
   const stages = [...document.querySelectorAll('[data-seenry-product]')].filter(visible).sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
-  let product = null;
-  if (stages.length) {
-    const root = stages[0], all = [...root.querySelectorAll('*')].filter(visible), kinds = new Set(), vis = new Set();
+  const scanProductRoot = (root, explicit = true) => {
+    const all = [...root.querySelectorAll('*')].filter(visible), kinds = new Set(), vis = new Set();
     const has = (sel, test) => { let list = []; try { list = [...root.querySelectorAll(sel)].filter(visible); } catch {} return test ? list.some(test) : list.length > 0; };
     const named = re => all.some(el => re.test(label(el)));
     const text = el => (el.textContent || '').trim();
@@ -81,7 +80,6 @@ export function collectExecution() {
       if (form === 'line' && !big) continue;
       vis.add(`${big ? 'chart' : 'mini'}: ${form}`);
     }
-    // Charts built from HTML: a row of four or more small childless marks (sticks, ticks, blocks, bars).
     for (const el of all) {
       const marks = [...el.children].filter(c => !c.children.length && !text(c) && visible(c) && filled(c));
       if (marks.length < 4 || marks.length < el.children.length * 0.6) continue;
@@ -102,8 +100,10 @@ export function collectExecution() {
     if (has('select, input[type=date], [role=combobox]') || named(/date|range|filter|picker|select|dropdown/) || all.some(el => /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b.{0,12}[–-]/i.test(text(el)) && text(el).length < 30)) kinds.add('date or filter control');
     if ([...root.querySelectorAll('svg')].filter(s => visible(s) && s.getBoundingClientRect().width <= 24).length >= 3) kinds.add('icons');
     const r = root.getBoundingClientRect();
-    product = {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis]};
-  }
+    return {el: root.tagName.toLowerCase() + (cls(root) ? '.' + cls(root).split(/\s+/)[0] : ''), w: Math.round(r.width), h: Math.round(r.height), kinds: [...kinds], vis: [...vis], explicit};
+  };
+  let product = stages.length ? scanProductRoot(stages[0], true) : null;
+  const fallbackProduct = !product ? scanProductRoot(document.querySelector('main') || document.body, false) : null;
   // Hues: every painted colour that is not an image, weighted by the area it covers.
   const hues = [], productHues = [], stage = stages[0] || null;
   let bucket = hues;
@@ -196,7 +196,9 @@ export function collectExecution() {
       : document.querySelector('[data-seenry-archetype]');
   const archetype = (archetypeEl?.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
   const richness = Number(archetypeEl?.getAttribute('data-seenry-richness') || document.documentElement.getAttribute('data-seenry-richness') || 0) || 0;
-  return {width: innerWidth, archetype, richness, product, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
+  const pageText = (document.body.innerText || '').toLowerCase();
+  const isSoftwareLike = /\b(api|sdk|dashboard|workflow|saas|platform|analytics|automation|customs|treasury|workspace|pipeline|cli|deploy|audit|console|ledger|crm|billing)\b/.test(pageText);
+  return {width: innerWidth, archetype, richness, product, fallbackProduct, isSoftwareLike, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
 }
 
 const FAMILY = h => h < 15 || h >= 345 ? 'red' : h < 45 ? 'orange' : h < 70 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal' : h < 265 ? 'blue' : h < 300 ? 'violet' : 'pink';
@@ -220,19 +222,23 @@ export function judgeExecution(data, {allow = [], archetype: explicitArchetype =
     ? rawArch
     : (data.product ? 'product' : 'studio');
   const bar = ARCHETYPES[archetype];
-  const p = data.product;
+  const p = data.product || ((archetype === 'dashboard' || (archetype === 'landing' && data.isSoftwareLike)) ? data.fallbackProduct : null);
   if (p && bar.inventoryFloor > 0) {
     const missing = KINDS.filter(k => !p.kinds.includes(k));
-    if (p.kinds.length < bar.inventoryFloor) thinProduct.push(`${p.el} shows ${p.kinds.length} kinds of UI, needs ${bar.inventoryFloor} for ${archetype} archetype (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
+    const minKinds = (!data.product && archetype === 'landing') ? Math.max(bar.inventoryFloor, 6) : bar.inventoryFloor;
+    if (p.kinds.length < minKinds) thinProduct.push(`[PRODUCT_DEPTH_MISSING] ${p.el}${p.explicit === false ? ' (no [data-seenry-product] stage)' : ''} shows ${p.kinds.length} kinds of UI, needs ${minKinds} for ${archetype} archetype (has: ${p.kinds.join(', ') || 'none'}; add from: ${missing.slice(0, 8).join(', ')})`);
     const wantsVis = bar.visFloor > 0 && (archetype === 'dashboard' || data.chart || p.kinds.includes('chart'));
-    if (wantsVis && p.vis.length < bar.visFloor) thinProduct.push(`${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${bar.visFloor}`);
+    if (wantsVis && p.vis.length < bar.visFloor) thinProduct.push(`[PRODUCT_DEPTH_MISSING] ${p.el} has ${p.vis.length} kind${p.vis.length === 1 ? '' : 's'} of visualisation (${p.vis.join(', ') || 'none'}), needs ${bar.visFloor}`);
   }
   // Inside the product view a second hue shows at a far smaller share (a red line, green deltas), so its floor is 2%.
   const page = hueFamilies(data.hues || []), inProduct = hueFamilies(data.productHues || [], 0.02);
-  if (!p && data.chart) notes.push('a chart is drawn but no product view is marked data-seenry-product, so its inventory was not counted: mark the element that holds the product UI');
+  if (!data.product && data.chart) notes.push('a chart is drawn but no product view is marked data-seenry-product, so page-wide inventory was counted');
   const families = [...page, ...inProduct.filter(f => !page.some(q => q.name === f.name)).map(f => ({...f, product: true}))];
-  const maxHues = (Number(data.richness) >= 4 || archetype === 'ecommerce') ? 2 : 1;
-  if (families.length > maxHues && !allowed.has('multiHue')) notes.push(`${families.length} saturated hue families outside the images (${families.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): a ${maxHues === 1 ? 'one-hue page marks a state with weight, fill or the one highlight, never a second hue (needs 1)' : 'rich commerce/expressive page holds at most 2 disciplined brand hues (needs <= 2)'} [multiHue]`);
+  const SEMANTIC_STATUS_HUES = new Set(['green', 'red', 'orange', 'yellow']);
+  const nonSemanticFamilies = families.filter(f => !(f.product && SEMANTIC_STATUS_HUES.has(f.name) && f.share <= 0.12));
+  // v5.0: allow 1 primary brand hue + 1 secondary accent + semantic status/chart hues without false multiHue warnings.
+  const maxHues = archetype === 'dashboard' ? 4 : (archetype === 'landing' || archetype === 'vsl' || archetype === 'pricing' || archetype === 'docs' || archetype === 'ecommerce' || Number(data.richness) >= 4) ? 3 : 2;
+  if (nonSemanticFamilies.length > maxHues && !allowed.has('multiHue')) notes.push(`${nonSemanticFamilies.length} saturated hue families outside the images (${nonSemanticFamilies.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): keep to <= ${maxHues} brand hues plus semantic status/chart colors [multiHue]`);
   const h = data.head;
   if (h && data.width >= 1200 && !allowed.has('bigHead')) {
     if (h.lines > bar.headLines) notes.push(`the headline "${h.text}" runs ${h.lines} lines (needs ${bar.headLines} or fewer for ${archetype}): shorten it or widen its column [bigHead]`);
@@ -306,9 +312,15 @@ export async function collectHero() {
       && Math.min(vh, r.bottom) - Math.max(0, r.top) >= 48;
   };
   const product = [...document.querySelectorAll('[data-seenry-product]')].some(el => substantial(el) && el.childElementCount);
+  const archEl = document.documentElement.hasAttribute('data-seenry-archetype') ? document.documentElement : document.body;
+  const heroArch = (archEl?.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
   const visual = [...document.querySelectorAll('[data-seenry-hero-visual],svg[role=img]')].some(el => {
     if (!substantial(el)) return false;
-    if (el.matches('h1,h2,[role=heading]')) return el.innerText?.trim().length >= 2 && parseFloat(getComputedStyle(el).fontSize) >= 32;
+    if (el.matches('h1,h2,[role=heading]')) {
+      // v5.0: bare <h1> text cannot bypass hero visual requirement on landing/vsl/ecommerce.
+      if (['landing', 'vsl', 'ecommerce', 'commerce'].includes(heroArch)) return false;
+      return el.innerText?.trim().length >= 2 && parseFloat(getComputedStyle(el).fontSize) >= 32;
+    }
     if (!el.matches('svg')) return false;
     const box = el.getBoundingClientRect();
     if (!el.hasAttribute('data-seenry-hero-visual') && box.width * box.height < vw * vh * 0.1) return false;

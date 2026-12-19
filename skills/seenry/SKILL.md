@@ -4,7 +4,7 @@ description: "Designs and builds studio-grade web pages, sites, dashboards and p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.3.0"
+  version: "5.0.0"
 ---
 
 # Seenry
@@ -15,11 +15,11 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studi
 
 ## The 5-Stage Studio Creative Direction Loop
 
-1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call Seenry MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [routing](references/mcp-routing.md)), open **3 full-size refs**. Write `.seenry/studio-brief.md`: Archetype, Dials (`RICHNESS·DENSITY·VARIANCE·MOTION·POLARITY`, [verbs](references/dials-and-verbs.md)), Cliché Cut, Concept, Palette/Type.
-2. **Design system first.** Tag `<html data-seenry-archetype="<id>" data-seenry-richness="<1-5>">`. Pick OFL/foundry fonts (`seenry-identity`, no untuned `Inter`/italic tropes). Hold **400–500 weight**, **whisper hairlines**, **zero card shadows** ([Top 10](references/top10-studios.md), [dashboard](references/mechanics/dashboard.md)). Match scale (`3.4×–16×` studio/`1.0×` mono, `2.8×–7.5×` landing/VSL/e-com, `1.35×–2.5×` dash, `2.0×–3.4×` docs). Rotate 8 palettes/chromes.
-3. **Composition & First-Screen Restraint.** Build in code (or Canvas v2). In `y<900` (`landing`, `vsl`, `studio`, `ecommerce`, `pricing`), hold `12–40` words (`>50` warn, **`>75` fail**): `4–9` word headline + 1 line + 1 real `<img>`/`<video>`/`<canvas>` + 1 CTA; zero `FAKE_TEXT_MEDIA`; move tools/chapters/tables below. Whitespace/tonal bands first (`<=4` rules, no CTA underlines). Honor `VARIANCE`/`DENSITY` whitespace (`36–52%` dash, `52–68%` landing/VSL/e-com, `66–85%` studio).
+1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [routing](references/mcp-routing.md)), open **3 full-size refs**. Write `.seenry/studio-brief.md`: Archetype, Hero Pattern (10 choices), Dials (`RICHNESS·DENSITY·VARIANCE·MOTION·POLARITY`, [verbs](references/dials-and-verbs.md)), Cliché Cut, Palette/Type.
+2. **Design system first.** Pick 16+ synced OFL/foundry fonts (`seenry-identity`, no untuned `Inter`/italic tropes). Calibrate **domain-true color** (brand hue + semantic tokens, no warm-beige/charcoal clone), **`400–700` weights** (`500–600` UI labels/`th` legal), **layered elevation** (`0 1px 2px` + `0 8px 24–32px rgba(0,0,0,<=0.10)`), SVG brand mark, icon library (`lucide`/`phosphor`), chart library (`echarts`/`chart.js`/`recharts`).
+3. **Composition & anti-cloning.** Build in code (or Canvas v2). Rotate **10 hero architectures** (never default to full-bleed photo + bottom-left text). Budget `12–55w` marketing copy (`40–110w` with live staged UI). **Vary section skeletons** — no consecutive clones. Allow `12–14px` sans UI labels (`>=4.5:1` AA); `15–16px` prose. Strip `data-seenry-*` attributes from final HTML.
 4. **Motion & states.** Apply `seenry-motion`'s frequency gate (`0ms` frequent actions), one signature moment, `prefers-reduced-motion`, focus rings, hover tint, press `0.97`, loading/empty/error.
-5. **Static CI + visual + probe loop (<= 3 rounds).** Run `detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, check `DESIGN.md` (`design_md.mjs`). Fix blockers.
+5. **Dual-track CI + visual + probe loop (<= 3 rounds).** Run `detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, check `DESIGN.md` (`design_md.mjs`). Verify zero blockers AND positive production craft.
 
 ## Route & 14 Surgical Steering Verbs
 
@@ -57,7 +57,7 @@ Pass `--studio` on `verify` and `check.mjs` for teardown, pair judge and blind c
 2. **One bold idea, hero to footer.** Carry one organizing principle through type, grid, media and motion.
 3. **References give principles; product gives design.** Never copy one source wholesale unless replicating.
 4. **Real material at real scale.** Stage flat UI or art-directed media — never tilted mockups or icon circles.
-5. **Space first.** Whitespace + tonal shifts before `1px` whisper hairlines; no harsh borders, standalone CTA underlines, muddy card shadows, or row washes (`ELEVENLABS_CLASS_SPEC`).
+5. **Restraint amplifies real craft.** Use whitespace + tonal steps + crisp `<=0.24α` control rims and tasteful layered elevation on stages/overlays; zero muddy spam, row washes, or leaked `data-seenry-*` attributes.
 6. **True proof, concrete copy.** Zero AI buzzwords, fake scarcity or invented proof unless fictional (`Assumed`).
 7. **Everything works.** Wire or delete every control, link, shortcut and state.
 8. **Patch, never regenerate.** Fix faults surgically; never rewrite approved screens.

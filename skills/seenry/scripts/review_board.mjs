@@ -45,7 +45,7 @@ function inspect({phone, tablet, studio, quiet, software, app}) {
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
   const label = el => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${(el.textContent || '').trim().slice(0, 40)}"`;
   const els = [...document.body.querySelectorAll('*')].filter(el => ownText(el) && vis(el));
-  const f = {dotText: [], defaultColor: [], radiusAwkward: [], radiusMixed: [], small: [], desktopSmall: [], faint: [], caps: [], eyebrow: [], numbered: [], heavy: [], heavyBoldSlop: [], harshBorderSlop: [], dropShadowSlop: [], borderedActionSpam: [], rowWashSlop: [], firstScreenWordBloat: [], heroElementClutter: [], fakeTextMedia: [], italicAccent: [], fallback: [], tabularPunct: [], clipped: [], fixed: [], tokenCloud: [], processNote: [], dividers: [], deviceOnce: [], phoneHero: [], tokenDrift: [], clichePalette: [], repeatedVisual: [], heroNoImage: [], fewImages: [], brandBand: [], noMaterial: [], repeatedMotif: [], twoToneHead: [], monoGarnish: [], splitHeader: [], initialsAvatar: [], typeFlat: [], denseHero: [], tooMuchCopy: [], heavyCaption: [], curvedUnderline: [], dashLabel: [], glyphIcon: [], repeatedPhoto: [], textWall: [], washed: [], purpleGradient: [], gradientSlop: [], iconCardGrid: [], glassmorphism: [], nestedCards: [], pillBadgeSpam: [], flatScale: [], genericFont: [], aiBuzzwords: [], hoverLift: [], vslScamSlop: [], dashboardMarketingSlop: [], decorativeUnderline: [], sideStripe: []};
+  const f = {dotText: [], defaultColor: [], radiusAwkward: [], radiusMixed: [], small: [], desktopSmall: [], faint: [], caps: [], eyebrow: [], numbered: [], heavy: [], heavyBoldSlop: [], harshBorderSlop: [], dropShadowSlop: [], borderedActionSpam: [], rowWashSlop: [], firstScreenWordBloat: [], heroElementClutter: [], fakeTextMedia: [], visualRichnessDeficit: [], sectionRhythmMonotony: [], heroTemplateCliche: [], brandIdentityThin: [], productDepthMissing: [], aiBeigeSlop: [], italicAccent: [], fallback: [], tabularPunct: [], clipped: [], fixed: [], tokenCloud: [], processNote: [], dividers: [], deviceOnce: [], phoneHero: [], tokenDrift: [], clichePalette: [], repeatedVisual: [], heroNoImage: [], fewImages: [], brandBand: [], noMaterial: [], repeatedMotif: [], twoToneHead: [], monoGarnish: [], splitHeader: [], initialsAvatar: [], typeFlat: [], denseHero: [], tooMuchCopy: [], heavyCaption: [], curvedUnderline: [], dashLabel: [], glyphIcon: [], repeatedPhoto: [], textWall: [], washed: [], purpleGradient: [], gradientSlop: [], iconCardGrid: [], glassmorphism: [], nestedCards: [], pillBadgeSpam: [], flatScale: [], genericFont: [], aiBuzzwords: [], hoverLift: [], vslScamSlop: [], dashboardMarketingSlop: [], decorativeUnderline: [], sideStripe: []};
   const weights = new Set(), headings = [...document.querySelectorAll('h1,h2,h3,[role=heading]')].filter(vis);
   const canvas = document.createElement('canvas').getContext('2d');
   const paint = document.createElement('canvas'); paint.width = paint.height = 1;
@@ -106,8 +106,12 @@ function inspect({phone, tablet, studio, quiet, software, app}) {
     const headingBelow = headings.find(h => { const hr = h.getBoundingClientRect(); return !h.contains(el) && !el.contains(h) && isEyebrowContainerOf(el, h) && hr.top >= rEl.bottom - 2 && hr.top - rEl.bottom < 80 && hr.left < rEl.right && hr.right > rEl.left; });
     const archivalMeta = isArchivalMonoMeta(el, s, text, size, inProduct, !!headingBelow && parseFloat(getComputedStyle(headingBelow).fontSize) >= 24);
     const monoscaleOk = explicitMonoscale && size >= 12.5;
-    if (!archivalMeta && !monoscaleOk && (size < (inProduct ? 12 : 13) || (phone && !inProduct && size < 14 && text.length > 24)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
-    else if (!archivalMeta && !monoscaleOk && !inProduct && !phone && text.length > 2 && !/^[\d:.,\s]+$/.test(text) && ((size < 15 && !(size >= 14 && text.length <= 24)) || (el.tagName === 'P' && text.length > 60 && size < 16))) f.desktopSmall.push(`${size}px ${label(el)}`);
+    // v5.0: stop forcing the mono-exemption loophole — allow crisp 12–14px sans UI labels (>=4.5:1 AA);
+    // reserve 15–16px floor strictly for running body prose <p> (>50 chars).
+    const isRunningProseP = el.tagName === 'P' && text.length > 50 && !el.closest('nav,header,footer,figcaption,table,[role=table]');
+    const isCompactUiLabel = !isRunningProseP && size >= 12 && size <= 14.5 && !inProduct;
+    if (!archivalMeta && !monoscaleOk && !isCompactUiLabel && (size < (inProduct ? 12 : 12) || (phone && !inProduct && isRunningProseP && size < 14)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
+    else if (!archivalMeta && !monoscaleOk && !inProduct && !phone && text.length > 2 && !/^[\d:.,\s]+$/.test(text) && isRunningProseP && size < 15) f.desktopSmall.push(`${size}px ${label(el)}`);
     if (text.length > 2 && size < 24) {
       const rgb = c => (c === 'transparent' || /rgba?\([^)]*,\s*0\)$/.test(c)) ? [0, 0, 0, 0] : toRGBA(c);
       let bg = null;
@@ -316,8 +320,12 @@ function inspect({phone, tablet, studio, quiet, software, app}) {
     const copy = [...document.querySelectorAll('body *')].filter(el => vis(el) && !el.closest('nav,footer,script,style,[aria-hidden=true]')).map(el => ({el, t: ownText(el)})).filter(x => x.t);
     const heroWords = copy.filter(x => { const r = x.el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && !(h => h && !h.parentElement.closest('main,article,section,aside'))(x.el.closest('header')); }).reduce((a, x) => a + wordsIn(x.t), 0);
     const pageWords = copy.reduce((a, x) => a + wordsIn(x.t), 0);
-    if (heroWords > 45) f.denseHero.push(`${heroWords} words in the first screen (studio limit about 45: headline, one line, one action)`);
-    if (pageWords > 700) f.tooMuchCopy.push(`${pageWords} words on the page (studio limit about 700; cut each section to one message)`);
+    if (heroWords > 110) f.denseHero.push(`${heroWords} words in the first screen (target 12–55 marketing copy, <=110 with live staged UI)`);
+    // v5.0: removed the 700-word total page cap (punished thorough real production content).
+    for (const p of document.querySelectorAll('p')) {
+      if (!vis(p) || p.closest('article,blockquote,[data-transcript]')) continue;
+      if (wordsIn(p.textContent) > 95) f.tooMuchCopy.push(`${wordsIn(p.textContent)} words in a single paragraph: ${p.textContent.trim().slice(0, 50)}`);
+    }
     for (const c of document.querySelectorAll('figcaption, [class*=caption i]')) if (vis(c) && wordsIn(c.textContent) > 18) f.heavyCaption.push(`${wordsIn(c.textContent)} words: ${c.textContent.trim().slice(0, 50)}`);
     // Typographic range below the first screen: allow disciplined Swiss/editorial systems (3-4 clean sizes or explicit
     // monoscale) and only flag genuinely flat unhierarchized walls where every section below the fold uses one size.
@@ -364,15 +372,16 @@ function inspect({phone, tablet, studio, quiet, software, app}) {
   for (const el of document.querySelectorAll('[data-seenry-device]')) if (vis(el) && el.getBoundingClientRect().height < 40) devices[el.dataset.seenryDevice] = (devices[el.dataset.seenryDevice] || 0) + 1;
   for (const [name, n] of Object.entries(devices)) if (n < 3) f.deviceOnce.push(`${name} used ${n}×`);
   for (const [name, n] of hits) if (n >= 3) f.defaultColor.push(`Tailwind ${name} used on ${n} elements; derive the accent from the brand and correct it in OKLCH`);
-  // Colored dots in front of text ("● Active") read as generated UI; a dot is allowed only when it is the whole
-  // message and marked so: data-seenry-dot="live|presence|unread".
+  // Colored status dots are allowed natively inside status cells, badges, role=status, and status lists (v5.0: drop secret data-seenry-dot requirement).
+  const STATUS_WORD_RE = /\b(active|online|live|offline|idle|synced|ready|pending|approved|rejected|flagged|cleared|draft|paused|healthy|degraded|error|failed|warning|open|closed|done|complete|running|queued|verified|in stock|available|shipped|processing|paid|overdue|due|scheduled)\b/i;
   const dotLike = (st, w, h) => w > 0 && w <= 12 && h > 0 && h <= 12 && (parseFloat(st.borderTopLeftRadius) >= Math.min(w, h) / 2 - 0.5 || st.borderTopLeftRadius.includes('%'))
     && toRGBA(st.backgroundColor)[3] > 0.5;
   for (const el of document.body.querySelectorAll('*')) {
-    // Inside a product view or a chart legend a dot is a key or a status, which is interface, not decoration.
-    if (!vis(el) || el.closest('[data-seenry-dot],[data-seenry-device],[data-seenry-product],[class*="legend" i],[class*="leg" i],figure,[role="img"]')) continue;
+    if (!vis(el) || el.closest('[data-seenry-dot],[data-seenry-device],[data-seenry-product],[role="status"],td,th,[class*="status" i],[class*="badge" i],[class*="legend" i],[class*="leg" i],figure,[role="img"]')) continue;
     const text = (el.textContent || '').trim();
     if (text.length < 2) continue;
+    if (el.closest('li,tr,[role="row"]') && STATUS_WORD_RE.test(text)) continue;
+    if (STATUS_WORD_RE.test(text) && text.length <= 36) continue;
     const b = getComputedStyle(el, '::before');
     if (b.content && b.content !== 'none' && dotLike(b, parseFloat(b.width), parseFloat(b.height))) { f.dotText.push(label(el)); continue; }
     const c = el.firstElementChild;
@@ -755,37 +764,83 @@ for (const [w, h] of requestedWidths) {
     if (cleanTelemetry.color.usesDefaultBlue && !wf.defaultColor.length) {
       wf.defaultColor.push(...(diag.defaultBlueHits.length ? diag.defaultBlueHits : ['default Tailwind blue/indigo accent']));
     }
-    // v4.2 Top-10 Studio & ELEVENLABS_CLASS_SPEC restraint checks (ACTIVE in app/dashboard mode!)
+    // v5.0 Calibrated Production Craft checks (allow 400–700 weights, <=0.24α control rims, tasteful layered stage/popover elevation)
     const isBrutalist = args.includes('--brutalist') || await page.evaluate(() => document.documentElement.hasAttribute('data-seenry-brutalist') || document.documentElement.hasAttribute('data-seenry-poster'));
     if (!isBrutalist) {
       const ty = cleanTelemetry.typography;
-      if (ty.heavyHeadingWeight >= 700 || ty.kpiWeight >= 700 || ty.uiLabelWeight >= 600 || ty.heavyBoldElementRatio > 0.08) {
+      const obesity = ty.weightObesityRatio ?? 0;
+      if (obesity > 0.35 || ty.uiLabelWeight >= 800 || ty.heavyHeadingWeight >= 800) {
         const parts = [];
-        if (ty.heavyHeadingWeight >= 700) parts.push(`heading ${ty.heavyHeadingWeight}`);
-        if (ty.kpiWeight >= 700) parts.push(`kpi ${ty.kpiWeight}`);
-        if (ty.uiLabelWeight >= 600) parts.push(`ui label ${ty.uiLabelWeight}`);
-        if (ty.heavyBoldElementRatio > 0.08) parts.push(`bold ratio ${(ty.heavyBoldElementRatio * 100).toFixed(1)}% (>8%)`);
+        if (ty.heavyHeadingWeight >= 800) parts.push(`heading ${ty.heavyHeadingWeight}`);
+        if (ty.uiLabelWeight >= 800) parts.push(`ui label ${ty.uiLabelWeight}`);
+        if (obesity > 0.35) parts.push(`weight 700+ obesity ${(obesity * 100).toFixed(1)}% (>35%)`);
         wf.heavyBoldSlop.push(`${parts.join(', ')}${diag.heavyBoldExamples?.length ? ` (${diag.heavyBoldExamples.slice(0, 3).join('; ')})` : ''}`);
       }
       const sf = cleanTelemetry.surfaces;
-      if (sf.harshBorderCount >= 3 || sf.thickBorderCount >= 1) {
+      if (sf.thickBorderCount >= 4 || sf.harshBorderCount >= 12) {
         const detail = [];
-        if (sf.thickBorderCount >= 1) detail.push(`${sf.thickBorderCount} thick border(s) >=1.5px`);
-        if (sf.harshBorderCount >= 3) detail.push(`${sf.harshBorderCount} harsh border(s) >=0.14α`);
+        if (sf.thickBorderCount >= 4) detail.push(`${sf.thickBorderCount} harsh thick border(s) >=1.5px`);
+        if (sf.harshBorderCount >= 12) detail.push(`${sf.harshBorderCount} harsh border(s) across page`);
         const ex = [...(diag.thickBorderExamples || []), ...(diag.harshBorderExamples || [])].slice(0, 3);
         wf.harshBorderSlop.push(`${detail.join(', ')}${ex.length ? ` (${ex.join('; ')})` : ''}`);
       }
     }
-    if (cleanTelemetry.surfaces.cardDropShadowCount >= 2 || cleanTelemetry.surfaces.dropShadowBlurSum > 24) {
-      wf.dropShadowSlop.push(`${cleanTelemetry.surfaces.cardDropShadowCount} in-flow card shadow(s) >=6px blur, blur sum ${cleanTelemetry.surfaces.dropShadowBlurSum}px${diag.cardShadowExamples?.length ? ` (${diag.cardShadowExamples.slice(0, 3).join('; ')})` : ''}`);
+    if (cleanTelemetry.surfaces.cardDropShadowCount >= 5 && cleanTelemetry.surfaces.dropShadowBlurSum > 140) {
+      wf.dropShadowSlop.push(`${cleanTelemetry.surfaces.cardDropShadowCount} heavy in-flow card shadow(s), blur sum ${cleanTelemetry.surfaces.dropShadowBlurSum}px${diag.cardShadowExamples?.length ? ` (${diag.cardShadowExamples.slice(0, 3).join('; ')})` : ''}`);
     }
     if (cleanTelemetry.surfaces.borderedRowButtonCount >= 5) {
       wf.borderedActionSpam.push(`${cleanTelemetry.surfaces.borderedRowButtonCount} resting 4-sided bordered table row button(s)${diag.borderedRowButtonExamples?.length ? ` (${diag.borderedRowButtonExamples.slice(0, 3).join('; ')})` : ''}`);
     }
     if (cleanTelemetry.surfaces.rowWashCount >= 2) {
-      wf.rowWashSlop.push(`${cleanTelemetry.surfaces.rowWashCount} full-width pastel row/KPI wash(es)${diag.rowWashExamples?.length ? ` (${diag.rowWashExamples.slice(0, 3).join('; ')})` : ''}`);
+      wf.rowWashSlop.push(`${cleanTelemetry.surfaces.rowWashCount} garish pastel row/KPI wash(es) (C>=0.045)${diag.rowWashExamples?.length ? ` (${diag.rowWashExamples.slice(0, 3).join('; ')})` : ''}`);
     }
-    // v4.3 First-Screen Agency Restraint blockers (active on landing, vsl, studio, ecommerce, pricing — NOT dashboard/docs)
+    // v5.0 Positive-Craft & Tier-2 Anti-Clone blockers
+    const br = cleanTelemetry.brand || {};
+    const sec = cleanTelemetry.sections || {};
+    const hr = cleanTelemetry.hero || {};
+    const rich = cleanTelemetry.richness || {};
+    const clr = cleanTelemetry.color || {};
+    const isSoftwareLanding = resolvedArch === 'landing' && (rich.chartCount > 0 || rich.interactiveWidgetCount > 0 || /\b(api|sdk|dashboard|workflow|saas|platform|analytics|automation|customs|treasury|workspace|pipeline|cli|deploy|audit|console|ledger|crm|billing)\b/i.test(await page.evaluate(() => document.body.innerText || '')));
+
+    if (clr.isBeigeCharcoalMonochrome) {
+      wf.aiBeigeSlop.push(`2026 warm-paper/charcoal monochrome clone (L=${clr.canvasOklch?.L}, C=${clr.canvasOklch?.C}, H=${clr.canvasOklch?.H}°, accent C=${clr.accentChroma}, serif=${cleanTelemetry.typography?.headingFont}, monoNonCode=${cleanTelemetry.typography?.monoNonCodeCount})`);
+    }
+    if (!['studio'].includes(resolvedArch) && (!br.hasSvgLogoMark && (br.iconCount || 0) < 4)) {
+      wf.brandIdentityThin.push(`missing geometric SVG logo mark in <header> and only ${br.iconCount || 0} UI icon(s)`);
+    } else if (!['studio'].includes(resolvedArch) && !br.hasSvgLogoMark) {
+      wf.brandIdentityThin.push('header lacks a geometric SVG brand mark (>=2 primitives)');
+    } else if ((br.iconStrokeVariance || 0) > 0.35) {
+      report.widths[w].warnings.push(`[BRAND_IDENTITY_THIN] icon stroke-width variance ${br.iconStrokeVariance} (>0.35); standardize on one icon library (lucide/phosphor)`);
+    }
+    if ((sec.maxRepeatedSkeletonCount || 0) >= 3 || (sec.consecutiveClonedSections || 0) >= 2) {
+      wf.sectionRhythmMonotony.push(`${sec.maxRepeatedSkeletonCount || 0} sections share an identical skeleton, ${sec.consecutiveClonedSections || 0} consecutive cloned pair(s) (unique ratio ${sec.sectionRhythmUniqueRatio})`);
+    }
+    if (hr.isFullBleedBottomLeftClone) {
+      wf.heroTemplateCliche.push(`cloned full-bleed photo + bottom-left white text hero (media ${Math.round((hr.mediaAreaRatio || 0) * 100)}% of fold, zero product UI/interactive control)`);
+    }
+    if (!isDash && ['landing', 'vsl', 'ecommerce', 'pricing'].includes(resolvedArch)) {
+      const noDepthArtifacts = (rich.mediaPlateCount || 0) === 0 && (rich.chartCount || 0) === 0 && !diag.hasStagedProductWindow;
+      const flatBareWireframe = (rich.nonTextFlatShare ?? 0) > 0.65 && (rich.tonalStepCount || 0) <= 2 && (br.iconCount || 0) < 4;
+      if (noDepthArtifacts || flatBareWireframe) {
+        wf.visualRichnessDeficit.push(`sparse wireframe prototype (media=${rich.mediaPlateCount || 0}, charts=${rich.chartCount || 0}, icons=${br.iconCount || 0}, tones=${rich.tonalStepCount || 0}, flatShare=${Math.round((rich.nonTextFlatShare || 0) * 100)}%)`);
+      }
+    }
+    if (isDash && (rich.chartCount || 0) < 1 && (rich.interactiveWidgetCount || 0) < 2) {
+      wf.productDepthMissing.push(`dashboard lacks interactive product depth (charts=${rich.chartCount || 0}, widgets=${rich.interactiveWidgetCount || 0})`);
+    } else if (isSoftwareLanding && !diag.hasStagedProductWindow && (rich.chartCount || 0) === 0 && (rich.interactiveWidgetCount || 0) < 2) {
+      wf.productDepthMissing.push(`software landing lacks live interactive product UI (staged=no, charts=${rich.chartCount || 0}, widgets=${rich.interactiveWidgetCount || 0})`);
+    }
+    if (w === 1440) {
+      report.productionCraft = {
+        brand: br,
+        hero: hr,
+        sections: {count: sec.list?.length || 0, uniqueRatio: sec.sectionRhythmUniqueRatio, consecutiveCloned: sec.consecutiveClonedSections, maxRepeated: sec.maxRepeatedSkeletonCount},
+        richness: rich,
+        color: {canvasOklch: clr.canvasOklch, accentChroma: clr.accentChroma, isBeigeCharcoalMonochrome: clr.isBeigeCharcoalMonochrome, hasSemanticStatusTokens: clr.hasSemanticStatusTokens},
+        typography: {monoNonCodeCount: cleanTelemetry.typography?.monoNonCodeCount, weightObesityRatio: cleanTelemetry.typography?.weightObesityRatio},
+      };
+    }
+    // v5.0 Calibrated First-Screen Restraint (architecture-aware: permits 40–110w on staged UI/workbench heroes)
     const firstScreenApplies = !isDash && ['landing', 'vsl', 'studio', 'ecommerce', 'pricing'].includes(resolvedArch);
     if (firstScreenApplies) {
       const hw = cleanTelemetry.heroWordCount ?? 0;
@@ -795,34 +850,28 @@ for (const [w, h] of requestedWidths) {
       const hmw = cleanTelemetry.heroMediaWordCount ?? 0;
       const hasRealMedia = !!cleanTelemetry.heroHasRealMedia;
       const mediaHits = diag.heroMediaFindings || [];
-      // Real-media staged product preview (e.g. Waterline/Linear: photo + <=50w marketing copy + quiet app window)
-      const isCleanStagedSoftwareHero = hasRealMedia
-        && !!diag.hasStagedProductWindow
-        && hwc <= 2
-        && hnbd <= 1
-        && hmw < 15
-        && (diag.heroCopyWordCount ?? hw) <= 50;
-      const effectiveHeroWords = isCleanStagedSoftwareHero ? (diag.heroCopyWordCount ?? hw) : hw;
-      if (effectiveHeroWords > 75 || hh > 14) {
+      const isInteractiveOrStagedHero = !!diag.hasStagedProductWindow || !!hr.hasInteractiveHeroControl || hr.architectureGuess === 'terminal-sdk';
+      const effectiveHeroWords = isInteractiveOrStagedHero ? (diag.heroCopyWordCount ?? hw) : hw;
+      const wordBlockerLimit = isInteractiveOrStagedHero ? 110 : 75;
+      const wordWarnLimit = isInteractiveOrStagedHero ? 75 : 55;
+      if (effectiveHeroWords > wordBlockerLimit || hh > 14) {
         const parts = [];
-        if (effectiveHeroWords > 75) parts.push(`${effectiveHeroWords} visible words above the fold (blocker >75; ideal 12–40, target <=50)`);
+        if (effectiveHeroWords > wordBlockerLimit) parts.push(`${effectiveHeroWords} visible words above the fold (blocker >${wordBlockerLimit})`);
         if (hh > 14) parts.push(`h1 is ${hh} words (blocker >14; crisp headlines are 4–9 words)`);
         wf.firstScreenWordBloat.push(parts.join(', '));
-      } else if (effectiveHeroWords > 50 || hh > 10) {
+      } else if (effectiveHeroWords > wordWarnLimit || hh > 10) {
         const parts = [];
-        if (effectiveHeroWords > 50) parts.push(`${effectiveHeroWords} visible words above the fold (warn >50; ideal 12–40)`);
+        if (effectiveHeroWords > wordWarnLimit) parts.push(`${effectiveHeroWords} visible words above the fold (warn >${wordWarnLimit})`);
         if (hh > 10) parts.push(`h1 is ${hh} words (warn >10; target 4–9 words)`);
         report.widths[w].warnings.push(`[FIRST_SCREEN_WORD_BLOAT] ${parts.join(', ')}`);
-      } else if (isCleanStagedSoftwareHero && hw > 75) {
-        report.widths[w].warnings.push(`[FIRST_SCREEN_WORD_BLOAT] ${hw} total fold words including staged [data-seenry-product] preview (${diag.heroCopyWordCount} marketing words over real hero media)`);
       }
-      if (hwc > 3 || hnbd >= 2) {
+      if ((!isInteractiveOrStagedHero && hwc > 3) || hnbd >= 3) {
         const parts = [];
-        if (hwc > 3) parts.push(`${hwc} visual widgets/sub-panels above the fold (blocker >3)`);
-        if (hnbd >= 2) parts.push(`hero nested border depth ${hnbd} (blocker >=2; flatten boxes inside boxes)`);
+        if (!isInteractiveOrStagedHero && hwc > 3) parts.push(`${hwc} visual widgets/sub-panels above the fold (blocker >3)`);
+        if (hnbd >= 3) parts.push(`hero nested border depth ${hnbd} (blocker >=3; flatten boxes inside boxes)`);
         wf.heroElementClutter.push(`${parts.join(', ')}${diag.heroWidgetExamples?.length ? ` (${diag.heroWidgetExamples.slice(0, 4).join('; ')})` : ''}`);
-      } else if (hwc > 2) {
-        report.widths[w].warnings.push(`[HERO_ELEMENT_CLUTTER] ${hwc} visual widgets/sub-panels above the fold (warn >2; keep screen 1 to 1 headline + 1 calm line + 1 visual + 1 primary button)`);
+      } else if (!isInteractiveOrStagedHero && hwc > 2) {
+        report.widths[w].warnings.push(`[HERO_ELEMENT_CLUTTER] ${hwc} visual widgets/sub-panels above the fold (warn >2)`);
       }
       const fakeHits = mediaHits.filter((m) => (!m.hasRealAsset && m.words >= 15) || m.words >= 25);
       if (fakeHits.length) {
@@ -981,6 +1030,12 @@ await browser.close();
 // (contrast, clipping, small text) can never be allowed.
 const craftKeys = new Set(['thinProduct', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'clippedText', 'textOverImage', 'small', 'desktopSmall', 'faint', 'fallback', 'fixed', 'phoneHero']);
 const antiSlopCodeMap = {
+  visualRichnessDeficit: 'VISUAL_RICHNESS_DEFICIT',
+  sectionRhythmMonotony: 'SECTION_RHYTHM_MONOTONY',
+  heroTemplateCliche: 'HERO_TEMPLATE_CLICHE',
+  brandIdentityThin: 'BRAND_IDENTITY_THIN',
+  productDepthMissing: 'PRODUCT_DEPTH_MISSING',
+  aiBeigeSlop: 'AI_BEIGE_SLOP',
   heavyBoldSlop: 'HEAVY_BOLD_SLOP',
   harshBorderSlop: 'HARSH_BORDER_SLOP',
   dropShadowSlop: 'DROP_SHADOW_SLOP',
@@ -1010,7 +1065,7 @@ const antiSlopCodeMap = {
   numbered: 'AI_NUMBERED_EYEBROW',
 };
 const allow = new Set(String((args.includes('--allow') ? args[args.indexOf('--allow') + 1] : '') || '').split(',').map(s => s.trim()).filter(k => k && !craftKeys.has(k)));
-const names = {firstScreenWordBloat: '[FIRST_SCREEN_WORD_BLOAT] violates First-Screen Agency Restraint Law (>75 visible words or >14-word h1 above 900px; ideal 12–40 words, 1 crisp headline + 1 calm line + 1 real visual + 1 primary button)', heroElementClutter: '[HERO_ELEMENT_CLUTTER] violates First-Screen Agency Restraint Law (>3 visual sub-panels/tables/forms/KPI-grids or nested border depth >=2 inside y<900; move calculators, chapters, and tables calmly below the fold)', fakeTextMedia: '[FAKE_TEXT_MEDIA] fake text-stuffed media/player container (>=15 words without a real <img>/<video>, or >=25 overlaid words even with an image; replace with a real cinematic 16:9 poster/video + 1 quiet play button)', heavyBoldSlop: '[HEAVY_BOLD_SLOP] violates v4.2 Weight-500 Ceiling Law (heading/KPI >=700, UI label/button/th >=600, or bold ratio >8%; use 400 body/cells and 450–500 titles/KPIs/buttons)', harshBorderSlop: '[HARSH_BORDER_SLOP] violates Whisper Hairline Law (border >=1.5px or >=3 harsh borders with perceived alpha >=0.14; use 1px rgba(0,0,0,0.06–0.08) light / rgba(255,255,255,0.07–0.09) dark)', dropShadowSlop: '[DROP_SHADOW_SLOP] violates Zero Muddy Shadow Law (in-flow card blur shadow >=6px or blur sum >24px; use tonal stepping or a 1px micro-ring, sparing floating popovers)', borderedActionSpam: '[BORDERED_ACTION_SPAM] repeated resting 4-sided bordered table row buttons (use ghost-first actions revealed on row hover)', rowWashSlop: '[ROW_WASH_SLOP] full-width pastel alert row washes or mint KPI slabs (use a 6px dot + muted AA semantic word on clean transparent ground)', decorativeUnderline: '[DECORATIVE_UNDERLINE_SLOP] permanent standalone underline on button, hero secondary CTA, heading, or nav link (remove underline; reserve underlines strictly for inline <p> prose links)', sideStripe: '[AI_SIDE_STRIPE_BORDER] thick single-sided colored border stripe on card/callout (use subtle tonal shift or indentation instead)', vslScamSlop: '[VSL_SCAM_SLOP] scammy countdown timer, fake scarcity, or inflated bonus-value hype (replace with verifiable proof, ruled deliverables, and an honest risk-reversal guarantee)', dashboardMarketingSlop: '[DASHBOARD_MARKETING_SLOP] oversized marketing hero (>48px H1) inside an operational dashboard shell (use a compact 20–28px decision header so KPIs and working ledger fit viewport 1)', purpleGradient: '[AI_PURPLE_GRADIENT] purple/indigo SaaS gradient mesh slop (use calm paper/ink surfaces and at most one razor accent)', gradientSlop: '[AI_GRADIENT_SLOP] excessive decorative CSS gradients (3+ gradients; replace with crisp tonal surfaces or real photography)', iconCardGrid: '[AI_ICON_CARD_GRID] 3-column centered icon-in-circle feature card grid (replace with varied architectural sections, hairline index rows, or real product proof)', glassmorphism: '[AI_GLASSMORPHISM_SPAM] over-rounded glassmorphism card spam (use matte opaque paper/charcoal surfaces and 1px hairlines)', nestedCards: '[AI_NESTED_CARDS] nested card-inside-card boxing (flatten hierarchy with space, alignment, and 1px hairline rules)', pillBadgeSpam: '[AI_BADGE_CHIP_SPAM] decorative pill/chip badge spam (6+ badges; cut badges and let typography carry hierarchy)', flatScale: '[AI_FLAT_TYPE_SCALE] flat display-to-body type scale (<2.2× without deliberate Swiss 1.0× monoscale)', genericFont: '[AI_GENERIC_FONT_DEFAULT] untuned Inter/system-ui default on brand/editorial headings with no distinct pairing (pair with an intentional foundry/OFL display or monospace voice)', aiBuzzwords: '[AI_BUZZWORD_COPY] AI buzzword marketing copy (replace vague hype like Elevate/Seamless/Supercharge/Unlock with concrete domain facts)', hoverLift: '[AI_HOVER_LIFT] card hover-lift (translateY(-...) on :hover; use crisp tone, hairline, or pointer-intent state instead)', noReturn: 'the idea stops at the hero (one idea carries the page to the footer)', offGrid: 'a section off the page grid (one grid: every width difference needs a reason)', sameCrop: 'the same image at the same crop in sibling tiles (it reads as one picture pasted three times: each tile needs its own crop or image and its own mini UI; see execution-bar.md)', thinProduct: 'a product view thinner than the references (one chart in a box reads as a drawing of a product: build the app around it with real interface density; see execution-bar.md)', floatingImage: 'a small boxed image alone in an empty band (a stock photo dropped into the layout: let one image own the section, set type or product UI over a calm field, cut the subject out in front of the type, or blend its edge into the ground; see image-composition.md)', bareChart: 'a chart with no labelled value axis (a bare line or bars in an empty field reads as decoration: add tick labels with units on the value axis, gridlines, a legend for more than one series and the state, such as now, past and planned)', chartCollision: 'a chart label sitting on its line or on another label (move it clear of the series)', clippedText: 'letters cut off by their own box (descenders or accents sliced by an overflow mask)', textOverImage: 'text set on a photograph or painting without enough contrast against the image behind it', repeatedVisual: 'the same chart, diagram or image shown twice on the page (each visual appears once; show something different in the second place)', heroNoImage: 'quiet page whose first screen is not led by imagery (put a photograph or painting at large size in the hero, with the product on or beside it)', fewImages: 'too few image moments for the quiet register (the hero and at least two more sections carry a photograph or painting)', brandBand: 'a full-width band of saturated brand color in the quiet register (keep surfaces off-white and ink; let imagery carry color)', clichePalette: '[AI_CLICHE_PALETTE] a palette the skill lists as generated (cream with terracotta, forest green with cream or mustard, plum with peach): use warm off-white or white with ink and let imagery carry color, or a brand color that is not on that list', tokenDrift: 'token drift: values typed one at a time instead of picked from the token scale (define the type scale, 4px space scale, radii and motion durations once and use only those; snap near values to the nearest step)', denseHero: 'crowded first screen (one message: headline, one supporting line and one action; move facts, captions and secondary links below)', tooMuchCopy: 'too much copy (cut every section to one message and the page by about a third; studios say it once)', heavyCaption: 'caption longer than one short line (keep captions to one line of 18 words or fewer, or cut them)', typeFlat: 'flat typography in the middle (use the identity\'s type scale: two or more levels per section and a different lead move in neighbouring sections, such as a large pull quote in the text face, a captioned grid, a measured number with its annotation or a margin note)', noMaterial: 'no real material (a page made only of type, rules and drawn shapes reads as a sketch: show the product\'s own interface on a stage, art-directed photography or video at real size, at least twice)', repeatedMotif: 'one visual motif repeated in three or more sections (a device used everywhere becomes a tic; use it once where it explains most)', twoToneHead: 'two-tone headline used more than once (a grey second sentence in a headline is a generated tell; one color per headline, and say it in one sentence)', monoGarnish: 'monospace used as texture (prose captions in mono read as generated; keep mono for code, aligned figures, and tabular archival indices)', splitHeader: 'the same section header on three or more sections (title left, small note right): open each section the way its content needs', initialsAvatar: 'initials in a circle standing in for a person (use a real photo, or the name alone)', phoneHero: 'phone first screen shows no hero visual (bring the product, photograph or monumental display type into the first 844px: shorten the copy, drop the announcement bar and secondary button above it, or mark type-as-image with data-seenry-hero-visual)', deviceOnce: 'a declared identity device used fewer than three times (a device is a system across sections; otherwise it is decoration: use it consistently or remove it)', washed: 'washed palette: pale tinted panels in several hues (use neutral surfaces and one committed brand color at full strength)', textWall: 'too much text (cut paragraphs to two sentences and the first screen to a headline, one line of support and an action)', repeatedPhoto: 'the same photograph pasted twice (an image may return as a ground in a new crop in each section; two pictures of it in flow, a picture repeating the crop a ground shows, or one crop in sibling tiles reads as one image reused: give each its own image or crop)', dividers: 'divider lines everywhere (separate with space and surface tone; or commit to a clean zero-shadow 1px architectural hairline grid)', dotText: '[AI_DOT_LABEL] colored dot in front of text (use the word alone; mark a real live, presence or unread dot with data-seenry-dot)', defaultColor: '[AI_DEFAULT_TAILWIND_BLUE] framework default color as the accent', radiusAwkward: 'control radius between 26% and 49% of its height (use at most 25% or a full pill)', radiusMixed: 'mixed control radii', small: 'text under 13px (outside tabular archival mono indices), or readable text under 14px on phone', desktopSmall: 'desktop text under 15px (short labels 14px, outside tabular archival mono indices), or paragraph under 16px (reads as faint at review scale)', faint: 'text contrast under WCAG AA (4.5:1 normal / 3:1 large)', caps: 'uppercase letter-spaced label (sentence case instead)', eyebrow: '[AI_EYEBROW_SPAM] eyebrow label or pill badge above a title (drop it and let the heading carry the section)', numbered: '[AI_NUMBERED_EYEBROW] numbered label', heavy: 'weight 700+', italicAccent: 'italic accent word in a headline', fallback: 'font not loaded or glyphs missing (renders in a fallback)', tabularPunct: 'tabular figures space out , and . (use proportional figures for single values, tabular only in columns, or a font with proportional punctuation)', clipped: 'clipped horizontal row on phone', pageOverflow: 'content wider than the screen: the page scrolls sideways or cuts it off (put wide tables and rows in their own overflow-x:auto container, or recompose them as stacked rows on phone)', fixed: 'fixed bar over content', tokenCloud: 'a claim of "many" drawn as a cloud of tiny chips (show three to five readable instances and the one result)', processNote: 'production note on the page (illustrative, placeholder, invented, demo data)', curvedUnderline: 'one-sided border on a rounded element: an accent rail down a card or a tab underline that bends at its ends (separate cards by tone and space; draw indicators as a straight ::after bar)', dashLabel: 'short rule or dash in front of a label (let the label stand alone, or cut it)', orphan: 'a word stranded alone on a headline\'s last line', weakAction: 'no primary action that reads as the action (filled or framed, 44px+ tall on desktop, 48px+ on phone, 15px+ label)', headlineCrowd: 'headline jammed under the navigation', glyphIcon: 'typed symbol used as an icon or logo (arrows, stars, sparkles, check marks or emoji as text; use a wordmark or SVG mark and icons from one real icon set)'};
+const names = {visualRichnessDeficit: '[VISUAL_RICHNESS_DEFICIT] sparse wireframe prototype lacking media plates, charts, icons, tonal stepping, or product UI depth', sectionRhythmMonotony: '[SECTION_RHYTHM_MONOTONY] repeated identical section grid skeletons or consecutive cloned sections (rotate layout grammar, column ratio, polarity, and proof)', heroTemplateCliche: '[HERO_TEMPLATE_CLICHE] cloned full-bleed photo + bottom-left white text hero with zero product UI or interactive control (rotate across 10 hero architectures)', brandIdentityThin: '[BRAND_IDENTITY_THIN] missing geometric SVG logo mark in <header> or icon-starved UI (ship an integer-grid SVG mark and one consistent icon library)', productDepthMissing: '[PRODUCT_DEPTH_MISSING] dashboard or software landing lacks working interactive product UI and real visualizations (never skip by omitting data-seenry-product)', aiBeigeSlop: '[AI_BEIGE_SLOP] 2026 warm-paper/stone + charcoal monochrome + serif + mono clone (commit to a domain-authentic brand hue and semantic status tokens)', firstScreenWordBloat: '[FIRST_SCREEN_WORD_BLOAT] exceeds architecture-calibrated first-screen word or headline budget', heroElementClutter: '[HERO_ELEMENT_CLUTTER] excessive unrelated non-product clutter widgets or nested border depth >=3 inside y<900', fakeTextMedia: '[FAKE_TEXT_MEDIA] fake text-stuffed media/player container (>=15 words without a real <img>/<video>, or >=25 overlaid words even with an image; replace with a real cinematic 16:9 poster/video + 1 quiet play button)', heavyBoldSlop: '[HEAVY_BOLD_SLOP] weight obesity (800–900 on headings/UI chrome or >35% text at >=700; use a disciplined 400–700 scale with 500–600 UI labels)', harshBorderSlop: '[HARSH_BORDER_SLOP] harsh thick/opaque borders stamped across resting content cards (use <=0.24α crisp control rims and reserve 1.5–2px for active states)', dropShadowSlop: '[DROP_SHADOW_SLOP] muddy heavy card drop-shadow spam (use refined 0 1px 2px + 0 8px 24–32px rgba(0,0,0,<=0.10) elevation on stages/overlays)', borderedActionSpam: '[BORDERED_ACTION_SPAM] repeated resting 4-sided bordered table row buttons (use ghost-first actions revealed on row hover)', rowWashSlop: '[ROW_WASH_SLOP] garish pastel alert row washes or saturated KPI slabs (C>=0.045; use a 6px dot + muted AA semantic word)', decorativeUnderline: '[DECORATIVE_UNDERLINE_SLOP] permanent standalone underline on button, hero secondary CTA, heading, or nav link (remove underline; reserve underlines strictly for inline <p> prose links)', sideStripe: '[AI_SIDE_STRIPE_BORDER] thick single-sided colored border stripe on card/callout (use subtle tonal shift or indentation instead)', vslScamSlop: '[VSL_SCAM_SLOP] scammy countdown timer, fake scarcity, or inflated bonus-value hype (replace with verifiable proof, ruled deliverables, and an honest risk-reversal guarantee)', dashboardMarketingSlop: '[DASHBOARD_MARKETING_SLOP] oversized marketing hero (>48px H1) inside an operational dashboard shell (use a compact 20–28px decision header so KPIs and working ledger fit viewport 1)', purpleGradient: '[AI_PURPLE_GRADIENT] purple/indigo SaaS gradient mesh slop (use calm paper/ink surfaces and at most one razor accent)', gradientSlop: '[AI_GRADIENT_SLOP] excessive decorative CSS gradients (3+ gradients; replace with crisp tonal surfaces or real photography)', iconCardGrid: '[AI_ICON_CARD_GRID] 3-column centered icon-in-circle feature card grid (replace with varied architectural sections, hairline index rows, or real product proof)', glassmorphism: '[AI_GLASSMORPHISM_SPAM] over-rounded glassmorphism card spam (use matte opaque paper/charcoal surfaces and 1px hairlines)', nestedCards: '[AI_NESTED_CARDS] nested card-inside-card boxing (flatten hierarchy with space, alignment, and 1px hairline rules)', pillBadgeSpam: '[AI_BADGE_CHIP_SPAM] decorative pill/chip badge spam (6+ badges; cut badges and let typography carry hierarchy)', flatScale: '[AI_FLAT_TYPE_SCALE] flat display-to-body type scale (<2.2× without deliberate Swiss 1.0× monoscale)', genericFont: '[AI_GENERIC_FONT_DEFAULT] untuned Inter/system-ui default on brand/editorial headings with no distinct pairing (pair with an intentional foundry/OFL display or monospace voice)', aiBuzzwords: '[AI_BUZZWORD_COPY] AI buzzword marketing copy (replace vague hype like Elevate/Seamless/Supercharge/Unlock with concrete domain facts)', hoverLift: '[AI_HOVER_LIFT] card hover-lift (translateY(-...) on :hover; use crisp tone, hairline, or pointer-intent state instead)', noReturn: 'the idea stops at the hero (one idea carries the page to the footer)', offGrid: 'a section off the page grid (one grid: every width difference needs a reason)', sameCrop: 'the same image at the same crop in sibling tiles (it reads as one picture pasted three times: each tile needs its own crop or image and its own mini UI; see execution-bar.md)', thinProduct: 'a product view thinner than the references (one chart in a box reads as a drawing of a product: build the app around it with real interface density; see execution-bar.md)', floatingImage: 'a small boxed image alone in an empty band (a stock photo dropped into the layout: let one image own the section, set type or product UI over a calm field, cut the subject out in front of the type, or blend its edge into the ground; see image-composition.md)', bareChart: 'a chart with no labelled value axis (a bare line or bars in an empty field reads as decoration: add tick labels with units on the value axis, gridlines, a legend for more than one series and the state, such as now, past and planned)', chartCollision: 'a chart label sitting on its line or on another label (move it clear of the series)', clippedText: 'letters cut off by their own box (descenders or accents sliced by an overflow mask)', textOverImage: 'text set on a photograph or painting without enough contrast against the image behind it', repeatedVisual: 'the same chart, diagram or image shown twice on the page (each visual appears once; show something different in the second place)', heroNoImage: 'quiet page whose first screen is not led by imagery (put a photograph or painting at large size in the hero, with the product on or beside it)', fewImages: 'too few image moments for the quiet register (the hero and at least two more sections carry a photograph or painting)', brandBand: 'a full-width band of saturated brand color in the quiet register (keep surfaces off-white and ink; let imagery carry color)', clichePalette: '[AI_CLICHE_PALETTE] a palette the skill lists as generated (cream with terracotta, forest green with cream or mustard, plum with peach): use warm off-white or white with ink and let imagery carry color, or a brand color that is not on that list', tokenDrift: 'token drift: values typed one at a time instead of picked from the token scale (define the type scale, 4px space scale, radii and motion durations once and use only those; snap near values to the nearest step)', denseHero: 'crowded first screen (one message: headline, one supporting line and one action; move facts, captions and secondary links below)', tooMuchCopy: 'too much copy (cut every section to one message and the page by about a third; studios say it once)', heavyCaption: 'caption longer than one short line (keep captions to one line of 18 words or fewer, or cut them)', typeFlat: 'flat typography in the middle (use the identity\'s type scale: two or more levels per section and a different lead move in neighbouring sections, such as a large pull quote in the text face, a captioned grid, a measured number with its annotation or a margin note)', noMaterial: 'no real material (a page made only of type, rules and drawn shapes reads as a sketch: show the product\'s own interface on a stage, art-directed photography or video at real size, at least twice)', repeatedMotif: 'one visual motif repeated in three or more sections (a device used everywhere becomes a tic; use it once where it explains most)', twoToneHead: 'two-tone headline used more than once (a grey second sentence in a headline is a generated tell; one color per headline, and say it in one sentence)', monoGarnish: 'monospace used as texture (prose captions in mono read as generated; keep mono for code, aligned figures, and tabular archival indices)', splitHeader: 'the same section header on three or more sections (title left, small note right): open each section the way its content needs', initialsAvatar: 'initials in a circle standing in for a person (use a real photo, or the name alone)', phoneHero: 'phone first screen shows no hero visual (bring the product, photograph or monumental display type into the first 844px: shorten the copy, drop the announcement bar and secondary button above it, or mark type-as-image with data-seenry-hero-visual)', deviceOnce: 'a declared identity device used fewer than three times (a device is a system across sections; otherwise it is decoration: use it consistently or remove it)', washed: 'washed palette: pale tinted panels in several hues (use neutral surfaces and one committed brand color at full strength)', textWall: 'too much text (cut paragraphs to two sentences and the first screen to a headline, one line of support and an action)', repeatedPhoto: 'the same photograph pasted twice (an image may return as a ground in a new crop in each section; two pictures of it in flow, a picture repeating the crop a ground shows, or one crop in sibling tiles reads as one image reused: give each its own image or crop)', dividers: 'divider lines everywhere (separate with space and surface tone; or commit to a clean zero-shadow 1px architectural hairline grid)', dotText: '[AI_DOT_LABEL] colored dot in front of text (use the word alone; mark a real live, presence or unread dot with data-seenry-dot)', defaultColor: '[AI_DEFAULT_TAILWIND_BLUE] framework default color as the accent', radiusAwkward: 'control radius between 26% and 49% of its height (use at most 25% or a full pill)', radiusMixed: 'mixed control radii', small: 'text under 13px (outside tabular archival mono indices), or readable text under 14px on phone', desktopSmall: 'desktop text under 15px (short labels 14px, outside tabular archival mono indices), or paragraph under 16px (reads as faint at review scale)', faint: 'text contrast under WCAG AA (4.5:1 normal / 3:1 large)', caps: 'uppercase letter-spaced label (sentence case instead)', eyebrow: '[AI_EYEBROW_SPAM] eyebrow label or pill badge above a title (drop it and let the heading carry the section)', numbered: '[AI_NUMBERED_EYEBROW] numbered label', heavy: 'weight 700+', italicAccent: 'italic accent word in a headline', fallback: 'font not loaded or glyphs missing (renders in a fallback)', tabularPunct: 'tabular figures space out , and . (use proportional figures for single values, tabular only in columns, or a font with proportional punctuation)', clipped: 'clipped horizontal row on phone', pageOverflow: 'content wider than the screen: the page scrolls sideways or cuts it off (put wide tables and rows in their own overflow-x:auto container, or recompose them as stacked rows on phone)', fixed: 'fixed bar over content', tokenCloud: 'a claim of "many" drawn as a cloud of tiny chips (show three to five readable instances and the one result)', processNote: 'production note on the page (illustrative, placeholder, invented, demo data)', curvedUnderline: 'one-sided border on a rounded element: an accent rail down a card or a tab underline that bends at its ends (separate cards by tone and space; draw indicators as a straight ::after bar)', dashLabel: 'short rule or dash in front of a label (let the label stand alone, or cut it)', orphan: 'a word stranded alone on a headline\'s last line', weakAction: 'no primary action that reads as the action (filled or framed, 44px+ tall on desktop, 48px+ on phone, 15px+ label)', headlineCrowd: 'headline jammed under the navigation', glyphIcon: 'typed symbol used as an icon or logo (arrows, stars, sparkles, check marks or emoji as text; use a wordmark or SVG mark and icons from one real icon set)'};
 const named = args.includes('--named');
 // A <header> inside main, an article or a section is that section's header, not site navigation, so its buttons count.
 // App screens (dashboards, settings, tools) are not landing pages: a hero visual, image moments, a word budget or a
@@ -1021,10 +1076,12 @@ const antiSlopCodes = new Set();
 // Each blocker as one ranked line, so check.mjs can print the few that matter (blockers.mjs).
 const items = [];
 for (const [w, r] of Object.entries(report.widths)) {
-  console.log(`\n■ ${w}px  weights ${r.weights.join('/')}${r.weights.length > 3 ? '  (more than 3)' : ''}`);
-  if (r.weights.length > 3) { blockers++; items.push({rank: 3, text: `${w}px: ${r.weights.length} font weights (${r.weights.join('/')}); keep 3 or fewer`}); }
+  console.log(`\n■ ${w}px  weights ${r.weights.join('/')}${r.weights.length > 5 ? '  (warn: >5)' : ''}`);
+  if (r.weights.length > 5) {
+    (r.warnings ||= []).push(`font weights (${r.weights.join('/')}) exceed 5; keep a disciplined scale of 3–5 weights`);
+  }
   // What decides whether the page is at the references' level prints first; the small tidy-ups follow.
-  const first = ['firstScreenWordBloat', 'heroElementClutter', 'fakeTextMedia', 'heavyBoldSlop', 'harshBorderSlop', 'dropShadowSlop', 'borderedActionSpam', 'rowWashSlop', 'purpleGradient', 'vslScamSlop', 'dashboardMarketingSlop', 'iconCardGrid', 'glassmorphism', 'nestedCards', 'aiBuzzwords', 'flatScale', 'genericFont', 'hoverLift', 'thinProduct', 'noReturn', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'floatingImage', 'textOverImage'];
+  const first = ['visualRichnessDeficit', 'sectionRhythmMonotony', 'heroTemplateCliche', 'brandIdentityThin', 'productDepthMissing', 'aiBeigeSlop', 'firstScreenWordBloat', 'heroElementClutter', 'fakeTextMedia', 'heavyBoldSlop', 'harshBorderSlop', 'dropShadowSlop', 'borderedActionSpam', 'rowWashSlop', 'purpleGradient', 'vslScamSlop', 'dashboardMarketingSlop', 'iconCardGrid', 'glassmorphism', 'nestedCards', 'aiBuzzwords', 'flatScale', 'genericFont', 'hoverLift', 'thinProduct', 'noReturn', 'sameCrop', 'offGrid', 'bareChart', 'chartCollision', 'floatingImage', 'textOverImage'];
   for (const [k, list] of Object.entries(r.findings).sort(([a], [b]) => (first.includes(b) ? 1 : 0) - (first.includes(a) ? 1 : 0))) {
     if (!list.length) continue;
     if (appSkip.has(k)) continue;
@@ -1058,6 +1115,10 @@ if (m.interactive && m.withTransition / m.interactive < 0.6) motionGaps.push(`on
 if (!m.pressState) motionGaps.push('no :active press state');
 if (!m.reducedMotion) motionGaps.push('no prefers-reduced-motion handling');
 console.log(`\n■ motion  transitions ${m.withTransition}/${m.interactive} · press ${m.pressState ? 'yes' : 'no'} · reduced-motion ${m.reducedMotion ? 'yes' : 'no'} · keyframes ${m.keyframes}`);
+if (report.productionCraft) {
+  const pc = report.productionCraft;
+  console.log(`■ production craft  logo:${pc.brand.hasSvgLogoMark ? `svg(${pc.brand.logoPrimitiveCount})` : 'MISSING'} · icons:${pc.brand.iconCount}(Δ${pc.brand.iconStrokeVariance}) · proof:${pc.brand.hasAvatarOrPartnerProof ? 'yes' : 'no'} · hero:${pc.hero.architectureGuess} · sections:${pc.sections.count}(unique ${pc.sections.uniqueRatio}, maxRep ${pc.sections.maxRepeated}, consec ${pc.sections.consecutiveCloned}) · media:${pc.richness.mediaPlateCount} · charts:${pc.richness.chartCount} · widgets:${pc.richness.interactiveWidgetCount} · tones:${pc.richness.tonalStepCount} · elev:${pc.richness.elevationLayerCount} · tokens:${pc.richness.semanticTokenCount} · accentC:${pc.color.accentChroma}${pc.color.isBeigeCharcoalMonochrome ? ' [AI_BEIGE_SLOP]' : ''}`);
+}
 for (const g of motionGaps) console.log(`  ${g}`);
 blockers += motionGaps.length;
 for (const g of motionGaps) items.push({rank: 4, text: `motion: ${g}`});

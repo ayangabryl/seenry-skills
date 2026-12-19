@@ -52,7 +52,7 @@ test('the mode says where the pick is built: in the project\'s framework, or on 
   assert.equal(projectMode(next).framework, 'Next.js', 'the meta-framework, not the library under it');
   const built = run(['--options','pricing page for a saas product'], next);
   assert.match(built.stdout, /Mode: project found \(package\.json\): build the pick in Next\.js\. Step 7 writes the full page straight in its code, not on the canvas/);
-  assert.ok(built.stdout.split('\n').length <= 50, `${built.stdout.split('\n').length} lines`);
+  assert.ok(built.stdout.split('\n').length <= 65, `${built.stdout.split('\n').length} lines`);
   assert.equal(JSON.parse(run(['--json', 'pricing'], next).stdout).mode.framework, 'Next.js');
   assert.doesNotMatch(run(['pricing', '--no-steps'], next).stdout, /Mode:/);
 
@@ -80,7 +80,7 @@ test('the command prints matches, bans and steps, short', () => {
   assert.match(r.stdout, /dark-technical/);
   assert.match(r.stdout, /Never \(references\/bans\.md\)/);
   assert.match(r.stdout, /Build in code by default/);
-  assert.ok(r.stdout.split('\n').length <= 50, `${r.stdout.split('\n').length} lines`);
+  assert.ok(r.stdout.split('\n').length <= 65, `${r.stdout.split('\n').length} lines`);
   assert.doesNotMatch(r.stdout, /## Identity/, 'without --style no brief is printed whole');
 });
 

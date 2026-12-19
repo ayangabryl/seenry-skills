@@ -20,7 +20,7 @@ export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4
 
 export const AI_BUZZWORD_RE = /\b(elevate(?:s|d|ing)?|seamless(?:ly)?|supercharge(?:s|d|ing)?|unlock(?:s|ed|ing)?|next[- ]gen(?:eration)?|all[- ]in[- ]one|crafted for modern teams|built for modern teams|streamline your workflow|revolutioniz(?:e|es|ed|ing)|delve into)\b/i;
 
-export const VSL_SCAM_RE = /\b(only \d+ spots? left|offer expires in \d+:\d+|countdown|don'?t miss out|act now before|wait!\s*don'?t leave|\$[0-9,]+\s*value\s*[—–-]\s*(?:yours\s*)?free|limited time only!|secret hack|instant millions|just bought \d+ (?:sec|min)|only \d+ left in stock|\d+ people (?:are )?viewing)\b/i;
+export const VSL_SCAM_RE = /\b(only \d+ spots? left|offer expires in \d+:\d+|countdown\s+timer|(?:offer|deal|sale|bonus|promo|discount|flash|urgency|scarcity)\s+countdown|spots? left|ends in\s+\d|expires in\s+\d|don'?t miss out|act now before|wait!\s*don'?t leave|\$[0-9,]+\s*value\s*[—–-]\s*(?:yours\s*)?free|limited time only!|secret hack|instant millions|just bought \d+ (?:sec|min)|only \d+ left in stock|\d+ people (?:are )?viewing)\b/i;
 
 export const PRICING_DARK_PATTERN_RE = /\b(98 of 100 spots left|only \d+ seats? left|price doubles in \d+)\b/i;
 
@@ -69,14 +69,19 @@ const STUDIO_ARCHETYPE_DEFAULTS = {
   'mobile-app': {maxShadows: 3, maxBadges: 5},
 };
 
-const HEAVY_WEIGHT_CSS_RE = /([^{}]+)\{([^{}]*font-weight\s*:\s*(?:700|800|900|bold|bolder)\b[^{}]*)\}/gi;
-const HEAVY_UI_SELECTOR_RE = /(?:^|[\s,>~+])(?:h[1-6]|\.display|\.hero-title|\.hero|\.title|\.card-title|\.kpi|\.stat|\.metric|\[data-kpi\]|button|\.btn|\.cta|th|thead|td|nav\s+a|label)\b/i;
-const HEAVY_TW_UI_RE = /<(?:h[1-6]|button|th|td|label)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\bfont-(?:bold|extrabold|black)\b[^"']*["']/gi;
-const HARSH_THICK_BORDER_RE = /([^{}]+)\{([^{}]*\bborder\s*:\s*(?:1\.[5-9]|[2-9](?:\.\d+)?)px\s+solid\b[^{}]*)\}/gi;
-const HARSH_BORDER_TW_RE = /\bborder-(?:2|4|8)\b/g;
-const HARSH_OPAQUE_BORDER_COLOR_RE = /\bborder(?:-(?:top|right|bottom|left|color))?\s*:\s*(?:[\d.]+px\s+solid\s+)?(#(?:ccc|cccccc|999|999999|000|000000|141517|cbcccc|c5c7c8|c2c4c6|b6b6b4|d1d5db|cbd5e1|9ca3af|6b7280|374151|222|333|444|555|666|777|888)\b)/gi;
-const HARSH_TW_BORDER_COLOR_RE = /\bborder-(?:gray|slate|zinc|neutral)-(?:300|400|500|600|700|800|900)\b/g;
-const FLOATING_OVERLAY_SEL_RE = /dialog|\[role\s*=\s*["']?(?:dialog|menu|listbox|tooltip)["']?\]|\[data-(?:floating|popover)\]|\.(?:modal|popover|dropdown|tooltip|drawer|toast|menu)\b/i;
+const HEAVY_WEIGHT_CSS_RE = /([^{}]+)\{([^{}]*font-weight\s*:\s*(?:800|900|black|extrabold)\b[^{}]*)\}/gi;
+const HEAVY_UI_SELECTOR_RE = /(?:^|[\s,>~+])(?:body|p|td|th|tr|li|button|\.btn|\.cta|nav\s+a|label|input|select|textarea)\b/i;
+const HEAVY_TW_UI_RE = /<(?:td|th|p|label|li)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\bfont-(?:extrabold|black)\b[^"']*["']/gi;
+const HARSH_THICK_BORDER_RE = /([^{}]+)\{([^{}]*\bborder\s*:\s*(?:2(?:\.\d+)?|[3-9](?:\.\d+)?)px\s+solid\b[^{}]*)\}/gi;
+const HARSH_BORDER_TW_RE = /\bborder-(?:4|8)\b/g;
+const HARSH_OPAQUE_BORDER_COLOR_RE = /\bborder(?:-(?:top|right|bottom|left|color))?\s*:\s*(?:(?:[2-9](?:\.\d+)?|1\.[5-9])px\s+solid\s+)?(#(?:000|000000|141517|111|111111)\b)/gi;
+const HARSH_TW_BORDER_COLOR_RE = /\bborder-(?:black|slate-900|zinc-900|gray-900|neutral-900)\b/g;
+const ACTIVE_OR_CONTROL_SEL_RE = /:(?:focus|hover|active|checked)|aria-selected|aria-pressed|aria-current|\.(?:active|selected|current|swatch|tab|btn|button|input|focus)\b/i;
+const FLOATING_OVERLAY_SEL_RE = /dialog|\[role\s*=\s*["']?(?:dialog|menu|listbox|tooltip)["']?\]|\[data-(?:floating|popover)\]|\.(?:modal|popover|dropdown|tooltip|drawer|toast|menu|stage|product-stage|app-window|buy-box|player|video-stage|frame|preview)\b/i;
+const WARM_BEIGE_PAPER_RE = /#(?:f2f0eb|f3f0ea|f3f1ec|f4f1ea|f4f2ec|f5f2eb|f5f3ee|f6f4ef|f6f5f1|f7f5f0|f7f6f2|f8f6f1|f8f7f3|f8f8f6|f9f7f3|faf8f4|fbf9f5|ede8dd|ece8df|ebe6dc)\b/i;
+const CHARCOAL_MONOCHROME_ACCENT_RE = /--(?:accent|primary|brand|cta)[^:]*:\s*#(?:09090b|0a0a0a|0d0d0d|0f1012|111|111111|111113|121212|141414|141413|161614|171717|18181b|1a1a1a|1c1c1c|1f1f1f|222|222222|262626|27272a|2c2c2c|333|333333)\b/i;
+const SERIF_DISPLAY_RE = /(?:Newsreader|Instrument\s*Serif|Fraunces|EB\s*Garamond|Source\s*Serif\s*4|Libre\s*Baskerville|Playfair|Cormorant|Hedvig\s*Letters)/i;
+const MONO_META_RE = /(?:Geist\s*Mono|IBM\s*Plex\s*Mono|JetBrains\s*Mono|Berkeley\s*Mono|Commit\s*Mono|SF\s*Mono|Fira\s*Code|ui-monospace)/i;
 const CSS_RULE_BLOCK_RE = /([^{}]+)\{([^{}]+)\}/g;
 
 const isArchivalMonoContext = (snippet) => {
@@ -93,21 +98,61 @@ const isArchitecturalHairlineShadow = (value) => {
   return false;
 };
 
+const isSmallCircularRule = (body) => {
+  if (!/border-radius\s*:\s*(?:50%|9999?px)(?=[\s;!}]|$)/i.test(body)) return false;
+  const wm = body.match(/\bwidth\s*:\s*([\d.]+)px\b/i);
+  const hm = body.match(/\bheight\s*:\s*([\d.]+)px\b/i);
+  const w = wm ? parseFloat(wm[1]) : NaN;
+  const h = hm ? parseFloat(hm[1]) : NaN;
+  if (Number.isFinite(w) && Number.isFinite(h)) return w <= 48 && h <= 48;
+  if (Number.isFinite(w)) return w <= 48;
+  if (Number.isFinite(h)) return h <= 48;
+  return false;
+};
+
+const isMuddyOrHeavyShadow = (value) => {
+  const v = String(value || '').trim();
+  if (/^none$/i.test(v) || isArchitecturalHairlineShadow(v)) return false;
+  if (/^var\([^)]+\)$/i.test(v)) return false;
+  const layers = v.split(/,(?![^(]*\))/);
+  for (const raw of layers) {
+    const l = raw.trim();
+    if (!l || /\binset\b/i.test(l) || /^none$/i.test(l)) continue;
+    const rgbaM = l.match(/rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/i);
+    const alpha = rgbaM ? parseFloat(rgbaM[4]) : (/rgb\(|#[0-9a-f]{3,8}\b/i.test(l) ? 1 : 0);
+    const cleaned = l.replace(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, ' ').trim();
+    const nums = (cleaned.match(/(?:^|\s)(-?[\d.]+(?:px|rem|em)?)(?=\s|$)/g) || []).map((tok) => parseFloat(tok.trim()));
+    const blur = nums.length >= 3 ? nums[2] : 0;
+    const spread = nums.length >= 4 ? nums[3] : 0;
+    if (blur >= 24 && alpha >= 0.16) return true;
+    if (spread >= 2 && rgbaM && alpha >= 0.16) {
+      const r = Number(rgbaM[1]), g = Number(rgbaM[2]), b = Number(rgbaM[3]);
+      if (Math.max(r, g, b) - Math.min(r, g, b) >= 60) return true;
+    }
+  }
+  return false;
+};
+
 const maxOuterShadowBlurAndAlpha = (value) => {
   const layers = String(value || '').split(/,(?![^(]*\))/);
   let maxBlur = 0;
   let maxAlpha = 0;
+  let neonGlow = false;
   for (const raw of layers) {
     const l = raw.trim();
     if (!l || /\binset\b/i.test(l) || /^none$/i.test(l)) continue;
-    const rgbaM = l.match(/rgba\(\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*([\d.]+)\s*\)/i);
-    const alpha = rgbaM ? parseFloat(rgbaM[1]) : 1;
+    const rgbaM = l.match(/rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/i);
+    const alpha = rgbaM ? parseFloat(rgbaM[4]) : 1;
     const cleaned = l.replace(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, ' ').trim();
     const nums = (cleaned.match(/(?:^|\s)(-?[\d.]+(?:px|rem|em)?)(?=\s|$)/g) || []).map((tok) => parseFloat(tok.trim()));
     const blur = nums.length >= 3 ? nums[2] : 0;
+    if (rgbaM && blur >= 12 && alpha >= 0.25) {
+      const r = Number(rgbaM[1]), g = Number(rgbaM[2]), b = Number(rgbaM[3]);
+      if (Math.max(r, g, b) - Math.min(r, g, b) >= 80) neonGlow = true;
+    }
     if (blur > maxBlur) { maxBlur = blur; maxAlpha = alpha; }
   }
-  return {maxBlur, maxAlpha};
+  return {maxBlur, maxAlpha, neonGlow};
 };
 
 const stripCommentsAndCode = (source, ext) => {
@@ -184,7 +229,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
 
   // 4. VSL scam / fake scarcity & countdown timers
   const scamHit = copy.match(VSL_SCAM_RE);
-  if (scamHit && (effArch === 'vsl' || effArch === 'ecommerce' || effArch === 'pricing' || /countdown|expires in|spots? left|value\s*[—–-]\s*(?:yours\s*)?free/i.test(scamHit[0]))) {
+  if (scamHit && (effArch === 'vsl' || effArch === 'ecommerce' || effArch === 'pricing' || /countdown\s+timer|ends in|expires in|spots? left|value\s*[—–-]\s*(?:yours\s*)?free/i.test(scamHit[0]))) {
     push('VSL_SCAM_SLOP', 'high', `Scammy scarcity / fake-urgency pattern detected: "${scamHit[0]}".`, raw.toLowerCase().indexOf(scamHit[0].toLowerCase()), 'Use honest deliverables, verifiable proof, and a plain-spoken risk-reversal guarantee.');
   }
   for (const m of raw.matchAll(FAKE_TIMER_DOM_RE)) {
@@ -212,10 +257,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_GLASSMORPHISM_SPAM', 'high', `${glassHits.length} frosted glassmorphism blur declarations detected.`, glassHits[0].index, 'Use crisp matte opaque surfaces and 1px hairlines instead of blurred glass cards.');
   }
 
-  // 7. Nested card shadows / excessive drop-shadow count (hairline 1px inset rules allowed!)
-  const realShadows = [...raw.matchAll(SHADOW_DECL_RE)].filter(m => !isArchitecturalHairlineShadow(m[1]));
+  // 7. Nested card shadows / excessive drop-shadow count (v5.0: only muddy/heavy shadows, NOT refined micro-elevation)
+  const realShadows = [...raw.matchAll(SHADOW_DECL_RE)].filter(m => isMuddyOrHeavyShadow(m[1]));
   if (realShadows.length > maxShadows && (effArch === 'studio' ? realShadows.length >= 2 : realShadows.length >= maxShadows + 2)) {
-    push('AI_CARD_SHADOW_SPAM', effArch === 'studio' || realShadows.length >= 4 ? 'high' : 'warn', `${realShadows.length} drop-shadow declarations exceed the ${maxShadows} ceiling for ${effArch} (R${effRich}).`, realShadows[0].index, 'Separate groups with negative space, paper tone steps, and 1px hairlines.');
+    push('AI_CARD_SHADOW_SPAM', effArch === 'studio' || realShadows.length >= 4 ? 'high' : 'warn', `${realShadows.length} muddy/heavy drop-shadow declarations exceed the ${maxShadows} ceiling for ${effArch} (R${effRich}).`, realShadows[0].index, 'Separate groups with negative space, paper tone steps, and 1px hairlines.');
   }
   const twShadows = [...raw.matchAll(/\bshadow-(?:lg|xl|2xl)\b/g)];
   if (twShadows.length >= 2 && effRich < 4) {
@@ -230,11 +275,11 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       const hasGeneric = GENERIC_HEADING_FONT_RE.test(block);
       GENERIC_HEADING_FONT_RE.lastIndex = 0;
       const hasTightTracking = /letter-spacing\s*:\s*-\s*0?\.(?:0[2-9]|[1-9])/i.test(block);
-      const hasDistinctFont = /(?:Hedvig|Instrument\s*Serif|Instrument\s*Sans|Geist\s*Mono|Funnel\s*Display|EB\s*Garamond|Newsreader|Fraunces|Switzer|General\s*Sans|Georgia|Playfair|Cormorant|Hanken)/i.test(raw);
+      const hasDistinctFont = /(?:Schibsted\s*Grotesk|Geist(?:\s*Mono)?|Archivo|Bricolage\s*Grotesque|DM\s*Sans|Plus\s*Jakarta\s*Sans|Source\s*Serif\s*4|Libre\s*Baskerville|Hedvig|Instrument\s*Serif|Instrument\s*Sans|Funnel\s*Display|EB\s*Garamond|Newsreader|Fraunces|Switzer|General\s*Sans|Georgia|Playfair|Cormorant|Hanken)/i.test(raw);
       if (hasGeneric && !hasTightTracking && !hasDistinctFont) {
         push('AI_GENERIC_FONT_DEFAULT', 'high', 'Untuned Inter/system-ui display heading with no distinct font pairing or tight tracking.', interHeading.index, 'Load an OFL/foundry display pairing via seenry-identity and tighten display tracking (-0.025em to -0.045em).');
       }
-    } else if (/class(?:Name)?\s*=\s*["'][^"']*\bfont-sans\b[^"']*["']/i.test(raw) && !/(?:font-serif|font-display|Instrument|Hedvig|Funnel|Newsreader|EB Garamond|Geist Mono|Fraunces)/i.test(raw)) {
+    } else if (/class(?:Name)?\s*=\s*["'][^"']*\bfont-sans\b[^"']*["']/i.test(raw) && !/(?:font-serif|font-display|Schibsted|Geist|Archivo|Bricolage|DM\s*Sans|Plus\s*Jakarta|Source\s*Serif|Libre\s*Baskerville|Instrument|Hedvig|Funnel|Newsreader|EB\s*Garamond|Fraunces|Switzer|General\s*Sans|Hanken)/i.test(raw)) {
       const bodyOnlyInter = /\b(?:Inter|Roboto)\b/.test(raw);
       if (bodyOnlyInter) {
         push('AI_GENERIC_FONT_DEFAULT', 'warn', 'Only Inter/Roboto sans detected with no distinct display or monospace pairing.', 0, 'Pair with an intentional display or tabular mono voice.');
@@ -323,53 +368,58 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_SIDE_STRIPE_BORDER', 'high', `Thick single-sided accent border stripe detected (${sideStripes[0][0].trim()}).`, sideStripes[0].index, 'Separate callouts with subtle tonal surface shifts or generous indentation instead of thick side stripes.');
   }
 
-  // 15. v4.2 Weight-500 Ceiling: HEAVY_BOLD_SLOP (font-weight 700/800/900 on headings/KPIs/buttons/table-heads)
+  // 15. v5.0 Weight Obesity Check: HEAVY_BOLD_SLOP (allows 400–700 & 600 UI labels/buttons/th; blocks 800–900 on ordinary chrome/body)
   const isBrutalist = /data-seenry-(?:brutalist|poster)/i.test(raw);
   if (!isBrutalist) {
     const cssSource = raw.replace(/@font-face\s*\{[^}]*\}/gi, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
     for (const m of cssSource.matchAll(HEAVY_WEIGHT_CSS_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       if (HEAVY_UI_SELECTOR_RE.test(sel) && !/\.logo|\.wordmark|\[data-wordmark\]/i.test(sel)) {
-        push('HEAVY_BOLD_SLOP', 'high', `Heavy font-weight (700+) on "${sel.slice(0, 48)}" violates the 400–500 Weight Ceiling Law.`, m.index, 'Use 400 for body/cells/labels/th and 450–500 for headings, KPIs, and buttons.');
+        push('HEAVY_BOLD_SLOP', 'high', `Weight obesity (800–900) on ordinary UI/body selector "${sel.slice(0, 48)}".`, m.index, 'Use a calibrated 400–700 scale (400 body/cells, 500–600 UI labels/buttons/th, up to 700 headings/KPIs).');
       }
     }
     for (const m of raw.matchAll(HEAVY_TW_UI_RE)) {
-      push('HEAVY_BOLD_SLOP', 'high', `Heavy Tailwind weight utility on UI/heading element (${m[0].slice(0, 48)}).`, m.index, 'Replace font-bold/extrabold/black with font-normal (400) or font-medium (500).');
+      push('HEAVY_BOLD_SLOP', 'high', `Weight obesity Tailwind utility on body/table element (${m[0].slice(0, 48)}).`, m.index, 'Use font-normal (400) through font-semibold (600) on UI/body chrome.');
     }
   }
 
-  // 16. v4.2 Whisper Hairline Law: HARSH_BORDER_SLOP (border: 2px solid / opaque dark borders on UI boxes)
+  // 16. v5.0 Border Calibration: HARSH_BORDER_SLOP (allows <=0.24α crisp control rims & 1.5–2px active indicators; blocks harsh raw #000 >=2px boxy outlines)
   if (!isBrutalist) {
     const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
     for (const m of cssSource.matchAll(HARSH_THICK_BORDER_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
-      if (/:focus(?:-visible)?|::after|::before/i.test(sel)) continue;
-      push('HARSH_BORDER_SLOP', 'high', `Thick border (>=1.5px solid) on "${sel.slice(0, 48)}" violates Whisper Hairline Law.`, m.index, 'Use 1px solid rgba(0,0,0,0.07) light or rgba(255,255,255,0.08) dark.');
+      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || /::after|::before/i.test(sel)) continue;
+      if (isSmallCircularRule(m[2])) continue;
+      if (/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.(?:0|1|2[0-4]?)\s*\)/i.test(m[2])) continue;
+      push('HARSH_BORDER_SLOP', 'high', `Harsh thick border (>=2px solid) on resting element "${sel.slice(0, 48)}".`, m.index, 'Use 1px crisp control boundaries (<=0.24α) or tonal separation; reserve 1.5–2px for active/selected states.');
     }
     for (const m of raw.matchAll(HARSH_BORDER_TW_RE)) {
       const around = raw.slice(Math.max(0, m.index - 60), m.index + m[0].length + 40);
-      if (/focus:|focus-visible:/i.test(around)) continue;
-      push('HARSH_BORDER_SLOP', 'high', `Thick Tailwind border utility "${m[0]}" detected.`, m.index, 'Replace border-2/4 with a 1px whisper hairline or tonal surface shift.');
+      if (/focus:|focus-visible:|active:|aria-selected/i.test(around)) continue;
+      push('HARSH_BORDER_SLOP', 'high', `Heavy Tailwind border utility "${m[0]}" detected.`, m.index, 'Use 1px control borders or subtle tonal surface steps.');
     }
     for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       const body = m[2];
-      if (/:focus(?:-visible)?|::after|::before|@keyframes|@font-face/i.test(sel)) continue;
+      if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || /::after|::before|@keyframes|@font-face/i.test(sel)) continue;
+      if (isSmallCircularRule(body)) continue;
       const colorHit = HARSH_OPAQUE_BORDER_COLOR_RE.exec(body);
       HARSH_OPAQUE_BORDER_COLOR_RE.lastIndex = 0;
       if (colorHit && !/border-(?:left|right)\s*:\s*[2-9]px/i.test(colorHit[0])) {
-        push('HARSH_BORDER_SLOP', 'high', `Opaque harsh border color ${colorHit[1]} on "${sel.slice(0, 48)}" (perceived alpha >= 0.14).`, m.index, 'Replace opaque grey/black borders (#ccc, #999, #000, #cbd5e1, #d1d5db) with rgba(0,0,0,0.07) light or rgba(255,255,255,0.08) dark.');
+        push('HARSH_BORDER_SLOP', 'high', `Harsh opaque dark border ${colorHit[1]} on resting element "${sel.slice(0, 48)}".`, m.index, 'Soften resting borders to <=0.24α (or WCAG 1.4.11 control rim) instead of raw opaque #000.');
       }
     }
-    const twHarshColors = [...raw.matchAll(HARSH_TW_BORDER_COLOR_RE)].filter((m) => !/focus:|focus-visible:/i.test(raw.slice(Math.max(0, m.index - 24), m.index)));
+    const twHarshColors = [...raw.matchAll(HARSH_TW_BORDER_COLOR_RE)].filter((m) => !/focus:|focus-visible:|active:/i.test(raw.slice(Math.max(0, m.index - 24), m.index)));
     if (twHarshColors.length) {
-      push('HARSH_BORDER_SLOP', 'high', `Harsh Tailwind opaque border utility (${twHarshColors[0][0]}) detected.`, twHarshColors[0].index, 'Use border-black/[0.07] light or border-white/[0.08] dark.');
+      push('HARSH_BORDER_SLOP', 'high', `Harsh Tailwind opaque border utility (${twHarshColors[0][0]}) detected.`, twHarshColors[0].index, 'Use subtle alpha or neutral-300/slate-300 control boundaries.');
     }
   }
 
-  // 17. v4.2 Zero Muddy Shadow Law: DROP_SHADOW_SLOP (in-flow card blur >= 6px; spares 1px micro-rings & floating popovers)
+  // 17. v5.0 Elevation Calibration: DROP_SHADOW_SLOP (permits tasteful 0 1px 2px + 0 8px 24–32px rgba(0,0,0,<=0.10); blocks muddy heavy spam or neon glow)
   {
     const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    let muddyShadowCount = 0;
+    let firstMuddy = null;
     for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       const body = m[2];
@@ -377,12 +427,17 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       const shHits = [...body.matchAll(SHADOW_DECL_RE)];
       for (const sh of shHits) {
         if (isArchitecturalHairlineShadow(sh[1])) continue;
-        const {maxBlur, maxAlpha} = maxOuterShadowBlurAndAlpha(sh[1]);
-        const subtleRichEcomSingle = effArch === 'ecommerce' && effRich >= 4 && maxAlpha <= 0.06;
-        if (maxBlur >= 6 && maxAlpha >= 0.05 && !subtleRichEcomSingle) {
-          push('DROP_SHADOW_SLOP', 'high', `In-flow drop shadow (blur ${Math.round(maxBlur)}px, α=${maxAlpha.toFixed(2)}) on "${sel.slice(0, 48)}" violates Zero Muddy Shadow Law.`, m.index, 'Use flat tonal surface stepping or a 1px micro-ring (0 0 0 1px rgba(0,0,0,0.06)); reserve blur shadows strictly for floating popovers/dialogs.');
+        const {maxBlur, maxAlpha, neonGlow} = maxOuterShadowBlurAndAlpha(sh[1]);
+        if (neonGlow) {
+          push('DROP_SHADOW_SLOP', 'high', `Neon colored glow shadow (blur ${Math.round(maxBlur)}px, α=${maxAlpha.toFixed(2)}) on "${sel.slice(0, 48)}".`, m.index, 'Use clean neutral ambient elevation (rgba(0,0,0,0.04–0.10)) instead of colored neon glows.');
+        } else if ((maxBlur >= 32 && maxAlpha >= 0.16) || (maxBlur >= 20 && maxAlpha >= 0.22)) {
+          muddyShadowCount++;
+          if (!firstMuddy) firstMuddy = {sel, maxBlur, maxAlpha, idx: m.index};
         }
       }
+    }
+    if (firstMuddy) {
+      push('DROP_SHADOW_SLOP', muddyShadowCount >= 2 ? 'high' : 'warn', `Muddy heavy drop shadow (blur ${Math.round(firstMuddy.maxBlur)}px, α=${firstMuddy.maxAlpha.toFixed(2)}) on "${firstMuddy.sel.slice(0, 48)}"${muddyShadowCount > 1 ? ` (${muddyShadowCount} rules)` : ''}.`, firstMuddy.idx, 'Use refined layered elevation (0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.08)) strictly on focal stages and overlays.');
     }
   }
 
@@ -449,6 +504,89 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         if (words > 20) {
           const cls = (om[2].match(/class=["']([^"']+)["']/i) || [])[1] || 'data-media';
           push('FAKE_TEXT_MEDIA', 'high', `Media/player container "${cls.slice(0, 40)}" holds ${words} words with no <img>, <video>, or <canvas> carrying the frame.`, start, 'Use a real 16:9 photographic/cinematic poster <img> or <video> with 1 quiet play button; move chapters, captions, and transcripts cleanly below the fold.');
+        }
+      }
+    }
+  }
+
+  // 19. v5.0 Static AI_BEIGE_SLOP / PALETTE_MONOTONY (2026 warm paper + charcoal + serif + mono convergence)
+  if (!/data-seenry-brand-palette/i.test(raw)) {
+    const warmPaperHit = WARM_BEIGE_PAPER_RE.exec(raw);
+    const charcoalHit = CHARCOAL_MONOCHROME_ACCENT_RE.exec(raw);
+    const serifHit = SERIF_DISPLAY_RE.exec(raw);
+    const monoHit = MONO_META_RE.exec(raw);
+    const hasAccentHueToken = /--(?:accent|brand|primary)[^:]*:\s*(?:#(?!([0-9a-f])\1{5}|[0-9a-f]{2}[0-9a-f]{2}[0-9a-f]{2}\b)(?:[0-9a-f]{6})|oklch\(\s*[\d.]+%?\s+0?\.(?:0[7-9]|[1-9]))/i.test(
+      raw.replace(/--(?:accent|brand|primary)[^:]*:\s*#(?:0[0-9a-f]|1[0-9a-f]|2[0-9a-f]|3[0-3][0-9a-f]|e[0-9a-f]|f[0-9a-f])[0-9a-f]{4}\b/gi, '')
+    );
+    const isNearNeutralHex = (hex) => {
+      const h = hex.replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      if (full.length !== 6) return true;
+      const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+      return (Math.max(r, g, b) - Math.min(r, g, b)) < 26;
+    };
+    const accentHexes = [...raw.matchAll(/--(?:accent|brand|primary|cta)[^:]*:\s*(#[0-9a-f]{3,6})\b/gi)].map(m => m[1]);
+    const hasRealBrandHex = accentHexes.some(h => !isNearNeutralHex(h));
+    if (warmPaperHit && (charcoalHit || !hasRealBrandHex) && serifHit && monoHit && !hasAccentHueToken) {
+      const sev = effArch === 'studio' ? 'warn' : 'high';
+      push('AI_BEIGE_SLOP', sev, `2026 AI Beige/Editorial clone detected (${warmPaperHit[0]} warm paper + monochrome charcoal + ${serifHit[0]} + ${monoHit[0]}).`, warmPaperHit.index, 'Commit to a domain-authentic palette with an intentional brand hue and semantic status tokens instead of warm-paper monochrome serif+mono.');
+    }
+  }
+
+  // 20. v5.0 Static BRAND_IDENTITY_THIN (missing geometric SVG logo mark in <header>/<nav>/<aside> or <4 UI icons on marketing/dashboard HTML)
+  if (['.html', '.htm', '.astro'].includes(ext) && /<(?:header|nav|aside)\b/i.test(raw) && !['studio'].includes(effArch)) {
+    const headerMatch = raw.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
+    const brandRegions = [...raw.matchAll(/<(header|nav|aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
+    const hasLogoMark = brandRegions.some((bm) => {
+      const svgs = [...bm[2].matchAll(/<svg\b[^>]*>([\s\S]*?)<\/svg>/gi)];
+      return svgs.some((sm) => {
+        const prims = (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length;
+        return prims >= 2;
+      });
+    });
+    const allSmallSvgs = [...raw.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi)].filter((sm) => {
+      const wm = sm[1].match(/\bwidth=["']?(\d+(?:\.\d+)?)/i);
+      const vb = sm[1].match(/viewBox=["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)/i);
+      const w = wm ? Number(wm[1]) : (vb ? Number(vb[1]) : 0);
+      return w >= 12 && w <= 40;
+    });
+    const hasIconLibrary = /\blucide\b|\bphosphor\b|ph-[a-z-]+|data-lucide|heroicons/i.test(raw);
+    if (!hasLogoMark && allSmallSvgs.length < 4 && !hasIconLibrary) {
+      push('BRAND_IDENTITY_THIN', 'high', `Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives) and page has only ${allSmallSvgs.length} small UI icon(s).`, headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> and use one consistent icon library (lucide/phosphor).');
+    } else if (!hasLogoMark && ['landing', 'vsl', 'dashboard', 'ecommerce', 'pricing'].includes(effArch)) {
+      push('BRAND_IDENTITY_THIN', 'warn', 'Brand shell (<header>/<nav>/<aside>) lacks a geometric SVG brand mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Pair the wordmark with a crisp 20–28px geometric SVG emblem on an integer viewBox.');
+    }
+  }
+
+  // 21. v5.0 Static SECTION_RHYTHM_MONOTONY (>=3 repeated identical <section> grid skeletons; skips SPA tab panels)
+  if (['.html', '.htm', '.astro'].includes(ext)) {
+    const sections = [...raw.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/gi)].filter((sm) => {
+      const attrs = sm[1] || '';
+      if (/\brole\s*=\s*["']?tabpanel["']?/i.test(attrs)) return false;
+      if (/(?:^|\s)hidden(?:\s|=|$)/i.test(attrs)) return false;
+      const cls = ((attrs.match(/class=["']([^"']+)["']/i) || [])[1] || '');
+      if (/\bview-panel\b/i.test(cls)) return false;
+      return true;
+    });
+    if (sections.length >= 4) {
+      const sigCounts = new Map();
+      const firstIdx = new Map();
+      for (const sm of sections) {
+        const cls = ((sm[1].match(/class=["']([^"']+)["']/i) || [])[1] || '').trim().split(/\s+/).filter(Boolean);
+        const coreClass = cls.filter(c => !/^(?:is-|js-|bg-|theme-|dark|light|alt|odd|even|band-|sec-\d|section-\d)/i.test(c)).sort().join('.');
+        const body = sm[2];
+        const hasMedia = /<(?:img|video|canvas)\b/i.test(body) ? 'M' : '-';
+        const hasTable = /<table\b/i.test(body) ? 'T' : '-';
+        const hasForm = /<form\b/i.test(body) ? 'F' : '-';
+        const sig = coreClass ? `${coreClass}|${hasMedia}${hasTable}${hasForm}` : '';
+        if (!sig) continue;
+        sigCounts.set(sig, (sigCounts.get(sig) || 0) + 1);
+        if (!firstIdx.has(sig)) firstIdx.set(sig, sm.index);
+      }
+      for (const [sig, count] of sigCounts) {
+        if (count >= 3) {
+          push('SECTION_RHYTHM_MONOTONY', 'high', `${count} <section> blocks repeat the exact same skeleton ("${sig.split('|')[0]}").`, firstIdx.get(sig) || 0, 'Vary layout grammar, column ratio, polarity, and media treatment across sections.');
+          break;
         }
       }
     }

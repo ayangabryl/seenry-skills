@@ -732,10 +732,32 @@
                       "minimum": 100,
                       "maximum": 900
                     },
+                    "bodyWeight": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 900
+                    },
                     "heavyBoldElementRatio": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "weightObesityRatio": {
+                      "description": "Fraction of visible text at weight >= 700.",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "distinctWeightsCount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 12
+                    },
+                    "monoNonCodeCount": {
+                      "description": "Count of monospace text nodes used for non-code UI garnish rather than code/IDs/timestamps.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
                     }
                   },
                   "additionalProperties": false
@@ -770,6 +792,45 @@
                       "maximum": 32
                     },
                     "accentRequested": {
+                      "type": "boolean"
+                    },
+                    "canvasOklch": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 0.5
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 360
+                        }
+                      ]
+                    },
+                    "accentChroma": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.5
+                    },
+                    "isBeigeCharcoalMonochrome": {
+                      "type": "boolean"
+                    },
+                    "hasSemanticStatusTokens": {
+                      "type": "boolean"
+                    },
+                    "semanticTokenCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 64
+                    },
+                    "domainEditorialRequested": {
                       "type": "boolean"
                     }
                   },
@@ -919,6 +980,30 @@
                     },
                     "microRingOnly": {
                       "type": "boolean"
+                    },
+                    "muddyShadowCount": {
+                      "description": "Count of repetitive cards with muddy heavy drop shadows (alpha >= 0.18 and blur >= 32px).",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "neonGlowCount": {
+                      "description": "Count of saturated neon colored glow shadows.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "layeredElevationCount": {
+                      "description": "Count of focal stages/popovers/cards using refined multi-layer shadows (0 1px 2px + 0 8px 24px-32px rgba(0,0,0,<=0.10)).",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "opaqueBlackBoxCount": {
+                      "description": "Count of resting content cards stamped with harsh opaque #000 outlines >= 1.5px.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
                     }
                   },
                   "additionalProperties": false
@@ -1050,6 +1135,228 @@
                         "type": "string",
                         "maxLength": 240
                       }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "brand": {
+                  "type": "object",
+                  "properties": {
+                    "hasSvgLogoMark": {
+                      "type": "boolean"
+                    },
+                    "logoPrimitiveCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "hasDistinctiveWordmark": {
+                      "type": "boolean"
+                    },
+                    "iconCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 500
+                    },
+                    "iconStrokeVariance": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10
+                    },
+                    "unicodeGlyphIconCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "hasAvatarOrPartnerProof": {
+                      "type": "boolean"
+                    },
+                    "partnerLogoCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "avatarCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "sections": {
+                  "type": "object",
+                  "properties": {
+                    "totalSections": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "sectionRhythmUniqueRatio": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "consecutiveClonedSections": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "maxRepeatedSkeletonCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "items": {
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tag": {
+                            "type": "string",
+                            "maxLength": 24
+                          },
+                          "gridCols": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          },
+                          "layoutGrammar": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "hasMedia": {
+                            "type": "boolean"
+                          },
+                          "hasProductStage": {
+                            "type": "boolean"
+                          },
+                          "hasChart": {
+                            "type": "boolean"
+                          },
+                          "hasInteractive": {
+                            "type": "boolean"
+                          },
+                          "bgHex": {
+                            "type": "string",
+                            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                          },
+                          "wordCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20000
+                          },
+                          "height": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 50000
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "richness": {
+                  "type": "object",
+                  "properties": {
+                    "mediaPlateCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "chartCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "richVizCount": {
+                      "description": "Charts with axes, gridlines, legend, tooltip/crosshair.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "interactiveWidgetCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "distinctUiKindsCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "interactiveStateVerified": {
+                      "type": "boolean"
+                    },
+                    "hasCommandPaletteOrSearch": {
+                      "type": "boolean"
+                    },
+                    "tonalStepCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "elevationLayerCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "semanticTokenCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 64
+                    },
+                    "nonTextFlatShare": {
+                      "description": "Share of page height that is bare text + 1px rules on a single flat background.",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "responsiveAdapted": {
+                      "type": "boolean"
+                    },
+                    "darkLightParity": {
+                      "type": "boolean"
+                    },
+                    "componentCraftScore": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "hero": {
+                  "type": "object",
+                  "properties": {
+                    "architectureGuess": {
+                      "type": "string",
+                      "maxLength": 48
+                    },
+                    "isFullBleedBottomLeftClone": {
+                      "type": "boolean"
+                    },
+                    "mediaAreaRatio": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "hasInteractiveHeroControl": {
+                      "type": "boolean"
+                    },
+                    "hasProductUiInHero": {
+                      "type": "boolean"
+                    },
+                    "layeredDepthCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "justifiedCampaignFullbleed": {
+                      "type": "boolean"
                     }
                   },
                   "additionalProperties": false

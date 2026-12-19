@@ -7,7 +7,7 @@ Help a signed-in operator inspect live state, spot exceptions immediately, slice
 
 | Dial Band | Visual Character | Density & Chrome | Live Seenry Benchmark |
 | --- | --- | --- | --- |
-| **`R1–2` Precision Utility** *(Default)* | Matte obsidian or crisp lab light, `1px` hairline cells, `0` shadows, mono numerals | High density (`D4`, `38–48%` ws), `0ms` keyboard-first nav | Linear (`page:51936621b48340b3af54ddd41d9496c7`), Midday (`page:4758c441259e4b2d86e7d49174c766bf`), Mercury (`page:959fef28230b4a05a8112ae66730c9ea`) |
+| **`R1–2` Precision Utility** *(Default)* | Matte obsidian or crisp lab light, `1px` hairline cells, micro-rings + subtle popover depth, mono numerals | High density (`D4`, `38–48%` ws), `0ms` keyboard-first nav | Linear (`page:51936621b48340b3af54ddd41d9496c7`), Midday (`page:4758c441259e4b2d86e7d49174c766bf`), Mercury (`page:959fef28230b4a05a8112ae66730c9ea`) |
 | **`R3` Modern Ops Console** | Crisp light/dark workbench, tonal elevation on active drawers, subtle accent focus | Structured (`D4`), inline facet pills + split detail pane | Ramp (`page:afc880a278ed422c858395a9785d583b`), Attio (`page:f73e4f74639e472a8eb81c1757d74891`), Dub (`page:0c8a59f3c9b947d095e335036557ff79`) |
 | **`R4–5` Warm / Telemetry Rich** | Characterful paper or dense dark observability grids with clear semantic state accents | Compact (`D4–5`, `34–46%` ws), multi-panel telemetry | PostHog (`page:075293b02c6e4f57a4f931d3825e507a`), Sentry (`page:8eca28b7dc144fd490ab7dfc4feedecb`), Datadog (`page:5fcaf837fed24874a944c2f852b0e5ed`) |
 
@@ -49,22 +49,32 @@ Rule: use **1 primary hue + neutral/tonal comparison** (semantic red/amber/green
 | 24 | **Treemap** | Hierarchical share of `>= 8` weighted parts | `1px` crisp cell seams; show value + label only when legible |
 | 25 | **Slopegraph / bounded radial** | Before→After rank shift (slope) or single `%` KPI (thin arc) | Ban multi-slice rainbow pies & 3D donuts unconditionally |
 
+## 2b. Workspace Shell Architecture Matrix & Required Production Artifacts
+
+| Shell Architecture | When to Use | Spatial Grammar |
+| --- | --- | --- |
+| **Slim Left Rail + Decision Topbar** *(Linear / Mercury / Ramp)* | Multi-view operational apps, fintech, issue trackers | `220–240px` recessed rail + `48px` utility topbar (`⌘K`, scope, primary action) + `3/4` chart + `1/4` KPI stack + dense working ledger |
+| **Top-Tab Analytical Workbench** *(Dub / PostHog / Vercel)* | Analytics, observability, attribution, usage billing | Single-row horizontal tab bar + date/filter toolbar + multi-chart signal grid + sortable drilldown table |
+| **Master-Detail Split Canvas** *(Attio / Clay / Front)* | CRM, triage queues, inbox, approval workflows | Persistent filterable queue left + full contextual record inspector, thread, and actions right |
+
+**Required Production Artifacts:** geometric SVG brand mark + workspace switcher, unified icon library (`lucide`/`phosphor`, uniform `1.5px` stroke parity, `>= 8` icons), **real chart library** (`echarts`/`chart.js`/`recharts` with axes, ticks, legend, hover crosshair/tooltip — `>= 2` visualizations), realistic avatars/entity marks (no bare initials spam), `8–12` realistic `tabular-nums` rows, **live multi-state interactivity** (`tabs`, `filters`, `⌘K`, row → slide-over drawer), empty/loading/error states, and domain-authentic primary brand hue + semantic status hues (`green`/`amber`/`red`/`blue`). Strip all `data-seenry-*` attributes from final HTML.
+
 ## 5. Ergonomic Floors & Anti-Slop Traps (`DASHBOARD_MARKETING_SLOP`)
 - **Floors:** Whitespace `36–52%` (`D4–5`), H1 `20–32px` (`1.35×–2.5×` body `13–14px`), table rows `40–48px` (compact `32–36px` dense), `0ms` transitions on keyboard/filter ops, phone (`390px`) reflows tables into scannable stacked rows or horizontal-scroll wrappers with `0px` page overflow.
-- **Kill:** `> 48px` marketing hero inside an app shell, 4 puffy shadowed KPI cards with fake `+24.8%` badges, bare chart boxes with no drilldown ledger, nested card-in-card wrappers, hover-lift rows, and rainbow status pills.
+- **Kill:** `> 48px` marketing hero inside an app shell, static 3-box fake KPI mockups with zero interactivity (`PRODUCT_DEPTH_MISSING`), bare chart boxes with no drilldown ledger, muddy shadow spam, hover-lift rows, and garish pastel row slabs.
 
-## 5b. Quiet Luxury Product UI Floor (`ELEVENLABS_CLASS_SPEC`)
-Verified against `elevenlabs/ui` source tokens and whisper-clean peers (Linear, Attio, Polar, Dub, Midday, Mercury, Ramp, Resend, Raycast). Enforced by `detect.mjs`, `measure.mjs`, and `review_board.mjs` (NEVER skipped in `--app` mode).
+## 5b. Quiet Utility Sub-Mode (`ELEVENLABS_CLASS_SPEC` — Optional, Not Global Dogma)
+Use when a dashboard, settings view, or docs console explicitly opts into whisper-minimal styling (e.g., `elevenlabs/ui`, Linear, Midday). **Default v5.0 production calibration** permits `400–700` weights (`500–600` on buttons, active tabs, `th`, KPIs), crisp `1px` control rims up to `0.24α` (WCAG 1.4.11) + `1.5–2px` active indicators, refined layered elevation on popovers/drawers/focal panels (`0 1px 2px` + `0 8px 24–32px rgba(0,0,0,<=0.10)`), and native `6px` semantic status dots.
 
-| Dimension | Target Floor / Ceiling | Blocker Trigger |
+| Dimension | Quiet Utility Option | v5.0 Default Blocker Trigger |
 | --- | --- | --- |
-| **Weight Ceiling** | `400` body, cells, labels, nav; **`500`** page/card titles, KPIs (`tabular-nums`), buttons | Any heading/KPI `≥ 700`, any UI label/nav/button/`th` `≥ 600`, or bold ratio `> 8%` (`HEAVY_BOLD_SLOP`) |
-| **Whisper Hairlines** | `1px` max: `rgba(0,0,0,0.06–0.08)` light · `rgba(255,255,255,0.07–0.09)` dark | `border-width ≥ 1.5px` or perceived alpha `≥ 0.14` (`#ccc`, `#999`, `#000`, `#cbd5e1`, `#c5c7c8`, `#cbcccc`) (`HARSH_BORDER_SLOP`) |
-| **Flat Tonal Ladder & Zero Muddy Shadows** | Light `#fafafa` / `#fff` / `#f5f5f5` · Dark `#09090b` / `#111113` / `#18181b`; **0 card drop shadows**. Micro-ring `0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03)` on interactive triggers/popovers only | In-flow card shadows (`blur ≥ 6px`) `≥ 2` or in-flow blur sum `> 24px` (`DROP_SHADOW_SLOP`) |
-| **Concentric Radii & Rhythm** | Panels `8–12px` · Controls/inputs `6–8px` · Nav/thumbs `6px` · Quiet chips `9999px`; card pad `20–24px`, row height `40–48px`, Lucide icon stroke `1.5px` | Mixing `9999px` pill chrome directly over sharp `0px` boxy controls |
-| **Ghost-First Table Actions** | Resting row buttons `border: 1px solid transparent`; reveal surface + whisper border + micro-ring on row hover only | `≥ 5` resting 4-sided bordered row action buttons stacked in a table (`BORDERED_ACTION_SPAM`) |
-| **Status Indicators** | `6px` dot + muted AA semantic word on clean transparent row ground | `≥ 2` full-width pastel alert row washes (`#fbecec`) or mint KPI slabs (`#e6f2ee`) (`ROW_WASH_SLOP`) |
-| **Secondary Ink Contrast** | `≥ 4.5:1` AA (e.g., `#6b7280` `4.83:1` on `#fff`; `#8b8b93` `5.4:1` on `#111113`) | `< 4.5:1` normal / `< 3.0:1` large |
+| **Weight Discipline** | `400` body/cells, `500` titles/KPIs/buttons | Weight obesity (`> 35%` text at `>= 700` or `800–900` on ordinary UI chrome) (`HEAVY_BOLD_SLOP`) |
+| **Control Boundaries** | `1px` `rgba(0,0,0,0.06–0.12)` light · `rgba(255,255,255,0.07–0.12)` dark | Harsh opaque `#000` `>= 2px` boxes stamped across resting content cards (`HARSH_BORDER_SLOP`) |
+| **Elevation & Depth** | Flat tonal ladder + micro-rings + popover scrims | Muddy heavy card-shadow spam (`alpha >= 0.18` & `blur >= 32px` on `>= 4` cards) or neon glow (`DROP_SHADOW_SLOP`) |
+| **Concentric Radii & Rhythm** | Panels `8–12px` · Controls `6–8px` · Thumbs `6px` · Quiet chips `9999px`; `1.5px` icon stroke | Random mismatched radii on sibling controls |
+| **Ghost-First Table Actions** | Resting row buttons subtle/borderless; reveal rim on row hover | `>= 5` heavy resting bordered row action buttons stacked in a table (`BORDERED_ACTION_SPAM`) |
+| **Status Indicators** | `6px` dot + muted AA semantic word (natively allowed, no secret attribute) | `>= 2` garish pastel alert row washes (`C >= 0.045`) (`ROW_WASH_SLOP`) |
+| **Secondary Ink Contrast** | `>= 4.5:1` AA (`12–14px` sans UI labels allowed) | `< 4.5:1` normal / `< 3.0:1` large |
 
 ```css
 /* ELEVENLABS_CLASS_SPEC — Quiet Luxury Product UI Tokens */

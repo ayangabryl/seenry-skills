@@ -23,8 +23,13 @@ export const STUDIO_AXES = [
   'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
+  'visual_richness_depth',
+  'identity_originality',
+  'section_rhythm_variety',
+  'production_believability',
 ];
 export const ANTI_SLOP_CAP = 6;
+export const PROTOTYPE_CAP = 6;
 
 export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {}) {
   const KEYS = [
@@ -39,7 +44,7 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
     type: 'object',
     additionalProperties: false,
     required: [
-      'scores', 'generic_template', 'slop', 'ai_tells', 'junior_tells', 'unclear', 'verdict', 'fixes',
+      'scores', 'generic_template', 'wireframe_prototype', 'slop', 'ai_tells', 'junior_tells', 'unclear', 'verdict', 'fixes',
       ...(refs.length ? ['copies_reference'] : []),
       ...(beyond ? ['beats_reference'] : []),
       ...(patterns ? ['missing_signatures'] : []),
@@ -53,6 +58,7 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
         properties: Object.fromEntries(KEYS.map(k => [k, {type: 'integer', minimum: 1, maximum: 10}])),
       },
       generic_template: {type: 'boolean'},
+      wireframe_prototype: {type: 'boolean'},
       slop: {type: 'array', items: {type: 'string'}},
       ai_tells: {type: 'array', items: {type: 'string'}},
       junior_tells: {type: 'array', items: {type: 'string'}},
@@ -93,7 +99,12 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
     s.overall = s.reference_fit;
   }
   const authorship = Number.isFinite(s.human_authorship) ? s.human_authorship : s.looks_ai;
+  const triggeredPrototype = out.wireframe_prototype === true
+    || (Number.isFinite(s.visual_richness_depth) && s.visual_richness_depth <= 5)
+    || (Number.isFinite(s.identity_originality) && s.identity_originality <= 5)
+    || (Number.isFinite(s.production_believability) && s.production_believability <= 5);
   const triggeredAntiSlop = out.generic_template === true
+    || triggeredPrototype
     || (Number.isFinite(s.zero_slop) && s.zero_slop <= 5)
     || (Number.isFinite(s.no_slop) && s.no_slop <= 5)
     || (Number.isFinite(s.concept_originality) && s.concept_originality <= 5)
@@ -103,17 +114,21 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
 
   if (triggeredAntiSlop) {
     const prevImpact = s.impact, prevOverall = s.overall;
-    if (Number.isFinite(s.impact) && s.impact > ANTI_SLOP_CAP) s.impact = ANTI_SLOP_CAP;
-    if (Number.isFinite(s.overall) && s.overall > ANTI_SLOP_CAP) s.overall = ANTI_SLOP_CAP;
+    const capVal = triggeredPrototype ? PROTOTYPE_CAP : ANTI_SLOP_CAP;
+    if (Number.isFinite(s.impact) && s.impact > capVal) s.impact = capVal;
+    if (Number.isFinite(s.overall) && s.overall > capVal) s.overall = capVal;
     out.anti_slop_capped = true;
+    if (triggeredPrototype) out.prototype_capped = true;
     out.capped = {
       from: prevOverall,
       to: s.overall,
       ...(Number.isFinite(prevImpact) ? {impact_from: prevImpact, impact_to: s.impact} : {}),
-      by: 'anti_slop_cap',
-      reason: out.generic_template
-        ? 'clean generic SaaS template hard cap (<= 6/10 impact & overall)'
-        : 'AI slop / weak studio originality hard cap (<= 6/10 impact & overall)',
+      by: triggeredPrototype ? 'prototype_cap' : 'anti_slop_cap',
+      reason: triggeredPrototype
+        ? 'sparse wireframe prototype / thin identity hard cap (<= 6/10 impact & overall)'
+        : out.generic_template
+          ? 'clean generic SaaS template hard cap (<= 6/10 impact & overall)'
+          : 'AI slop / weak studio originality hard cap (<= 6/10 impact & overall)',
     };
   }
   const capFrom = [
@@ -177,8 +192,9 @@ async function main() {
     const keys = Object.keys(results[0].scores);
     const scores = Object.fromEntries(keys.map(k => [k, median(results.map(r => r.scores[k]))]));
     const genericVotes = results.filter(r => r.generic_template === true).length;
+    const protoVotes = results.filter(r => r.wireframe_prototype === true).length;
     const chosen = results.find(r => r.scores.overall === scores.overall) || results[0];
-    const merged = applyStudioCaps({...chosen, scores, generic_template: genericVotes >= Math.ceil(results.length / 2), runs: results.map(r => r.scores.overall)}, {patterns});
+    const merged = applyStudioCaps({...chosen, scores, generic_template: genericVotes >= Math.ceil(results.length / 2), wireframe_prototype: protoVotes >= Math.ceil(results.length / 2), runs: results.map(r => r.scores.overall)}, {patterns});
     mkdirSync(dirname(out), {recursive: true});
     writeFileSync(out, JSON.stringify(merged, null, 2));
     console.log(formatSummaryLine(`Blind studio critic (${chosen.cli}, median of ${results.length} runs: ${merged.runs.join('/')})`, merged.scores));
@@ -214,13 +230,12 @@ async function main() {
   const schema = buildCriticSchema({refs, beyond, patterns});
   const prompt = `You are a creative director at an independent design studio on the level of RXK Studio, Aino, The New Company, Bürocratik, Metalab, Cosmos, Midday, Spiral, Pangram Pangram, DAIKUHARA, and Rauno Freiberg — who has also shipped flagship product craft at Stripe, Linear, and Apple. You are reviewing one candidate before it goes to the client. You did not make it and owe it nothing.
 
-HARD ANTI-SLOP CAP: "Clean and competent" is NOT studio craft. A "clean generic SaaS template" (safe centered or 50/50 split hero, 3 equal icon-in-circle feature cards, eyebrow pills, muted gray subtext, buzzword copy, predictable SaaS section order) MUST set generic_template: true and is HARD-CAPPED at <= 6/10 on impact and overall — it FAILS the studio bar however neat its padding is.
+HARD PROTOTYPE & ANTI-SLOP CAP: "Clean and competent" OR a sterile monochrome wireframe is NOT production craft. A generic SaaS template (generic_template: true) OR a sparse AI wireframe prototype lacking brand identity, layered UI depth, icons, charts, or varied section rhythm (wireframe_prototype: true, or visual_richness_depth / identity_originality / production_believability <= 5) is HARD-CAPPED at <= 6/10 on impact and overall.
 
-REAL STUDIO IDIOMS YOU MUST NOT PENALIZE:
-- Intentional 11–12.5px tabular monospace archival catalog indices, timestamps, coordinates, and colophons (e.g. A002 SANDISK, S001, episode_1c88a4, 01, GBG/OSL 17:25) — these are studio provenance, NOT AI slop (unlike decorative tinted pill eyebrows above headings).
-- Bold expressive editorial display headlines > 80px (88px–284px as seen in Metalab, RXK, Pangram Pangram, Dennis Snellenberg, Bürocratik).
-- Crisp 1px architectural hairline grids with 0 drop shadows and sharp 0–4px corners (RXK, Spiral, Vercel).
-- Deliberate Swiss 1.0× monoscale archival indices (The New Company, Are.na) and flat solid-pigment architectural grids (Memphis Milano).
+DO NOT REWARD STERILE MONOCHROME WIREFRAMES:
+- Do NOT praise empty warm-paper/stone + charcoal + serif + mono-label pages with zero brand mark, zero icons, and zero layered depth as "tasteful restraint." Restraint only counts when the underlying artifact is rich, specific, and real.
+- Do NOT penalize legitimate production craft: 500–600 UI button/label weights, 400–700 type scales, crisp <=0.24α control rims, tasteful layered elevation (0 1px 2px + 0 8px 24–32px rgba(0,0,0,<=0.10)) on focal product stages/popovers, semantic status dots/colors, or real 12–14px sans UI labels.
+- Intentional 11–12.5px tabular monospace archival catalog indices, timestamps, coordinates, and colophons remain protected studio provenance (never decorative marketing caption garnish).
 
 ${listing}
 
@@ -229,23 +244,28 @@ The reference images are real studio and category leaders. ${beyond ? 'They are 
 The brief:
 ${brief}
 ${/\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i.test(brief) ? 'The brief says the company is fictional, so specific believable customers/figures are intentional; never ask for "sample"/"placeholder" labels on the page.\n' : ''}
-Score 1–10 on ALL 8 STUDIO AXES plus execution, impact, human_authorship (and legacy alias looks_ai with identical 10=human polarity), and the supporting dimensions:
+Score 1–10 on ALL 12 STUDIO AXES plus execution, impact, human_authorship (and legacy alias looks_ai with identical 10=human polarity), and the supporting dimensions:
 1. concept_originality (Concept Originality): Does a singular, unmistakable creative concept own this page from hero to footer, or could you swap the logo for any other startup? Clean generic template <= 5.
-2. typographic_craft (Typographic Craft): Intentional foundry/OFL voice (never raw untuned Inter/system-ui alone, nor overused Instrument Serif italic-word clichés), archetype-calibrated scale discipline (3.4×–16× studio, 2.8×–7.5× landing/VSL/e-com, 1.35×–2.5× dashboard, 2.0×–3.4× docs, or 1.0× Swiss monoscale), tight negative display tracking, readable body measure (<=72ch).
-3. grid_negative_space (Grid & Negative Space): Varied architectural section cadences (no two adjacent sections sharing identical grid/card silhouette), archetype-calibrated breathing room (66–85% studio, 52–68% landing/VSL/e-com, 36–52% dense dashboard), whitespace & tonal separation FIRST (penalize unnecessary stacked horizontal 1px section dividers or decorative underlines on standalone CTA links).
-4. color_surface_restraint (Color/Surface Restraint): Domain-authentic palette discipline (never defaulting to cream+terracotta OR purple/indigo SaaS gradients OR default Tailwind blue #3b82f6/#2563eb/#6366f1); dial-calibrated elevation (0 shadows for minimal/studio; subtle layered depth allowed for rich commerce/flagship — never nested cards or glassmorphism spam).
-5. media_integration (Media Integration): Sharp full-bleed or cleanly inset art-directed plates, OR dead-honest flat interactive product/video/data evidence at real scale — never tilted 3D screenshots, stock cliches, floating boxed photos, or icon-in-circle grids.
-6. domain_mechanics_conversion (Domain Mechanics & Conversion): Does it nail its commercial job? (VSL: focal video + chapters/transcript + honest paced offer + concrete proof + risk-reversal guarantee + zero fake timers; Dashboard: compact decision header + KPI-to-ledger + working filters/states; E-Com: variant→SKU/price sync + sticky buy box + bag drawer; Pricing: toggle + aligned subgrid; Docs: 3-col + runnable quickstart; Studio: work-first authority).
-7. copy_authenticity (Copy Authenticity): Concrete, anti-hype domain voice with real provenance and sharp editing. Penalize AI buzzwords ("Elevate", "Seamless", "Supercharge", "Unlock", "Transform", "Next-gen", "All-in-one", "Crafted for modern teams"), scammy fake scarcity/urgency, and bloated walls of text.
-8. zero_slop (Zero-Slop): 10 = zero AI-slop tells; subtract hard for purple/indigo gradient meshes, 3-col centered icon-in-circle feature cards, eyebrow/pill-badge spam, unnecessary stacked horizontal divider lines or decorative CTA underlines, over-rounded glassmorphism, nested cards, hover-lift cards, untuned Inter defaults, buzzword copy, fake countdowns, or cream+terracotta monoculture.
+2. typographic_craft (Typographic Craft): Intentional foundry/OFL voice (never raw untuned Inter/system-ui alone, nor italicized-word serif clichés), calibrated 400–700 weight scale, tight negative display tracking, readable body measure (<=72ch), crisp 12–14px sans UI labels.
+3. grid_negative_space (Grid & Negative Space): Varied architectural section cadences, archetype-calibrated breathing room, balanced gallery margins framing rich artifacts.
+4. color_surface_restraint (Color/Surface Calibration): Domain-authentic palette with intentional brand hue + semantic status/chart tokens (penalize 2026 warm-paper/charcoal/serif/mono clone AND Tier-1 purple/Tailwind-blue slop); allow tasteful layered elevation on product stages/popovers while blocking muddy shadow spam and glassmorphism.
+5. media_integration (Media Integration): Cohesive art-directed photography, video, or honest flat/layered product/data evidence at real scale — never generic stock portraits with heavy dark scrims, tilted 3D screenshots, or icon-in-circle grids.
+6. domain_mechanics_conversion (Domain Mechanics & Conversion): Nails its commercial job with working multi-state controls and credible proof.
+7. copy_authenticity (Copy Authenticity): Concrete, anti-hype domain voice with real provenance and thorough useful detail (do NOT penalize pages over 700 words when content is structured and valuable).
+8. zero_slop (Zero-Slop): 10 = zero Tier-1 or Tier-2 AI-slop tells (purple gradients, icon-circle cards, buzzwords, fake countdowns, cream+terracotta, 2026 warm-beige/charcoal/serif/mono clone, full-bleed bottom-left hero clone).
+9. visual_richness_depth (Visual Richness & Depth): Does this look like a real shipped product with layered UI, charts, icons, brand assets, and authentic media — or a sparse wireframe prototype? (<= 5 triggers Hard Prototype Cap <= 6/10.)
+10. identity_originality (Identity Originality): Could this belong to a real company with its own geometric SVG logo mark, cohesive icon system, domain color grammar, and chosen hero architecture — or is it the 2026 warm-paper/charcoal/serif/mono AI clone? (<= 5 triggers Hard Prototype Cap <= 6/10.)
+11. section_rhythm_variety (Section Rhythm Variety): Do sections change visual grammar, column ratios, polarity, and pacing down the scroll, or repeat the same 40/60 split skeleton?
+12. production_believability (Production Believability): Side-by-side with Linear / Stripe / ElevenLabs / Ramp / Metalab / Apple, would a senior design director believe a real product team shipped this? (<= 5 triggers Hard Prototype Cap <= 6/10.)
 
 Supporting required scores (1–10):
-- generic_template: true if this reads as a "clean generic SaaS template" or interchangeable AI layout (triggers Hard Anti-Slop Cap <= 6/10); false only when genuine studio art direction is visible.
+- generic_template: true if interchangeable SaaS template (triggers Hard Cap <= 6/10).
+- wireframe_prototype: true if sparse empty wireframe lacking brand mark, icons, media/product depth, or real craft (triggers Hard Prototype Cap <= 6/10).
 - execution: finish and material at real size carried through every section down to the footer on one grid.
-- impact: the scroll-stop test (10 = studio portfolio save; 8 = stops a design director; <= 6 = clean generic template or timid layout).
-- human_authorship: the 1-second glance test (10 = unmistakably human studio-directed; 7 = tidy familiar AI default; <= 4 = obviously AI-generated). Set looks_ai to the exact same integer as human_authorship for backwards compatibility.
+- impact: the scroll-stop test (10 = studio portfolio save; 8 = stops a design director; <= 6 = generic template or wireframe prototype).
+- human_authorship: the 1-second glance test (10 = unmistakably human studio-directed; <= 4 = obviously AI-generated). Set looks_ai to the exact same integer as human_authorship for backwards compatibility.
 - seniority, clarity, premium, clean, no_slop, idea, identity, category_fit, imagery, typography, layout, craft, mobile${refs.length ? ', reference_fit, copies_reference' : ''}${beyond ? ', beats_reference' : ''}${patterns ? ', missing_signatures' : ''}.
-- overall: never more than 1 point above the lowest of the 8 studio axes, execution, impact, human_authorship, seniority, clarity, idea, identity, category_fit, imagery. Hard-capped at <= 6 when generic_template is true.
+- overall: never more than 1 point above the lowest of the 12 studio axes, execution, impact, human_authorship, seniority, clarity, idea, identity, category_fit, imagery. Hard-capped at <= 6 when generic_template or wireframe_prototype is true.
 
 List concrete, high-leverage studio fixes in fixes (where, problem, fix). Do not open any files other than the attached images.`;
 

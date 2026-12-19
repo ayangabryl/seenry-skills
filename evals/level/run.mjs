@@ -27,8 +27,13 @@ export const STUDIO_AXES = [
   'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
+  'visual_richness_depth',
+  'identity_originality',
+  'section_rhythm_variety',
+  'production_believability',
 ];
 export const ANTI_SLOP_CAP = 6;
+export const PROTOTYPE_CAP = 6;
 export const PASS = {execution: 8, impact: 8, zero_slop: 7, human_authorship: 7, studio_min: 7, briefs: 4};
 
 export const SCHEMA = {
