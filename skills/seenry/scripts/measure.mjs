@@ -1094,6 +1094,238 @@ export function collectStudioTelemetry(opts = {}) {
   const hasFakeTimerDom = !!document.querySelector('[class*="countdown" i], [id*="countdown" i], [class*="urgency-timer" i], [class*="scarcity" i]');
   if (hasFakeTimerDom && !scamHits.includes('countdown timer')) scamHits.push('countdown timer');
 
+  // 5d. v4.3 First-Screen Agency Restraint telemetry (fold y < 900, excluding chrome <header>/<nav>)
+  const foldBottom = Math.min(vh, 900);
+  const isChromeHeader = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.closest('nav')) return true;
+    const hdr = el.closest('header');
+    return !!(hdr && hdr.getBoundingClientRect().height < 220 && !hdr.querySelector('h1'));
+  };
+  const countWords = (txt) => String(txt || '').trim().split(/\s+/).filter((t) => /[A-Za-z0-9]/.test(t)).length;
+  const isClippedOutOfView = (rect, el) => {
+    for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const acs = getComputedStyle(a);
+      if (acs.display === 'none' || acs.visibility === 'hidden' || parseFloat(acs.opacity) <= 0.02) return true;
+      if (acs.overflowY === 'hidden' || acs.overflow === 'hidden' || acs.overflowY === 'clip' || acs.overflow === 'clip') {
+        const ar = a.getBoundingClientRect();
+        if (ar.height <= 0 || ar.width <= 0 || rect.bottom <= ar.top + 1 || rect.top >= ar.bottom - 1) return true;
+      }
+    }
+    return false;
+  };
+  const countNodeWordsInFold = (root, includeSvg = false) => {
+    let total = 0;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = tw.nextNode())) {
+      const txt = node.nodeValue;
+      if (!txt || !/[A-Za-z0-9]/.test(txt)) continue;
+      const parent = node.parentElement;
+      if (!parent) continue;
+      const pTag = parent.tagName.toLowerCase();
+      if (['script', 'style', 'noscript', 'template'].includes(pTag)) continue;
+      if (!includeSvg && parent.closest('svg')) continue;
+      if (isChromeHeader(parent)) continue;
+      if (!isVis(parent)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0 || r.bottom <= 0 || r.top >= foldBottom || r.right <= 0 || r.left >= vw) continue;
+      if (isClippedOutOfView(r, parent)) continue;
+      total += countWords(txt);
+    }
+    return total;
+  };
+
+  const heroWordCount = countNodeWordsInFold(document.body, false);
+  const hasStagedProductWindow = [...document.querySelectorAll('[data-seenry-product]')].some((el) => {
+    if (!isVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 40 && r.width >= 400 && r.height >= 180;
+  });
+  let heroProductWords = 0;
+  if (hasStagedProductWindow) {
+    for (const el of document.querySelectorAll('[data-seenry-product]')) {
+      if (!isVis(el) || isChromeHeader(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < foldBottom && r.bottom > 40 && r.width >= 400 && r.height >= 180) {
+        heroProductWords += countNodeWordsInFold(el, false);
+      }
+    }
+  }
+  const heroCopyWordCount = Math.max(0, heroWordCount - heroProductWords);
+  const foldH1 = [...document.querySelectorAll('h1')].find((el) => {
+    if (!isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top < foldBottom && r.bottom > 0;
+  }) || h1;
+  const heroHeadlineWords = foldH1 ? countWords(foldH1.innerText || foldH1.textContent || '') : 0;
+
+  const isLoadedRealMedia = (el) => {
+    if (!isVis(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 280 || r.height < 120 || r.bottom <= 40 || r.top >= foldBottom) return false;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'img') return !!(el.complete && el.naturalWidth > 0);
+    if (tag === 'video') return el.readyState >= 1 || el.videoWidth > 0 || !!el.getAttribute('poster');
+    if (tag === 'canvas') return true;
+    return false;
+  };
+  const heroHasRealMedia = [...document.querySelectorAll('img,video,canvas')].some(isLoadedRealMedia);
+
+  // Count distinct visual sub-panels / tables / forms / lists / KPI-grids inside y < foldBottom
+  const inFold = (r) => r.bottom > 0 && r.top < foldBottom && r.left < vw && r.right > 0;
+  const isFormCluster = (el) => {
+    if (el.tagName.toLowerCase() === 'form') return true;
+    const controls = [...el.querySelectorAll('input,select,textarea')].filter((c) => isVis(c) && inFold(c.getBoundingClientRect()) && c.type !== 'range' && c.type !== 'hidden');
+    return controls.length >= 2;
+  };
+  const isKpiGrid = (el) => {
+    const kids = [...el.children].filter((c) => isVis(c) && inFold(c.getBoundingClientRect()));
+    if (kids.length < 3 || kids.length > 8) return false;
+    const kpiKids = kids.filter((c) => {
+      if (c.querySelector('[data-kpi],strong,b,.m-val,.kpi-value,.stat-value')) return true;
+      const t = (c.innerText || '').trim();
+      return t.length > 0 && t.length <= 80 && /\d/.test(t);
+    });
+    return kpiKids.length >= 3 && kpiKids.length >= kids.length * 0.75;
+  };
+  const isChapterOrListPanel = (el) => {
+    if (isChromeHeader(el)) return false;
+    if (el.matches('[role="navigation"],.chapter-col,.chapters,.chapter-list,[data-chapters]')) {
+      return el.querySelectorAll('button,a,li').length >= 3;
+    }
+    if (el.matches('[role="tablist"]') && el.getBoundingClientRect().height >= 120) {
+      return el.querySelectorAll('[role="tab"],button').length >= 3;
+    }
+    if (el.matches('ul,ol') && el.children.length >= 3 && el.getBoundingClientRect().height >= 120) {
+      const cs = getComputedStyle(el);
+      const pbg = resolveParentBg(el);
+      const obg = toRGBA(cs.backgroundColor);
+      const bgDist = obg[3] > 0.3 ? Math.hypot(obg[0] - pbg[0], obg[1] - pbg[1], obg[2] - pbg[2]) : 0;
+      return hasAll4Borders(cs) || bgDist >= 10;
+    }
+    return false;
+  };
+  const hasPanelSurface = (el) => {
+    const cs = getComputedStyle(el);
+    if (hasAll4Borders(cs)) return true;
+    const obg = toRGBA(cs.backgroundColor);
+    if (obg[3] >= 0.45) {
+      const pbg = resolveParentBg(el);
+      const dist = Math.hypot(obg[0] - pbg[0], obg[1] - pbg[1], obg[2] - pbg[2]);
+      if (dist >= 7) return true;
+    }
+    return false;
+  };
+  const isCleanMediaFrame = (el) => {
+    const r = el.getBoundingClientRect();
+    const media = [...el.querySelectorAll('img,video,canvas')].find((m) => isLoadedRealMedia(m));
+    if (!media) return false;
+    const mr = media.getBoundingClientRect();
+    return (mr.width * mr.height) >= (r.width * r.height) * 0.5 && countNodeWordsInFold(el, false) < 15;
+  };
+
+  const widgetCandidates = [];
+  for (const el of visNodes) {
+    const tag = el.tagName.toLowerCase();
+    if (['html', 'body', 'main', 'section', 'header', 'footer', 'nav', 'img', 'video', 'canvas', 'svg', 'picture', 'a', 'button', 'input', 'select', 'textarea', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'label', 'tr', 'td', 'th', 'thead', 'tbody'].includes(tag)) continue;
+    if (isChromeHeader(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (!inFold(r) || r.width < 160 || r.height < 44) continue;
+    if (r.width >= vw * 0.98 && r.height >= foldBottom * 0.85) continue;
+
+    let kind = '';
+    if (tag === 'table' && r.width >= 180 && r.height >= 48) kind = 'table';
+    else if (isChapterOrListPanel(el) && r.width >= 160 && r.height >= 80) kind = 'list-panel';
+    else if (isKpiGrid(el) && r.width >= 220 && r.height >= 44) kind = 'kpi-grid';
+    else if (isFormCluster(el) && r.width >= 180 && r.height >= 44 && !el.querySelector('table')) kind = 'form';
+    else if (hasPanelSurface(el) && r.width >= 180 && r.height >= 56 && !isCleanMediaFrame(el)) kind = 'panel';
+    if (!kind) continue;
+    widgetCandidates.push({el, kind, r, area: r.width * r.height});
+  }
+  // Keep leaf distinct widgets (drop composite wrappers that contain 2+ distinct child widgets or single-child wrappers of nearly equal area)
+  const leafWidgets = [];
+  for (const cand of widgetCandidates) {
+    const nested = widgetCandidates.filter((other) => other !== cand && cand.el.contains(other.el));
+    if (cand.kind === 'panel' || cand.kind === 'form') {
+      if (nested.length >= 2) continue;
+      if (nested.some((other) => ['table', 'kpi-grid', 'list-panel', 'form'].includes(other.kind) && other.area >= cand.area * 0.4)) continue;
+      // Avoid counting individual KPI tiles inside an already-counted kpi-grid
+      if (widgetCandidates.some((p) => p !== cand && p.el.contains(cand.el) && p.kind === 'kpi-grid')) continue;
+      // Avoid counting inner single-child wrapper inside a panel/form/list-panel
+      if (widgetCandidates.some((p) => p !== cand && p.el.contains(cand.el) && p.kind === 'list-panel')) continue;
+      if (nested.length === 1 && nested[0].area >= cand.area * 0.65) continue;
+    }
+    if (cand.kind === 'form' && widgetCandidates.some((p) => p !== cand && p.el.contains(cand.el) && p.kind === 'form')) continue;
+    leafWidgets.push(cand);
+  }
+  // Deduplicate exact same ancestor nesting for panels containing another panel
+  const heroWidgets = leafWidgets.filter((cand) => !leafWidgets.some((other) => other !== cand && other.el.contains(cand.el) && (other.kind === 'table' || other.kind === 'kpi-grid' || other.kind === 'list-panel' || other.kind === 'form')));
+  const heroWidgetCount = heroWidgets.length;
+  const heroWidgetExamples = heroWidgets.slice(0, 6).map((w) => `${w.kind}:${shortLabel(w.el)}`);
+
+  // Max nested bordered-box depth inside y < foldBottom (excluding chrome header & form controls)
+  const heroBorderedSet = new Set();
+  for (const el of visNodes) {
+    const tag = el.tagName.toLowerCase();
+    if (['html', 'body', 'main', 'section', 'header', 'footer', 'nav', 'a', 'button', 'input', 'select', 'textarea', 'img', 'video', 'canvas', 'svg'].includes(tag)) continue;
+    if (isChromeHeader(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (!inFold(r) || r.width < 60 || r.height < 32) continue;
+    const cs = getComputedStyle(el);
+    if (hasAll4Borders(cs)) heroBorderedSet.add(el);
+  }
+  let heroNestedBorderDepth = 0;
+  for (const box of heroBorderedSet) {
+    let depth = 1;
+    for (let a = box.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (heroBorderedSet.has(a)) depth++;
+    }
+    if (depth > heroNestedBorderDepth) heroNestedBorderDepth = depth;
+  }
+
+  // Hero media/player container word count (detects fake text-stuffed players & text-in-SVG posters)
+  const MEDIA_CONTAINER_SEL = '[data-media], .player, [class*="player"], [class*="video"], [class*="poster"], [class*="theater"], figure, [aria-label*="player" i], [aria-label*="video" i], [aria-label*="briefing" i]';
+  let heroMediaWordCount = 0;
+  const heroMediaFindings = [];
+  const mediaEls = [...document.querySelectorAll(MEDIA_CONTAINER_SEL)].filter((el) => {
+    if (!isVis(el) || isChromeHeader(el)) return false;
+    const r = el.getBoundingClientRect();
+    return inFold(r) && r.width >= 200 && r.height >= 100;
+  });
+  // Also include large hero <svg> containing <text> elements
+  const heroSvgs = [...document.querySelectorAll('svg')].filter((svg) => {
+    if (!isVis(svg) || isChromeHeader(svg)) return false;
+    const r = svg.getBoundingClientRect();
+    return inFold(r) && r.width >= 240 && r.height >= 120 && svg.querySelector('text');
+  });
+  for (const el of mediaEls) {
+    const words = countNodeWordsInFold(el, true);
+    const hasRealAsset = [...el.querySelectorAll('img,video,canvas')].some((m) => {
+      if (!isVis(m)) return false;
+      const mr = m.getBoundingClientRect();
+      if (mr.width < 200 || mr.height < 100) return false;
+      const t = m.tagName.toLowerCase();
+      if (t === 'img') return !!(m.complete && m.naturalWidth > 0);
+      if (t === 'video') return m.readyState >= 1 || m.videoWidth > 0 || !!m.getAttribute('poster');
+      return true;
+    });
+    if (words > heroMediaWordCount) heroMediaWordCount = words;
+    if ((!hasRealAsset && words >= 15) || words >= 25) {
+      heroMediaFindings.push({label: shortLabel(el), words, hasRealAsset, isSvg: false});
+    }
+  }
+  for (const svg of heroSvgs) {
+    const svgWords = [...svg.querySelectorAll('text')].reduce((acc, t) => acc + countWords(t.textContent || ''), 0);
+    if (svgWords > heroMediaWordCount) heroMediaWordCount = svgWords;
+    if (svgWords >= 10) {
+      heroMediaFindings.push({label: shortLabel(svg), words: svgWords, hasRealAsset: false, isSvg: true});
+    }
+  }
+  heroMediaFindings.sort((a, b) => (a.hasRealAsset === b.hasRealAsset ? b.words - a.words : a.hasRealAsset ? 1 : -1));
+
   // Generic untuned Inter / system-ui check
   const GENERIC_FONTS = new Set(['inter', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'roboto', 'sans-serif']);
   const headingGeneric = GENERIC_FONTS.has(headingFont.toLowerCase());
@@ -1111,6 +1343,12 @@ export function collectStudioTelemetry(opts = {}) {
     missingFonts,
     contrastFailures: contrastIssues.length,
     hierarchy,
+    heroWordCount,
+    heroHeadlineWords,
+    heroWidgetCount,
+    heroNestedBorderDepth,
+    heroHasRealMedia,
+    heroMediaWordCount,
     typography: {
       h1Size,
       bodySize,
@@ -1195,6 +1433,10 @@ export function collectStudioTelemetry(opts = {}) {
       cardShadowExamples,
       borderedRowButtonExamples,
       rowWashExamples,
+      heroMediaFindings: heroMediaFindings.slice(0, 6),
+      heroWidgetExamples,
+      heroCopyWordCount,
+      hasStagedProductWindow,
     },
   };
 }

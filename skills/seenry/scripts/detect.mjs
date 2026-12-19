@@ -386,6 +386,74 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
+  // 18. v4.3 First-Screen Agency Restraint: FAKE_TEXT_MEDIA (large SVG with <text> elements or text-stuffed .player/.video-stage/.poster-frame without <img>/<video>)
+  {
+    const isMediaHtml = ['.html', '.htm', '.jsx', '.tsx', '.astro', '.svelte', '.vue'].includes(ext) || /<svg\b|<div\b/i.test(raw);
+    if (isMediaHtml && effArch !== 'dashboard' && effArch !== 'docs') {
+      // 18a. Large SVG containing multiple <text> elements (fake text-in-SVG poster/diagram/player)
+      for (const sm of raw.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi)) {
+        const attrs = sm[1] || '';
+        const inner = sm[2] || '';
+        const textTags = [...inner.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/gi)];
+        if (textTags.length < 3) continue;
+        const vb = attrs.match(/viewBox=["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)/i);
+        const wm = attrs.match(/\bwidth=["']?(\d+(?:\.\d+)?)/i);
+        const hm = attrs.match(/\bheight=["']?(\d+(?:\.\d+)?)/i);
+        const svgW = Math.max(vb ? Number(vb[1]) : 0, wm ? Number(wm[1]) : 0);
+        const svgH = Math.max(vb ? Number(vb[2]) : 0, hm ? Number(hm[1]) : 0);
+        if (svgW >= 240 && svgH >= 120) {
+          const meaningfulTextTags = textTags.filter((tm) => {
+            const plain = tm[1].replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').trim();
+            return plain.length > 0 && !/^[$€£¥+\-–—]?\d[\d.,]*[%kKmMbBxX]?$/.test(plain) && !/^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Q[1-4]|W\d{1,2}|\d{4})$/i.test(plain);
+          });
+          const textWords = meaningfulTextTags.reduce((sum, tm) => {
+            const plain = tm[1].replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').trim();
+            return sum + (plain ? plain.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length : 0);
+          }, 0);
+          if (meaningfulTextTags.length >= 3 && (textWords >= 10 || meaningfulTextTags.length >= 5)) {
+            push('FAKE_TEXT_MEDIA', 'high', `Large SVG (${Math.round(svgW)}×${Math.round(svgH)}) contains ${meaningfulTextTags.length} <text> elements (${textWords} words) acting as a fake text poster/player.`, sm.index, 'Replace text-inside-SVG posters with a real photographic/cinematic <img> or <video> frame and 1 quiet play button.');
+          }
+        }
+      }
+      // 18b. HTML media/player containers stuffed with >20 words and no <img>/<video>/<canvas>
+      const OPEN_MEDIA_RE = /<(div|section|figure|article)\b([^>]*(?:class=["'][^"']*\b(?:player|video-stage|video-frame|video-box|poster-frame|poster-stage|theater)\b[^"']*["']|\bdata-media\b)[^>]*)>/gi;
+      for (const om of raw.matchAll(OPEN_MEDIA_RE)) {
+        const tag = om[1].toLowerCase();
+        const start = om.index;
+        const bodyStart = start + om[0].length;
+        // Scan balanced open/close tags of same tag name
+        let depth = 1;
+        let pos = bodyStart;
+        const tagRe = new RegExp(`<(\\/?)${tag}\\b[^>]*>`, 'gi');
+        tagRe.lastIndex = bodyStart;
+        let end = Math.min(raw.length, bodyStart + 12000);
+        let tm;
+        while ((tm = tagRe.exec(raw)) && pos < bodyStart + 12000) {
+          pos = tm.index;
+          if (tm[0].endsWith('/>')) continue;
+          if (tm[1] === '/') depth--;
+          else depth++;
+          if (depth === 0) { end = tm.index; break; }
+        }
+        const inner = raw.slice(bodyStart, end);
+        if (/<img\b|<video\b|<canvas\b/i.test(inner)) continue;
+        const plain = inner
+          .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+          .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+          .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&[a-z#0-9]+;/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const words = plain ? plain.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length : 0;
+        if (words > 20) {
+          const cls = (om[2].match(/class=["']([^"']+)["']/i) || [])[1] || 'data-media';
+          push('FAKE_TEXT_MEDIA', 'high', `Media/player container "${cls.slice(0, 40)}" holds ${words} words with no <img>, <video>, or <canvas> carrying the frame.`, start, 'Use a real 16:9 photographic/cinematic poster <img> or <video> with 1 quiet play button; move chapters, captions, and transcripts cleanly below the fold.');
+        }
+      }
+    }
+  }
+
   // Deduplicate identical (code, line) entries
   const seen = new Set();
   return findings.filter(f => {

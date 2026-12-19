@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.3.0
+
+### First-Screen Agency Restraint Law (`FIRST_SCREEN_WORD_BLOAT`, `HERO_ELEMENT_CLUTTER`, `FAKE_TEXT_MEDIA`)
+
+- **Uniform `v4.3.0` across all 13 canonical skills** (`seenry` through `seenry-video`).
+- **Real Above-the-Fold DOM Telemetry in `skills/seenry/scripts/measure.mjs`**: computes live `1440×900` `heroWordCount`, `heroHeadlineWords`, `heroWidgetCount`, `heroNestedBorderDepth`, `heroHasRealMedia`, and `heroMediaWordCount` (matching `worker/design-director.js` 1:1), excluding chrome `<header>`/`<nav>` while inspecting non-chrome chapter rails, workbenches, and large `<svg>` text posters.
+- **Calibrated First-Screen Blockers in `skills/seenry/scripts/review_board.mjs`** (active on `landing`, `vsl`, `studio`, `ecommerce`, `pricing`; skipped on `dashboard`/`--app` and `docs`):
+  - `FIRST_SCREEN_WORD_BLOAT`: warn `> 50` words / `h1 > 10`; blocker `> 75` words / `h1 > 14`.
+  - `HERO_ELEMENT_CLUTTER`: warn `heroWidgetCount > 2`; blocker `heroWidgetCount > 3` or `heroNestedBorderDepth >= 2`.
+  - `FAKE_TEXT_MEDIA`: blocker when a media/player container holds `>= 15` visible words without a real `<img>`/`<video>`/`<canvas>`, or `>= 25` overlaid words even with real media.
+- **Static CI Heuristic in `skills/seenry/scripts/detect.mjs`**: adds `FAKE_TEXT_MEDIA` for large hero `<svg>` text posters and `.player`/`.video-stage`/`.poster-frame`/`.theater`/`[data-media]` HTML containers stuffed with `> 20` words and no `<img>`/`<video>`/`<canvas>`.
+- **Docs & Playbooks Updated**: codified the First-Screen Agency Restraint Law in `skills/seenry/SKILL.md`, `references/mechanics/vsl-funnel.md`, `references/mechanics/landing.md`, and `references/bans.md`.
+- **Browser Regression Suite (`tests/v43-first-screen.browser.test.mjs`)**: proves old bloated v4.2 `sable-vsl` and `kestrel-customs` FAIL with `FIRST_SCREEN_WORD_BLOAT` / `HERO_ELEMENT_CLUTTER` / `FAKE_TEXT_MEDIA` while a clean minimal agency hero PASSES with `0` blockers.
+
 ## 4.2.0
 
 ### Top-10 World Studio Craft, ElevenLabs Quiet-Luxury Restraint & Premium Foundry+OFL Typography

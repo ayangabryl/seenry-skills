@@ -4,7 +4,7 @@ description: "Designs and builds studio-grade web pages, sites, dashboards and p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.2.0"
+  version: "4.3.0"
 ---
 
 # Seenry
@@ -15,11 +15,11 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studi
 
 ## The 5-Stage Studio Creative Direction Loop
 
-1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call Seenry MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [MCP routing](references/mcp-routing.md)), and open **3 full-size refs**. Write `.seenry/studio-brief.md`: **Archetype**, **Dials** (`RICHNESS 1–5 · DENSITY 1–5 · VARIANCE 1–5 · MOTION 0–4 · POLARITY`, [dials & verbs](references/dials-and-verbs.md)), **Cliché Cut**, **Concept**, **Palette/Type Origin**.
-2. **Design system first.** Tag `<html data-seenry-archetype="<id>" data-seenry-richness="<1-5>">`. Pick OFL/foundry fonts via `seenry-identity` (no untuned `Inter` or italic-word tropes). Hold **400–500 weight**, **whisper hairlines**, and **zero card shadows** ([Top 10 Studios](references/top10-studios.md), [dashboard](references/mechanics/dashboard.md)). Match scale (`3.4×–16×` studio or `1.0×` monoscale, `2.8×–7.5×` landing/VSL/e-com, `1.35×–2.5×` dashboard, `2.0×–3.4×` docs). Rotate 8 palettes and 8 chrome patterns.
-3. **Composition & mechanics.** Build in project code (or Canvas v2 MCP). Nail the archetype's UX/conversion beats. Separate bands by whitespace + borderless tonal shifts FIRST (`<= 4` rules; zero standalone CTA underlines). Vary skeletons at `VARIANCE >= 3`, honor `DENSITY` whitespace (`36–52%` dashboard, `52–68%` landing/VSL/e-com, `66–85%` studio), write concrete copy.
-4. **Motion & states.** Apply `seenry-motion`'s frequency gate (`0ms` for 100+/day actions), one signature moment for `MOTION`, `prefers-reduced-motion`, focus rings, hover tint only, press `0.97`, loading, empty, error states.
-5. **Static CI + visual + probe loop (<= 3 rounds).** Run `node scripts/detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `node scripts/measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, and emit/check `DESIGN.md` with `node scripts/design_md.mjs`. Fix blockers; disclose gaps.
+1. **Diagnose archetype, dials & pixels.** Run `node scripts/start.mjs "<brief>"`, load an [archetype playbook](references/mechanics/index.md), call Seenry MCP (`design_direction`, `search_curated_references`, `get_reference_context`, `get_tokens` — [routing](references/mcp-routing.md)), open **3 full-size refs**. Write `.seenry/studio-brief.md`: Archetype, Dials (`RICHNESS·DENSITY·VARIANCE·MOTION·POLARITY`, [verbs](references/dials-and-verbs.md)), Cliché Cut, Concept, Palette/Type.
+2. **Design system first.** Tag `<html data-seenry-archetype="<id>" data-seenry-richness="<1-5>">`. Pick OFL/foundry fonts (`seenry-identity`, no untuned `Inter`/italic tropes). Hold **400–500 weight**, **whisper hairlines**, **zero card shadows** ([Top 10](references/top10-studios.md), [dashboard](references/mechanics/dashboard.md)). Match scale (`3.4×–16×` studio/`1.0×` mono, `2.8×–7.5×` landing/VSL/e-com, `1.35×–2.5×` dash, `2.0×–3.4×` docs). Rotate 8 palettes/chromes.
+3. **Composition & First-Screen Restraint.** Build in code (or Canvas v2). In `y<900` (`landing`, `vsl`, `studio`, `ecommerce`, `pricing`), hold `12–40` words (`>50` warn, **`>75` fail**): `4–9` word headline + 1 line + 1 real `<img>`/`<video>`/`<canvas>` + 1 CTA; zero `FAKE_TEXT_MEDIA`; move tools/chapters/tables below. Whitespace/tonal bands first (`<=4` rules, no CTA underlines). Honor `VARIANCE`/`DENSITY` whitespace (`36–52%` dash, `52–68%` landing/VSL/e-com, `66–85%` studio).
+4. **Motion & states.** Apply `seenry-motion`'s frequency gate (`0ms` frequent actions), one signature moment, `prefers-reduced-motion`, focus rings, hover tint, press `0.97`, loading/empty/error.
+5. **Static CI + visual + probe loop (<= 3 rounds).** Run `detect.mjs <src> --archetype <id>`, inspect `1440`/`1024`/`390` (L+D) beside refs, run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + MCP `design_review`, check `DESIGN.md` (`design_md.mjs`). Fix blockers.
 
 ## Route & 14 Surgical Steering Verbs
 

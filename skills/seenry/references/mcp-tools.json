@@ -963,6 +963,34 @@
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1
+                    },
+                    "heroWordCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5000
+                    },
+                    "heroHeadlineWords": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "heroWidgetCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "heroNestedBorderDepth": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 16
+                    },
+                    "heroMediaWordCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2000
+                    },
+                    "heroHasRealMedia": {
+                      "type": "boolean"
                     }
                   },
                   "additionalProperties": false
@@ -1377,6 +1405,29 @@
                 "type": "boolean"
               },
               "safeAreaRespected": {
+                "type": "boolean"
+              },
+              "heroWordBudget": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
+                  }
+                ]
+              },
+              "maxHeroWidgets": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              },
+              "requireRealMedia": {
                 "type": "boolean"
               }
             },

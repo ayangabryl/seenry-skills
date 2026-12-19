@@ -4,7 +4,7 @@ description: "Audits a whole app or site (motion, visual craft, accessibility, p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "4.2.0"
+  version: "4.3.0"
 ---
 
 # Seenry Audit

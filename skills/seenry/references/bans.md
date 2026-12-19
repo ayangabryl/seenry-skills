@@ -4,6 +4,9 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 
 ## Layout, line and chrome slop
 
+- **`FIRST_SCREEN_WORD_BLOAT`**: > 50 words (warn) or > 75 (blocker) in `y < 900`, or > 10-word headlines. Real studios open at `12–40` words: 1 crisp headline + 1 calm line + 1 real visual + 1 primary button.
+- **`HERO_ELEMENT_CLUTTER`**: > 2 panels (warn), > 3 widgets (blocker), or border depth >= 2 in Screen 1. Move calculators, tables, forms, KPI grids, and chapter lists below the fold.
+- **`FAKE_TEXT_MEDIA`**: fake text-inside-SVG posters or text-heavy media frames without `<img>`/`<video>`/`<canvas>`. Keep `< 15` overlaid words (`>= 15` no media / `>= 25` overlaid is a blocker) + 1 quiet play button.
 - Boxing every element in a card. Separate with generous negative space first, a paper tone shift second, a `1px` hairline last.
 - The SaaS conveyor belt: centered hero, logo strip, three icon cards, alternating splits, testimonials, FAQ, gradient CTA.
 - Three equal centered icon-above-title cards or generic Bento-box tile soup where every block carries equal weight.
