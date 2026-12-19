@@ -17,29 +17,32 @@ const EXPECTED_AXES = [
   'grid_negative_space',
   'color_surface_restraint',
   'media_integration',
+  'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
 ];
 
-test('critic.mjs and evals/level/run.mjs score all 7 studio axes alongside execution, impact, and looks_ai', () => {
+test('critic.mjs and evals/level/run.mjs score all 8 studio axes alongside execution, impact, human_authorship, and looks_ai', () => {
   assert.deepEqual(STUDIO_AXES, EXPECTED_AXES);
   assert.deepEqual(EVAL_AXES, EXPECTED_AXES);
   assert.equal(ANTI_SLOP_CAP, 6);
   assert.equal(EVAL_CAP, 6);
 
   const criticSchema = buildCriticSchema({refs: ['ref1.png'], beyond: true});
-  for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'looks_ai', 'overall']) {
+  for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'human_authorship', 'looks_ai', 'overall']) {
     assert.ok(criticSchema.properties.scores.required.includes(axis), `critic schema missing ${axis}`);
   }
   assert.ok(criticSchema.required.includes('generic_template'));
 
-  for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'looks_ai', 'generic_template', 'below_reference']) {
+  for (const axis of [...EXPECTED_AXES, 'execution', 'impact', 'human_authorship', 'looks_ai', 'generic_template', 'below_reference']) {
     assert.ok(EVAL_SCHEMA.required.includes(axis), `eval schema missing ${axis}`);
   }
   const prompt = judgePrompt(2);
   assert.match(prompt, /HARD ANTI-SLOP CAP/i);
   assert.match(prompt, /clean generic SaaS template/i);
   assert.match(prompt, /11–12\.5px tabular monospace/i);
+  assert.match(prompt, /domain_mechanics_conversion/i);
+  assert.match(prompt, /human_authorship/i);
 });
 
 const fullScores = (overrides = {}) => ({
@@ -48,10 +51,12 @@ const fullScores = (overrides = {}) => ({
   grid_negative_space: 9,
   color_surface_restraint: 9,
   media_integration: 9,
+  domain_mechanics_conversion: 9,
   copy_authenticity: 9,
   zero_slop: 9,
   execution: 9,
   impact: 9,
+  human_authorship: 9,
   looks_ai: 9,
   seniority: 9,
   clarity: 9,

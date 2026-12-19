@@ -34,7 +34,7 @@ import {fileURLToPath} from 'node:url';
 const argv = process.argv.slice(2);
 const command = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'status';
 const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : fallback; };
-const positional = argv.slice(1).filter((a, i, all) => !a.startsWith('--') && !(i > 0 && all[i - 1].startsWith('--') && !['--json', '--once', '--start', '--finish', '--no-library'].includes(all[i - 1])));
+const positional = argv.slice(1).filter((a, i, all) => !a.startsWith('--') && !(i > 0 && all[i - 1].startsWith('--') && !['--json', '--once', '--start', '--finish', '--no-library', '--no-instructions'].includes(all[i - 1])));
 const json = argv.includes('--json');
 const dir = resolve(flag('dir') || positional[0] || '.seenry/canvas');
 
@@ -108,6 +108,22 @@ const unescape = text => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').repla
 const mtime = path => { try { return Math.round(statSync(path).mtimeMs); } catch { return 0; } };
 const sorted = list => list.sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
 const readJson = (path, fallback) => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return fallback; } };
+function writeAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, text);
+  renameSync(tmp, file);
+}
+function entryKind(fullPath, dirent) {
+  if (dirent.isFile()) return 'file';
+  if (dirent.isDirectory()) return 'dir';
+  if (dirent.isSymbolicLink()) {
+    try {
+      const st = statSync(fullPath);
+      return st.isDirectory() ? 'dir' : st.isFile() ? 'file' : '';
+    } catch { return ''; }
+  }
+  return '';
+}
 
 function head(path) {
   let text = '';
@@ -139,11 +155,11 @@ function readCanvas() {
   const manifest = readJson(join(dir, 'canvas.json'), {});
   const entries = readdirSync(dir, {withFileTypes: true}).filter(e => !e.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true}));
   const sections = [];
-  const loose = entries.filter(e => e.isFile() && /\.html$/i.test(e.name) && e.name !== 'canvas.html' && !e.name.startsWith('_')).map(e => frameFrom('', e.name));
+  const loose = entries.filter(e => entryKind(join(dir, e.name), e) === 'file' && /\.html$/i.test(e.name) && e.name !== 'canvas.html' && !e.name.startsWith('_')).map(e => frameFrom('', e.name));
   if (loose.length) sections.push({id: 'screens', name: 'Screens', choose: false, frames: loose});
   for (const e of entries) {
-    if (!e.isDirectory() || SKIP_DIRS.has(e.name) || e.name === 'assets' || e.name === 'fonts') continue;
-    const frames = sorted(readdirSync(join(dir, e.name)).filter(f => /\.html$/i.test(f))).map(f => frameFrom(e.name, f));
+    if (entryKind(join(dir, e.name), e) !== 'dir' || SKIP_DIRS.has(e.name) || e.name === 'assets' || e.name === 'fonts') continue;
+    const frames = sorted(readdirSync(join(dir, e.name), {withFileTypes: true}).filter(f => entryKind(join(dir, e.name, f.name), f) === 'file' && /\.html$/i.test(f.name)).map(f => f.name)).map(f => frameFrom(e.name, f));
     if (!frames.length) continue;
     const id = e.name.replace(/\.options$/i, ''), study = id === '00-identity';
     sections.push({id, name: study ? 'Identity studies' : pretty(id), choose: /\.options$/i.test(e.name) || study, frames});
@@ -168,16 +184,30 @@ function recentActivity() {
 
 /** Every file a screen may load: html, css, images, fonts. Hidden files, refs, archive and the canvas's own records stay local. */
 function collectFiles() {
-  const files = [], skipped = [];
+  const files = [], skipped = [], visitedDirs = new Set();
+  try { const rootSt = statSync(dir); visitedDirs.add(`${rootSt.dev}:${rootSt.ino}`); } catch {}
   const walk = (folder, depth) => {
     for (const e of readdirSync(join(dir, folder), {withFileTypes: true})) {
       if (e.name.startsWith('.') || e.name.startsWith('_')) continue;
       const rel = folder ? `${folder}/${e.name}` : e.name;
-      if (e.isDirectory()) { if (depth < 5 && !(depth === 0 && SKIP_DIRS.has(e.name))) walk(rel, depth + 1); continue; }
-      if (!e.isFile()) continue;
+      const full = join(dir, rel);
+      const kind = entryKind(full, e);
+      if (kind === 'dir') {
+        if (depth < 5 && !(depth === 0 && SKIP_DIRS.has(e.name))) {
+          try {
+            const st = statSync(full);
+            const id = `${st.dev}:${st.ino}`;
+            if (visitedDirs.has(id)) continue;
+            visitedDirs.add(id);
+          } catch { continue; }
+          walk(rel, depth + 1);
+        }
+        continue;
+      }
+      if (kind !== 'file') continue;
       const ext = extname(e.name).slice(1).toLowerCase();
       if (!ALLOWED.has(ext) || (depth === 0 && (ext === 'json' || e.name === 'canvas.html'))) continue;
-      const size = statSync(join(dir, rel)).size;
+      const size = statSync(full).size;
       if (size > (ext === 'html' ? LIMITS.html : LIMITS.file)) { skipped.push(rel); continue; }
       files.push({path: rel, size});
     }
@@ -281,14 +311,33 @@ function writeFeedback(events) {
     general: text(m.general, 4000), at: new Date().toISOString()};
   const comparisons = events.filter(e => e.source === 'owner').flatMap(e => e.payload?.comparisons || []);
   if (comparisons.length) clean.comparisons = comparisons;
-  writeFileSync(join(dir, 'feedback.json'), JSON.stringify(clean, null, 2) + '\n');
-  writeFileSync(join(dir, 'FEEDBACK.md'), '# Canvas feedback\n\n' + feedbackLines(clean, readCanvas().sections).join('\n') + '\n');
+  // Merge any unconsumed local feedback so pull never clobbers pending local notes or picks.
+  const fbPath = join(dir, 'feedback.json'), deliveredPath = join(dir, '.delivered.json');
+  const existingFb = readJson(fbPath, null), delivered = readJson(deliveredPath, null);
+  if (existingFb && typeof existingFb === 'object' && existingFb.at && existingFb.at !== delivered?.at) {
+    clean.picks = {...(existingFb.picks || {}), ...clean.picks};
+    const seenFrame = new Set(clean.frames.map(f => f.id));
+    for (const f of existingFb.frames || []) if (!seenFrame.has(f.id)) clean.frames.unshift(f);
+    const seenNote = new Set(clean.notes.map(n => `${n.frame}|${n.target}|${n.text}`));
+    for (const n of [...(existingFb.notes || [])].reverse()) {
+      const k = `${n.frame}|${n.target}|${n.text}`;
+      if (!seenNote.has(k)) { clean.notes.unshift(n); seenNote.add(k); }
+    }
+    if (existingFb.general && !clean.general.includes(existingFb.general)) {
+      clean.general = clean.general ? `${existingFb.general}\n\n${clean.general}` : existingFb.general;
+    }
+    if (Array.isArray(existingFb.comparisons) && existingFb.comparisons.length) {
+      clean.comparisons = [...existingFb.comparisons, ...(clean.comparisons || [])];
+    }
+  }
+  writeAtomic(fbPath, JSON.stringify(clean, null, 2) + '\n');
+  writeAtomic(join(dir, 'FEEDBACK.md'), '# Canvas feedback\n\n' + feedbackLines(clean, readCanvas().sections).join('\n') + '\n');
   const review = readJson(join(dir, 'review.json'), {frames: {}}), now = Date.now();
   review.frames = review.frames || {};
   for (const f of clean.frames) review.frames[f.id] = {status: f.status, at: now};
-  writeFileSync(join(dir, 'review.json'), JSON.stringify(review, null, 2) + '\n');
+  writeAtomic(join(dir, 'review.json'), JSON.stringify(review, null, 2) + '\n');
   mkdirSync(join(dir, '.history'), {recursive: true});
-  writeFileSync(join(dir, '.history', clean.at.replace(/[:.]/g, '-') + '.json'), JSON.stringify(clean, null, 2) + '\n');
+  writeAtomic(join(dir, '.history', clean.at.replace(/[:.]/g, '-') + '.json'), JSON.stringify(clean, null, 2) + '\n');
   return clean;
 }
 async function pull(config, {quiet = false} = {}) {
@@ -680,7 +729,7 @@ async function studioPull(config) {
   const data = await api(config, `/api/canvas/sync/studio/${encodeURIComponent(id)}`);
   const payload = { ...data.doc, _seenrySync: { canvasId: data.id, version: data.version, pulledAt: Date.now(), url: data.url } };
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n');
+  writeAtomic(outPath, JSON.stringify(payload, null, 2) + '\n');
   if (json) console.log(JSON.stringify({ file: outPath, id: data.id, version: data.version, url: data.url }, null, 2));
   else console.log(`Pulled "${data.title}" (v${data.version}) -> ${outPath}\n${data.url}`);
 }
@@ -689,12 +738,13 @@ async function studioPush(config) {
   const id = positional[0];
   const inPath = resolve(positional[1] || `${id}.seenry.json`);
   if (!id || !existsSync(inPath)) { console.error(`Usage: node sync.mjs studio-push <canvas_id> <file.seenry.json> (missing ${inPath})`); process.exit(2); }
-  const raw = JSON.parse(readFileSync(inPath, 'utf8'));
+  let raw;
+  try { raw = JSON.parse(readFileSync(inPath, 'utf8')); } catch (err) { throw new Error(`Invalid JSON in ${inPath}: ${err.message}`); }
   const baseVersion = raw?._seenrySync?.version;
   const { _seenrySync: _meta, ...doc } = raw;
   const res = await api(config, `/api/canvas/sync/studio/${encodeURIComponent(id)}`, { method: 'PUT', body: { title: doc.title, doc, ...(baseVersion ? { baseVersion } : {}) } });
   const nextDoc = res.doc || doc;
-  writeFileSync(inPath, JSON.stringify({ ...nextDoc, _seenrySync: { canvasId: id, version: res.version, pushedAt: Date.now(), url: res.url } }, null, 2) + '\n');
+  writeAtomic(inPath, JSON.stringify({ ...nextDoc, _seenrySync: { canvasId: id, version: res.version, pushedAt: Date.now(), url: res.url } }, null, 2) + '\n');
   if (json) console.log(JSON.stringify({ file: inPath, id, version: res.version, merged: Boolean(res.merged), url: res.url }, null, 2));
   else console.log(`Pushed ${inPath} -> Seenry Canvas v${res.version}${res.merged ? ' (3-way merged)' : ''}\n${res.url}`);
 }

@@ -20,6 +20,7 @@ export const STUDIO_AXES = [
   'grid_negative_space',
   'color_surface_restraint',
   'media_integration',
+  'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
 ];
@@ -28,7 +29,7 @@ export const ANTI_SLOP_CAP = 6;
 export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {}) {
   const KEYS = [
     ...STUDIO_AXES,
-    'execution', 'impact', 'looks_ai',
+    'execution', 'impact', 'human_authorship', 'looks_ai',
     'premium', 'clean', 'no_slop', 'seniority', 'clarity',
     'idea', 'identity', 'category_fit', 'imagery', 'typography', 'layout', 'craft', 'mobile',
     ...(refs.length ? ['reference_fit'] : []),
@@ -83,17 +84,22 @@ export function buildCriticSchema({refs = [], beyond = false, patterns = ''} = {
 export function applyStudioCaps(verdict, {patterns = ''} = {}) {
   const out = {...verdict, scores: {...(verdict.scores || {})}};
   const s = out.scores;
+  // Keep human_authorship and backwards-compatible looks_ai aligned (10 = unmistakably human studio-directed).
+  if (Number.isFinite(s.human_authorship) && !Number.isFinite(s.looks_ai)) s.looks_ai = s.human_authorship;
+  else if (Number.isFinite(s.looks_ai) && !Number.isFinite(s.human_authorship)) s.human_authorship = s.looks_ai;
   // A page made like a named site cannot score above how much it looks like that site.
   if (patterns && Number.isFinite(s.reference_fit) && s.overall > s.reference_fit) {
     out.capped = {from: s.overall, to: s.reference_fit, by: 'reference_fit'};
     s.overall = s.reference_fit;
   }
+  const authorship = Number.isFinite(s.human_authorship) ? s.human_authorship : s.looks_ai;
   const triggeredAntiSlop = out.generic_template === true
     || (Number.isFinite(s.zero_slop) && s.zero_slop <= 5)
     || (Number.isFinite(s.no_slop) && s.no_slop <= 5)
     || (Number.isFinite(s.concept_originality) && s.concept_originality <= 5)
+    || (Number.isFinite(authorship) && authorship <= 5)
     || (Array.isArray(out.slop) && out.slop.length >= 2)
-    || (Array.isArray(out.ai_tells) && out.ai_tells.length >= 2 && Number.isFinite(s.looks_ai) && s.looks_ai <= 6);
+    || (Array.isArray(out.ai_tells) && out.ai_tells.length >= 2 && Number.isFinite(authorship) && authorship <= 6);
 
   if (triggeredAntiSlop) {
     const prevImpact = s.impact, prevOverall = s.overall;
@@ -112,7 +118,7 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
   }
   const capFrom = [
     ...STUDIO_AXES,
-    'idea', 'identity', 'category_fit', 'imagery', 'no_slop', 'looks_ai', 'seniority', 'clarity', 'impact', 'execution',
+    'idea', 'identity', 'category_fit', 'imagery', 'no_slop', 'human_authorship', 'looks_ai', 'seniority', 'clarity', 'impact', 'execution',
   ].filter(k => Number.isFinite(s[k]));
   if (capFrom.length) {
     const cap = Math.min(...capFrom.map(k => s[k])) + 1;
@@ -126,7 +132,8 @@ export function applyStudioCaps(verdict, {patterns = ''} = {}) {
 
 function formatSummaryLine(label, scores) {
   const studio = STUDIO_AXES.map(k => `${k.replace(/_/g, '-')} ${scores[k]}`).join(' · ');
-  return `${label}: overall ${scores.overall}/10 · impact ${scores.impact} · execution ${scores.execution} · looks-AI ${scores.looks_ai} · [${studio}] · seniority ${scores.seniority} · clarity ${scores.clarity}${scores.reference_fit ? ` · reference fit ${scores.reference_fit}` : ''}`;
+  const human = scores.human_authorship ?? scores.looks_ai;
+  return `${label}: overall ${scores.overall}/10 · impact ${scores.impact} · execution ${scores.execution} · human-authorship ${human} · [${studio}] · seniority ${scores.seniority} · clarity ${scores.clarity}${scores.reference_fit ? ` · reference fit ${scores.reference_fit}` : ''}`;
 }
 
 async function main() {
@@ -222,22 +229,23 @@ The reference images are real studio and category leaders. ${beyond ? 'They are 
 The brief:
 ${brief}
 ${/\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i.test(brief) ? 'The brief says the company is fictional, so specific believable customers/figures are intentional; never ask for "sample"/"placeholder" labels on the page.\n' : ''}
-Score 1–10 on ALL 7 STUDIO AXES plus execution, impact, looks_ai, and the supporting dimensions:
+Score 1–10 on ALL 8 STUDIO AXES plus execution, impact, human_authorship (and legacy alias looks_ai with identical 10=human polarity), and the supporting dimensions:
 1. concept_originality (Concept Originality): Does a singular, unmistakable creative concept own this page from hero to footer, or could you swap the logo for any other startup? Clean generic template <= 5.
-2. typographic_craft (Typographic Craft): Intentional foundry/OFL voice (never raw untuned Inter/system-ui alone), bimodal scale discipline (3.4×–16× expressive display OR deliberate 1.0× Swiss monoscale — never timid 1.5×–2.0×), tight negative display tracking (-0.025em to -0.045em), crisp display leading (0.95–1.10), readable body measure (<=72ch).
-3. grid_negative_space (Grid & Negative Space): Varied architectural section cadences (no two adjacent sections sharing identical grid/card silhouette), ~70% active breathing room (open paper as structural material), strict alignment to one explicit grid or 1px hairline system.
-4. color_surface_restraint (Color/Surface Restraint): 1 paper + 1 ink + 0–1 razor accent; zero-shadow hairline or subtle tonal elevation by default; <= 2 coherent radii. Penalize purple/indigo SaaS gradients, nested card-in-card boxing, glassmorphism spam, blurry drop shadows everywhere, or default Tailwind blue (#3b82f6/#2563eb/#6366f1).
-5. media_integration (Media Integration): Sharp full-bleed or cleanly inset art-directed plates, OR dead-honest flat interactive product evidence at real scale — never tilted 3D screenshots, stock cliches, floating boxed photos, or icon-in-circle grids.
-6. copy_authenticity (Copy Authenticity): Concrete, anti-hype domain voice with real provenance and sharp editing. Penalize AI buzzwords ("Elevate", "Seamless", "Supercharge", "Unlock", "Transform", "Next-gen", "All-in-one", "Crafted for modern teams"), vague slogans, and bloated walls of text.
-7. zero_slop (Zero-Slop): 10 = zero AI-slop tells; subtract hard for purple/indigo gradient meshes, 3-col centered icon-in-circle feature cards, eyebrow/pill-badge spam above headings, over-rounded glassmorphism, nested cards, hover-lift cards, flat H1:body scale, untuned Inter/system-ui defaults, buzzword copy, cream+terracotta or plum+peach cliché palettes, "01 /" marketing labels, dots before text, initials avatars, or fake KPI rows.
+2. typographic_craft (Typographic Craft): Intentional foundry/OFL voice (never raw untuned Inter/system-ui alone, nor overused Instrument Serif italic-word clichés), archetype-calibrated scale discipline (3.4×–16× studio, 2.8×–7.5× landing/VSL/e-com, 1.35×–2.5× dashboard, 2.0×–3.4× docs, or 1.0× Swiss monoscale), tight negative display tracking, readable body measure (<=72ch).
+3. grid_negative_space (Grid & Negative Space): Varied architectural section cadences (no two adjacent sections sharing identical grid/card silhouette), archetype-calibrated breathing room (66–85% studio, 52–68% landing/VSL/e-com, 36–52% dense dashboard), whitespace & tonal separation FIRST (penalize unnecessary stacked horizontal 1px section dividers or decorative underlines on standalone CTA links).
+4. color_surface_restraint (Color/Surface Restraint): Domain-authentic palette discipline (never defaulting to cream+terracotta OR purple/indigo SaaS gradients OR default Tailwind blue #3b82f6/#2563eb/#6366f1); dial-calibrated elevation (0 shadows for minimal/studio; subtle layered depth allowed for rich commerce/flagship — never nested cards or glassmorphism spam).
+5. media_integration (Media Integration): Sharp full-bleed or cleanly inset art-directed plates, OR dead-honest flat interactive product/video/data evidence at real scale — never tilted 3D screenshots, stock cliches, floating boxed photos, or icon-in-circle grids.
+6. domain_mechanics_conversion (Domain Mechanics & Conversion): Does it nail its commercial job? (VSL: focal video + chapters/transcript + honest paced offer + concrete proof + risk-reversal guarantee + zero fake timers; Dashboard: compact decision header + KPI-to-ledger + working filters/states; E-Com: variant→SKU/price sync + sticky buy box + bag drawer; Pricing: toggle + aligned subgrid; Docs: 3-col + runnable quickstart; Studio: work-first authority).
+7. copy_authenticity (Copy Authenticity): Concrete, anti-hype domain voice with real provenance and sharp editing. Penalize AI buzzwords ("Elevate", "Seamless", "Supercharge", "Unlock", "Transform", "Next-gen", "All-in-one", "Crafted for modern teams"), scammy fake scarcity/urgency, and bloated walls of text.
+8. zero_slop (Zero-Slop): 10 = zero AI-slop tells; subtract hard for purple/indigo gradient meshes, 3-col centered icon-in-circle feature cards, eyebrow/pill-badge spam, unnecessary stacked horizontal divider lines or decorative CTA underlines, over-rounded glassmorphism, nested cards, hover-lift cards, untuned Inter defaults, buzzword copy, fake countdowns, or cream+terracotta monoculture.
 
 Supporting required scores (1–10):
 - generic_template: true if this reads as a "clean generic SaaS template" or interchangeable AI layout (triggers Hard Anti-Slop Cap <= 6/10); false only when genuine studio art direction is visible.
-- execution: finish and material at real size (for software: authentic flat product UI stage with real density and clear charts in one hue; for studio/editorial/commerce: art-directed photography or monumental typographic craft carried through every section to the footer on one grid).
+- execution: finish and material at real size carried through every section down to the footer on one grid.
 - impact: the scroll-stop test (10 = studio portfolio save; 8 = stops a design director; <= 6 = clean generic template or timid layout).
-- looks_ai: the 1-second glance test (10 = nobody would guess AI touched this; 7 = tidy familiar AI default; <= 4 = obviously generated).
+- human_authorship: the 1-second glance test (10 = unmistakably human studio-directed; 7 = tidy familiar AI default; <= 4 = obviously AI-generated). Set looks_ai to the exact same integer as human_authorship for backwards compatibility.
 - seniority, clarity, premium, clean, no_slop, idea, identity, category_fit, imagery, typography, layout, craft, mobile${refs.length ? ', reference_fit, copies_reference' : ''}${beyond ? ', beats_reference' : ''}${patterns ? ', missing_signatures' : ''}.
-- overall: never more than 1 point above the lowest of the 7 studio axes, execution, impact, looks_ai, seniority, clarity, idea, identity, category_fit, imagery. Hard-capped at <= 6 when generic_template is true.
+- overall: never more than 1 point above the lowest of the 8 studio axes, execution, impact, human_authorship, seniority, clarity, idea, identity, category_fit, imagery. Hard-capped at <= 6 when generic_template is true.
 
 List concrete, high-leverage studio fixes in fixes (where, problem, fix). Do not open any files other than the attached images.`;
 

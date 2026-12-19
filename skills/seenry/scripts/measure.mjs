@@ -322,12 +322,14 @@ export function collectStudioTelemetry(opts = {}) {
   const inferredMonoscale = h1Size > 0 && h1Size <= 16 && maxHeadingSize <= 18 && displayToBodyRatio >= 0.9 && displayToBodyRatio <= 1.25 && hairlineRulesTotal >= 3;
   const isMonoscale = explicitMonoscale || inferredMonoscale;
 
-  // Hierarchy check ("clear" vs "unclear")
-  const appSurface = !!(opts.app || document.querySelector('[data-seenry-surface="app"]'));
-  const minRatioForWidth = appSurface ? 1.4 : (vw < 768 ? 1.75 : 2.2);
+  // Hierarchy check ("clear" vs "unclear") — calibrated to archetype so dense dashboards never false-positive
+  const docArchetype = String(opts.archetype || document.documentElement.getAttribute('data-seenry-archetype') || document.body.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
+  const appSurface = !!(opts.app || docArchetype === 'dashboard' || document.querySelector('[data-seenry-surface="app"]'));
+  const minRatioForWidth = appSurface ? 1.35 : (docArchetype === 'docs' || docArchetype === 'mobile-app' ? 1.6 : (vw < 768 ? 1.75 : 2.2));
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
-  const hierarchyClear = !!h1 && (isMonoscale || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
+  const dashboardMarketingHero = appSurface && h1Size > 48;
+  const hierarchyClear = !!h1 && !dashboardMarketingHero && (isMonoscale || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
   const hierarchy = hierarchyClear ? 'clear' : 'unclear';
 
   // 4. Color telemetry: distinct saturated hues, default Tailwind blue/indigo, polarity, gradients
@@ -540,6 +542,118 @@ export function collectStudioTelemetry(opts = {}) {
     if (depth >= 2 && nestedCardExamples.length < 4) nestedCardExamples.push(`${shortLabel(card)} (depth ${depth})`);
   }
   const distinctRadii = [...radiiSet].sort((a, b) => a - b);
+
+  // 5b. Empirical line, divider, decorative-underline & nested-border forensics (from 25 5-star studios)
+  const hasVisibleSide = (cs, side) => {
+    const bw = parseFloat(cs[`border${side}Width`]) || 0;
+    return bw >= 0.75 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04;
+  };
+  let fullWidthRuleCount = 0;
+  let decorativeUnderlineCount = 0;
+  let heroSecondaryUnderline = false;
+  let sideStripeBorderCount = 0;
+  let listRowRuleClusters = 0;
+  const decorativeUnderlineExamples = [];
+  const borderedContainers = new Set();
+  let visibleBlockTotal = 0;
+  let visibleBlockBordered = 0;
+  const isLedgerSurface = !!(document.querySelector('[data-seenry-ledger="true"],[data-seenry-grid],[data-hairline-grid]'));
+
+  for (const el of visNodes) {
+    const tag = el.tagName.toLowerCase();
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    if (tag === 'hr') {
+      if (r.width >= vw * 0.6) fullWidthRuleCount++;
+      continue;
+    }
+    const topVis = hasVisibleSide(cs, 'Top');
+    const botVis = hasVisibleSide(cs, 'Bottom');
+    const leftVis = hasVisibleSide(cs, 'Left');
+    const rightVis = hasVisibleSide(cs, 'Right');
+    const isFourSidedBox = topVis && botVis && leftVis && rightVis;
+    const isGridTableRow = cs.display === 'grid' && cs.gridTemplateColumns && cs.gridTemplateColumns.trim().split(/\s+/).length >= 3;
+    if (r.width >= vw * 0.6 && (topVis || botVis) && !isFourSidedBox && !isGridTableRow && !el.closest('table,[role=table],[data-seenry-product]')) {
+      fullWidthRuleCount++;
+    }
+    if (r.width >= 80 && r.height >= 48 && !['html', 'body', 'main', 'img', 'svg', 'video', 'canvas', 'input', 'select', 'textarea'].includes(tag)) {
+      visibleBlockTotal++;
+      if (topVis && botVis && leftVis && rightVis) {
+        visibleBlockBordered++;
+        if (r.width >= 100 && r.height >= 40) borderedContainers.add(el);
+      }
+    }
+    // Single-sided thick colored accent stripe on a card/callout
+    const lw = parseFloat(cs.borderLeftWidth) || 0, rw = parseFloat(cs.borderRightWidth) || 0;
+    if (!el.closest('table,[role=table],pre,code') && r.height >= 36 && ((lw >= 2 && !topVis && !botVis && !rightVis && toOKLCH(toRGBA(cs.borderLeftColor)).C >= 0.06) || (rw >= 2 && !topVis && !botVis && !leftVis && toOKLCH(toRGBA(cs.borderRightColor)).C >= 0.06))) {
+      sideStripeBorderCount++;
+    }
+    // Permanent decorative underlines on buttons, headings, nav links, or standalone non-prose links
+    if (el.matches('button,[role=button],h1,h2,h3,h4,nav a,a[href]') && !el.closest('[data-seenry-product]')) {
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const parentP = el.tagName === 'A' ? el.closest('p') : null;
+      const isInlineProseLink = !!(parentP && (parentP.textContent || '').replace(/\s+/g, ' ').trim().length > text.length + 12);
+      if (!isInlineProseLink && text.length >= 2) {
+        const hasTextUnderline = (cs.textDecorationLine || '').includes('underline');
+        const hasTightBottomRule = botVis && !topVis && !leftVis && !rightVis && r.height <= 44 && r.width <= 320 && !el.closest('header,footer,nav');
+        if (hasTextUnderline || hasTightBottomRule) {
+          decorativeUnderlineCount++;
+          if (decorativeUnderlineExamples.length < 6) decorativeUnderlineExamples.push(shortLabel(el));
+          if (r.top + window.scrollY < vh * 1.05 && el.matches('a[href],button,[role=button]') && !el.closest('nav,header')) {
+            heroSecondaryUnderline = true;
+          }
+        }
+      }
+    }
+  }
+  let nestedBorderDepth = 0;
+  for (const box of borderedContainers) {
+    let depth = 1;
+    for (let a = box.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (borderedContainers.has(a)) depth++;
+    }
+    if (depth > nestedBorderDepth) nestedBorderDepth = depth;
+  }
+  const boxBorderRatio = visibleBlockTotal ? +(visibleBlockBordered / visibleBlockTotal).toFixed(3) : 0;
+
+  // Non-table sibling stacks with >=4 consecutive bottom/top ruled rows
+  for (const el of visNodes) {
+    if (el.closest('table,[role=table],[data-seenry-product],[data-seenry-ledger],[data-seenry-grid]')) continue;
+    const kids = [...el.children].filter(isVis);
+    if (kids.length < 4) continue;
+    const ruled = kids.filter((k) => {
+      const kcs = getComputedStyle(k);
+      return (hasVisibleSide(kcs, 'Bottom') || hasVisibleSide(kcs, 'Top')) && !hasAll4Borders(kcs);
+    });
+    if (ruled.length >= 4 && ruled.length >= kids.length * 0.75) listRowRuleClusters++;
+  }
+
+  // Top-level section divider share
+  const dividerSections = [...document.querySelectorAll('main > section, body > section, main > div')]
+    .filter((el) => isVis(el) && el.getBoundingClientRect().height >= 120 && !el.matches('nav,header,footer'));
+  const borderedSections = dividerSections.filter((sec) => {
+    const scs = getComputedStyle(sec);
+    return hasVisibleSide(scs, 'Top') || hasVisibleSide(scs, 'Bottom');
+  }).length;
+  const sectionDividerShare = dividerSections.length ? +(borderedSections / dividerSections.length).toFixed(3) : 0;
+
+  // Single italic accent word inside an h1/h2
+  let italicAccentWordInHeading = false;
+  for (const h of [...document.querySelectorAll('h1,h2')].filter(isVis)) {
+    const hcs = getComputedStyle(h);
+    const totalLen = (h.textContent || '').trim().length;
+    if (totalLen < 6 || hcs.fontStyle === 'italic') continue;
+    for (const child of h.querySelectorAll('em,i,span')) {
+      if (!isVis(child)) continue;
+      const ccs = getComputedStyle(child);
+      const clen = (child.textContent || '').trim().length;
+      if (clen > 0 && clen / totalLen < 0.6 && (ccs.fontStyle === 'italic' || primaryFont(ccs.fontFamily) !== primaryFont(hcs.fontFamily))) {
+        italicAccentWordInHeading = true;
+        break;
+      }
+    }
+    if (italicAccentWordInHeading) break;
+  }
 
   // 6. Layout telemetry: whitespace, equal-column card grids, centered share, eyebrows, icon circles, badge chips, hover-lift
   // Whitespace estimate over up to the first 2.5 viewports using a non-overlapping raster grid
@@ -797,6 +911,10 @@ export function collectStudioTelemetry(opts = {}) {
     }
     buzzwordHits.push(label);
   }
+  const VSL_SCAM_RE = /\b(only \d+ spots? left|offer expires in \d+:\d+|act now before|don'?t miss out|wait!\s*don'?t leave|\$[0-9,]+\s*value\s*[—–-]\s*(?:yours\s*)?free|limited time only!|secret hack|instant millions|\d+ people (?:are )?viewing)\b/gi;
+  const scamHits = [...new Set([...copyText.matchAll(VSL_SCAM_RE)].map((m) => m[0].trim()))].slice(0, 8);
+  const hasFakeTimerDom = !!document.querySelector('[class*="countdown" i], [id*="countdown" i], [class*="urgency-timer" i], [class*="scarcity" i]');
+  if (hasFakeTimerDom && !scamHits.includes('countdown timer')) scamHits.push('countdown timer');
 
   // Generic untuned Inter / system-ui check
   const GENERIC_FONTS = new Set(['inter', 'system-ui', '-apple-system', 'blinkmacsystemfont', 'segoe ui', 'roboto', 'sans-serif']);
@@ -826,6 +944,7 @@ export function collectStudioTelemetry(opts = {}) {
       bodyFont,
       loadedFonts,
       isMonoscale,
+      italicAccentWordInHeading,
     },
     color: {
       distinctSaturatedHues,
@@ -838,6 +957,15 @@ export function collectStudioTelemetry(opts = {}) {
       nestedCardDepth,
       distinctRadii,
       glassmorphismCount,
+      fullWidthRuleCount,
+      sectionDividerShare,
+      decorativeUnderlineCount,
+      heroSecondaryUnderline,
+      nestedBorderDepth,
+      boxBorderRatio,
+      sideStripeBorderCount,
+      listRowRuleClusters,
+      isLedger: isLedgerSurface,
     },
     layout: {
       whitespaceEstimate,
@@ -850,18 +978,22 @@ export function collectStudioTelemetry(opts = {}) {
     },
     copy: {
       buzzwordHits,
+      scamHits,
     },
     motion: {
       respectsReducedMotion,
     },
     // Private diagnostics (not sent to MCP unless stripped, used locally by review_board & stderr)
     _diagnostics: {
+      archetype: docArchetype || (appSurface ? 'dashboard' : 'landing'),
+      dashboardMarketingHero,
       contrastIssues: contrastIssues.slice(0, 12),
       defaultBlueHits,
       purpleGradients: purpleGradients.slice(0, 6),
       gradientEls: gradientEls.slice(0, 6),
       glassCards: glassCards.slice(0, 6),
       nestedCardExamples,
+      decorativeUnderlineExamples,
       iconCardGridExamples: iconCardGridExamples.slice(0, 6),
       eyebrowExamples: eyebrowExamples.slice(0, 8),
       hoverLiftExamples,
@@ -996,6 +1128,91 @@ export async function activateDarkThemeIfDeclared(page) {
   return flipped;
 }
 
+/** Live Playwright interactivity probe verifying real filter/tab/cart/video-control/drawer DOM state changes. */
+export async function probeArchetype(page, archetype = '') {
+  const detected = String(archetype || await page.evaluate(() =>
+    document.documentElement.getAttribute('data-seenry-archetype')
+    || document.body.getAttribute('data-seenry-archetype')
+    || ''
+  ) || 'landing').trim().toLowerCase();
+
+  const snapshotDom = () => page.evaluate(() => {
+    const text = (document.body.innerText || '').replace(/\s+/g, ' ').trim();
+    const pressed = [...document.querySelectorAll('[aria-pressed="true"],[aria-selected="true"],[aria-expanded="true"],dialog[open],[data-open="true"],details[open]')].length;
+    const rows = document.querySelectorAll('tbody tr, [role="row"], [data-row], [data-project]').length;
+    const inputs = [...document.querySelectorAll('input,select')].map((el) => `${el.name || el.id}:${el.value}`).join('|');
+    return {textLen: text.length, text, pressed, rows, inputs};
+  });
+
+  const checks = [];
+  const tryClick = async (name, selectors) => {
+    const before = await snapshotDom();
+    let clicked = false;
+    for (const sel of selectors) {
+      const loc = page.locator(sel).filter({visible: true});
+      const count = await loc.count().catch(() => 0);
+      if (!count) continue;
+      // Pick the first control not already active/selected so clicking triggers a real transition.
+      let picked = loc.first();
+      for (let i = 0; i < Math.min(count, 6); i++) {
+        const el = loc.nth(i);
+        const already = await el.evaluate((n) => n.getAttribute('aria-selected') === 'true' || n.getAttribute('aria-pressed') === 'true' || n.classList.contains('active')).catch(() => false);
+        if (!already) { picked = el; break; }
+      }
+      await picked.click({timeout: 1500}).catch(() => {});
+      await page.waitForTimeout(120);
+      clicked = true;
+      break;
+    }
+    if (!clicked) return {name, tested: false, changed: false};
+    const after = await snapshotDom();
+    const changed = after.text !== before.text || after.pressed !== before.pressed || after.rows !== before.rows || after.inputs !== before.inputs;
+    return {name, tested: true, changed};
+  };
+
+  if (detected === 'vsl') {
+    checks.push(await tryClick('video-or-chapter', ['[data-chapter]', '[data-video-play]', 'button[aria-label*="play" i]', 'button:has-text("Chapter")', 'button:has-text("00:")', 'button:has-text("03:")', '[role="tab"]']));
+    checks.push(await tryClick('transcript-or-faq', ['button:has-text("Transcript")', 'summary', 'button[aria-expanded]', '[data-transcript-toggle]']));
+  } else if (detected === 'dashboard') {
+    checks.push(await tryClick('filter-or-tab', ['[data-filter]', '[role="tab"]', 'button[aria-pressed]', 'button:has-text("EUR")', 'button:has-text("90D")', 'button:has-text("Active")']));
+    const searchLoc = page.locator('input[type="search"], input[placeholder*="search" i], input[aria-label*="search" i]').filter({visible: true}).first();
+    if (await searchLoc.count().catch(() => 0)) {
+      const before = await snapshotDom();
+      await searchLoc.fill('__no_match_zzz__').catch(() => {});
+      await page.waitForTimeout(120);
+      const after = await snapshotDom();
+      checks.push({name: 'search-filter', tested: true, changed: after.text !== before.text || after.rows !== before.rows});
+      await searchLoc.fill('').catch(() => {});
+    }
+    checks.push(await tryClick('row-or-drawer', ['tbody tr button', 'tbody tr[tabindex]', '[data-drawer-open]', '[data-row-select]']));
+  } else if (detected === 'ecommerce') {
+    checks.push(await tryClick('variant-swatch', ['[data-variant]', '[data-finish]', '[role="radio"]', 'button[aria-pressed]', '[role="tab"]']));
+    checks.push(await tryClick('add-to-bag-drawer', ['button:has-text("Add to bag")', 'button:has-text("Add to cart")', '[data-add-to-bag]', '[data-add-to-cart]']));
+  } else if (detected === 'pricing') {
+    checks.push(await tryClick('billing-toggle', ['[role="switch"]', 'button:has-text("Annual")', 'button:has-text("Monthly")', 'button[aria-pressed]', '[role="tab"]']));
+    checks.push(await tryClick('faq-disclosure', ['summary', 'button[aria-expanded]']));
+  } else if (detected === 'docs') {
+    checks.push(await tryClick('sdk-code-tab', ['[role="tab"]', 'button:has-text("Python")', 'button:has-text("cURL")', 'button:has-text("pnpm")']));
+    checks.push(await tryClick('copy-or-search', ['button:has-text("Copy")', 'button[aria-label*="search" i]', 'button:has-text("Search")']));
+  } else if (detected === 'studio') {
+    checks.push(await tryClick('archive-filter', ['[data-filter]', '[role="tab"]', 'button[aria-pressed]', '[data-view]']));
+    checks.push(await tryClick('project-or-enquiry', ['[data-project]', 'button:has-text("Enquire")', 'button:has-text("Index")', 'summary', 'button[aria-expanded]']));
+  } else {
+    checks.push(await tryClick('interactive-control', ['[role="tab"]', 'button[aria-pressed]', '[role="switch"]', 'summary', 'button[aria-expanded]', 'button:not([type="submit"])']));
+  }
+
+  const tested = checks.filter((c) => c.tested);
+  const passed = tested.filter((c) => c.changed);
+  const passRate = tested.length ? Math.round((passed.length / tested.length) * 100) : 100;
+  return {
+    archetype: detected,
+    testedCount: tested.length,
+    passedCount: passed.length,
+    passRate,
+    checks,
+  };
+}
+
 /** Measure a local URL across viewports & themes. */
 export async function measureUrl({
   url: rawUrl,
@@ -1007,6 +1224,8 @@ export async function measureUrl({
   browser: sharedBrowser = null,
   screenshots = true,
   app = false,
+  archetype = '',
+  probe = false,
 } = {}) {
   const url = new URL(rawUrl);
   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
@@ -1045,10 +1264,13 @@ export async function measureUrl({
         await page.evaluate(() => document.fonts && document.fonts.ready);
         if (darkScheme) await activateDarkThemeIfDeclared(page);
 
-        const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app});
+        const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype});
         const kb = await probeKeyboard(page);
         const {_diagnostics, ...data} = raw;
         data.keyboard = kb.status;
+        if (probe && width >= 1200 && theme === themes[0]) {
+          data.interactivity = await probeArchetype(page, archetype || _diagnostics.archetype);
+        }
         if (themes.length > 1) data.theme = theme;
 
         if (_diagnostics.contrastIssues.length) {
@@ -1097,10 +1319,10 @@ const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(
 if (isMain) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-  const valued = new Set(['--widths', '--themes', '--out', '--playwright']);
+  const valued = new Set(['--widths', '--themes', '--out', '--playwright', '--archetype']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!positional[0]) {
-    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--out dir] [--playwright path]');
+    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--probe] [--out dir] [--playwright path]');
     process.exit(2);
   }
   const expected = positional[1] ? JSON.parse(await readFile(positional[1], 'utf8')) : null;
@@ -1113,7 +1335,9 @@ if (isMain) {
     themes,
     dir: flag('out', '.seenry/review'),
     playwright: flag('playwright'),
-    app: args.includes('--app'),
+    app: args.includes('--app') || flag('archetype', '') === 'dashboard',
+    archetype: flag('archetype', ''),
+    probe: args.includes('--probe'),
   });
   if (args.includes('--json')) {
     console.log(JSON.stringify({renders}, null, 2));

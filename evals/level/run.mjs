@@ -24,19 +24,21 @@ export const STUDIO_AXES = [
   'grid_negative_space',
   'color_surface_restraint',
   'media_integration',
+  'domain_mechanics_conversion',
   'copy_authenticity',
   'zero_slop',
 ];
 export const ANTI_SLOP_CAP = 6;
-export const PASS = {execution: 8, impact: 8, zero_slop: 7, studio_min: 7, briefs: 4};
+export const PASS = {execution: 8, impact: 8, zero_slop: 7, human_authorship: 7, studio_min: 7, briefs: 4};
 
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['execution', 'impact', 'looks_ai', ...STUDIO_AXES, 'generic_template', 'below_reference', 'gaps'],
+  required: ['execution', 'impact', 'human_authorship', 'looks_ai', ...STUDIO_AXES, 'generic_template', 'below_reference', 'gaps'],
   properties: {
     execution: {type: 'integer', minimum: 1, maximum: 10},
     impact: {type: 'integer', minimum: 1, maximum: 10},
+    human_authorship: {type: 'integer', minimum: 1, maximum: 10},
     looks_ai: {type: 'integer', minimum: 1, maximum: 10},
     ...Object.fromEntries(STUDIO_AXES.map(k => [k, {type: 'integer', minimum: 1, maximum: 10}])),
     generic_template: {type: 'boolean'},
@@ -51,17 +53,18 @@ HARD ANTI-SLOP CAP: A "clean generic SaaS template" (safe centered/split hero, 3
 
 DO NOT PENALIZE authentic studio idioms: 11–12.5px tabular monospace archival catalog indices/colophons (A002 SANDISK, S001, episode_1c88a4), bold >80px editorial display headlines (88–284px), crisp 1px architectural hairline grids with 0 shadows, or deliberate Swiss 1.0× monoscale archives.
 
-Score 1 to 10 on:
+Score 1 to 10 on ALL 8 studio axes plus execution, impact, and human_authorship:
 - concept_originality: singular, unmistakable creative concept owned by this product/brand vs generic swappable template.
-- typographic_craft: intentional non-default type voice (not raw untuned Inter/system-ui), bimodal scale discipline (3.4×–16× expressive display OR deliberate 1.0× Swiss monoscale, never flat <2.2×), tight display tracking, crisp leading, <=72ch measure.
-- grid_negative_space: varied asymmetric section cadences (no repeating identical card grids), ~70%+ open breathing room, strict grid/hairline alignment.
-- color_surface_restraint: 1 paper + 1 ink + 0–1 razor accent, zero-shadow hairline/tonal restraint (no purple/indigo SaaS gradients, nested cards, glassmorphism spam, or default Tailwind blue).
-- media_integration: sharp art-directed plates or dead-honest flat product UI evidence at real size (no tilted mocks, stock cliches, or icon-circle grids).
-- copy_authenticity: concrete domain facts and anti-hype voice (zero AI buzzwords like Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams).
-- zero_slop: 10 = zero AI-slop tells; <= 5 if generic SaaS template, purple gradients, icon-card grids, eyebrow pills, hover-lift, or buzzwords appear.
+- typographic_craft: intentional non-default type voice (not raw untuned Inter/system-ui or overused Instrument Serif italic-word clichés), archetype-calibrated scale discipline (3.4×–16× studio, 2.8×–7.5× landing/VSL/e-com, 1.35×–2.5× dashboard, 2.0×–3.4× docs, or 1.0× Swiss monoscale), tight display tracking, crisp leading, <=72ch measure.
+- grid_negative_space: varied section cadences (no repeating identical card grids), archetype-calibrated breathing room (66–85% studio, 52–68% landing/VSL/e-com, 36–52% dashboard), whitespace & tonal separation first (penalize unnecessary stacked horizontal divider lines or decorative CTA underlines).
+- color_surface_restraint: domain-authentic palette discipline (no purple/indigo SaaS gradients, default Tailwind blue, or repetitive cream+terracotta defaults), dial-calibrated elevation (0 shadows minimal/studio; subtle layered depth allowed for rich commerce — never nested cards or glassmorphism spam).
+- media_integration: sharp art-directed plates or dead-honest flat product/video/data artifacts at real size (no tilted mocks, stock cliches, or icon-circle grids).
+- domain_mechanics_conversion: nails its commercial/functional job (VSL focal video + chapters/transcript + honest paced offer + guarantee; Dashboard KPI-to-ledger + filters + states; E-Com variant→SKU/price sync + bag drawer; Pricing toggle + subgrid; Docs 3-col + runnable quickstart).
+- copy_authenticity: concrete domain facts and anti-hype voice (zero AI buzzwords like Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams, and zero fake urgency/scarcity).
+- zero_slop: 10 = zero AI-slop tells; <= 5 if generic SaaS template, purple gradients, icon-card grids, eyebrow pills, unnecessary divider/underline clutter, hover-lift, fake timers, or buzzwords appear.
 - execution: finish and real material at real size carried through every section down to the footer on one grid.
 - impact: would a design-literate studio director stop scrolling and save it (hard-capped at <= 6 if generic_template is true).
-- looks_ai: 10 = nothing reads as AI-generated; <= 4 = obviously AI-generated.
+- human_authorship: 10 = unmistakably human studio-directed; <= 4 = obviously AI-generated. Set looks_ai to the exact same integer as human_authorship for backwards compatibility.
 - generic_template: true if clean generic SaaS template or AI-default skeleton.
 - below_reference: true when visibly a lower class of work${refs ? ' than the references' : ' than a leading independent studio or flagship product site'} (always true when generic_template is true).
 - gaps: the three most visible gaps, each as "part: what is missing".`;
@@ -70,10 +73,13 @@ Score 1 to 10 on:
 export function applyStudioJudgeCaps(rawScores) {
   if (!rawScores) return rawScores;
   const s = {...rawScores};
+  if (Number.isFinite(s.human_authorship) && !Number.isFinite(s.looks_ai)) s.looks_ai = s.human_authorship;
+  else if (Number.isFinite(s.looks_ai) && !Number.isFinite(s.human_authorship)) s.human_authorship = s.looks_ai;
+  const authorship = Number.isFinite(s.human_authorship) ? s.human_authorship : s.looks_ai;
   const triggered = s.generic_template === true
     || (Number.isFinite(s.zero_slop) && s.zero_slop <= 5)
     || (Number.isFinite(s.concept_originality) && s.concept_originality <= 5)
-    || (Number.isFinite(s.looks_ai) && s.looks_ai <= 5);
+    || (Number.isFinite(authorship) && authorship <= 5);
   if (triggered) {
     if (Number.isFinite(s.impact) && s.impact > ANTI_SLOP_CAP) s.impact = ANTI_SLOP_CAP;
     s.below_reference = true;
@@ -85,6 +91,8 @@ export function applyStudioJudgeCaps(rawScores) {
 export function studioAxesPass(scores) {
   if (!scores || scores.generic_template === true) return false;
   if (Number.isFinite(scores.zero_slop) && scores.zero_slop < PASS.zero_slop) return false;
+  const authorship = Number.isFinite(scores.human_authorship) ? scores.human_authorship : scores.looks_ai;
+  if (Number.isFinite(authorship) && authorship < PASS.human_authorship) return false;
   return STUDIO_AXES.every(k => !Number.isFinite(scores[k]) || scores[k] >= PASS.studio_min);
 }
 

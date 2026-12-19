@@ -1,5 +1,29 @@
 # Changelog
 
+## 4.1.0
+
+### Senior Designer Brain, Archetype Mechanics, Studio Dials, Instant CLI Tools & Local Canvas Fixes
+
+- **Uniform `v4.1.0` across all 13 canonical skills** (`seenry` through `seenry-video`).
+- **8 Modular Archetype & Conversion Mechanics Playbooks** (`skills/seenry/references/mechanics/{index,vsl-funnel,dashboard,landing,pricing-checkout,ecommerce,studio-editorial,docs-devtools,mobile-app}.md` + `references/styles/vsl-funnel.md`):
+  - Full Simple ↔ Rich spectrum coverage across VSL funnels (all 7 high-trust studio beats + anti-scam rules), Operational Dashboards (including a **25-Pattern Chart & Data-Viz Grammar Matrix**), SaaS Landings, Pricing & Checkout, E-Commerce PDPs, Editorial Studios, Developer Docs, and Native Mobile Apps — grounded in verified live Seenry catalog IDs.
+- **5 Brief-Calibrated Creative Dials & 14 Surgical Steering Verbs** (`skills/seenry/references/dials-and-verbs.md` & upgraded `skills/seenry/SKILL.md`):
+  - Calibrates `RICHNESS (1–5)`, `DENSITY (1–5)`, `VARIANCE (1–5)`, `MOTION (0–4)`, and `POLARITY` per brief (ending single-aesthetic monoculture so dense dashboards, rich commerce, and serene studios each hold authentic ergonomic floors).
+  - Adds 14 grounded surgical steering verbs (`direct`, `options`, `bolder`, `quieter`, `distill`, `unslop`, `typeset`, `arrange`, `colorize`, `clarify`, `animate`, `critique`, `harden`, `polish`) plus 8-pattern outer chrome rotation and the 4-level separation ladder.
+- **Empirical Anti-Slop Forensics (Tier 1 + Tier 2 Color, Font, Divider & Underline Rules)** across `bans.md`, `studio-dna.md`, `detect.mjs`, `measure.mjs`, and `review_board.mjs`:
+  - Kills both classic SaaS slop (purple gradients, default Tailwind blue) AND Tier 2 "new AI slop" defaults (warm cream + terracotta, beige + forest green, single italic serif word inside a sans headline, stacked full-width horizontal divider rules, standalone underlined hero secondary CTAs, thick card side stripes, and nested box borders), while explicitly protecting real studio idioms (`11–12.5px` tabular mono indices, `>80px` mastheads, `1px` hairline ledgers, `1.0×` Swiss monoscale).
+- **Two Instant Local Studio CLI Tools**:
+  - **`skills/seenry/scripts/detect.mjs` (NEW — `<2s` zero-LLM static CI anti-slop linter)**: scans HTML/CSS/JSX/TSX/Astro directly with exit code `2` on High blockers, archetype/richness calibration, and studio-idiom protection.
+  - **`skills/seenry/scripts/design_md.mjs` (NEW — Living Measured `DESIGN.md` Emitter & Drift Checker)**: generates and `--check` drift-validates a measured `DESIGN.md` from `measure.mjs` JSON or a live localhost URL.
+- **Upgraded Archetype Intelligence & 8-Axis Studio Rubric**:
+  - `start.mjs` & `intent.mjs`: detect all 8 archetypes (`vsl`, `dashboard`, `landing`, `pricing`, `ecommerce`, `studio`, `docs`, `mobile-app`) and emit calibrated dials + playbook path.
+  - `execution_bar.mjs`, `measure.mjs`, `review_board.mjs`: calibrate thresholds by archetype & richness (`VSL_SCAM_SLOP`, `DASHBOARD_MARKETING_SLOP`, `DECORATIVE_UNDERLINE_SLOP`, `AI_SIDE_STRIPE_BORDER`, `fullWidthRuleCount`, `sectionDividerShare`, `nestedBorderDepth`, `italicAccentWordInHeading`), and add live Playwright **`probeArchetype()`** interactivity verification in `measure.mjs` (`--probe`).
+  - `critic.mjs` & `evals/level/run.mjs`: upgraded to the **8-axis studio rubric** adding `domain_mechanics_conversion` and unambiguous `human_authorship` (retaining synced `looks_ai` alias for backwards compatibility).
+- **Local Canvas CLI & Installer Reliability Fixes**:
+  - `skills/seenry-canvas/scripts/canvas.mjs`: serves bundled Canvas v2 `/_seenry/studio.{js,css}` and `GET`/`PUT /studio-doc` (with 1 MB cap, origin validation, atomic writes, and SSE `/events` broadcast) when bundled assets exist (falling back cleanly to the embedded board when absent), resolves symlinked installs safely (`realpathSync`), discovers symlinked screen files & folders, and persists owner comparison preferences (`decisions.mjs`) on local `POST /feedback`.
+  - `skills/seenry-canvas/scripts/decisions.mjs` & `sync.mjs`: recover cleanly from corrupt/truncated `.preferences.json` (backing up & resetting instead of crashing `pull`/`watch`), resolve symlinked files & directories with cycle protection, write `feedback.json`/`FEEDBACK.md`/`review.json`/studio sync files atomically, merge unconsumed local feedback on `pull`, and fix `--no-instructions` flag parsing.
+  - `scripts/install.py`: never hangs on interactive `input()` or corrupts JSON stdout on PTY terminals (adds `--json` and `-y`/`--yes`, writes prompts to `stderr`, and auto-detects non-interactive/CI/agent shells).
+
 ## 4.0.0
 
 ### Studio Craft Overhaul (No AI Slop)

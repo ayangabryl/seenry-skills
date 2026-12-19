@@ -41,6 +41,19 @@ Observed rendered CSS and visual metrics from Seenry's live catalog (desktop `14
 | **Mosby's Files** | `mosbyfiles.com` (SOTD 5/5) | Condensed display + mono | Archival dossier | `#181818` matte + `#d52223` & taxonomic filing tabs, mono right-edge tags |
 | **Rauno Freiberg** | `rauno.me` (Interaction canon) | Clean grotesk + mono | Interactive essay | `#fafafa` / `#111` / `#e04018` vermilion scrubbable live CSS parameter pills |
 
+## Archetype Reference Matrix (Simple ↔ Rich Live Seenry Catalog)
+
+| Archetype | Restrained / Minimal (`R1–2`) | Rich / Expressive (`R4–5`) | Playbook |
+| --- | --- | --- | --- |
+| **`vsl`** | Screen Studio `page:5692c8e100ea4c8a9d5e618783c28125` · Voy `design:78126c3637e6fd2b9a3e5c769268df31` | MasterClass `design:91961a2fcc8b40c8a95265f9e54f1e4a` · Shift Nudge `page:d66b5e95cee44d8e8f2a8dc5a8f8331e` | [vsl-funnel](mechanics/vsl-funnel.md) |
+| **`dashboard`** | Linear `page:51936621b48340b3af54ddd41d9496c7` · Midday `page:4758c441259e4b2d86e7d49174c766bf` | Attio `page:f73e4f74639e472a8eb81c1757d74891` · PostHog `page:075293b02c6e4f57a4f931d3825e507a` | [dashboard](mechanics/dashboard.md) |
+| **`landing`** | Granola `page:163318f1eaf84d0a8218e1ddd3d4e9ca` · Clerk `page:41a7a1ff195a4bdfa6f12bf5ebf4298b` | Stripe `page:edbb225b221e486abb324e54280b4933` · Figma `page:c7a3888c937e4ffba1b5f24aa4f79c9d` | [landing](mechanics/landing.md) |
+| **`pricing`** | Mobbin `page:ed7391db1f844735b1ef2131e3e1cb65` · Vercel `page:7b276a772730449eb2d0e9c608782775` | PostHog `page:83f8b57c769d4e19878c6a9f08f16b74` · Superhuman `page:362065951b674a4cbfc9839119001895` | [pricing-checkout](mechanics/pricing-checkout.md) |
+| **`ecommerce`** | Bang & Olufsen `page:cd130d3ce79141bdac3cbb3db10e0e90` · DAIKUHARA `page:97012fcd5ced4f66b8877e8da84ca0da` | Apple `page:2596e89daf8e48ea86693c1596d118bd` · Bragg `page:39ad18c1639240e39fa1cff07c4c0cb5` | [ecommerce](mechanics/ecommerce.md) |
+| **`studio`** | RXK Studio `page:20aff10239e144e5a99bf985431b409e` · The New Company `page:e7f553e76b144454b8566600772ed945` | Metalab `page:a3ccfe1cf04347b399b596abda70494d` · Mosby's Files `design:0adb973f45fc4551b347901e250585a2` | [studio-editorial](mechanics/studio-editorial.md) |
+| **`docs`** | Tailscale `page:2c2774963adb498baca77008c3516c2b` · Are.na `page:9ca5af3f63c8463ebfdbd3e4b3708b0b` | Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Fly.io `page:0badd2875ec549e192e91162a3282c13` | [docs-devtools](mechanics/docs-devtools.md) |
+| **`mobile-app`** | Atoms. `design:26d99337e4f60e77c3586ea8339a0836` · ChatGPT `design:08673395e0d8ec34849ec4a8f16b720b` | Airbnb `design:2c0a67a4f0d950e40fa7cb62bc244acc` · Opal `design:78de10da3c5768f9ae8a9b6fb4e1016f` | [mobile-app](mechanics/mobile-app.md) |
+
 ## Key Measured Takeaways
 
 - **Whitespace & clutter:** 5/5 benchmark work averages **70.5% whitespace** and **0.097 edge density** (vs 59.5% / 0.139 in 1–2/5 slop).

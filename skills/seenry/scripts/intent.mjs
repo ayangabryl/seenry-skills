@@ -1,6 +1,7 @@
 // Keep raw briefs on the client. Return only a public task label and evidence IDs.
 // A named deliverable or transaction is stronger than an industry keyword.
 const rules = [
+ ['vsl','funnel',/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|opt[- ]in funnel|apply now funnel)\b/],
  ['campaign','release',/\b(?:music|album|record|single) release (?:campaign|landing page)\b/],
  ['campaign','acquisition',/\b(waitlist|lead capture|lead magnet|single offer|campaign landing|event registration|webinar signup|newsletter signup|landing page for (?:a |an )?(?:webinar|workshop))\b/],
  ['campaign','conversion',/\b(sign ?ups?|join|enrol\w*|register|reserv\w*|book|claim|inscription|inscrib\w*)\b.{0,70}\b(event|webinar|session|lesson|workshop|seminar|class|waitlist|free|atelier|taller|clase)\b/],
@@ -28,6 +29,7 @@ export function intent(brief,suggested){
  const known=rules.some(([k])=>k===suggested);
  let journey=known?suggested:null;
  if(kinds.size===1)journey=hits[0][0];
+ if(kinds.has('vsl'))journey='vsl';
  if(kinds.has('app')&&kinds.has('campaign')&&kinds.size===2&&hits.some(([,id])=>id==='session')&&hits.some(([,id])=>id==='resource'))journey='app';
  // Recovery instructions about an action are not themselves a transaction.
  if(kinds.has('docs')&&/\b(troubleshoot\w*|quick ?start|getting started|documentation)\b/.test(text)&&!kinds.has('campaign'))journey='docs';

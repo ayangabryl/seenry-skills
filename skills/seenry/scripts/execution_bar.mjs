@@ -22,12 +22,19 @@ import {createRequire} from 'node:module';
 
 export const KINDS = ['side navigation', 'tabs or segmented control', 'search', 'breadcrumb or top bar', 'avatars', 'status or sync line', 'primary action', 'secondary action', 'count badge', 'keyboard hint', 'metric cards', 'chart', 'mini visual', 'legend', 'value axis', 'tooltip or selected state', 'toggle', 'list or table rows', 'date or filter control', 'icons'];
 export const ARCHETYPES = {
-  editorial: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
-  studio: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
-  archive: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320},
-  commerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220},
-  product: {inventoryFloor: 7, visFloor: 1, headLines: 2, headMaxSize: 160},
-  dashboard: {inventoryFloor: 10, visFloor: 2, headLines: 2, headMaxSize: 120},
+  editorial: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320, wsFloor: 0.65},
+  studio: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320, wsFloor: 0.66},
+  archive: {inventoryFloor: 0, visFloor: 0, headLines: 3, headMaxSize: 320, wsFloor: 0.62},
+  vsl: {inventoryFloor: 3, visFloor: 0, headLines: 3, headMaxSize: 120, wsFloor: 0.52},
+  pricing: {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 120, wsFloor: 0.48},
+  docs: {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 88, wsFloor: 0.48},
+  commerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220, wsFloor: 0.48},
+  ecommerce: {inventoryFloor: 4, visFloor: 0, headLines: 3, headMaxSize: 220, wsFloor: 0.48},
+  product: {inventoryFloor: 7, visFloor: 1, headLines: 2, headMaxSize: 160, wsFloor: 0.54},
+  landing: {inventoryFloor: 5, visFloor: 0, headLines: 2, headMaxSize: 180, wsFloor: 0.56},
+  dashboard: {inventoryFloor: 10, visFloor: 2, headLines: 2, headMaxSize: 64, wsFloor: 0.36},
+  mobile: {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
+  'mobile-app': {inventoryFloor: 4, visFloor: 0, headLines: 2, headMaxSize: 72, wsFloor: 0.44},
 };
 export const INVENTORY_FLOOR = ARCHETYPES.product.inventoryFloor, VIS_FLOOR = ARCHETYPES.product.visFloor, HEAD_LINES = 2, HEAD_SIZE = ARCHETYPES.studio.headMaxSize;
 
@@ -188,7 +195,8 @@ export function collectExecution() {
       ? document.body
       : document.querySelector('[data-seenry-archetype]');
   const archetype = (archetypeEl?.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
-  return {width: innerWidth, archetype, product, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
+  const richness = Number(archetypeEl?.getAttribute('data-seenry-richness') || document.documentElement.getAttribute('data-seenry-richness') || 0) || 0;
+  return {width: innerWidth, archetype, richness, product, chart, hues, productHues, head, page: {sameCrop, plain, grid, vw}};
 }
 
 const FAMILY = h => h < 15 || h >= 345 ? 'red' : h < 45 ? 'orange' : h < 70 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal' : h < 265 ? 'blue' : h < 300 ? 'violet' : 'pink';
@@ -223,7 +231,8 @@ export function judgeExecution(data, {allow = [], archetype: explicitArchetype =
   const page = hueFamilies(data.hues || []), inProduct = hueFamilies(data.productHues || [], 0.02);
   if (!p && data.chart) notes.push('a chart is drawn but no product view is marked data-seenry-product, so its inventory was not counted: mark the element that holds the product UI');
   const families = [...page, ...inProduct.filter(f => !page.some(q => q.name === f.name)).map(f => ({...f, product: true}))];
-  if (families.length > 1 && !allowed.has('multiHue')) notes.push(`${families.length} saturated hue families outside the images (${families.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): a one-hue page marks a state with weight, fill or the one highlight, never a second hue (needs 1) [multiHue]`);
+  const maxHues = (Number(data.richness) >= 4 || archetype === 'ecommerce') ? 2 : 1;
+  if (families.length > maxHues && !allowed.has('multiHue')) notes.push(`${families.length} saturated hue families outside the images (${families.map(f => `${f.name} ${Math.round(f.share * 100)}%${f.product ? ' of the product view' : ''}`).join(', ')}): a ${maxHues === 1 ? 'one-hue page marks a state with weight, fill or the one highlight, never a second hue (needs 1)' : 'rich commerce/expressive page holds at most 2 disciplined brand hues (needs <= 2)'} [multiHue]`);
   const h = data.head;
   if (h && data.width >= 1200 && !allowed.has('bigHead')) {
     if (h.lines > bar.headLines) notes.push(`the headline "${h.text}" runs ${h.lines} lines (needs ${bar.headLines} or fewer for ${archetype}): shorten it or widen its column [bigHead]`);

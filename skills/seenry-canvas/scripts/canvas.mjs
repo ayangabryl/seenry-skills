@@ -73,8 +73,10 @@ import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {createRequire} from 'node:module';
+import {decisions, remember} from './decisions.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const realPathSafe = p => { try { return realpathSync(p); } catch { return resolve(p); } };
+const here = dirname(realPathSafe(fileURLToPath(import.meta.url)));
 const argv = process.argv.slice(2);
 // Help prints the usage and stops. Before this, `--help` fell through to "open" and started a server and a sync.
 if (argv.includes('--help') || argv.includes('-h') || argv[0] === 'help') {
@@ -569,6 +571,19 @@ function waiting() {
 }
 
 const mtime = path => { try { return Math.round(statSync(path).mtimeMs); } catch { return 0; } };
+const entryKind = (fullPath, dirent) => {
+  if (dirent.isFile()) return 'file';
+  if (dirent.isDirectory()) return 'dir';
+  if (dirent.isSymbolicLink()) {
+    try { const st = statSync(fullPath); return st.isDirectory() ? 'dir' : st.isFile() ? 'file' : ''; } catch { return ''; }
+  }
+  return '';
+};
+const writeAtomic = (file, text) => {
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, text);
+  renameSync(tmp, file);
+};
 const pretty = name => name.replace(/^\d+[-_. ]*/, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase()) || name;
 const inside = path => { const full = resolve(dir, path); return full === dir || full.startsWith(dir + sep) ? full : null; };
 const unescape = text => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -673,18 +688,18 @@ function readState({pending = false} = {}) {
   writeComponents();
   const manifest = readManifest(), manifestPath = join(dir, 'canvas.json'), library = libraryDir(manifest);
   const entries = existsSync(dir) ? readdirSync(dir, {withFileTypes: true}).filter(e => !e.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})) : [];
-  const htmlIn = folder => readdirSync(join(dir, folder)).filter(f => /\.html$/i.test(f)).sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
+  const htmlIn = folder => readdirSync(join(dir, folder), {withFileTypes: true}).filter(f => entryKind(join(dir, folder, f.name), f) === 'file' && /\.html$/i.test(f.name)).map(f => f.name).sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
   const sections = [{id: 'cover', name: 'Cover', system: true, cover: true, frames: [{id: 'cover', kind: 'cover', src: '', name: 'Cover', note: 'What this file is, its sections and their status', device: 'desktop', w: 1440, h: 900, rev: 0, links: []}]}];
   if (library) {
     const libEntries = readdirSync(library, {withFileTypes: true}).filter(e => !e.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true}));
     if (existsSync(join(library, '_foundations.html'))) sections.push({id: 'library/foundations', name: 'Library · Foundations', system: true, library: true, frames: [{id: 'library/foundations', kind: 'page', src: 'library/_foundations.html', name: 'Foundations', note: 'The shared design system, read live from the library tokens.css', device: 'desktop', w: 1440, h: 900, rev: mtime(join(library, 'tokens.css')), links: []}]});
     for (const e of libEntries) {
-      if (!e.isDirectory() || !/components/i.test(e.name)) continue;
-      const frames = readdirSync(join(library, e.name)).filter(f => /\.html$/i.test(f)).sort((a, b) => a.localeCompare(b, 'en', {numeric: true})).map(f => frameFrom(e.name, f, library, 'library/'));
+      if (entryKind(join(library, e.name), e) !== 'dir' || !/components/i.test(e.name)) continue;
+      const frames = readdirSync(join(library, e.name), {withFileTypes: true}).filter(f => entryKind(join(library, e.name, f.name), f) === 'file' && /\.html$/i.test(f.name)).map(f => f.name).sort((a, b) => a.localeCompare(b, 'en', {numeric: true})).map(f => frameFrom(e.name, f, library, 'library/'));
       if (frames.length) sections.push({id: 'library/' + e.name, name: 'Library · ' + pretty(e.name), system: true, library: true, frames});
     }
   }
-  const loose = entries.filter(e => e.isFile() && /\.html$/i.test(e.name) && e.name !== 'canvas.html' && !e.name.startsWith('_')).map(e => frameFrom('', e.name));
+  const loose = entries.filter(e => entryKind(join(dir, e.name), e) === 'file' && /\.html$/i.test(e.name) && e.name !== 'canvas.html' && !e.name.startsWith('_')).map(e => frameFrom('', e.name));
   if (existsSync(join(dir, '_foundations.html')) && existsSync(join(dir, 'tokens.css'))) {
     sections.push({id: 'foundations', name: 'Foundations', choose: false, system: true, frames: [{id: 'foundations', kind: 'page', src: '_foundations.html', name: 'Foundations', note: 'Variables, text styles, fonts, effects and grids, read live from tokens.css', device: 'desktop', w: 1440, h: 900, rev: mtime(join(dir, 'tokens.css')), links: []}]});
   }
@@ -693,7 +708,7 @@ function readState({pending = false} = {}) {
   }
   if (loose.length) sections.push({id: 'screens', name: 'Screens', choose: false, frames: loose});
   for (const entry of entries) {
-    if (!entry.isDirectory() || ['refs', 'assets', 'fonts', 'node_modules', 'archive', 'library'].includes(entry.name)) continue;
+    if (entryKind(join(dir, entry.name), entry) !== 'dir' || ['refs', 'assets', 'fonts', 'node_modules', 'archive', 'library'].includes(entry.name)) continue;
     const frames = htmlIn(entry.name).map(f => frameFrom(entry.name, f));
     if (!frames.length) continue;
     const choose = /\.options$/i.test(entry.name), id = entry.name.replace(/\.options$/i, '');
@@ -2728,6 +2743,92 @@ function rewroteParts(before = {}, after = {}) {
   const kept = Object.keys(before).filter(k => k in after);
   return Object.keys(before).length >= 2 && kept.length >= 2 && kept.every(k => before[k] !== after[k]) ? kept.length : 0;
 }
+const STUDIO_JS_ASSET = join(here, '..', 'assets', 'studio.js');
+const STUDIO_CSS_ASSET = join(here, '..', 'assets', 'studio.css');
+const studioAssetsAvailable = () => existsSync(STUDIO_JS_ASSET) && existsSync(STUDIO_CSS_ASSET);
+const STUDIO_DOC_LIMIT = 1048576;
+const studioDocFile = () => join(dir, 'studio-doc.json');
+
+function defaultLocalStudioDoc() {
+  const state = readState({pending: true});
+  const pages = state.sections.filter(s => !s.system && !s.reference && !s.archived).map(s => ({
+    id: s.id,
+    name: s.name,
+    choose: Boolean(s.choose),
+    nodes: s.frames.filter(f => f.kind === 'page').map((f, idx) => ({
+      id: f.id,
+      type: 'screen',
+      name: f.name,
+      x: idx * (f.w + 80),
+      y: 0,
+      w: f.w,
+      h: f.h,
+      src: '/' + f.src,
+      device: f.device,
+      note: f.note || '',
+      sectionId: s.id,
+      choose: Boolean(s.choose),
+    })),
+  }));
+  return {
+    version: 1,
+    doc: {
+      schema: 2,
+      title: state.title || 'Seenry canvas',
+      pages: pages.length ? pages : [{id: 'page-1', name: 'Canvas', choose: false, nodes: []}],
+      variables: [],
+      fonts: ['Inter'],
+      comments: [],
+    },
+  };
+}
+
+function readLocalStudioDoc() {
+  const file = studioDocFile();
+  if (!existsSync(file)) return defaultLocalStudioDoc();
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    if (parsed && typeof parsed === 'object' && parsed.doc && typeof parsed.doc === 'object') {
+      return {version: Number(parsed.version) || 1, doc: parsed.doc};
+    }
+    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.pages)) {
+      return {version: Number(parsed._version) || 1, doc: parsed};
+    }
+  } catch {
+    try { renameSync(file, `${file}.corrupt-${Date.now()}`); } catch {}
+  }
+  return defaultLocalStudioDoc();
+}
+
+function writeLocalStudioDoc(payload) {
+  const current = readLocalStudioDoc();
+  const nextVersion = (Number(current.version) || 1) + 1;
+  const doc = payload && typeof payload === 'object' && payload.doc && typeof payload.doc === 'object' ? payload.doc : payload;
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Invalid studio document');
+  const envelope = {version: nextVersion, updatedAt: new Date().toISOString(), doc};
+  const serialized = JSON.stringify(envelope, null, 2) + '\n';
+  if (Buffer.byteLength(serialized, 'utf8') > STUDIO_DOC_LIMIT) throw new Error('Studio document exceeds 1 MB limit');
+  writeAtomic(studioDocFile(), serialized);
+  return envelope;
+}
+
+function studioShellHtml(title = 'Seenry Canvas Studio') {
+  const safeTitle = String(title || 'Seenry Canvas Studio').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${safeTitle}</title>
+<link rel="stylesheet" href="/_seenry/studio.css">
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/_seenry/studio.js"></script>
+</body>
+</html>`;
+}
+
 function serve(port, attempts = 20) {
   if (!existsSync(dir)) init();
   writeFoundations();
@@ -2763,17 +2864,48 @@ function serve(port, attempts = 20) {
             notes: (Array.isArray(d.notes) ? d.notes : []).slice(0, 200).map(n => ({frame: text(n.frame, 200), target: text(n.target, 160), selector: text(n.selector, 240), text: text(n.text, 2000)})),
             riff: (Array.isArray(d.riff) ? d.riff : []).slice(0, 20).map(r => ({section: text(r.section, 120), frame: text(r.frame, 200)})),
             general: text(d.general, 4000), at: new Date().toISOString()};
+          const state = readState();
+          const comparisons = decisions(state.sections, clean.picks, String(d.remember || ''));
+          if (comparisons.length) {
+            clean.comparisons = comparisons;
+            remember(dir, [{source: 'owner', at: clean.at, payload: {comparisons}}]);
+          }
           if (Object.keys(clean.picks).length) { const m = readManifest(); if (stamp(m, 'picked', clean.at)) writeManifest(m); }
-          writeFileSync(join(dir, 'feedback.json'), JSON.stringify(clean, null, 2) + '\n');
-          writeFileSync(join(dir, 'FEEDBACK.md'), '# Canvas feedback\n\n' + feedbackLines(clean).join('\n') + '\n');
+          writeAtomic(join(dir, 'feedback.json'), JSON.stringify(clean, null, 2) + '\n');
+          writeAtomic(join(dir, 'FEEDBACK.md'), '# Canvas feedback\n\n' + feedbackLines(clean).join('\n') + '\n');
           const review = readReview(), now = Date.now();
           review.frames = review.frames || {};
           for (const f of clean.frames) review.frames[f.id] = {status: f.status, at: now};
-          writeFileSync(join(dir, 'review.json'), JSON.stringify(review, null, 2) + '\n');
+          writeAtomic(join(dir, 'review.json'), JSON.stringify(review, null, 2) + '\n');
           mkdirSync(join(dir, '.history'), {recursive: true});
-          writeFileSync(join(dir, '.history', clean.at.replace(/[:.]/g, '-') + '.json'), JSON.stringify(clean, null, 2) + '\n');
+          writeAtomic(join(dir, '.history', clean.at.replace(/[:.]/g, '-') + '.json'), JSON.stringify(clean, null, 2) + '\n');
           send(200, '{"ok":true}', TYPES['.json']);
         } catch { send(400, 'Bad request'); }
+      });
+      return;
+    }
+    if (req.method === 'GET' && path === '/studio-doc') {
+      return send(200, JSON.stringify(readLocalStudioDoc()), TYPES['.json']);
+    }
+    if (req.method === 'PUT' && path === '/studio-doc') {
+      const origin = req.headers.origin;
+      if (origin && origin !== `http://${host}`) return send(403, 'Forbidden');
+      const chunks = []; let total = 0; let tooLarge = false;
+      req.on('data', chunk => {
+        total += chunk.length;
+        if (total > STUDIO_DOC_LIMIT) { tooLarge = true; return; }
+        chunks.push(chunk);
+      });
+      req.on('end', () => {
+        if (tooLarge) return send(413, JSON.stringify({error: 'Studio document exceeds 1 MB limit'}), TYPES['.json']);
+        try {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          const saved = writeLocalStudioDoc(parsed);
+          changed.add('studio-doc.json'); clearTimeout(pushTimer); pushTimer = setTimeout(push, 15);
+          send(200, JSON.stringify({ok: true, version: saved.version, doc: saved.doc}), TYPES['.json']);
+        } catch (err) {
+          send(400, JSON.stringify({error: err.message || 'Bad request'}), TYPES['.json']);
+        }
       });
       return;
     }
@@ -2806,12 +2938,32 @@ function serve(port, attempts = 20) {
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'Method not allowed');
+    if (path === '/_seenry/studio.js') {
+      return existsSync(STUDIO_JS_ASSET) ? send(200, readFileSync(STUDIO_JS_ASSET), TYPES['.js']) : send(404, 'Not found');
+    }
+    if (path === '/_seenry/studio.css') {
+      return existsSync(STUDIO_CSS_ASSET) ? send(200, readFileSync(STUDIO_CSS_ASSET), TYPES['.css']) : send(404, 'Not found');
+    }
     if (path.startsWith('/_seenry/fonts/')) {
       const name = basename(path), inter = name === 'Inter-latin-opsz.woff2';
       const font = inter ? join(here, '..', 'assets', 'fonts', name) : join(here, '..', '..', 'seenry', 'assets', 'sheet', name);
       return (inter || /^runde-(Regular|Medium|Semibold)\.woff2$/.test(name)) && existsSync(font) ? send(200, readFileSync(font), TYPES['.woff2']) : send(404, 'Not found');
     }
-    if (path === '/') return send(200, page(null), TYPES['.html']);
+    if (path === '/studio' || path === '/studio/') {
+      if (studioAssetsAvailable()) {
+        return send(200, studioShellHtml(readManifest().title || 'Seenry Canvas Studio'), TYPES['.html']);
+      }
+      return send(200, page(null), TYPES['.html']);
+    }
+    if (path === '/') {
+      const reqUrl = new URL(req.url, 'http://x');
+      const wantsStudio = reqUrl.searchParams.get('studio') === '1' || reqUrl.searchParams.get('v') === '2';
+      const wantsClassic = reqUrl.searchParams.get('classic') === '1' || reqUrl.searchParams.get('embed') === '1';
+      if (!wantsClassic && wantsStudio && studioAssetsAvailable()) {
+        return send(200, studioShellHtml(readManifest().title || 'Seenry Canvas Studio'), TYPES['.html']);
+      }
+      return send(200, page(null), TYPES['.html']);
+    }
     if (path === '/state') {
       writeComponents();
       const state = readState({pending: true});
@@ -2929,6 +3081,7 @@ function feedbackLines(feedback) {
   if (of('approved').length) lines.push(`Approved: ${of('approved').join(', ')}`);
   if (of('change').length) lines.push(`Needs changes: ${of('change').join(', ')}`);
   (feedback.notes || []).forEach((n, i) => lines.push(`${i + 1}. ${n.frame} ${n.target}${n.selector ? ` [${n.selector}]` : ''}: ${n.text}`));
+  for (const item of feedback.comparisons || []) lines.push('The owner picked ' + item.selected + ' for ' + item.reason + '. Preserve that aspect when revising.');
   if (feedback.general) lines.push(`General: ${feedback.general}`);
   const state = readState(), touched = new Set([...(feedback.frames || []).map(f => f.id), ...(feedback.notes || []).map(n => n.frame)]);
   const silent = state.sections.filter(s => !s.reference && !s.choose && !s.system).flatMap(s => s.frames).filter(f => !touched.has(f.id)).map(f => f.id);

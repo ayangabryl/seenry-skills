@@ -28,6 +28,57 @@ const words = text => String(text || '').toLowerCase().normalize('NFKD').replace
 const GENERIC = new Set(['app', 'landing', 'page', 'site', 'website', 'product', 'mobile']);
 const stem = w => w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, '') : w;
 
+export const ARCHETYPE_PLAYBOOKS = {
+  vsl: 'references/mechanics/vsl-funnel.md',
+  dashboard: 'references/mechanics/dashboard.md',
+  landing: 'references/mechanics/landing.md',
+  pricing: 'references/mechanics/pricing-checkout.md',
+  ecommerce: 'references/mechanics/ecommerce.md',
+  studio: 'references/mechanics/studio-editorial.md',
+  docs: 'references/mechanics/docs-devtools.md',
+  'mobile-app': 'references/mechanics/mobile-app.md',
+};
+
+const ARCHETYPE_DEFAULTS = {
+  vsl: {richness: 3, density: 2, variance: 3, motion: 2, polarity: 'dark', typeVoice: 'editorial-serif'},
+  dashboard: {richness: 2, density: 4, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
+  landing: {richness: 3, density: 2, variance: 3, motion: 2, polarity: 'light', typeVoice: 'architectural-grotesk'},
+  pricing: {richness: 2, density: 3, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'architectural-grotesk'},
+  ecommerce: {richness: 4, density: 3, variance: 3, motion: 2, polarity: 'light', typeVoice: 'editorial-serif'},
+  studio: {richness: 3, density: 1, variance: 5, motion: 3, polarity: 'light', typeVoice: 'editorial-serif'},
+  docs: {richness: 2, density: 3, variance: 2, motion: 1, polarity: 'dual-adaptive', typeVoice: 'technical-mono'},
+  'mobile-app': {richness: 3, density: 3, variance: 3, motion: 3, polarity: 'dual-adaptive', typeVoice: 'humanist-warm'},
+};
+
+/** Detect one of Seenry v4.1's 8 first-class archetypes deterministically from brief text. */
+export function detectArchetype(brief) {
+  const t = String(brief || '').toLowerCase();
+  if (!t.trim()) return 'landing';
+  if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel|lead magnet)\b/.test(t)) return 'vsl';
+  if (/\b(pricing|plans?|tiers?|billing page|subscription plans?|compare plans?|checkout|payment form|order summary)\b/.test(t) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
+  if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
+  if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
+  if (/\b(dashboard|admin|console|workspace|crm|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
+  if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';
+  if (/\b(studio|agency|portfolio|selected works?|case stud(?:y|ies)|architect(?:ure)?|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel)\b/.test(t)) return 'studio';
+  return 'landing';
+}
+
+/** Resolve brief-calibrated creative dials (simple OR rich depending on project cues). */
+export function defaultDialsFor(archetype, brief = '') {
+  const id = Object.hasOwn(ARCHETYPE_DEFAULTS, archetype) ? archetype : 'landing';
+  const d = {...ARCHETYPE_DEFAULTS[id]};
+  const t = String(brief || '').toLowerCase();
+  if (/\b(minimal|simple|quiet|clean|austere|swiss|calm|brutalist|plain|monochrome|archival|restrained)\b/.test(t)) d.richness = Math.max(1, d.richness - 1);
+  if (/\b(rich|bold|expressive|editorial luxury|cinematic|tactile|playful|vibrant|maximal|colorful|lush|kinetic|immersive|flagship)\b/.test(t)) d.richness = Math.min(5, d.richness + 1);
+  if (/\b(dense|power[- ]user|terminal|bloomberg|compact|telemetry|trading|ops|observability|crm|table)\b/.test(t)) d.density = Math.min(5, Math.max(4, d.density));
+  if (/\b(airy|spacious|gallery|magazine|luxury|zen)\b/.test(t)) d.density = Math.min(2, d.density);
+  if (/\b(dark|obsidian|noir|night|cinema|black)\b/.test(t)) d.polarity = 'dark';
+  else if (/\b(colorful|vibrant|pastel|terracotta|green|yellow|cobalt|pigment)\b/.test(t)) d.polarity = 'pigment-ground';
+  else if (/\b(light|paper|white|bright|daylight)\b/.test(t)) d.polarity = 'light';
+  return d;
+}
+
 /** Score each style by how many of its keywords the brief uses; a word of its name counts half. Ties keep shelf order.
  *  The best two that match at all are kept, and a third only when it scores at least a third of the best. */
 export function matchStyles(brief, index = loadIndex(), limit = 3) {
@@ -148,6 +199,9 @@ async function main(args) {
   const mine = args.includes('--no-taste') ? '' : await taste();
   const edit=explicitEdit(brief);
   const visitor=intent(brief,flag('suggested'));
+  const archetype=detectArchetype(brief);
+  const dials=defaultDialsFor(archetype,brief);
+  const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
   const action=buildMode(args,brief,mine);
   const directSteps=[
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task.',
@@ -155,7 +209,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,playbook,dials,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -172,9 +226,21 @@ async function main(args) {
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
+  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Dials: R${dials.richness} D${dials.density} V${dials.variance} M${dials.motion} ${dials.polarity}`);
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());
+  // Keep CLI summary compact (<=50 lines including trailing newline) when showing full options plan + bans list.
+  if (action === 'options' && out.length > 48) {
+    const neverIdx = out.indexOf('Never (references/bans.md):');
+    const stepIdx = out.indexOf('Steps (SKILL.md):');
+    if (neverIdx >= 0 && stepIdx > neverIdx) {
+      const banLines = stepIdx - neverIdx - 2;
+      const excess = out.length - 48;
+      const drop = Math.min(banLines - 6, excess);
+      if (drop > 0) out.splice(neverIdx + 1 + (banLines - drop), drop);
+    }
+  }
   console.log(out.join('\n'));
   return 0;
 }

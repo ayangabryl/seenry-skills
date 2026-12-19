@@ -1,14 +1,17 @@
 # Bans
 
-The habits that make a page read as AI-generated slop. Never ship these unless the person asks for one by name or their Seenry taste lists it under Allowed. Many are enforced by `measure.mjs`, `review_board.mjs`, `check.mjs` and MCP `design_review`; the rest are on your eye. A style brief's own Never list adds to these.
+The habits that make a page read as AI-generated slop. Never ship these unless the person asks for one by name or their Seenry taste lists it under Allowed. Many are enforced by `detect.mjs`, `measure.mjs`, `review_board.mjs`, `check.mjs` and MCP `design_review`; the rest are on your eye. A style brief's own Never list adds to these.
 
-## Layout slop
+## Layout, line and chrome slop
 
 - Boxing every element in a card. Separate with generous negative space first, a paper tone shift second, a `1px` hairline last.
 - The SaaS conveyor belt: centered hero, logo strip, three icon cards, alternating splits, testimonials, FAQ, gradient CTA.
 - Three equal centered icon-above-title cards or generic Bento-box tile soup where every block carries equal weight.
 - Timid 50/50 split heroes or everything centered because no asymmetric composition was decided.
-- Repeating the same section header (title left, small note right) or identical section heights down the page.
+- Repeating the same section header or cloning one outer header/footer chrome across unrelated projects. Rotate across 8 studio chrome architectures.
+- Stacking full-width `border-top` / `border-bottom` dividers between every section or short list. Step down the ladder: Whitespace (`80–144px`) → Scale → Borderless tonal shift → Earned `1px` hairline (`<= 4` on expressive pages).
+- Permanent standalone underlines on buttons, hero secondary CTAs, headings, card titles or nav links (`0/25` real studios). Reserve underlines strictly for inline `<p>` prose links.
+- Double-bordered box-in-box nesting (`nestedBorderDepth >= 2`) or thick colored `border-left` card stripes.
 - Rewriting a whole screen to fix one fault. Patch the fault surgically.
 
 ## Color and surface slop
@@ -16,17 +19,18 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 - Purple, indigo or cyan SaaS gradient meshes, radial blur blobs or glowing dark-mode auras.
 - Frosted glassmorphism blur cards stacked over decorative gradients or nested card-inside-card boxes.
 - Default framework blue (`#3b82f6`, `#2563eb`, `#2b62e3`, `#6366f1`) or pale tinted panels in multiple hues.
-- The "tasteful AI" default: warm ember, amber, terracotta or oxide accent on cream or near-black with no brand origin.
-- Muddy navy-slate dark mode (`#0f172a`) or pure `#000000` with glowing borders; dark mode uses matte `#121212`–`#181818` and `1px` hairlines.
+- Tier 2 "new AI slop" palette defaults: warm cream + terracotta/rust OR beige + forest green + gold (`0/25` real studios). Rotate across 8 domain-true palette families (crisp white, cool stone, lab white, matte obsidian, pure black, mineral pigment, flat Swiss chromatic, earned warm paper).
+- Muddy navy-slate dark mode (`#0f172a`) or pure `#000000` with glowing borders. Dark mode uses matte `#121212`–`#181818` and quiet tonal steps.
 - Drop shadows on every card or typed raw hex/pixel literals where design tokens belong.
 
 ## Type slop
 
-- Untuned `Inter` or `system-ui` as the sole brand voice on a landing, studio or editorial page.
+- Untuned `Inter`, `Roboto` or `system-ui` as the sole brand voice on a landing, studio or editorial page.
+- Tier 2 font monoculture: reflexive `Instrument Serif`, `Fraunces`, `Syne` or `Space Grotesk` defaults. Rotate across 12 OFL voices (`Geist`, `Plus Jakarta Sans`, `DM Sans`, `Schibsted Grotesk`, `Archivo`, `Bricolage Grotesque`, `Funnel Display`, `Newsreader`, `Hedvig Letters`, `EB Garamond`, `Source Serif 4`, `Libre Baskerville`).
+- Single italic serif word inside a sans headline (`0/25` real studios) or two-tone headlines with a grey second clause.
 - Timid `1.5×–2.0×` display-to-body scale, loose `0em` display tracking or heavy `700–800` default headings.
 - Decorative pill eyebrows or colored status dots above every section heading.
-- Two-tone headlines with a grey second clause or an italic serif accent word inside a sans headline.
-- Monospace as decorative garnish on ordinary marketing paragraphs or marketing subheads.
+- Monospace as decorative garnish on ordinary marketing paragraphs, captions or footers.
 
 ## Imagery and icons slop
 
@@ -39,6 +43,7 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 ## Copy and proof slop
 
 - AI buzzword copy: *Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams*.
+- Scammy VSL urgency: fake countdown timers, fabricated scarcity, exit-intent hostage modals or fake `$19,997 VALUE — FREE` stacks.
 - Lorem ipsum, "Feature one" or production notes left on the page (*placeholder, illustrative, demo data*).
 - Invented customers, quotes, logos or fake metrics (`99.9%`, `10x`, `50k+`) unless the brief marks the company fictional.
 - Dead buttons, links or shortcut hints with nothing wired behind them, or bare initials circles for people.
@@ -50,5 +55,5 @@ The habits that make a page read as AI-generated slop. Never ship these unless t
 | **`11–12.5px` tabular monospace catalog indices & colophons** | Aino (`A002 SANDISK`), Lué Studio (`01 · IST 22:09`), Spiral (`episode_1c88a4`), Mosby's Files | Real provenance, taxonomy, timestamps or measured telemetry — unboxed, never tinted pill eyebrows. |
 | **Monumental editorial mastheads (`88–284px`)** | RXK Studio (`120px`), Pangram Pangram (`145px`), Dennis Snellenberg (`216px`), Bürocratik (`284px`) | Deliberate `4×–16×` optical scale with tight negative tracking (`-0.03em` to `-0.05em`), never bloated bold defaults. |
 | **Deliberate `1.0×` Swiss archival monoscale** | The New Company (`13px` Neue Haas), Are.na (`12.5/19.2px`), Fey (`21px` letter) | Grid position, ink contrast, open paper and hairlines replace size scaling across the whole surface. |
-| **`1px` architectural hairline grids & rules** | RXK Studio, Spiral, Vercel, PP Neue Montreal (`1px` structural seams) | Crisp `0` drop-shadow geometry aligning real columns/indices, never nested shadowed boxes. |
+| **Earned `1px` architectural hairline grids & ledgers** | RXK Studio, Spiral, Vercel (`data-seenry-ledger` / `<= 4` expressive seams) | Crisp `0` drop-shadow geometry aligning real columns/indices, never wireframe borders around every section. |
 | **Flat grid-locked postmodern color blocks** | Memphis Milano (`#00b84c`, `#f8d400`, `#fe8a3d` in `#000` grid, `0px` radii, `0` gradients) | Flat architectural pigment disciplined by strict grid geometry, never muddy gradients or pastel blobs. |

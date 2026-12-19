@@ -249,9 +249,19 @@ def write_instructions(changes):
 
 def ask(question):
     try:
-        return input(question + ' [Y/n] ').strip().lower() in ('', 'y', 'yes')
+        sys.stderr.write(question + ' [Y/n] ')
+        sys.stderr.flush()
+        line = sys.stdin.readline()
+        if not line:
+            return True
+        return line.strip().lower() in ('', 'y', 'yes')
     except EOFError:
         return True
+
+def _is_interactive():
+    if os.environ.get('CI') or os.environ.get('SEENRY_NONINTERACTIVE') or os.environ.get('CLAUDECODE') or os.environ.get('CODEX_SANDBOX') or os.environ.get('ANTIGRAVITY_AGENT'):
+        return False
+    return sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -260,6 +270,8 @@ def main():
     parser.add_argument('--replace', action='store_true', help='Archive an existing Seenry install before upgrading.')
     parser.add_argument('--link-mode', choices=['symlink', 'copy'], default='symlink')
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--json', action='store_true', help='Emit clean machine-readable JSON on stdout without interactive prompts.')
+    parser.add_argument('-y', '--yes', action='store_true', help='Assume yes to interactive prompts.')
     parser.add_argument('--rollback', type=Path, help='Restore one trusted local install manifest; no --apply needed.')
     parser.add_argument('--project', type=Path, help="Project whose AGENTS.md (and CLAUDE.md, when it has one) gets the Seenry index.")
     parser.add_argument('--instructions', action=argparse.BooleanOptionalAction, default=None,
@@ -289,7 +301,8 @@ def main():
             return
         want = args.instructions
         if args.project and want is None:
-            want = ask(f'Add the Seenry index to the agent instructions in {args.project}?') if args.apply and sys.stdin.isatty() else True
+            should_ask = args.apply and not args.yes and not args.json and _is_interactive()
+            want = ask(f'Add the Seenry index to the agent instructions in {args.project}?') if should_ask else True
         changes = plan_instructions(instruction_targets(args.project if want else None, home),
                                     index_block(skills_label(args.home)))
         report = {}
