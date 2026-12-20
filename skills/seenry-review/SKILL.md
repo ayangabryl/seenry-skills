@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "7.0.0"
+  version: "7.5.0"
 ---
 
 # Seenry Review

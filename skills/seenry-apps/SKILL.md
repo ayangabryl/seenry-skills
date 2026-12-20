@@ -4,7 +4,7 @@ description: "Designs and builds native mobile screens and flows (SwiftUI, UIKit
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "7.0.0"
+  version: "7.5.0"
 ---
 
 # Seenry Apps

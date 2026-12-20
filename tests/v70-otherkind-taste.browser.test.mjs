@@ -94,7 +94,7 @@ function runBoard(pagePath, extraArgs = []) {
 
 async function probeTelemetry(pagePath, {width = 1440, height = 900, archetype = '', lineage = '', app = false} = {}) {
   const mod = await loadPlaywright(playwright);
-  const browser = await (mod.chromium || mod.default?.chromium).launch({headless: true, args: ['--allow-file-access-from-files']});
+  const browser = await (mod.chromium || mod.default?.chromium).launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
   try {
     const page = await browser.newPage({viewport: {width, height}});
     await page.goto(pathToFileURL(pagePath).href, {waitUntil: 'networkidle'});
@@ -635,8 +635,12 @@ test('v7.0 critic.mjs enforces First-Glance Human Taste Test & Tier-4 cap while 
   assert.ok(banLines.every(l => l.length < 140), 'all bans.md first sentences must stay < 140 chars');
   const skillDirs = readdirSync(resolve('skills')).filter(n => existsSync(resolve('skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
+  const seenVersions = new Set();
   for (const name of skillDirs) {
     const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"7\.0\.0"/, `${name}/SKILL.md must be version 7.0.0`);
+    const vm = md.match(/version:\s*"(7\.\d+\.\d+)"/);
+    assert.ok(vm, `${name}/SKILL.md must be uniform version 7.x.x`);
+    seenVersions.add(vm[1]);
   }
+  assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
 });

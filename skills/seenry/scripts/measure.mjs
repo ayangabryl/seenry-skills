@@ -366,6 +366,27 @@ export function collectStudioTelemetry(opts = {}) {
     if (ch > bodyMeasureCh) bodyMeasureCh = ch;
   }
 
+  // v7.5.0: Median computed body line-height ratio on multi-line <p> prose (>= 60 chars)
+  const bodyLineHeightSamples = [];
+  for (const p of visNodes) {
+    if (p.tagName !== 'P') continue;
+    if (p.closest('nav,footer,header,table,[role=table],[data-seenry-index],[data-seenry-colophon],figcaption,button,a')) continue;
+    const fullText = (p.textContent || '').replace(/\s+/g, ' ').trim();
+    if (fullText.length < 60) continue;
+    const cs = getComputedStyle(p);
+    const fz = parseFloat(cs.fontSize) || 0;
+    if (fz < 12 || fz > 24) continue;
+    const lhPx = cs.lineHeight === 'normal' ? fz * 1.2 : (parseFloat(cs.lineHeight) || fz * 1.2);
+    const rect = p.getBoundingClientRect();
+    if (rect.height < lhPx * 1.45) continue;
+    const ratio = lhPx / fz;
+    if (Number.isFinite(ratio) && ratio > 0.5 && ratio < 4.0) bodyLineHeightSamples.push(ratio);
+  }
+  bodyLineHeightSamples.sort((a, b) => a - b);
+  const bodyLineHeight = bodyLineHeightSamples.length
+    ? +bodyLineHeightSamples[Math.floor(bodyLineHeightSamples.length / 2)].toFixed(2)
+    : null;
+
   // Detect deliberate Swiss monoscale (e.g. The New Company 13px, Are.na 12.5px)
   const explicitMonoscale = !!(document.documentElement.hasAttribute('data-seenry-monoscale')
     || document.body.hasAttribute('data-seenry-monoscale')
@@ -982,7 +1003,7 @@ export function collectStudioTelemetry(opts = {}) {
     const marked = !!el.closest('[data-seenry-index],[data-seenry-colophon],time,figcaption');
     if (!isMono && !marked) return false;
     if (size < 10.5 || size > 14.5 || text.length > 48) return false;
-    if (/^\s*0\d\s*\/\s*[A-Za-z]{3,}/.test(text)) return false; // AI slop "01 / Keep the day moving"
+    if (/^\s*0\d\s*(?:\/|·|•)\s*[A-Za-z]{2,}/.test(text)) return false; // AI slop "01 · Philosophy" / "01 / Overview"
     const r = el.getBoundingClientRect();
     const isFilledPill = parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 2 && toRGBA(cs.backgroundColor)[3] > 0.08;
     if (isFilledPill) return false;
@@ -1058,6 +1079,7 @@ export function collectStudioTelemetry(opts = {}) {
 
   // Eyebrow count (both uppercase tracked AND pill badges directly above a heading!)
   let eyebrowCount = 0;
+  let numberedEyebrowCount = 0;
   const eyebrowExamples = [];
   const eyebrowSeen = new Set();
   for (const el of visNodes) {
@@ -1088,11 +1110,12 @@ export function collectStudioTelemetry(opts = {}) {
     const upper = cs.textTransform === 'uppercase' || (letters.length > 3 && letters === letters.toUpperCase());
     const tracked = (parseFloat(cs.letterSpacing) || 0) / size > 0.03;
     const isPill = parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 2 && (toRGBA(cs.backgroundColor)[3] > 0.04 || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none');
-    const isNumberedSlop = /^\s*0\d\s*\/\s*\S/.test(text);
+    const isNumberedSlop = /^\s*0\d\s*(?:\/|·|•)\s*\S/.test(text);
     const aligned = Math.abs(below.getBoundingClientRect().left - r.left) <= 8 || Math.abs((below.getBoundingClientRect().left + below.getBoundingClientRect().right) / 2 - (r.left + r.right) / 2) <= 8;
 
     if (isPill || (upper && tracked) || isNumberedSlop || (aligned && !isArchivalMono(el, cs, text, size))) {
       eyebrowCount++;
+      if (isNumberedSlop) numberedEyebrowCount++;
       eyebrowSeen.add(el);
       eyebrowExamples.push(`${shortLabel(el)} above ${shortLabel(below)}`);
     }
@@ -1119,20 +1142,25 @@ export function collectStudioTelemetry(opts = {}) {
     }
   }
 
-  // Hover-lift rules, reduced-motion, dark theme tokens, and responsive media rules in stylesheets
+  // Hover-lift rules, reduced-motion, layout-thrashing animations, dark theme tokens, and responsive media rules in stylesheets
   let hoverLiftCount = 0;
   const hoverLiftExamples = [];
   let hasReducedMotionRule = false;
   let keyframesCount = 0;
   let hasDarkThemeTokens = false;
   let hasResponsiveMediaRules = false;
+  const LAYOUT_PROP_RE = /^(?:width|height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)$/i;
+  const LAYOUT_ANIM_SKIP_SEL_RE = /\.skip-link|skip-to-content/i;
+  const LAYOUT_KF_PROPS = ['width', 'height', 'top', 'left', 'right', 'bottom', 'margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+  const layoutAnimSet = new Set();
   const NEG_Y_RE = /translateY\(\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+|translate(?:3d)?\(\s*[^,]+,\s*-\s*(?!0(?:\.0+)?(?:px|rem|em|%|vh|vw)?\s*\))[\d.]+/i;
   const DARK_THEME_SEL_RE = /\[data-theme\s*=\s*["']?dark["']?\]|\[data-color-scheme\s*=\s*["']?dark["']?\]|(?:^|[\s,>~+])(?:html|body|:root)?\.dark\b/i;
   const THEME_TOKEN_DECL_RE = /--[\w-]+\s*:|background(?:-color)?\s*:|color\s*:/i;
   const RESPONSIVE_WIDTH_QUERY_RE = /(?:max-width|min-width)\s*:\s*[\d.]+(?:px|rem|em)|\bwidth\s*(?:<=|>=|<|>)\s*[\d.]+(?:px|rem|em)/i;
-  const walkRules = (rules) => {
+  const walkRules = (rules, inReducedMotion = false) => {
     for (const rule of rules) {
       const cssText = rule.cssText || '';
+      const isReducedRule = inReducedMotion || (rule.type === 4 && /prefers-reduced-motion/i.test(rule.conditionText || rule.media?.mediaText || ''));
       if (cssText.includes('prefers-reduced-motion')) hasReducedMotionRule = true;
       if (/\blight-dark\s*\(/i.test(cssText)) hasDarkThemeTokens = true;
       if (rule.type === 4) {
@@ -1146,10 +1174,36 @@ export function collectStudioTelemetry(opts = {}) {
       } else if (rule.conditionText && rule.cssRules?.length && RESPONSIVE_WIDTH_QUERY_RE.test(rule.conditionText)) {
         hasResponsiveMediaRules = true;
       }
-      if (rule.type === 7) keyframesCount++;
+      if (rule.type === 7) {
+        keyframesCount++;
+        if (!isReducedRule && rule.cssRules) {
+          for (const kf of rule.cssRules) {
+            for (const prop of LAYOUT_KF_PROPS) {
+              const v = (kf.style?.[prop] || '').trim();
+              if (v && !/^(?:auto|initial|inherit|unset)$/i.test(v)) {
+                layoutAnimSet.add(`kf:${rule.name || 'anon'}:${prop}`);
+              }
+            }
+          }
+        }
+      }
       if (rule.selectorText) {
         if (DARK_THEME_SEL_RE.test(rule.selectorText) && THEME_TOKEN_DECL_RE.test(cssText)) {
           hasDarkThemeTokens = true;
+        }
+        if (!isReducedRule && !LAYOUT_ANIM_SKIP_SEL_RE.test(rule.selectorText) && rule.style) {
+          const tp = (rule.style.transitionProperty || '').trim();
+          const td = (rule.style.transitionDuration || '').trim();
+          if (tp && tp !== 'none') {
+            const props = tp.split(',').map((s) => s.trim()).filter(Boolean);
+            const durs = td ? td.split(',').map((s) => parseFloat(s) || 0) : [];
+            props.forEach((p, idx) => {
+              const dur = durs.length ? (durs[idx % durs.length] ?? 0) : (rule.style.transition ? 1 : 0);
+              if (dur > 0 && LAYOUT_PROP_RE.test(p)) {
+                layoutAnimSet.add(`tr:${rule.selectorText.trim().slice(0, 60)}:${p.toLowerCase()}`);
+              }
+            });
+          }
         }
         if (/:hover\b/.test(rule.selectorText)) {
           const tf = rule.style?.transform || '';
@@ -1162,11 +1216,11 @@ export function collectStudioTelemetry(opts = {}) {
           }
         }
       }
-      if (rule.cssRules) walkRules(rule.cssRules);
+      if (rule.cssRules) walkRules(rule.cssRules, isReducedRule);
     }
   };
   for (const sheet of document.styleSheets) {
-    try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
+    try { if (sheet.cssRules) walkRules(sheet.cssRules, false); } catch {}
   }
 
   let animatedElementsCount = 0;
@@ -1175,9 +1229,23 @@ export function collectStudioTelemetry(opts = {}) {
     const hasTrans = cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
     const hasAnim = cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0);
     if (hasTrans || hasAnim) animatedElementsCount++;
+    const itp = (el.style?.transitionProperty || '').trim();
+    const itd = (el.style?.transitionDuration || '').trim();
+    if (itp && itp !== 'none' && !el.matches('.skip-link, [class*="skip-link" i]')) {
+      const props = itp.split(',').map((s) => s.trim()).filter(Boolean);
+      const durs = itd ? itd.split(',').map((s) => parseFloat(s) || 0) : [];
+      props.forEach((p, idx) => {
+        const dur = durs.length ? (durs[idx % durs.length] ?? 0) : 0;
+        if (dur > 0 && LAYOUT_PROP_RE.test(p)) {
+          layoutAnimSet.add(`inline:${shortLabel(el)}:${p.toLowerCase()}`);
+        }
+      });
+    }
   }
   const hasCssMotion = animatedElementsCount > 0;
   const respectsReducedMotion = hasReducedMotionRule || (!hasCssMotion && keyframesCount === 0);
+  const layoutPropertyAnimations = layoutAnimSet.size;
+  const layoutPropertyAnimationExamples = [...layoutAnimSet].slice(0, 6);
 
   // 7. AI Buzzword Copy Detection (excluding code/pre blocks)
   const BUZZWORDS = [
@@ -2417,16 +2485,33 @@ export function collectStudioTelemetry(opts = {}) {
 
   let minTouchTargetPx = Infinity;
   let touchTargetFailures = 0;
+  const touchTargetFailureExamples = [];
   const interactiveMobileEls = visNodes.filter((el) => {
     if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]):not(:disabled), select:not(:disabled)')) return false;
-    if (el.tagName === 'A' && el.closest('p, li') && !el.closest('nav, header, [role="tablist"]')) return false;
+    if (isOffscreenOverlay(el) || hasPointerEventsNone(el)) return false;
+    if (el.matches('.skip-link, [class*="skip-link" i]')) return false;
+    if (el.tagName === 'A' && el.closest('p, li, dd, blockquote, figcaption, small, address') && !el.closest('nav, header, [role="tablist"]')) return false;
     return true;
   });
   for (const el of interactiveMobileEls) {
     const r = el.getBoundingClientRect();
-    const dim = Math.min(r.width, r.height);
+    let wPx = r.width, hPx = r.height;
+    if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+      const lbl = el.closest('label') || (el.labels && el.labels[0]);
+      if (lbl && isVis(lbl)) {
+        const lr = lbl.getBoundingClientRect();
+        wPx = Math.max(wPx, lr.width);
+        hPx = Math.max(hPx, lr.height);
+      }
+    }
+    const dim = Math.min(wPx, hPx);
     if (dim < minTouchTargetPx) minTouchTargetPx = dim;
-    if (dim < 43.5) touchTargetFailures++;
+    if (dim < 43.5) {
+      touchTargetFailures++;
+      if (touchTargetFailureExamples.length < 6) {
+        touchTargetFailureExamples.push(`${shortLabel(el)} (${Math.round(wPx)}×${Math.round(hPx)}px)`);
+      }
+    }
   }
   if (!Number.isFinite(minTouchTargetPx)) minTouchTargetPx = 44;
   minTouchTargetPx = Math.round(minTouchTargetPx);
@@ -2479,6 +2564,260 @@ export function collectStudioTelemetry(opts = {}) {
     || !safeAreaRespected
     || hasHorizontalOverflow390
   );
+
+  // =========================================================================
+  // 8h. v7.5.0 Empirical UX-Science Telemetry (Hick, Fitts, Baymard, Gestalt, CLS)
+  // =========================================================================
+  const topPrimaryNav = topHeader
+    ? [...topHeader.querySelectorAll('nav')].find((n) => isVis(n) && !isOffscreenOverlay(n))
+    : [...document.querySelectorAll('nav')].find((n) => {
+      if (!isVis(n) || isOffscreenOverlay(n) || n.closest('footer, aside, main') || mobileTabBars.includes(n)) return false;
+      return n.getBoundingClientRect().top < 160;
+    });
+  const isBrandOrSkipLink = (a) => a.matches('[data-wordmark], .logo, .brand, .brand-mark, .brand-lockup, .skip-link, [class*="skip-link" i], [aria-label*="home" i]')
+    || !!a.closest('[data-wordmark], .logo, .brand, .brand-mark, .brand-lockup')
+    || (!a.closest('nav') && a.getAttribute('href') === '/');
+  let navLinkCount = 0;
+  if (topPrimaryNav) {
+    navLinkCount = [...topPrimaryNav.querySelectorAll('a[href]')].filter((a) => isVis(a) && !isOffscreenOverlay(a) && !isBrandOrSkipLink(a)).length;
+  } else if (topHeader) {
+    navLinkCount = [...topHeader.querySelectorAll('a[href]')].filter((a) => isVis(a) && !isOffscreenOverlay(a) && !isBrandOrSkipLink(a) && !a.matches('.btn, .cta, [class*="cta" i], [class*="btn" i]')).length;
+  }
+  const mobileHeaderLinkCount = (vw <= 480 && topHeader)
+    ? [...topHeader.querySelectorAll('a[href]')].filter((a) => isVis(a) && !isOffscreenOverlay(a) && !isBrandOrSkipLink(a)).length
+    : 0;
+  const mobileCrowdedNav = vw <= 480 && mobileHeaderLinkCount >= 4;
+
+  const viewportHeight = Math.round(vh);
+  const heroHostEl = sectionEls[0] || foldH1?.closest('section, main > div, article') || null;
+  const heroHeightPx = heroHostEl ? Math.round(heroHostEl.getBoundingClientRect().height) : 0;
+
+  const isStyledCta = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 56 || r.height < 28 || r.height > 96) return false;
+    if ((el.textContent || '').replace(/\s+/g, ' ').trim().length < 2) return false;
+    const cs = getComputedStyle(el);
+    const ownBg = toRGBA(cs.backgroundColor);
+    const pbg = resolveParentBg(el);
+    const bgDist = ownBg[3] >= 0.4 ? Math.hypot(ownBg[0] - pbg[0], ownBg[1] - pbg[1], ownBg[2] - pbg[2]) : 0;
+    const hasDistinctFill = (ownBg[3] >= 0.7 && (bgDist >= 32 || Math.abs(relLum(ownBg) - relLum(pbg)) >= 0.14 || toOKLCH(ownBg).C >= 0.05)) || /gradient\(/i.test(cs.backgroundImage);
+    const hasBorder = hasAll4Borders(cs);
+    const clsCta = el.matches('button:not([aria-label*="menu" i]), [role="button"], .btn, .cta, [class*="btn-" i], [class*="cta" i], [data-primary-cta], [data-reserve]');
+    return hasDistinctFill || hasBorder || (clsCta && r.height >= 36);
+  };
+  const foldActionEls = visNodes.filter((el) => {
+    if (!el.matches('button:not(:disabled), a[href], [role="button"]')) return false;
+    if (isOffscreenOverlay(el) || hasPointerEventsNone(el)) return false;
+    if (el.matches('.skip-link, [class*="skip-link" i], .hamburger, .menu-toggle, .mobile-menu-btn, .mobile-menu-toggle, [aria-label*="menu" i]')) return false;
+    const r = el.getBoundingClientRect();
+    return r.top >= -4 && r.top < foldBottom - 16 && r.bottom > 16 && r.bottom <= vh + 24;
+  });
+  const aboveFoldPrimaryCtaVisible = foldActionEls.some((el) => {
+    if (isChromeHeader(el)) return !el.closest('nav') && isStyledCta(el);
+    return isStyledCta(el);
+  });
+
+  const isSolidPrimaryHeroBtn = (el) => {
+    if (appSurface || isChromeHeader(el)) return false;
+    if (el.closest('footer, [role="tablist"], [role="radiogroup"], [role="group"], [role="toolbar"], [class*="pricing" i], [id*="pricing" i], [class*="plan" i], [class*="tier" i]')) return false;
+    if (el.matches('[role="tab"], [role="radio"], [role="switch"], [aria-pressed], [aria-selected]')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 64 || r.height < 28 || r.height > 88) return false;
+    if ((el.textContent || '').replace(/\s+/g, ' ').trim().length < 2) return false;
+    const cs = getComputedStyle(el);
+    const ownBg = toRGBA(cs.backgroundColor);
+    const pbg = resolveParentBg(el);
+    const hasGrad = /gradient\(/i.test(cs.backgroundImage);
+    if (!hasGrad && ownBg[3] < 0.8) return false;
+    const bgDist = Math.hypot(ownBg[0] - pbg[0], ownBg[1] - pbg[1], ownBg[2] - pbg[2]);
+    const lumDiff = Math.abs(relLum(ownBg) - relLum(pbg));
+    const chroma = toOKLCH(ownBg).C;
+    return hasGrad || bgDist >= 45 || lumDiff >= 0.18 || chroma >= 0.06;
+  };
+  const heroCompetingPrimaryCtas = foldActionEls.filter(isSolidPrimaryHeroBtn).length;
+
+  const SKIP_INPUT_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio', 'range', 'file', 'color']);
+  const isExemptSearchInput = (el) => {
+    const aria = (el.getAttribute('aria-label') || '').trim();
+    if (!aria) return false;
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    if (type === 'search' || el.getAttribute('role') === 'searchbox' || !!el.closest('[role="search"]')) return true;
+    return /\b(?:search|filter|cmd)\b/i.test(`${el.id || ''} ${clsStr(el)} ${aria}`);
+  };
+  const hasVisibleLabel = (el) => {
+    if (el.labels && [...el.labels].some((lbl) => isVis(lbl) && (lbl.textContent || '').trim().length > 0)) return true;
+    const wrapped = el.closest('label');
+    if (wrapped && isVis(wrapped) && (wrapped.textContent || '').trim().length > 0) return true;
+    const lbIds = (el.getAttribute('aria-labelledby') || '').trim().split(/\s+/).filter(Boolean);
+    if (lbIds.some((id) => { const target = document.getElementById(id); return target && isVis(target) && (target.textContent || '').trim().length > 0; })) return true;
+    return false;
+  };
+  let unlabeledInputsCount = 0;
+  const unlabeledInputExamples = [];
+  for (const el of visNodes) {
+    if (!el.matches('input, textarea, select')) continue;
+    if (isOffscreenOverlay(el) || el.disabled) continue;
+    if (el.tagName === 'INPUT') {
+      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      if (SKIP_INPUT_TYPES.has(type)) continue;
+    }
+    if (isExemptSearchInput(el)) continue;
+    if (hasVisibleLabel(el)) continue;
+    const hasPlaceholder = !!(el.getAttribute('placeholder') || '').trim();
+    const inForm = !!el.closest('form');
+    if (!hasPlaceholder && !inForm && (el.getAttribute('aria-label') || '').trim()) continue;
+    unlabeledInputsCount++;
+    if (unlabeledInputExamples.length < 6) unlabeledInputExamples.push(shortLabel(el));
+  }
+
+  let formMaxVisibleFields = 0;
+  for (const form of document.querySelectorAll('form')) {
+    if (!isVis(form) || form.getAttribute('role') === 'search') continue;
+    const seenRadioNames = new Set();
+    let fields = 0;
+    for (const ctrl of form.querySelectorAll('input, select, textarea')) {
+      if (!isVis(ctrl) || ctrl.disabled) continue;
+      if (ctrl.tagName === 'INPUT') {
+        const type = (ctrl.getAttribute('type') || 'text').toLowerCase();
+        if (['hidden', 'submit', 'button', 'reset', 'image'].includes(type)) continue;
+        if (type === 'radio') {
+          const rname = ctrl.getAttribute('name') || '';
+          if (rname) {
+            if (seenRadioNames.has(rname)) continue;
+            seenRadioNames.add(rname);
+          }
+        }
+      }
+      fields++;
+    }
+    if (fields > formMaxVisibleFields) formMaxVisibleFields = fields;
+  }
+
+  let desktopUndersizedControls = 0;
+  if (vw >= 1024) {
+    const desktopInteractive = visNodes.filter((el) => {
+      if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:disabled), select:not(:disabled)')) return false;
+      if (isOffscreenOverlay(el) || hasPointerEventsNone(el)) return false;
+      if (el.matches('.skip-link, [class*="skip-link" i]')) return false;
+      if (el.tagName === 'A' && el.closest('p, li, dd, blockquote, figcaption, small, address, footer') && !el.closest('nav, header, [role="tablist"]')) return false;
+      return true;
+    });
+    const desktopBoxes = desktopInteractive.map((el) => ({el, r: el.getBoundingClientRect()}));
+    for (let i = 0; i < desktopBoxes.length; i++) {
+      const {el, r} = desktopBoxes[i];
+      const minDim = Math.min(r.width, r.height);
+      if (minDim >= 23.5) continue;
+      if (minDim < 18) {
+        desktopUndersizedControls++;
+        continue;
+      }
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const crowded = desktopBoxes.some((other, j) => {
+        if (j === i || other.el.contains(el) || el.contains(other.el)) return false;
+        const or = other.r;
+        const nearestX = Math.max(or.left, Math.min(cx, or.right));
+        const nearestY = Math.max(or.top, Math.min(cy, or.bottom));
+        return Math.hypot(cx - nearestX, cy - nearestY) < 12;
+      });
+      if (crowded) desktopUndersizedControls++;
+    }
+  }
+
+  const cssExplicitSizedImgs = new Set();
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    const walkImgRules = (list) => {
+      for (const rule of list) {
+        if (rule.type === 4 && rule.media?.mediaText && !window.matchMedia(rule.media.mediaText).matches) continue;
+        if (rule.selectorText && rule.style) {
+          const hVal = (rule.style.height || '').trim();
+          const arVal = (rule.style.aspectRatio || '').trim();
+          const explicitH = hVal && hVal !== 'auto' && hVal !== 'initial' && hVal !== 'inherit' && hVal !== 'unset' && !/^100%$/.test(hVal);
+          const explicitAr = arVal && arVal !== 'auto' && arVal !== 'initial' && arVal !== 'inherit';
+          if (explicitH || explicitAr) {
+            try {
+              for (const img of document.querySelectorAll(rule.selectorText)) {
+                if (img.tagName === 'IMG') cssExplicitSizedImgs.add(img);
+              }
+            } catch {}
+          }
+        }
+        if (rule.cssRules) walkImgRules(rule.cssRules);
+      }
+    };
+    walkImgRules(rules);
+  }
+  let unsizedImagesCount = 0;
+  const unsizedImageExamples = [];
+  for (const img of document.querySelectorAll('img')) {
+    if (!isPaintedVis(img) || isOffscreenOverlay(img)) continue;
+    const r = img.getBoundingClientRect();
+    if (r.width < 48 && r.height < 48) continue;
+    const src = img.currentSrc || img.getAttribute('src') || '';
+    if (/^data:image\/svg/i.test(src)) continue;
+    if (Number(img.getAttribute('width')) > 0 && Number(img.getAttribute('height')) > 0) continue;
+    const cs = getComputedStyle(img);
+    if (cs.aspectRatio && cs.aspectRatio !== 'auto') continue;
+    if (cs.position === 'absolute' || cs.position === 'fixed') continue;
+    const inlineH = (img.style?.height || '').trim();
+    const inlineAr = (img.style?.aspectRatio || '').trim();
+    if ((inlineH && inlineH !== 'auto' && inlineH !== '100%') || (inlineAr && inlineAr !== 'auto')) continue;
+    if (cssExplicitSizedImgs.has(img)) continue;
+    const p1 = img.parentElement, p2 = p1?.parentElement;
+    const p1Cs = p1 ? getComputedStyle(p1) : null;
+    const p2Cs = p2 ? getComputedStyle(p2) : null;
+    if ((p1Cs && p1Cs.aspectRatio && p1Cs.aspectRatio !== 'auto') || (p2Cs && p2Cs.aspectRatio && p2Cs.aspectRatio !== 'auto')) continue;
+    if (p1Cs && (p1Cs.position === 'absolute' || p1Cs.position === 'fixed') && (cs.objectFit === 'cover' || cs.objectFit === 'contain')) continue;
+    unsizedImagesCount++;
+    if (unsizedImageExamples.length < 6) unsizedImageExamples.push(shortLabel(img));
+  }
+
+  let proximityRatio = null;
+  if (!appSurface && vw >= 1024 && sectionEls.length >= 2) {
+    const sectionSeps = [];
+    for (let i = 0; i < sectionEls.length - 1; i++) {
+      const a = sectionEls[i], b = sectionEls[i + 1];
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      if (rb.top < ra.bottom - 4) continue;
+      const marginGap = Math.max(0, rb.top - ra.bottom);
+      const csa = getComputedStyle(a), csb = getComputedStyle(b);
+      let padA = parseFloat(csa.paddingBottom) || 0;
+      let padB = parseFloat(csb.paddingTop) || 0;
+      if (a.children.length === 1 && isVis(a.children[0])) {
+        padA = Math.max(padA, parseFloat(getComputedStyle(a.children[0]).paddingBottom) || 0);
+      }
+      if (b.children.length === 1 && isVis(b.children[0])) {
+        padB = Math.max(padB, parseFloat(getComputedStyle(b.children[0]).paddingTop) || 0);
+      }
+      sectionSeps.push(marginGap + padA + padB);
+    }
+    const innerCardPads = [];
+    for (const sec of sectionEls) {
+      for (const el of sec.querySelectorAll('*')) {
+        if (el === sec || !isVis(el) || el.matches('header,nav,footer,button,a,input,select,textarea,img,video,canvas,svg,table,tr,td,th')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 140 || r.width > vw * 0.92 || r.height < 60 || r.height > vh * 0.95) continue;
+        const cs = getComputedStyle(el);
+        const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+        const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+        if (pt < 10 || pb < 10) continue;
+        const isCardLike = cardNodes.has(el)
+          || hasAll4Borders(cs)
+          || /\b(?:card|panel|tile|plan|feature|box)\b/i.test(clsStr(el))
+          || el.tagName === 'ARTICLE';
+        if (!isCardLike) continue;
+        innerCardPads.push((pt + pb + pl + pr) / 4);
+      }
+    }
+    if (sectionSeps.length >= 1 && innerCardPads.length >= 1) {
+      sectionSeps.sort((x, y) => x - y);
+      innerCardPads.sort((x, y) => x - y);
+      const medSep = sectionSeps[Math.floor(sectionSeps.length / 2)];
+      const medPad = innerCardPads[Math.floor(innerCardPads.length / 2)];
+      if (medPad > 0) proximityRatio = +(medSep / medPad).toFixed(2);
+    }
+  }
 
   return {
     width: vw,
@@ -2546,6 +2885,7 @@ export function collectStudioTelemetry(opts = {}) {
       h1TrackingEm,
       h1LineHeight,
       bodyMeasureCh,
+      bodyLineHeight,
       headingFont,
       bodyFont,
       loadedFonts,
@@ -2614,9 +2954,14 @@ export function collectStudioTelemetry(opts = {}) {
       equalColumnCardGrids,
       centeredBlockShare,
       eyebrowCount,
+      numberedEyebrowCount,
       iconCircleCount,
       badgeChipCount,
       hoverLiftCount,
+      navLinkCount,
+      aboveFoldPrimaryCtaVisible,
+      heroHeightPx,
+      viewportHeight,
     },
     copy: {
       buzzwordHits,
@@ -2626,6 +2971,16 @@ export function collectStudioTelemetry(opts = {}) {
     motion: {
       respectsReducedMotion,
       animatedElementsCount,
+      layoutPropertyAnimations,
+    },
+    ux: {
+      heroCompetingPrimaryCtas,
+      mobileCrowdedNav,
+      unlabeledInputsCount,
+      formMaxVisibleFields,
+      desktopUndersizedControls,
+      unsizedImagesCount,
+      proximityRatio,
     },
     tier3: {
       heroAnnouncementPillCount,
@@ -2718,6 +3073,10 @@ export function collectStudioTelemetry(opts = {}) {
       tier3BadgeSoupExamples,
       tier3RepeatedRowActionExamples,
       tier3ChunkyChartExamples,
+      layoutPropertyAnimationExamples,
+      touchTargetFailureExamples,
+      unlabeledInputExamples,
+      unsizedImageExamples,
     },
   };
 }

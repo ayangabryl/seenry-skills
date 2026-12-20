@@ -537,7 +537,7 @@
     {
       "name": "design_review",
       "title": "Check the rendered implementation",
-      "description": "Submit render counts + optional studio telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile) and directionRefIds/benchmarkTargets. Runs deterministic v7.0 anti-slop, Tier-3/Tier-4 spec-sheet, positive art-direction, CRM, and iOS 26 mobile critics (0–100 studioScore). Free.",
+      "description": "Submit render counts + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v7.5 anti-slop, Tier-3/Tier-4, UX-science, art-direction, CRM, and mobile critics (0–100 studioScore). Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -834,6 +834,11 @@
                   "additionalProperties": {}
                 },
                 "crm": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "ux": {
                   "type": "object",
                   "properties": {},
                   "additionalProperties": {}

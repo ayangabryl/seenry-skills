@@ -67,6 +67,15 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 - Scammy VSL urgency: fake countdown timers, fabricated scarcity, exit-intent hostage modals or fake `$19,997 VALUE — FREE` stacks.
 - Lorem ipsum, production notes (*placeholder, illustrative, demo data*), dead controls, or bare initials circles for people.
 
+## Empirical UX-Science & Ergonomics Bans
+
+- **`UX_CHOICE_OVERLOAD`**: > 6 top-nav links (> 3 VSL), missing above-fold primary CTA, or >= 2 competing solid hero CTAs. Keep 1 solid primary CTA + <= 1 quiet secondary per viewport.
+- **`UX_FORM_NO_LABEL`**: placeholder-only form inputs lacking a visible `<label>` or single-step forms over 8 fields. Use visible top-aligned `<label for>` in a single column.
+- **`UX_TOUCH_TARGET`**: tap targets < 44×44px at <= 480px on any archetype or desktop controls < 24×24px (WCAG 2.2 SC 2.5.8). Size mobile controls >= 44px with >= 8px clearance.
+- **`UX_READABILITY_MEASURE`**: body `<p>` prose wider than 76ch or body line-height outside 1.35–1.95 on multi-line copy. Clamp prose to `max-width: 65ch` at `1.45–1.65` leading.
+- **`UX_MOTION_CLS_SAFETY`**: layout-thrashing CSS animations, missing `prefers-reduced-motion`, or unsized `<img>` frames. Animate transform/opacity and reserve explicit aspect boxes.
+- **`UX_GESTALT_PROXIMITY`**: outer section separation tighter than inner card padding (`proximityRatio < 1.35`, blocker `< 1.0`). Keep section gaps >= 2× inner container padding.
+
 ## Real studio idioms (ALLOWED — never false-flag as slop)
 
 | Studio idiom | Real Seenry benchmark | How it differs from slop |

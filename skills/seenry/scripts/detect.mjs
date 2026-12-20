@@ -339,7 +339,7 @@ const extractHtmlProseCopy = (source, ext) => {
 const lineOf = (source, index) => source.slice(0, Math.max(0, index)).split('\n').length;
 
 /** Scan one file's text deterministically and return structured findings. */
-export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0, lineage = ''} = {}) {
+export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0, lineage = '', projectHasReducedMotion = false} = {}) {
   const ext = extname(filePath).toLowerCase() || '.html';
   const raw = stripCommentsAndCode(String(content || ''), ext);
   const archAttr = raw.match(/data-seenry-archetype\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
@@ -479,8 +479,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   if (lifts.length) {
     push('AI_HOVER_LIFT', 'high', `Hover-lift transform detected (${lifts[0][0].slice(0, 48).trim()}).`, lifts[0].index, 'Use crisp hover tone/hairline changes; keep press feedback at scale(0.97).');
   }
-  if ((/transition\s*:|@keyframes\b/i.test(raw)) && !/prefers-reduced-motion/i.test(raw) && ext !== '.jsx' && ext !== '.tsx') {
-    push('MISSING_REDUCED_MOTION', 'warn', 'CSS motion declared without prefers-reduced-motion handling.', 0, 'Add a @media (prefers-reduced-motion: reduce) branch.');
+  const hasJsxOrCssMotion = /transition\s*:|@keyframes\b|\banimation\s*:\s*(?!none\b)|\btransition-(?:opacity|transform|colors|shadow|all)\b|\banimate-(?:spin|ping|pulse|bounce)\b|\btransitionDuration\b|\bframer-motion\b/i.test(raw);
+  const fileHandlesReducedMotion = /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(raw);
+  if (hasJsxOrCssMotion && !fileHandlesReducedMotion && !projectHasReducedMotion) {
+    push('UX_MOTION_CLS_SAFETY', 'warn', 'Motion declared without project-wide prefers-reduced-motion handling.', 0, 'Add a @media (prefers-reduced-motion: reduce) branch in your stylesheet or component.');
   }
 
   // 11. 3-column icon-in-circle card pattern heuristic
@@ -988,6 +990,28 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
+  // 35. v7.5.0 Static UX_FORM_NO_LABEL: placeholder-only <input> without matching <label for>, wrapping <label>, or search aria-label
+  if (['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const labelForIds = new Set([...raw.matchAll(/<label\b[^>]*\b(?:for|htmlFor)\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]));
+    const labelRanges = [...raw.matchAll(/<label\b[^>]*>[\s\S]*?<\/label>/gi)].map((m) => [m.index, m.index + m[0].length]);
+    const inWrappingLabel = (idx) => labelRanges.some(([s, e]) => idx >= s && idx < e);
+    const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio', 'range', 'file', 'color']);
+    for (const im of raw.matchAll(/<input\b([^>]*?)>/gi)) {
+      const attrs = im[1] || '';
+      if (!/\bplaceholder\s*=\s*["'][^"']+["']/i.test(attrs)) continue;
+      const type = (attrs.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1] || 'text').toLowerCase();
+      if (SKIP_TYPES.has(type)) continue;
+      const ariaLabel = (attrs.match(/\baria-label\s*=\s*["']([^"']+)["']/i)?.[1] || '').trim();
+      const id = (attrs.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1] || '').trim();
+      const isSearch = type === 'search' || /\brole\s*=\s*["']searchbox["']/i.test(attrs) || /\b(?:search|filter|cmd)\b/i.test(`${id} ${ariaLabel}`);
+      if (isSearch && ariaLabel) continue;
+      if (inWrappingLabel(im.index)) continue;
+      if (id && labelForIds.has(id)) continue;
+      if (/\baria-labelledby\s*=\s*["'][^"']+["']/i.test(attrs)) continue;
+      push('UX_FORM_NO_LABEL', 'high', `Placeholder-only <input type="${type}"> lacks a visible <label for="..."> or wrapping <label>.`, im.index, 'Add a visible top-aligned <label for="..."> above every form input (never rely on placeholder alone).');
+    }
+  }
+
   // Deduplicate identical (code, line) entries
   const seen = new Set();
   return findings.filter(f => {
@@ -1024,14 +1048,22 @@ function collectFiles(targets) {
 export function detectPaths(targets, opts = {}) {
   const t0 = Date.now();
   const files = collectFiles(targets.length ? targets : ['.']);
-  const findings = [];
+  const loaded = [];
+  let projectHasReducedMotion = Boolean(opts.projectHasReducedMotion);
   for (const file of files) {
     try {
       const content = readFileSync(file, 'utf8');
       if (content.length > 512 * 1024) continue;
-      const rel = relative(process.cwd(), file) || file;
-      findings.push(...scanSource(content, rel, opts));
+      if (!projectHasReducedMotion && /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(content)) {
+        projectHasReducedMotion = true;
+      }
+      loaded.push({file, content});
     } catch {}
+  }
+  const findings = [];
+  for (const {file, content} of loaded) {
+    const rel = relative(process.cwd(), file) || file;
+    findings.push(...scanSource(content, rel, {...opts, projectHasReducedMotion}));
   }
   const blockers = findings.filter(f => f.severity === 'high');
   const warnings = findings.filter(f => f.severity !== 'high');

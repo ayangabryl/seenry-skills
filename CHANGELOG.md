@@ -1,5 +1,22 @@
 # Changelog
 
+## 7.5.0
+
+### Empirical UX Science & First-Shot Consistency Engine (`UX_*` Gates, Dead-Wire Telemetry Closure & Zero-False-Positive Ergonomics)
+
+- **Uniform `v7.5.0` across all 13 canonical skills** (`seenry` through `seenry-video`), maintaining strict `skills/seenry/SKILL.md <= 120` lines & `< 1,297` words, `< 140`-char first-sentence ban budgets, and zero broken markdown links/anchors.
+- **Shot-1 UX-Science Laws (`skills/seenry/SKILL.md` & `skills/seenry/references/ux-science.md`):**
+  - Front-loads the non-negotiable empirical UX laws directly into `SKILL.md` so cold single-shot agents internalize Fitts (`>= 44×44px` mobile touch targets across all archetypes, `>= 24×24px` desktop), Hick–Hyman & Von Restorff (`<= 6` top nav links, `1` solid primary CTA + `<= 1` quiet secondary above the fold, `<= 3` pricing tiers), Baymard (`<label for>` visible top-aligned labels, single-column `<= 8` visible fields), Bringhurst (`max-width: 65ch`, `1.45–1.65` body line-height), Gestalt (`>= 2×` section-to-card proximity), and Doherty (`prefers-reduced-motion`, composite-only motion, explicit `<img>` aspect/dimensions for CLS ≈ 0) before writing line 1 of code.
+  - Adds **`skills/seenry/references/ux-science.md`** and the 6 UX ban codes (`UX_CHOICE_OVERLOAD`, `UX_FORM_NO_LABEL`, `UX_TOUCH_TARGET`, `UX_READABILITY_MEASURE`, `UX_MOTION_CLS_SAFETY`, `UX_GESTALT_PROXIMITY`) to **`skills/seenry/references/bans.md`**.
+- **Closed All Dead-Wire Telemetry Fields & Added `ux.*` (`skills/seenry/scripts/measure.mjs`):**
+  - Wires `layout.navLinkCount`, `layout.aboveFoldPrimaryCtaVisible`, `layout.heroHeightPx`, `layout.viewportHeight`, `motion.layoutPropertyAnimations`, and `typography.bodyLineHeight` (median on multi-line `<p>` prose `>= 60` chars).
+  - Emits `mobile.touchTargetFailures` across **every `width <= 480` render** on all archetypes (exempting inline prose `<a>` inside `<p>`, offscreen skip-links, and label-wrapped checkboxes/radios).
+  - Emits compact `ux` object on every render: `{ heroCompetingPrimaryCtas, mobileCrowdedNav, unlabeledInputsCount, formMaxVisibleFields, desktopUndersizedControls, unsizedImagesCount, proximityRatio }` engineered for zero false positives (exempting `aria-label` search inputs, hidden/check/radio controls, explicit `aspect-ratio` / `inset: 0` image frames, WCAG 2.2 SC 2.5.8 24px spacing clearance, and touching alternating full-bleed color band section padding).
+- **Project-Wide Reduced-Motion & Static/Live UX Enforcement (`detect.mjs`, `review_board.mjs`):**
+  - Fixes `detect.mjs` to evaluate `prefers-reduced-motion` across the **project-wide CSS/HTML/JSX/TSX union** (no more silent `.jsx`/`.tsx` skip) and adds static `UX_FORM_NO_LABEL` detection for placeholder-only `<input>` elements.
+  - Wires all 6 `UX_*` gates (`UX_CHOICE_OVERLOAD`, `UX_FORM_NO_LABEL`, `UX_TOUCH_TARGET`, `UX_READABILITY_MEASURE`, `UX_MOTION_CLS_SAFETY`, `UX_GESTALT_PROXIMITY`) cleanly into `review_board.mjs` (enforcing `UX_TOUCH_TARGET` on every `w <= 480` render across all archetypes).
+- **Browser Proof Suite (`tests/v75-ux-science.browser.test.mjs`):** proves via Playwright that a bloated UX anti-pattern page triggers all 6 `UX_*` gates while clean studio fixtures (`SUNROOM`, `RALLY`, `SEASON`, `JETTY`) pass with **0** `UX_*` false positives.
+
 ## 7.0.0
 
 ### Otherkind Studio Taste, 10 First-Class Archetypes (`+crm`, `+marketing`), iOS 26 Native Mobile, 12 Diverse Studio Lineages, 5 Taste Dials & Tier-4 Anti-Spec-Sheet Gates
