@@ -1,6 +1,6 @@
 # Brand Marketing & Flagship Campaign Mechanics (`marketing`)
 
-> **Primary [Studio Lineages](../studio-lineages.md):** `editorial-brand-craft` (Otherkind × Collins × Daylight × Aesop — default) · `warm-cinema-campaign` (Cosmos × Apple Keynote) · `postmodern-pigment-block` (Bragg × Wise × Memphis Milano) · `warm-luxury-atelier` (Bang & Olufsen × Polestar).
+> **Primary [Studio Lineages](../studio-lineages.md):** `editorial-brand-craft` (Otherkind × Collins × Daylight × Aesop — default) · `warm-cinema-campaign` (Cosmos × Apple Keynote) · `tactile-warm-humanist` (Bragg × Wise × Memphis Milano) · `editorial-commerce` (Bang & Olufsen × Polestar).
 
 ## 1. Job & Mental Model
 Make a visitor **feel the brand's physical and cultural world in under 2 seconds** through sculptural art direction, living chromatic courage, commissioned photography or tactile 3D, and unhurried emotional narrative pacing — NEVER a cold B2B SaaS feature grid, NEVER `taste-skill`'s muted Zinc/double-bezel house style, and NEVER Tier-4 warm-stone `#F5F4F0` + vermilion `#E8491D` + procedural `<canvas>` spec-sheet cosplay.

@@ -66,6 +66,7 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 - AI buzzword copy: *Elevate, Seamless, Supercharge, Unlock, Transform, Next-gen, All-in-one, Crafted for modern teams*.
 - Scammy VSL urgency: fake countdown timers, fabricated scarcity, exit-intent hostage modals or fake `$19,997 VALUE — FREE` stacks.
 - Lorem ipsum, production notes (*placeholder, illustrative, demo data*), dead controls, or bare initials circles for people.
+- **`AI_SLOP_BRAND_NAME`**: cliché synthetic brand names (`ApexAir`, `NovaJet`, `LuminaFlow`, `AuraSync`, `SkyJet`). Invent grounded place, craft or surname marks.
 
 ## Empirical UX-Science & Ergonomics Bans
 

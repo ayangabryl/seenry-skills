@@ -25,7 +25,7 @@ const stylesDir = join(root, 'references', 'styles');
 export const loadIndex = () => JSON.parse(readFileSync(join(stylesDir, 'index.json'), 'utf8'));
 
 const words = text => String(text || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [];
-const GENERIC = new Set(['app', 'landing', 'page', 'site', 'website', 'product', 'mobile']);
+const GENERIC = new Set(['app', 'landing', 'page', 'site', 'website', 'product', 'mobile', 'build', 'create', 'make', 'design', 'need', 'want', 'company', 'business', 'firm']);
 const stem = w => w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, '') : w;
 
 export const ARCHETYPE_PLAYBOOKS = {
@@ -55,30 +55,105 @@ const ARCHETYPE_DEFAULTS = {
 };
 
 export const STUDIO_LINEAGES = [
+  'swiss-architectural-grid',
+  'sculptural-gallery',
+  'editorial-monograph',
+  'precision-obsidian-tool',
+  'tactile-warm-humanist',
+  'kinetic-typographic-poster',
+  'spatial-craft-product',
+  'editorial-commerce',
   'editorial-brand-craft',
   'spatial-crm-workspace',
   'tactile-native-mobile',
   'warm-cinema-campaign',
-  'swiss-architectural-grid',
-  'editorial-monograph',
-  'precision-obsidian-tool',
-  'spatial-craft-product',
-  'kinetic-typographic-poster',
-  'monochrome-gallery',
-  'postmodern-pigment-block',
-  'warm-luxury-atelier',
 ];
 
-/** Resolve one of Seenry v7.0's 12 Diverse Human Studio Lineages deterministically from archetype + brief + 5 Taste Dials. */
+export const INDUSTRY_WORLDS = {
+  aviation: {id: 'aviation', label: 'Aviation & Private Mobility', light: '#f3f6f9 / #164b8a', dark: '#0a111a / #5ba4f5', lineage: 'sculptural-gallery', pairing: 'Albert Sans + Azeret Mono', interactive: 'Range & Route Flight-Time Planner (ICAO pairs, pax, nm, FL450)', shots: 'dawn hangar jet (16:9) + wool/walnut cabin (4:3)', proof: 'KTAS, nm, FL450, ICAO, Part 135'},
+  'real-estate': {id: 'real-estate', label: 'Real Estate & Brokerage', light: '#f6f6f3 / #1d5650', dark: '#111615 / #4db6aa', lineage: 'editorial-monograph', pairing: 'Hedvig Serif + Hanken Grotesk', workspacePairing: 'Geist + Geist Mono', interactive: 'Architectural Residence & Valuation Explorer', crmInteractive: 'Dual Buyer/Seller Escrow Pipeline + 440px Property Dossier (MLS#, contingencies)', shots: 'tilt-shift travertine residence (16:9) + oak casement interior (4:3)', proof: 'sq ft, $/sq ft, DOM, MLS#, cap rate, escrow days'},
+  hospitality: {id: 'hospitality', label: 'Hospitality & Boutique Travel', light: '#f7f9f8 / #165b63', dark: '#0c1416 / #52c4cf', lineage: 'editorial-brand-craft', pairing: 'Hedvig Serif + Hanken Grotesk', interactive: 'Seasonal Stay & Room-Light Concierge', shots: 'sunlit coastal limestone terrace (16:9) + Belgian linen suite (4:3)', proof: '28 keys, walk min, transparent tax ledger'},
+  'food-bev': {id: 'food-bev', label: 'Food, Dining & Specialty Coffee', light: '#faf8f6 / #7a1c2e', dark: '#151011 / #eb7c90', lineage: 'editorial-brand-craft', pairing: 'Source Serif 4 + Instrument Sans', interactive: 'Seasonal Menu / Brew & Caffeine Half-Life Cutoff Companion', shots: 'window-light pastry/espresso on marble (16:9) + documentary roastery/kitchen (4:3)', proof: 'masl, 18g->38g/29s, 36h proof, mg cutoff'},
+  healthcare: {id: 'healthcare', label: 'Dental, Medical Clinic & Care', light: '#f5faf9 / #0d7369', dark: '#091416 / #2dd4bf', lineage: 'tactile-warm-humanist', pairing: 'Source Serif 4 + Instrument Sans', interactive: 'Calm Treatment, Fee Band & Chair-Time Estimator', shots: 'sunlit warm-oak & porcelain reception (16:9) + candid consultation portrait (4:3)', proof: 'DDS/MD, ADA codes, low-dose CBCT, <5 min wait'},
+  fitness: {id: 'fitness', label: 'Fitness, Coaching & Longevity', light: '#f7f8f4 / #23613c', dark: '#0d100d / #7cd96e', lineage: 'warm-cinema-campaign', pairing: 'Mona Sans + Geist Mono', interactive: 'Documentary Chapter Film + 4-Step Mesocycle Fit Finder', shots: 'dawn concrete/track athlete frame (16:9) + candid head-coach log review (4:3)', proof: 'VO2 max, Zone 2 min, HRV, CSCS/RD, 12-wk adherence'},
+  legal: {id: 'legal', label: 'Legal, Law Firms & Advisory', light: '#f8f7f5 / #5e1f2d', dark: '#101114 / #e07a8f', lineage: 'editorial-monograph', pairing: 'Libre Baskerville + Instrument Sans', interactive: 'Practice & Matter Precedent Ledger + Conflict-Check Drawer', shots: 'overcast limestone library/colonnade (16:9) + walnut-table senior partners (4:3)', proof: 'bar admissions, circuit courts, 24h conflict check'},
+  'luxury-fashion': {id: 'luxury-fashion', label: 'Fashion, Beauty & Luxury Goods', light: '#f6f3ee / #6e4d2e', dark: '#131110 / #d4b383', lineage: 'editorial-commerce', pairing: 'Hedvig Serif + Hanken Grotesk', interactive: 'Material & Finish Atelier Swatch Configurator + Bag Drawer', shots: '90mm macro on honed travertine (16:9) + atelier material plate (4:3)', proof: '340 gsm, 18k Au750, INCI %, mill origin'},
+  education: {id: 'education', label: 'Education, Academies & Studios', light: '#f9f8f4 / #1c4d8c', dark: '#0e1118 / #69a6f5', lineage: 'tactile-warm-humanist', pairing: 'Source Serif 4 + Instrument Sans', interactive: 'Interactive Syllabus & Cohort Schedule Explorer', shots: 'daylight critique table (16:9) + physical student project artifact (4:3)', proof: '18 fellows, 4h/wk critique, 94% completion'},
+  fintech: {id: 'fintech', label: 'Fintech, Treasury & Payments', light: '#f8fafc / #0a7c66', dark: '#0b1020 / #2dd4bf', lineage: 'spatial-craft-product', pairing: 'Geist + IBM Plex Mono', interactive: 'Multi-Currency Treasury & FX Spread Simulator', shots: 'flat treasury workbench or limestone bank hall (16:9) + CFO portrait (4:3)', proof: '12 bps, FDIC, SOC 2 Type II, T+0'},
+  developer: {id: 'developer', label: 'Developer Tools & Infrastructure', light: '#ffffff / #0f766e', dark: '#090a0d / #14b8a6', lineage: 'precision-obsidian-tool', pairing: 'Funnel Display + Instrument Sans + Geist Mono', interactive: 'Runnable Multi-Language API / SQL / CLI Workbench', shots: 'dead-flat obsidian workbench (16:9) + anodized rack/topology (4:3)', proof: 'p99 ms, req/s, 99.99% SLA, kB gzip'},
+  'ai-voice': {id: 'ai-voice', label: 'AI Systems, Voice & Audio', light: '#ffffff / #2d4bf0', dark: '#08090c / #6c8aff', lineage: 'sculptural-gallery', pairing: 'Schibsted Grotesk + Geist Mono', interactive: 'Interactive Voice/Model Comparison Studio + Hairline Spectrum', shots: 'brushed-aluminum acoustic studio (16:9) + sound engineer portrait (4:3)', proof: 'TTFB 140ms, WER %, 48 kHz/24-bit'},
+  consumer: {id: 'consumer', label: 'Consumer Software & Daily Tools', light: '#f7f8f5 / #1f5c4e', dark: '#111614 / #5ec4ab', lineage: 'tactile-warm-humanist', pairing: 'Mona Sans + Geist Mono', interactive: 'Live Tactile Product Playground', shots: 'sunlit desk matte-screen tableau (16:9) + candid daily-use daylight frame (4:3)', proof: '<50ms sync, offline-first, Markdown/CSV export'},
+  'editorial-brand': {id: 'editorial-brand', label: 'Brand Campaigns & Flagship Launches', light: '#faf6ee / #1b3226', dark: '#15221b / #e9c46a', lineage: 'editorial-brand-craft', pairing: 'Source Serif 4 + Instrument Sans', interactive: 'Interactive Daylight / Material / Edition Scrubber', shots: 'sunlit flagship artifact on plaster (16:9) + macro material plate (4:3)', proof: 'material provenance, serialized edition #, mm/g'},
+  crm: {id: 'crm', label: 'B2B Sales & Relationship CRM', light: '#fcfcfa / #2653e5', dark: '#0e0f12 / #60a5fa', lineage: 'spatial-crm-workspace', pairing: 'Geist + Geist Mono', interactive: 'Multi-View Pipeline (Board/Table/Timeline) + 440px Slide-Over Dossier', shots: 'live sunlit alabaster CRM + neutral-light human portraits', proof: 'weighted $, conversion %, <=2 chips/row'},
+  industrial: {id: 'industrial', label: 'Industrial Hardware, Freight & Energy', light: '#f2f3f0 / #b84214', dark: '#131416 / #f97316', lineage: 'swiss-architectural-grid', pairing: 'Albert Sans + Azeret Mono', interactive: 'Hardware Spec / Freight Lane & Customs Estimator', shots: 'high-key machined aluminum on archive stone (16:9) + macro test rig (4:3)', proof: '±0.02mm, IP67, TEU, HTS, MTBF'},
+  media: {id: 'media', label: 'Media, Publishing & Culture', light: '#fcfcfd / #b42318', dark: '#0c0d10 / #f04438', lineage: 'editorial-monograph', pairing: 'Mona Sans + Geist Mono', interactive: 'Exposed Inline Taxonomy & Issue/Archive Index', shots: '35mm documentary lead (16:9) + asymmetric contact-sheet plate (4:3)', proof: 'issue #, read min, ISSN, datelines'},
+  'saas-ops': {id: 'saas-ops', label: 'B2B Operations & Internal Tools', light: '#fbfcfd / #0e7490', dark: '#0a0c10 / #22d3ee', lineage: 'spatial-craft-product', pairing: 'Geist + Geist Mono', interactive: 'Live Operational Queue & Dry-Run Rule Builder', shots: 'dead-flat edge-true workspace (16:9) + daylight ops lead portrait (4:3)', proof: 'median resolution min, jobs/hr, RBAC/SSO'},
+};
+
+/** Detect 1 of Seenry v8.0's 18 real-world industry worlds deterministically from brief + archetype. */
+export function detectIndustryWorld(brief = '', archetype = 'landing') {
+  const s = String(brief || '').toLowerCase();
+  if (/\b(airplane|aircraft|airline|aviation|business jet|private jet|charter(?: flight)?|turboprop|helicopter|evtol|aerospace|airframe|hangar|cockpit|fbo|flight\s+ops|pilot)\b/.test(s)) return 'aviation';
+  if (/\b(law firm|attorney|lawyer|legal|counsel|litigation|arbitration|barrister|solicitor|notary|patent law|ip law|corporate law|tax advisory|cpa firm|audit firm|family office)\b/.test(s)) return 'legal';
+  if (/\b(real estate|real estate brokerage|realtor|property|properties|mls|escrow|listings?|residential|commercial real estate|architecture|architects?|interior design|penthouse|condo|homes)\b/.test(s)) return 'real-estate';
+  if (/\b(hotel|boutique hotel|resort|hospitality|travel|cabin|retreat|lodge|villa|inn|ryokan|concierge|itinerary|vacation rental|yacht|cruise|stay)\b/.test(s)) return 'hospitality';
+  if (/\b(restaurant|bistro|dining|bakery|patisserie|cafe|café|coffee|roaster|roastery|espresso|bar|wine|winery|brewery|distillery|menu|chef|catering|food|matcha|tea|chocolate)\b/.test(s)) return 'food-bev';
+  if (/\b(dental|dentist|orthodont\w*|clinic|medical|patient|doctor|pediatric|dermatolog\w*|optometr\w*|physio\w*|health|healthcare|biotech|pharma|diagnostic)\b/.test(s)) return 'healthcare';
+  if (/\b(fitness|coaching|coach|gym|workout|training program|pilates|yoga|strength|marathon|triathlon|running|athletic|sports|nutrition|metabolic|longevity|recovery|sauna|cold plunge|wellness|therapy)\b/.test(s)) return 'fitness';
+  if (/\b(fashion|apparel|atelier|couture|skincare|beauty|cosmetics|fragrance|perfume|jewelry|jewellery|watch|horology|eyewear|handbag|leather|luxury|tailor|bespoke|ceramics|furniture)\b/.test(s)) return 'luxury-fashion';
+  if (/\b(editorial|magazine|journal|news|newsroom|publishing|film|music|culture|gallery|museum|podcast|media|monograph|exhibition)\b/.test(s)) return 'media';
+  if (/\b(education|school|academy|university|college|bootcamp|course|curriculum|cohort|tutoring|learning|workshop|fellowship|mentorship|creative studio|design studio|branding agency|production studio|agency|portfolio)\b/.test(s)) return 'education';
+  if (/\b(fintech|treasury|bank|banking|payment|payments|billing|ledger|invoice|accounting|payroll|wealth|crypto|tax|credit|spend|ramp|mercury|stripe)\b/.test(s)) return 'fintech';
+  if (/\b(api|sdk|cli|developer|devtools|infra|cloud|deploy|database|postgres|observability|git|docker|kubernetes|docs|documentation|terminal|ci\/cd)\b/.test(s)) return 'developer';
+  if (/\b(ai|voice|audio|llm|agent|model|speech|synthesis|copilot|neural|ml|research)\b/.test(s)) return 'ai-voice';
+  if (/\b(freight|logistics|customs|cargo|shipping|supply|warehouse|manufacturing|hardware|robotics|energy|industrial|construction|automotive|metrology|synth|synthesizer)\b/.test(s)) return 'industrial';
+  if (archetype === 'crm' || /\b(crm|sales pipeline|deal pipeline|attio|folk|clay|contacts?|revops|outreach)\b/.test(s)) return 'crm';
+  if (archetype === 'marketing' || /\b(otherkind|collins|daylight|brand campaign|editorial brand|circadian|launch page)\b/.test(s)) return 'editorial-brand';
+  if (/\b(shop|store|storefront|ecommerce|dtc|pdp|consumer|habit|sleep|companion)\b/.test(s)) return 'consumer';
+  if (archetype === 'docs') return 'developer';
+  if (archetype === 'ecommerce') return 'luxury-fashion';
+  if (archetype === 'studio') return 'media';
+  if (archetype === 'vsl') return 'editorial-brand';
+  return 'saas-ops';
+}
+
+/** Expand under-specified prompts (< 25 words) into grounded v8.0 studio direction. */
+export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
+  const raw = String(brief || '').trim();
+  const toks = raw ? raw.split(/\s+/).filter(Boolean) : [];
+  const briefWordCount = toks.length;
+  const industryWorld = detectIndustryWorld(raw, archetype);
+  const world = INDUSTRY_WORLDS[industryWorld] || INDUSTRY_WORLDS['saas-ops'];
+  const underSpecified = briefWordCount > 0 && briefWordCount < 25;
+  const isWorkspace = archetype === 'crm' || archetype === 'dashboard' || archetype === 'docs';
+  return {
+    underSpecified,
+    briefWordCount,
+    industryWorld: world.id,
+    industryLabel: world.label,
+    palette: dials.polarity === 'dark' ? world.dark : world.light,
+    lightPalette: world.light,
+    darkPalette: world.dark,
+    fontPairing: isWorkspace ? (world.workspacePairing || 'Geist + Geist Mono') : world.pairing,
+    signatureInteractive: archetype === 'crm' && world.crmInteractive ? world.crmInteractive : world.interactive,
+    artDirectionShots: world.shots,
+    authenticDomainProof: world.proof,
+    namingRule: 'Invent 1 grounded place, craft or surname mark + 24x24 geometric SVG (ban Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law).',
+    mobileHeaderLaw: 'At <=640px fold >=3 nav links into Menu drawer (<=3 top-bar items, >=44x44px) and keep 0 numbered 01 · / 01 / eyebrows.',
+    reference: 'references/brief-expansion.md',
+  };
+}
+
+/** Resolve one of Seenry v8.0's 12 Canonical Human Studio Lineages (1:1 parity with MCP worker/archetype-mechanics.js). */
 export function resolveStudioLineage(archetype = 'landing', brief = '', dials = {}) {
   const arch = String(archetype || 'landing').toLowerCase();
   const t = String(brief || '').toLowerCase();
   const dark = dials.polarity === 'dark' || /\b(dark|obsidian|noir|terminal|sre|devtools|cli|security)\b/.test(t);
   const explicitHardware = /\b(hardware|synth|synthesizer|metrology|oscilloscope|audio instrument|camera body|industrial instrument|teenage engineering|braun)\b/.test(t);
   if (arch === 'marketing') {
-    if (dials.polarity === 'pigment-ground' || /\b(memphis|bragg|wise|colorful|pigment|vibrant|pop)\b/.test(t)) return 'postmodern-pigment-block';
+    if (dials.polarity === 'pigment-ground' || /\b(memphis|bragg|wise|colorful|pigment|vibrant|pop)\b/.test(t)) return 'tactile-warm-humanist';
     if (/\b(film|cinema|keynote|documentary|video launch)\b/.test(t)) return 'warm-cinema-campaign';
-    if (/\b(luxury|atelier|ceramic|watch|speaker|audio|sculpture|bespoke object)\b/.test(t)) return 'warm-luxury-atelier';
+    if (/\b(luxury|atelier|ceramic|watch|speaker|audio|sculpture|bespoke object)\b/.test(t)) return 'editorial-commerce';
     return 'editorial-brand-craft';
   }
   if (arch === 'crm') {
@@ -104,15 +179,15 @@ export function resolveStudioLineage(archetype = 'landing', brief = '', dials = 
     return 'warm-cinema-campaign';
   }
   if (arch === 'ecommerce') {
-    if (dials.polarity === 'pigment-ground' || /\b(vibrant|bragg|beverage|colorful|cpg|pop)\b/.test(t)) return 'postmodern-pigment-block';
-    if (/\b(monochrome|gallery|archive|fashion catalog)\b/.test(t)) return 'monochrome-gallery';
+    if (dials.polarity === 'pigment-ground' || /\b(vibrant|bragg|beverage|colorful|cpg|pop)\b/.test(t)) return 'tactile-warm-humanist';
+    if (/\b(monochrome|gallery|archive|fashion catalog)\b/.test(t)) return 'sculptural-gallery';
     if (explicitHardware) return 'swiss-architectural-grid';
     if (/\b(sunlit|brand|lifestyle|editorial)\b/.test(t)) return 'editorial-brand-craft';
-    return 'warm-luxury-atelier';
+    return 'editorial-commerce';
   }
   if (arch === 'studio') {
     if (/\b(foundry|type|motion|festival|poster|kinetic|avant[- ]garde)\b/.test(t)) return 'kinetic-typographic-poster';
-    if (/\b(archive|index|monoscale|gallery)\b/.test(t)) return 'monochrome-gallery';
+    if (/\b(archive|index|monoscale|gallery)\b/.test(t)) return 'sculptural-gallery';
     if (/\b(otherkind|collins|brand studio|creative direction)\b/.test(t)) return 'editorial-brand-craft';
     return 'editorial-monograph';
   }
@@ -125,7 +200,14 @@ export function resolveStudioLineage(archetype = 'landing', brief = '', dials = 
   if (explicitHardware) return 'swiss-architectural-grid';
   if (dark || /\b(devtools|cli|api|sdk|security|database|cloud|developer)\b/.test(t)) return 'precision-obsidian-tool';
   if (/\b(foundry|poster|kinetic)\b/.test(t)) return 'kinetic-typographic-poster';
-  if (/\b(otherkind|collins|daylight|warm|editorial|lifestyle|consumer|brand|health|calm)\b/.test(t)) return 'editorial-brand-craft';
+  const industry = detectIndustryWorld(brief, arch);
+  if (industry === 'aviation' || industry === 'ai-voice') return 'sculptural-gallery';
+  if (industry === 'legal' || industry === 'real-estate' || industry === 'media') return 'editorial-monograph';
+  if (industry === 'healthcare' || industry === 'education' || industry === 'consumer') return 'tactile-warm-humanist';
+  if (industry === 'hospitality' || industry === 'food-bev' || industry === 'editorial-brand') return 'editorial-brand-craft';
+  if (industry === 'luxury-fashion') return 'editorial-commerce';
+  if (industry === 'fitness') return 'warm-cinema-campaign';
+  if (/\b(otherkind|collins|daylight|warm|editorial|lifestyle|brand|calm)\b/.test(t)) return 'editorial-brand-craft';
   return 'spatial-craft-product';
 }
 
@@ -293,6 +375,8 @@ async function main(args) {
   const archetype=detectArchetype(brief);
   const dials=defaultDialsFor(archetype,brief);
   const studioLineage=resolveStudioLineage(archetype,brief,dials);
+  const industryWorld=detectIndustryWorld(brief,archetype);
+  const briefExpansion=expandBrief(brief,archetype,dials);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
   const action=buildMode(args,brief,mine);
   const directSteps=[
@@ -301,7 +385,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,studioLineage,playbook,dials,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -318,19 +402,25 @@ async function main(args) {
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}`);
+  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}`);
+  if (brief.trim() && briefExpansion.underSpecified) {
+    out.push(`Expand (<25w — references/brief-expansion.md): ${briefExpansion.palette} (dark ${briefExpansion.darkPalette}) · ${briefExpansion.fontPairing} · Centerpiece: ${briefExpansion.signatureInteractive}`);
+    out.push(`Shots & proof: ${briefExpansion.artDirectionShots} · Units: ${briefExpansion.authenticDomainProof} · Ban AI_SLOP_BRAND_NAME · Collapse mobile nav <=3 items.`);
+  }
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());
-  // Keep CLI summary compact (<=50 lines including trailing newline) when showing full options plan + bans list.
-  if (action === 'options' && out.length > 48) {
+  // Keep CLI summary strictly within budget (<=48 lines options, <=61 lines build => <=62 split lines) by trimming tail bans while keeping taste/expansion/steps intact.
+  const lineCap = slug ? 0 : (action === 'options' ? 48 : 61);
+  if (lineCap > 0 && out.length > lineCap) {
     const neverIdx = out.indexOf('Never (references/bans.md):');
-    const stepIdx = out.indexOf('Steps (SKILL.md):');
-    if (neverIdx >= 0 && stepIdx > neverIdx) {
-      const banLines = stepIdx - neverIdx - 2;
-      const excess = out.length - 48;
-      const drop = Math.min(banLines - 6, excess);
-      if (drop > 0) out.splice(neverIdx + 1 + (banLines - drop), drop);
+    if (neverIdx >= 0) {
+      let banEnd = neverIdx + 1;
+      while (banEnd < out.length && out[banEnd].startsWith('  - ')) banEnd++;
+      const banLines = banEnd - (neverIdx + 1);
+      const excess = out.length - lineCap;
+      const drop = Math.min(Math.max(0, banLines - 6), excess);
+      if (drop > 0) out.splice(banEnd - drop, drop);
     }
   }
   console.log(out.join('\n'));

@@ -5,7 +5,7 @@
     {
       "name": "design_direction",
       "title": "Plan a UI implementation",
-      "description": "Start here for any UI or redesign (10 archetypes incl. crm/marketing, 12 human studio lineages, 5 Taste Dials: variance/warmth/artDirection/density/motion). Synthesizes studioDna from curated 4–5★ studio reviews, measured CSS, art-direction plans, motion storyboards, anti-patterns, and your Taste Profile. One credit.",
+      "description": "Start here for any UI or redesign (10 archetypes, 12 studio lineages, 18 industry worlds, 5 Taste Dials, auto creativeBriefExpansion on short briefs). Synthesizes studioDna from curated 4–5★ reviews, measured CSS, art-direction plans, motion, anti-patterns, and Taste Profile. One credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -511,8 +511,8 @@
           "q": {
             "type": "string",
             "minLength": 2,
-            "maxLength": 100,
-            "description": "1-4 public search terms. No private copy."
+            "maxLength": 160,
+            "description": "Public terms or short brief. No private copy."
           },
           "project": {
             "description": "Optional 32-hex workspace key. Never send a path.",
@@ -537,7 +537,7 @@
     {
       "name": "design_review",
       "title": "Check the rendered implementation",
-      "description": "Submit render counts + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v7.5 anti-slop, Tier-3/Tier-4, UX-science, art-direction, CRM, and mobile critics (0–100 studioScore). Free.",
+      "description": "Submit render counts + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v8.0 anti-slop, Tier-3/Tier-4, UX-science, art-direction, CRM, and mobile critics (0–100 studioScore). Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

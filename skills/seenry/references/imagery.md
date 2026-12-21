@@ -14,7 +14,7 @@ Every build must commit to one explicit primary visual medium aligned to its arc
 4. **`staged-live-product-ui`** *(SaaS Landing, CRM, Dashboard, Pricing)*: Working interactive DOM product UI staged dead-flat on the grid with **150ms visual entity anchors** — real photographic human portraits and crisp geometric `<svg>` company marks or studio thumbnails (ban bare two-letter initials circles on primary CRM/dashboard lists!).
 5. **`hairline-data-instrument`** *(Dashboard, Docs, Hardware Metrology ONLY)*: Scrubbable `1–1.5px` `<canvas>`/`<svg>` analytical curves with live cursors and tabular telemetry. **Never** use a procedural `<canvas>` squiggle or oscilloscope as hero art on `marketing`, `vsl`, or `ecommerce`.
 
-For software, combine `staged-live-product-ui` with real human portraits, geometric company marks, or a sculptural brand visual. `scripts/image.mjs` produces renders and photographs at quality on any host; generate three variants and keep the photo check's best. If none of these can be produced at quality on an editorial/docs surface, commit cleanly to type-led monoscale (`monochrome-gallery` / `kinetic-typographic-poster`) — never fake placeholders.
+For software, combine `staged-live-product-ui` with real human portraits, geometric company marks, or a sculptural brand visual. `scripts/image.mjs` produces renders and photographs at quality on any host; generate three variants and keep the photo check's best. If none of these can be produced at quality on an editorial/docs surface, commit cleanly to type-led monoscale (`sculptural-gallery` / `kinetic-typographic-poster`) — never fake placeholders.
 
 ## Rules
 

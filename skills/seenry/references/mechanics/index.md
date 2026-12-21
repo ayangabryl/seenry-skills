@@ -7,13 +7,13 @@ Load **one** matching playbook below **and one matching [Studio Lineage](../stud
 | Archetype | Playbook | Primary Studio Lineages | Default 5 Dials (`Var · Warm · Art · Den · Mot`) | Whitespace Band | Display:Body Scale |
 | --- | --- | --- | --- | :---: | :---: |
 | **`landing`** | [SaaS & Product Landing](landing.md) | `spatial-craft-product` · `precision-obsidian-tool` · `editorial-brand-craft` · `swiss-architectural-grid` *(hardware only)* | `3 · 3 · 3 · 3 · 2` | `42–70%` (`0.55`) | `3.4×–7.5×` (`>= 56px`) |
-| **`marketing`** | [Brand Marketing & Campaign](marketing.md) | `editorial-brand-craft` · `warm-cinema-campaign` · `postmodern-pigment-block` · `warm-luxury-atelier` | `4 · 4 · 5 · 2 · 3` | `45–74%` (`0.58`) | `3.8×–9.5×` (`>= 60px`) |
+| **`marketing`** | [Brand Marketing & Campaign](marketing.md) | `editorial-brand-craft` · `warm-cinema-campaign` · `tactile-warm-humanist` · `editorial-commerce` | `4 · 4 · 5 · 2 · 3` | `45–74%` (`0.58`) | `3.8×–9.5×` (`>= 60px`) |
 | **`crm`** | [Relationship-First CRM](crm.md) | `spatial-crm-workspace` · `spatial-craft-product` · `precision-obsidian-tool` | `2 · 3 · 3 · 4 · 1` | `30–52%` (`0.40`) | `1.3×–2.2×` (`18–28px`) |
 | **`dashboard`** | [Operational Dashboard](dashboard.md) | `spatial-craft-product` · `precision-obsidian-tool` · `swiss-architectural-grid` | `2 · 2 · 2 · 4 · 1` | `32–54%` (`0.42`) | `1.35×–2.5×` (`20–36px`) |
 | **`vsl`** | [VSL Funnel & Offer](vsl-funnel.md) | `warm-cinema-campaign` · `editorial-brand-craft` · `precision-obsidian-tool` | `3 · 4 · 4 · 2 · 2` | `44–68%` (`0.56`) | `3.0×–6.2×` (`>= 52px`) |
 | **`pricing`** | [Pricing & Checkout](pricing-checkout.md) | `spatial-craft-product` · `swiss-architectural-grid` · `precision-obsidian-tool` | `1 · 2 · 2 · 3 · 1` | `42–64%` (`0.52`) | `2.8×–4.4×` (`44–64px`) |
-| **`ecommerce`** | [E-Commerce PDP & Store](ecommerce.md) | `warm-luxury-atelier` · `editorial-brand-craft` · `monochrome-gallery` · `postmodern-pigment-block` | `3 · 4 · 5 · 3 · 2` | `38–65%` (`0.50`) | `2.6×–5.0×` (`40–72px`) |
-| **`studio`** | [Editorial Studio & Archive](studio-editorial.md) | `editorial-brand-craft` · `editorial-monograph` · `kinetic-typographic-poster` · `monochrome-gallery` | `5 · 3 · 5 · 1 · 3` | `54–82%` (`0.66`) | `4.0×–12×` or `1.0×` |
+| **`ecommerce`** | [E-Commerce PDP & Store](ecommerce.md) | `editorial-commerce` · `editorial-brand-craft` · `sculptural-gallery` · `tactile-warm-humanist` | `3 · 4 · 5 · 3 · 2` | `38–65%` (`0.50`) | `2.6×–5.0×` (`40–72px`) |
+| **`studio`** | [Editorial Studio & Archive](studio-editorial.md) | `editorial-brand-craft` · `editorial-monograph` · `kinetic-typographic-poster` · `sculptural-gallery` | `5 · 3 · 5 · 1 · 3` | `54–82%` (`0.66`) | `4.0×–12×` or `1.0×` |
 | **`docs`** | [Docs & DevTools Workbench](docs-devtools.md) | `swiss-architectural-grid` · `precision-obsidian-tool` · `spatial-craft-product` | `2 · 2 · 2 · 3 · 1` | `40–62%` (`0.50`) | `1.8×–3.0×` (`28–44px`) |
 | **`mobile-app`** | [iOS 26 Native Mobile App](mobile-app.md) | `tactile-native-mobile` · `spatial-craft-product` | `3 · 4 · 4 · 3 · 3` | `38–62%` (`0.48`) | `1.8×–2.5×` (`28–36px`) |
 

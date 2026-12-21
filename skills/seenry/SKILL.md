@@ -1,32 +1,34 @@
 ---
 name: seenry
-description: "Designs and builds studio-grade web pages, sites, CRMs, dashboards and campaigns from brief to checked build, held to studied studio references with zero AI slop. Use whenever the person mentions Seenry, or asks for a new design, redesign, 'make it look better', 'generic/AI-made', 'like <site>' or 'at <designer>'s level'; routes to specialized Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
+description: "Designs and builds studio-grade pages, sites, CRMs, dashboards and campaigns from brief to checked build, held to studio references with zero AI slop. Use when the person mentions Seenry or asks for a design, redesign, 'make it look better', 'generic/AI-made', 'like <site>' or 'at <designer>'s level'; routes to Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "7.5.0"
+  version: "8.0.0"
 ---
 
 # Seenry
 
-Build directly in the project's stack (React, Astro, Next.js, Vite, Tailwind, SwiftUI), held to Otherkind / Top-10 studio craft with zero AI slop. Use Canvas only when alternatives are asked, rules require it, or preferences opt in. Run without setup questions.
+Build directly in the project's stack (React, Astro, Next.js, Vite, Tailwind, SwiftUI), held to Top-10 studio craft with zero AI slop. Use Canvas only when alternatives are requested or rules require it. Run without setup questions.
 
-Worked example: [Waterline](assets/examples/waterline/README.md). Copy its studio discipline, never the page.
+Worked example: [Waterline](assets/examples/waterline/README.md). Copy its discipline, never the page.
 
 ## The 5-Stage Studio Creative Direction Loop
 
 1. **Diagnose archetype, lineage & pixels.** Run `node scripts/start.mjs "<brief>"`, pick **1 of 12 [Lineages](references/studio-lineages.md)** + 1 of 10 [playbooks](references/mechanics/index.md) ([CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md)) + **5 Taste Dials** ([dials](references/dials-and-verbs.md)). Call MCP (`design_direction`, `get_level_bar`, `get_design_kit` — [routing](references/mcp-routing.md)), open **3 full-size refs**, write `.seenry/studio-brief.md`.
-2. **Design system & Positive Art Direction.** Pick OFL/foundry fonts (`seenry-identity`, `>=75%` at `300–500`), living palette (ban `#F5F4F0+#E8491D` unless hardware), **`0` resting shadows**, `<=2–3` radii, `0–1` nesting, SVG mark, real media (`seenry-assets`: photos, 3D, illustration, or staged live UI — `<canvas>` strictly for dashboards/docs/hardware).
-3. **Composition & anti-slop.** Build with **display tension** (`>=56px` landing / `>=60px` marketing, or `1.0×` monoscale; `18–28px` CRM/dashboard) and varied rhythm. Refuse Tier-3 tells (hero pill, macOS dots, icon boxes, `Most popular` pricing, badge soup) and **Tier-4 slop** (`TIER4_SPEC_SHEET_SLOP`, `<canvas>` crutches, `LAT`/`EPOCH`/`Plate 02`, gray CRM tables, `Maya Chen`/`Hendrik Vermeer`). Strip `data-seenry-*`.
+2. **Design system & Positive Art Direction.** Pick OFL/foundry fonts (`seenry-identity`, `>=75%` at `300–500`), living palette (ban `#F5F4F0+#E8491D` unless hardware), **`0` resting shadows**, `<=2–3` radii, `0–1` nesting, SVG mark, real media (`seenry-assets`: photos, 3D, illustration, or flat live UI — `<canvas>` only on dashboards/docs/hardware).
+3. **Composition & anti-slop.** Build with **display tension** (`>=56px` landing / `>=60px` marketing, or `1.0×` monoscale; `18–28px` CRM/dashboard) and varied rhythm. Refuse Tier-3 tells (hero pill, macOS dots, icon boxes, `Most popular`, badge soup) and **Tier-4 slop** (`TIER4_SPEC_SHEET_SLOP`, `<canvas>` crutches, `LAT`/`EPOCH`/`Plate 02`, gray CRM tables, `Maya Chen`/`Hendrik Vermeer`). Strip `data-seenry-*`.
 4. **Motion & states.** Follow `seenry-motion`'s frequency gate (`0ms` frequent actions), focus motion in 1–2 moments, keep chrome still (`prefers-reduced-motion`, focus rings, press `0.97`, loading/empty/error).
 5. **CI + visual + probe loop (<=3 rounds).** Run `detect.mjs <src> --archetype <id>`, pass the **2-Second Human Taste & Squint Test** (`1440`/`1024`/`390` L+D), run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + `design_review`, check `DESIGN.md` (`design_md.mjs`).
 
+**Lazy-Prompt Expansion Law ([Brief Expansion](references/brief-expansion.md)):** Under-specified prompt (`< 25` words)? Expand into a grounded studio identity without setup questions: ban cliché brand names (`Nova/Apex/Aura/SkyJet/AeroFlow`, `AI_SLOP_BRAND_NAME`), commit to 1 of 18 industry worlds, invent 1 domain-native interactive centerpiece, commission 2 photo plates, and hold Shot-1 UX-Science laws.
+
 ## Shot-1 UX-Science Laws ([UX Science](references/ux-science.md))
 
-- **Hick & Von Restorff:** `<=6` top nav links (`<=3` VSL, `3–5` mobile tabs); `1` solid above-fold primary CTA + `<=1` quiet secondary; `<=3` pricing tiers; `3–5` data points/card. On phones (`<= 640px`), fold `>= 3` desktop nav links into a clean `Menu` button/drawer (`<= 3` items in mobile top bar) and keep `0` numbered `01 · / 01 /` eyebrows above headings.
-- **Fitts & WCAG 2.2:** `>=44×44px` touch targets (`>=8px` gap) at `<=480px` on every archetype; desktop primary CTA `>=44px`, controls `>=24×24px`; `3:1` control rims & `:focus-visible`.
-- **Baymard Forms:** Visible top-aligned `<label for>` on every input (never placeholder-only), single-column, `<=8` visible fields, on-blur errors, upfront pricing & risk-reversal near CTA.
-- **Bringhurst, Gestalt & Doherty:** Clamp `<p>` to `max-width: 65ch` & `1.5` (`1.45–1.65`) line-height; section gap `>=2×` inner card padding; explicit `<img>` dimensions/`aspect-ratio` (CLS ≈ 0); composite-only motion + `prefers-reduced-motion`.
+- **Hick & Von Restorff:** `<=6` nav links (`<=3` VSL, `3–5` mobile tabs); `1` solid primary CTA + `<=1` quiet secondary above fold; `<=3` pricing tiers; `3–5` points/card. On phones (`<=640px`), fold `>=3` nav links into `Menu` drawer (`<=3` top-bar items); `0` numbered `01 · / 01 /` eyebrows.
+- **Fitts & WCAG 2.2:** `>=44×44px` mobile targets (`>=8px` gap) at `<=480px` on all archetypes; desktop CTA `>=44px`, controls `>=24×24px`; `3:1` rims & `:focus-visible`.
+- **Baymard Forms:** Top-aligned `<label for>` per input (never placeholder-only), single-column, `<=8` fields, on-blur errors, upfront pricing & risk-reversal near CTA.
+- **Bringhurst, Gestalt & Doherty:** `<p>` `max-width: 65ch`, `1.45–1.65` leading; section gap `>=2×` card padding; explicit `<img>` size/`aspect-ratio` (CLS≈0); composite motion + `prefers-reduced-motion`.
 
 ## Route & 14 Surgical Steering Verbs
 
@@ -46,17 +48,17 @@ First sketches are on the canvas within 5 minutes; no step loops more than twice
 
 | # | Do | Run | Leaves |
 | --- | --- | --- | --- |
-| 1 | **Brief.** Audience, job, real content, constraints, fictional flag | `<canvas> init` | `.seenry/brief.md` |
-| 2 | **References.** Three studio refs opened full size ([level bar](references/level-bar.md)) | Seenry MCP `get_level_bar` | `.seenry/canvas/refs/` |
-| 3 | **Ideas.** One distinct `seenry-idea` line per direction | (write them) | `seenry-idea` meta |
-| 4 | **Images.** Supplied work first, else art-directed batch | `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/` |
-| 5 | **Sketches.** 2–3 structurally distinct first screens, real fonts & copy | `<canvas> verify` | `02-home.options/*.html` |
-| 6 | **Pick.** Show side by side and wait; never pick for a present person | `<canvas> open`, `<canvas> wait`, `<canvas> round "<pick>"` | Approved sketch |
-| 7 | **Extend.** Only the pick becomes the full page (in project code if present) | `<canvas> verify` (canvas only) | Full page |
-| 8 | **Build.** Match the pick in [stack](references/stack.md); write `MOTION.md` | `<canvas> compare <sketch> <url>` | Page, `MOTION.md` |
-| 9 | **Check.** Fix every craft, contrast and slop blocker, recheck once | `node scripts/check.mjs <page> --brief .seenry/brief.md` | Check output |
+| 1 | **Brief.** Audience, job, content, constraints, fictional flag | `<canvas> init` | `.seenry/brief.md` |
+| 2 | **References.** 3 studio refs full size ([level bar](references/level-bar.md)) | Seenry MCP `get_level_bar` | `.seenry/canvas/refs/` |
+| 3 | **Ideas.** 1 distinct `seenry-idea` per direction | (write them) | `seenry-idea` meta |
+| 4 | **Images.** Supplied media or art-directed batch | `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/` |
+| 5 | **Sketches.** 2–3 distinct first screens, real type & copy | `<canvas> verify` | `02-home.options/*.html` |
+| 6 | **Pick.** Show side by side; never pick for a present person | `<canvas> open`, `<canvas> wait`, `<canvas> round "<pick>"` | Approved sketch |
+| 7 | **Extend.** Extend pick only (in project code if present) | `<canvas> verify` (canvas only) | Full page |
+| 8 | **Build.** Match pick in [stack](references/stack.md); write `MOTION.md` | `<canvas> compare <sketch> <url>` | Page, `MOTION.md` |
+| 9 | **Check.** Fix blockers, recheck once | `node scripts/check.mjs <page> --brief .seenry/brief.md` | Check output |
 
-Pass `--studio` on `verify` and `check.mjs` for teardown, pair judge and blind critic ([execution bar](references/execution-bar.md)). Unattended runs use `verify --judge` and `round --unattended`.
+Pass `--studio` on `verify`/`check.mjs` for teardown, pair judge & critic ([execution bar](references/execution-bar.md)). Unattended: `verify --judge`, `round --unattended`.
 
 ## Hard rules (Studio Laws)
 
@@ -65,7 +67,7 @@ Pass `--studio` on `verify` and `check.mjs` for teardown, pair judge and blind c
 3. **References give principles; product gives design.** Never copy one source wholesale unless replicating.
 4. **Positive Art Direction.** Ship photography, 3D, illustration, or flat live UI — never `<canvas>` hero art or OS chrome.
 5. **Architectural restraint.** `0–1` nesting, `<=2–3` radii, `0` resting shadows, `<=0.24α` rims, `>=75%` weights `<=500`, zero `data-seenry-*`.
-6. **Human voice, true proof.** Zero buzzwords, fake scarcity, coordinate/plate cosplay, colophons, or LLM/DACH personas.
+6. **Human voice, true proof.** Zero buzzwords, fake scarcity, coordinate/plate cosplay, colophons, `AI_SLOP_BRAND_NAME`, or LLM/DACH personas.
 7. **Everything works.** Wire or delete every control, link, shortcut and state.
 8. **Patch, never regenerate.** Fix faults surgically; never rewrite approved screens.
 9. **Never ship the [bans](references/bans.md).** Keep studio idioms (`11–12.5px` mono indices, `>80px` mastheads, `1px` ledgers) distinct from slop.
@@ -92,7 +94,7 @@ Lineage:     <studioLineage> · Archetype: <id> · Dials: Var/Warm/Art/Den/Mot �
 Tokens:      font pairing, scale ratio, radii (<=3), chromatic world & art-direction mode
 Checked:     detect.mjs / measure.mjs --probe / design_review (1440, 1024, 390 L+D)
 Not checked: anything unverified
-Assumed:     fictional copy, stand-in media or facts to replace
+Assumed:     invented brand, fictional copy, stand-in media or facts to replace
 ```
 
 ## Read only when needed
@@ -100,7 +102,7 @@ Assumed:     fictional copy, stand-in media or facts to replace
 | Need | Read |
 | --- | --- |
 | Lineages & Taste Test | [Studio Lineages](references/studio-lineages.md), [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
-| Playbooks & Dials | [Mechanics](references/mechanics/index.md), [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
+| Brief, Playbooks & Dials | [Brief Expansion](references/brief-expansion.md), [Mechanics](references/mechanics/index.md), [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
 | UX Science & Bans | [UX Science](references/ux-science.md), [bans](references/bans.md), [design practices](references/design-practices.md) |
 | MCP, research & styles | [MCP routing](references/mcp-routing.md), [research](references/research.md), `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Type, color & benchmarks | [look](references/look.md), [benchmarks](references/benchmarks.md) |

@@ -638,8 +638,8 @@ test('v7.0 critic.mjs enforces First-Glance Human Taste Test & Tier-4 cap while 
   const seenVersions = new Set();
   for (const name of skillDirs) {
     const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    const vm = md.match(/version:\s*"(7\.\d+\.\d+)"/);
-    assert.ok(vm, `${name}/SKILL.md must be uniform version 7.x.x`);
+    const vm = md.match(/version:\s*"([78]\.\d+\.\d+)"/);
+    assert.ok(vm, `${name}/SKILL.md must be uniform version 7.x/8.x`);
     seenVersions.add(vm[1]);
   }
   assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);

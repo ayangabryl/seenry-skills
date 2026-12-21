@@ -4,7 +4,7 @@ description: "Removes what an interface does not need: animation on frequent act
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "7.5.0"
+  version: "8.0.0"
 ---
 
 # Seenry Subtract

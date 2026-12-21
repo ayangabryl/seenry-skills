@@ -20,6 +20,8 @@ export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4
 
 export const AI_BUZZWORD_RE = /\b(elevate(?:s|d|ing)?|seamless(?:ly)?|supercharge(?:s|d|ing)?|unlock(?:s|ed|ing)?|next[- ]gen(?:eration)?|all[- ]in[- ]one|crafted for modern teams|built for modern teams|streamline your workflow|revolutioniz(?:e|es|ed|ing)|delve into)\b/i;
 
+export const AI_SLOP_BRAND_NAME_RE = /\b(?:(?:Nova|Apex|Aura|Lumina|Nexus|Zenith|Veloce|Aero|Sky|Pulse|Spark|Sync|Cloud|Sphere|Quantum|Hyper|Omni|Synergy|Stratos|Lumen)(?:Air|Jet|Fly|Aero|Flight|Wings|Flow|Sync|Pulse|Spark|Cloud|Sphere|Craft|Pro|AI|IQ|Ops|Hub|Labs?|Care|Dental|Smile|Med|Health|Fit|Homes|Realty|Estate|Legal|Law|Lex|Pay|Fin|Tech|Scale|Stack|Mind|Core|Wave|Grid|Forge|Works)|(?:Vanguard|Apex|Nova|Zenith|Lumina|Aura)\s+(?:Law|Legal|Air|Aviation|Dental|Health|Fitness|Realty|Homes)|SmileCare|BrightDental|ClearSmile|PearlDental|LuxHomes|PrimeRealty|DreamHomes|EliteFitness|FitPro|PeakFit|ApexLaw|JusticePro|SkyJet|AeroFlow|NimbusAir|StratoJet|VeloceJet|NovaHealth|AuraWellness|LuminaSkin|GlowCraft|CraftFlow|TasteFlow|BrewSync|CoffeePulse|BeanFlow)\b/g;
+
 export const VSL_SCAM_RE = /\b(only \d+ spots? left|offer expires in \d+:\d+|countdown\s+timer|(?:offer|deal|sale|bonus|promo|discount|flash|urgency|scarcity)\s+countdown|spots? left|ends in\s+\d|expires in\s+\d|don'?t miss out|act now before|wait!\s*don'?t leave|\$[0-9,]+\s*value\s*[—–-]\s*(?:yours\s*)?free|limited time only!|secret hack|instant millions|just bought \d+ (?:sec|min)|only \d+ left in stock|\d+ people (?:are )?viewing)\b/i;
 
 export const PRICING_DARK_PATTERN_RE = /\b(98 of 100 spots left|only \d+ seats? left|price doubles in \d+)\b/i;
@@ -1009,6 +1011,35 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       if (id && labelForIds.has(id)) continue;
       if (/\baria-labelledby\s*=\s*["'][^"']+["']/i.test(attrs)) continue;
       push('UX_FORM_NO_LABEL', 'high', `Placeholder-only <input type="${type}"> lacks a visible <label for="..."> or wrapping <label>.`, im.index, 'Add a visible top-aligned <label for="..."> above every form input (never rely on placeholder alone).');
+    }
+  }
+
+  // 36. v8.0.0 Warn-only AI_SLOP_BRAND_NAME: scoped strictly to <title>, <header> brand text, and <h1> (never blocks CI, skips data-seenry-brand-locked)
+  if (['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext) && !/data-seenry-brand-locked/i.test(raw)) {
+    const stripTags = (s) => String(s || '').replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const brandSlots = [];
+    for (const m of raw.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)) brandSlots.push({text: stripTags(m[1]), idx: m.index});
+    for (const m of raw.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)) brandSlots.push({text: stripTags(m[1]), idx: m.index});
+    for (const hm of raw.matchAll(/<header\b[^>]*>([\s\S]*?)<\/header>/gi)) {
+      const hBody = hm[1] || '';
+      const firstLink = hBody.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i);
+      if (firstLink) brandSlots.push({text: stripTags(firstLink[1]), idx: hm.index + firstLink.index});
+      for (const bm of hBody.matchAll(/<([a-z0-9]+)\b[^>]*(?:class(?:Name)?\s*=\s*["'][^"']*\b(?:brand|logo|wordmark)\b[^"']*["']|data-wordmark\b)[^>]*>([\s\S]*?)<\/\1>/gi)) {
+        brandSlots.push({text: stripTags(bm[2]), idx: hm.index + bm.index});
+      }
+    }
+    const brandHits = new Set();
+    let firstBrandIdx = -1;
+    for (const slot of brandSlots) {
+      if (!slot.text) continue;
+      AI_SLOP_BRAND_NAME_RE.lastIndex = 0;
+      for (const hit of slot.text.matchAll(AI_SLOP_BRAND_NAME_RE)) {
+        brandHits.add(hit[0]);
+        if (firstBrandIdx < 0) firstBrandIdx = slot.idx;
+      }
+    }
+    if (brandHits.size) {
+      push('AI_SLOP_BRAND_NAME', 'warn', `Synthetic AI cliché brand name detected in title/header/H1: ${[...brandHits].join(', ')}.`, firstBrandIdx, 'Replace with a grounded 1–2 word place, physical craft, or founder surname mark (or add data-seenry-brand-locked if client-mandated).');
     }
   }
 

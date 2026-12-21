@@ -699,10 +699,14 @@ test('v7.5 clean studio fixtures (SUNROOM, RALLY, SEASON, JETTY) pass with ZERO 
 test('v7.5.0 packaging uniformity, SKILL.md budgets, ux-science.md handbook, and bans.md limits hold', () => {
   const skillDirs = readdirSync(resolve('skills')).filter((n) => existsSync(resolve('skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
+  const seenVersions = new Set();
   for (const name of skillDirs) {
     const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"7\.5\.0"/, `${name}/SKILL.md must be version 7.5.0`);
+    const vm = md.match(/version:\s*"([78]\.\d+\.\d+)"/);
+    assert.ok(vm, `${name}/SKILL.md must be version 7.x/8.x`);
+    seenVersions.add(vm[1]);
   }
+  assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
   const skill = readFileSync(resolve('skills/seenry/SKILL.md'), 'utf8');
   assert.ok(skill.split('\n').length <= 120, `SKILL.md lines=${skill.split('\n').length}`);
   assert.ok(skill.split(/\s+/).length < 1297, `SKILL.md words=${skill.split(/\s+/).length}`);

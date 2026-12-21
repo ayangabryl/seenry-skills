@@ -1,5 +1,21 @@
 # Changelog
 
+## 8.0.0
+
+### Lazy Prompt → Studio Output Protocol (`brief-expansion.md`, `start.mjs` Anti-Hijack & 12-Lineage Parity, `AI_SLOP_BRAND_NAME`)
+
+- **Uniform `v8.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`), holding `skills/seenry/SKILL.md <= 120` lines & `< 1,297` words, `< 140`-char first-sentence ban budgets, and zero broken markdown links/anchors.
+- **Lazy-Prompt Expansion Law (`skills/seenry/SKILL.md` & `skills/seenry/references/brief-expansion.md`):**
+  - Automatically expands under-specified prompts (`< 25` words, zero brand/palette/photography/features) into a grounded studio identity without setup questions — banning cliché synthetic brand compounds (`AI_SLOP_BRAND_NAME`), committing to 1 of 18 real-world industry chromatic worlds, inventing 1 domain-native interactive centerpiece, commissioning 2 art-directed photo plates, and enforcing all Shot-1 UX-Science & mobile header collapse laws (`<= 3` mobile top-bar items at `<= 640px`, `0` numbered `01 · / 01 /` eyebrows).
+  - Appends `AI_SLOP_BRAND_NAME` to **`skills/seenry/references/bans.md`** within the strict `< 140`-char first-sentence cap.
+- **`styles/index.json` Anti-Hijack & `start.mjs` 12-Lineage / 18-World Parity:**
+  - Removes generic action verbs `"create"` and `"build"` from `ai-prompt` in `skills/seenry/references/styles/index.json` (replaced with `"prompt-box"`, `"chat-interface"`, `"ai-assistant"`) and expands `GENERIC` prompt-verb stopwords in `start.mjs`, permanently ending the `ai-prompt` style hijack on `"build me a landing page for my airplane company"`, `"build a crm for my real estate brokerage"`, `"create a vsl funnel..."`, and `"build a landing page for my law firm"`.
+  - Aligns all **12 `STUDIO_LINEAGES` IDs 1:1** with MCP `worker/archetype-mechanics.js` (`swiss-architectural-grid`, `sculptural-gallery`, `editorial-monograph`, `precision-obsidian-tool`, `tactile-warm-humanist`, `kinetic-typographic-poster`, `spatial-craft-product`, `editorial-commerce`, `editorial-brand-craft`, `spatial-crm-workspace`, `tactile-native-mobile`, `warm-cinema-campaign`), retiring the 3 drifted IDs (`monochrome-gallery`, `postmodern-pigment-block`, `warm-luxury-atelier`) across `start.mjs` and reference docs.
+  - Adds compact 18-industry detection (`detectIndustryWorld`) + brief-expansion engine (`expandBrief`) in `start.mjs` (routing airplane → `aviation` / `sculptural-gallery`, dental clinic → `healthcare` / `tactile-warm-humanist`, real-estate CRM → `real-estate` / `spatial-crm-workspace`, fitness VSL → `fitness` / `warm-cinema-campaign`, coffee mobile app → `food-bev` / `tactile-native-mobile`, law firm → `legal` / `editorial-monograph`) while enforcing the CLI line budget (`<= 62` lines in `build` mode, `<= 48` in `options`).
+- **Warn-Only `AI_SLOP_BRAND_NAME` Static Detector (`skills/seenry/scripts/detect.mjs`):**
+  - Exports `AI_SLOP_BRAND_NAME_RE` and scans strictly `<title>`, `<header>` brand text, and `<h1>` slots on markup files (skipping `data-seenry-brand-locked`) to flag synthetic compounds (`SkyJet`, `AeroFlow`, `ApexAir`, `NovaJet`, `LuminaFlow`, `AuraSync`, `BrightDental`, `SmileCare`, `LuxHomes`, `FitPro`, `Vanguard Law`) as `severity: 'warn'` (CI exit `0`, zero false positives on real brands like `Cloudflare`, `Stripe`, `Linear`, `Vanguard`).
+- **Regression Suite (`tests/v80-lazy-prompt.test.mjs`):** verifies all 6 lazy prompts end-to-end across `start.mjs` (0 `ai-prompt` hijacks, 6/6 valid MCP 12-lineage IDs, 6/6 distinct industry worlds, `<= 62` CLI lines) and `detect.mjs` warn-only `AI_SLOP_BRAND_NAME`.
+
 ## 7.5.0
 
 ### Empirical UX Science & First-Shot Consistency Engine (`UX_*` Gates, Dead-Wire Telemetry Closure & Zero-False-Positive Ergonomics)
