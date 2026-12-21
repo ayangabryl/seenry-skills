@@ -48,7 +48,7 @@
  *  node canvas.mjs update [dir]           update Seenry's skills and the other installed skills, refresh the always-on
  *                                        instructions, restart a running canvas
  *  node canvas.mjs taste                   print the person's taste file from their Seenry account (sync.mjs taste)
- *  node canvas.mjs sync   [push|pull|status|unlink] [dir]   pass through to sync.mjs; with none, start the background watch
+ *  node canvas.mjs sync   [push|pull|status|unlink|studio-pull|studio-push] [dir]   pass through to sync.mjs; with none, start the background watch
  *  node canvas.mjs stop   [dir]            stop the canvas and its sync
  *
  *  dir defaults to .seenry/canvas. Layout on disk:
@@ -71,6 +71,7 @@ import {resolve, join, extname, basename, dirname, sep, relative} from 'node:pat
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import {homedir} from 'node:os';
 import {createRequire} from 'node:module';
 import {decisions, remember} from './decisions.mjs';
@@ -86,13 +87,15 @@ if (argv.includes('--help') || argv.includes('-h') || argv[0] === 'help') {
 }
 const command = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'open';
 const flag = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : fallback; };
-const SWITCHES = new Set(['--no-browser', '--browser', '--json', '--no-judge', '--quick', '--studio', '--judge']);
+const SWITCHES = new Set(['--no-browser', '--browser', '--json', '--no-judge', '--quick', '--studio', '--judge', '--start', '--finish', '--once', '--no-library', '--no-instructions']);
 // Arguments after the command that are not a --flag or a flag's value.
 const positional = argv.slice(1).filter((a, i, all) => !a.startsWith('--') && !(i > 0 && all[i - 1].startsWith('--') && !SWITCHES.has(all[i - 1])));
+const STUDIO_SYNC_SUBS = new Set(['studio-pull', 'studio-push']);
 const ARGS = {status: 2, resolve: 1, archive: 1, log: 1, round: 1, say: 1, sync: 1}[command] || 0;
 // Commands that take screens as arguments find the canvas with --dir; the others also take it as the next argument.
 const FRAME_COMMANDS = new Set(['render', 'tree', 'verify', 'diff', 'compare', 'pair', 'plan', 'problems']);
-const dir = resolve(flag('dir') || (FRAME_COMMANDS.has(command) ? '' : positional[ARGS]) || '.seenry/canvas');
+const consumesDirArg = !FRAME_COMMANDS.has(command) && !(command === 'sync' && STUDIO_SYNC_SUBS.has(positional[0]));
+const dir = resolve(flag('dir') || (consumesDirArg ? positional[ARGS] : '') || '.seenry/canvas');
 const pidFile = join(dir, '.canvas.json');
 const waitFile = join(dir, '.waiting.json');
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.svg']);
@@ -468,6 +471,7 @@ function startSync(script = syncScript) {
   mkdirSync(dir, {recursive: true});
   const log = openSync(join(dir, '.sync.log'), 'a');
   const child = spawn(process.execPath, [script, 'watch', dir], {detached: true, stdio: ['ignore', log, log]});
+  closeSync(log);
   child.unref();
   writeFileSync(syncFile(), JSON.stringify({pid: child.pid, started: new Date().toISOString()}));
   return {pid: child.pid, started: true};
@@ -477,23 +481,54 @@ function stopSync() {
   rmSync(syncFile(), {force: true});
   return !!info;
 }
-/** The canvas's address on Seenry, through the API sync.mjs uses; pushes once when the canvas is not online yet. */
-async function onlineUrl() {
+function spawnAsync(cmd, args, {timeout = 60000} = {}) {
+  return new Promise((done, fail) => {
+    const child = spawn(cmd, args, {stdio: ['ignore', 'pipe', 'pipe']});
+    let stdout = '', stderr = '', finished = false;
+    const timer = timeout ? setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      try { child.kill('SIGTERM'); } catch {}
+      fail(new Error('Command timed out'));
+    }, timeout) : null;
+    child.stdout.on('data', c => { stdout += c; });
+    child.stderr.on('data', c => { stderr += c; });
+    child.on('error', err => { if (finished) return; finished = true; if (timer) clearTimeout(timer); fail(err); });
+    child.on('close', status => { if (finished) return; finished = true; if (timer) clearTimeout(timer); done({status, stdout, stderr}); });
+  });
+}
+/** Mints (or reuses) a guest /shared/<token> link on Seenry; pushes once when the canvas is not online yet, and falls back to the owner URL on older servers without /api/canvas/sync/share. */
+async function onlineShare(access = 'anyone') {
   const config = syncConfig(); if (!config) return null;
+  const server = String(config.server).replace(/\/+$/, '');
+  const headers = {authorization: `Bearer ${config.token}`};
   const key = createHash('sha256').update('seenry-canvas:' + realpathSync(dir)).digest('hex');
   const find = async () => {
-    const response = await fetch(String(config.server).replace(/\/+$/, '') + '/api/canvas/sync/status', {headers: {authorization: `Bearer ${config.token}`}, signal: AbortSignal.timeout(8000)});
+    const response = await fetch(server + '/api/canvas/sync/status', {headers, signal: AbortSignal.timeout(8000)});
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.detail || `Seenry answered ${response.status}`);
     return (data.canvases || []).find(c => c.localKey === key)?.url || '';
   };
-  let url = await find();
-  if (!url && existsSync(syncScript)) {
-    const pushed = spawnSync(process.execPath, [syncScript, 'push', dir], {encoding: 'utf8', timeout: 60000});
+  let ownerUrl = await find();
+  if (!ownerUrl && existsSync(syncScript)) {
+    const pushed = await spawnAsync(process.execPath, [syncScript, 'push', dir], {timeout: 60000});
     if (pushed.status !== 0) throw new Error((pushed.stderr || pushed.stdout || 'The push failed').trim().split('\n').at(-1));
-    url = await find();
+    ownerUrl = await find();
   }
-  return url;
+  const shareRes = await fetch(server + '/api/canvas/sync/share', {
+    method: 'POST',
+    headers: {...headers, 'content-type': 'application/json'},
+    body: JSON.stringify({localKey: key, access: access === 'account' ? 'account' : 'anyone'}),
+    signal: AbortSignal.timeout(8000),
+  });
+  const shareData = await shareRes.json().catch(() => null);
+  if (shareRes.ok && shareData?.share?.url) {
+    return {linked: true, url: shareData.share.url, ownerUrl: shareData.url || ownerUrl, share: shareData.share};
+  }
+  if (shareRes.status === 404 || shareRes.status === 405) {
+    return {linked: true, url: ownerUrl};
+  }
+  throw new Error(shareData?.detail || shareData?.message || `Seenry answered ${shareRes.status}`);
 }
 
 /** Shared components: components.css names each one in a comment, "@component Name | <markup> | <markup>". */
@@ -518,20 +553,29 @@ function componentClasses(root = dir) {
   return out;
 }
 
+let lastComponentsSig = null;
 /** The Components sheet is generated from components.css, like Foundations from tokens.css: never edited by hand. */
-function writeComponents() {
-  if (!existsSync(dir)) return;
+function writeComponents({force = false} = {}) {
+  if (!existsSync(dir)) return false;
+  const cssPath = join(dir, 'components.css');
+  if (!existsSync(cssPath)) { lastComponentsSig = null; return false; }
   const path = join(dir, '_components.html');
-  if (!existsSync(join(dir, 'components.css'))) return;
+  let cssStat;
+  try { cssStat = statSync(cssPath); } catch { return false; }
+  const hasFonts = existsSync(join(dir, 'fonts.css'));
+  const hasTokens = existsSync(join(dir, 'tokens.css'));
+  const hasSheet = existsSync(path);
+  const sig = `${cssStat.mtimeMs}:${cssStat.size}:${hasFonts ? 1 : 0}:${hasTokens ? 1 : 0}:${hasSheet ? 1 : 0}`;
+  if (!force && sig === lastComponentsSig) return false;
   const list = readComponents(), esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const tokens = libraryDir(readManifest()) && !existsSync(join(dir, 'tokens.css')) ? 'library/tokens.css' : 'tokens.css';
+  const tokens = libraryDir(readManifest()) && !hasTokens ? 'library/tokens.css' : 'tokens.css';
   const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Components</title>
-<link rel="stylesheet" href="${tokens}">${existsSync(join(dir, 'fonts.css')) ? '\n<link rel="stylesheet" href="fonts.css">' : ''}
+<link rel="stylesheet" href="${tokens}">${hasFonts ? '\n<link rel="stylesheet" href="fonts.css">' : ''}
 <link rel="stylesheet" href="components.css">
 <style>
 .seenry-sheet { margin: 0; padding: 64px 72px; background: var(--color-bg, #fff); color: var(--color-text, #111); }
@@ -551,7 +595,15 @@ ${list.map(c => `<section class="seenry-sheet-row"><div><h2 class="seenry-sheet-
 </body>
 </html>
 `;
-  try { if (!existsSync(path) || readFileSync(path, 'utf8') !== html) writeFileSync(path, html); } catch {}
+  let wrote = false;
+  try {
+    if (!hasSheet || readFileSync(path, 'utf8') !== html) {
+      writeFileSync(path, html);
+      wrote = true;
+    }
+    lastComponentsSig = `${cssStat.mtimeMs}:${cssStat.size}:${hasFonts ? 1 : 0}:${hasTokens ? 1 : 0}:1`;
+  } catch {}
+  return wrote;
 }
 
 /** The Foundations page is generated: it reads tokens.css live, so it is rewritten on every start, never edited. */
@@ -657,14 +709,57 @@ function captionOf(meta = {}, note = '') {
   return fit(note);
 }
 
+const frameMetaCache = new Map();
+function frameMeta(folder, file, root) {
+  const full = join(root, folder ? `${folder}/${file}` : file);
+  let st = null;
+  try { st = statSync(full); } catch {}
+  const rev = st ? Math.round(st.mtimeMs) : 0;
+  const key = st ? `${full}:${st.mtimeMs}:${st.size}` : '';
+  if (key && frameMetaCache.has(key)) return frameMetaCache.get(key);
+  let html = '';
+  try { html = readFileSync(full, 'utf8'); } catch {}
+  const headText = html.slice(0, 4096);
+  const title = headText.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim();
+  const meta = {};
+  for (const m of headText.matchAll(/<meta\b[^>]*>/gi)) {
+    const name = m[0].match(/name\s*=\s*["']seenry-([\w-]+)["']/i)?.[1], content = m[0].match(/content\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (name && content) meta[name.toLowerCase()] = unescape(content[1] ?? content[2] ?? '');
+  }
+  const links = [];
+  if (root === dir) {
+    const bodyText = html.slice(0, 400000).replace(/<(nav|aside|header|footer)\b[\s\S]*?<\/\1>/gi, '');
+    const out = new Set();
+    for (const m of bodyText.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#?]+\.html)(?:[#?][^"']*)?["']/gi)) {
+      if (/^[a-z]+:/i.test(m[1]) || m[1].startsWith('/')) continue;
+      const target = resolve(dir, folder, m[1]);
+      if (!target.startsWith(dir + sep)) continue;
+      const rel = target.slice(dir.length + 1).split(sep);
+      if (rel.length > 2) continue;
+      const [f, name] = rel.length === 2 ? rel : ['', rel[0]];
+      out.add(idFor(f, name));
+    }
+    links.push(...out);
+  }
+  let specsCount = 0;
+  for (const _ of html.matchAll(/<([a-z][\w-]*)\b([^>]*?)\bdata-spec\s*=\s*(?:"([^"]*)"|'([^']*)')([^>]*)>([^<]{0,80})/gi)) specsCount++;
+  const parts = [...html.matchAll(/\bdata-seenry-part\s*=\s*["']([^"']{1,80})["']/g)].map(m => unescape(m[1]));
+  const entry = {title: title ? unescape(title) : '', note: meta.note || '', meta, rev, links, specsCount, parts};
+  if (key) {
+    if (frameMetaCache.size > 500) frameMetaCache.clear();
+    frameMetaCache.set(key, entry);
+  }
+  return entry;
+}
+
 function frameFrom(folder, file, root = dir, prefix = '') {
   const rel = folder ? `${folder}/${file}` : file;
   const stem = file.replace(/\.html$/i, '');
   const device = Object.keys(DEVICES).find(d => stem.toLowerCase().endsWith('.' + d)) || 'desktop';
   const clean = device === 'desktop' && !stem.toLowerCase().endsWith('.desktop') ? stem : stem.slice(0, stem.lastIndexOf('.'));
-  const {title, note, meta} = head(join(root, rel));
+  const {title, note, meta, rev, links, specsCount, parts} = frameMeta(folder, file, root);
   const [w, h] = DEVICES[device];
-  return {id: prefix + idFor(folder, file), kind: 'page', src: prefix + rel, name: title || pretty(clean), note, caption: captionOf(meta, note), device, w, h, rev: mtime(join(root, rel)), links: linksOf(folder, file, root), specs: specsIn(join(root, rel)).length,
+  return {id: prefix + idFor(folder, file), kind: 'page', src: prefix + rel, name: title || pretty(clean), note, caption: captionOf(meta, note), device, w, h, rev, links: [...links], specs: specsCount, _parts: parts,
     axis: meta.axis || '', wins: meta.wins || '', cost: meta.cost || '', risk: /^(safe|bold)$/i.test(meta.risk || '') ? meta.risk.toLowerCase() : '', ask: (meta.ask || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 4), sketch: /^sketch$/i.test(meta.fidelity || ''), idea: (meta.idea || '').trim()};
 }
 
@@ -684,8 +779,8 @@ function specsIn(path) {
 function readReview() { try { return JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')); } catch { return {frames: {}}; } }
 
 /** The canvas content, read from the folder every time: sections, frames, and the last feedback. */
-function readState({pending = false} = {}) {
-  writeComponents();
+function readState({pending = false, syncComponents = true} = {}) {
+  if (syncComponents) writeComponents();
   const manifest = readManifest(), manifestPath = join(dir, 'canvas.json'), library = libraryDir(manifest);
   const entries = existsSync(dir) ? readdirSync(dir, {withFileTypes: true}).filter(e => !e.name.startsWith('.')).sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})) : [];
   const htmlIn = folder => readdirSync(join(dir, folder), {withFileTypes: true}).filter(f => entryKind(join(dir, folder, f.name), f) === 'file' && /\.html$/i.test(f.name)).map(f => f.name).sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
@@ -762,7 +857,8 @@ function readState({pending = false} = {}) {
     const rel = f.kind === 'pending' ? f.rel : f.src;
     const spec = Array.isArray(planned[rel]) ? planned[rel].map(String).slice(0, 12) : [];
     f.plan = spec.map(p => p.replace(/\s*:\s*\d+\s*$/, '').trim());
-    f.parts = f.kind === 'page' && !s.library ? partsIn(join(dir, f.src)) : [];
+    f.parts = f.kind === 'page' && !s.library ? (Array.isArray(f._parts) ? [...f._parts] : partsIn(join(dir, f.src))) : [];
+    delete f._parts;
   }
   const ids = new Set(sections.flatMap(s => s.frames.map(f => f.id)));
   for (const f of sections.flatMap(s => s.frames)) f.links = (f.links || []).filter(id => ids.has(id) && id !== f.id);
@@ -2020,7 +2116,9 @@ $('share').addEventListener('click', async e => {
   $('share').disabled = false;
   if (r && r.linked && r.url) {
     const done = await copy(r.url);
-    sharePop(done ? 'Seenry link copied' : 'Seenry link', 'It opens this canvas in your Seenry account, kept in sync with this folder. Invite people from there to view and comment.', r.url, [btn('Open', 'soft', () => window.open(r.url, '_blank', 'noopener'))]);
+    const title = r.share ? (done ? 'Share link copied' : 'Share link') : (done ? 'Seenry link copied' : 'Seenry link');
+    const desc = r.share ? 'Anyone with this link can view and comment on this canvas, kept in sync with this folder.' : 'It opens this canvas in your Seenry account, kept in sync with this folder. Invite people from there to view and comment.';
+    sharePop(title, desc, r.url, [btn('Open', 'soft', () => window.open(r.url, '_blank', 'noopener'))]);
   } else if (r && r.linked) {
     sharePop('Seenry did not answer', (r.error || 'The canvas could not reach Seenry') + '. The local address still works on this computer; try again in a moment.', '', []);
   } else {
@@ -2749,8 +2847,34 @@ const studioAssetsAvailable = () => existsSync(STUDIO_JS_ASSET) && existsSync(ST
 const STUDIO_DOC_LIMIT = 1048576;
 const studioDocFile = () => join(dir, 'studio-doc.json');
 
+const DEFAULT_LOCAL_VARIABLES = [
+  {id: 'v-bg', name: 'color/bg', type: 'color', light: '#f7f7f5', dark: '#161618'},
+  {id: 'v-surface', name: 'color/surface', type: 'color', light: '#ffffff', dark: '#1d1d20'},
+  {id: 'v-ink', name: 'color/ink', type: 'color', light: '#141416', dark: '#f0f0f2'},
+  {id: 'v-accent', name: 'color/accent', type: 'color', light: '#1f5f46', dark: '#6ec49e'},
+  {id: 'v-space-4', name: 'space/4', type: 'number', light: '16', dark: '16'},
+  {id: 'v-rad-lg', name: 'radius/lg', type: 'number', light: '12', dark: '12'},
+];
+
+function normalizeLocalStudioDoc(doc, fallbackTitle = 'Seenry canvas') {
+  const pages = Array.isArray(doc?.pages) && doc.pages.length ? doc.pages : [{id: 'page-1', name: 'Canvas', choose: false, nodes: []}];
+  const activePageId = pages.some(p => p?.id === doc?.activePageId) ? doc.activePageId : pages[0].id;
+  return {
+    ...doc,
+    schemaVersion: 2,
+    schema: 2,
+    title: String(doc?.title || fallbackTitle || 'Seenry canvas'),
+    activePageId,
+    pages,
+    variables: Array.isArray(doc?.variables) ? doc.variables : DEFAULT_LOCAL_VARIABLES.map(v => ({...v})),
+    fonts: Array.isArray(doc?.fonts) && doc.fonts.length ? doc.fonts : ['Inter'],
+    comments: Array.isArray(doc?.comments) ? doc.comments : [],
+    snapshots: Array.isArray(doc?.snapshots) ? doc.snapshots : [],
+  };
+}
+
 function defaultLocalStudioDoc() {
-  const state = readState({pending: true});
+  const state = readState({pending: true, syncComponents: false});
   const pages = state.sections.filter(s => !s.system && !s.reference && !s.archived).map(s => ({
     id: s.id,
     name: s.name,
@@ -2759,27 +2883,31 @@ function defaultLocalStudioDoc() {
       id: f.id,
       type: 'screen',
       name: f.name,
-      x: idx * (f.w + 80),
-      y: 0,
+      x: 80 + idx * (f.w + 80),
+      y: 80,
       w: f.w,
       h: f.h,
+      radius: 12,
+      opacity: 1,
+      visible: true,
       src: '/' + f.src,
+      png: null,
       device: f.device,
       note: f.note || '',
       sectionId: s.id,
       choose: Boolean(s.choose),
+      layout: {mode: 'none', gap: 0, padding: 0, align: 'start', justify: 'start', widthMode: 'fixed', heightMode: 'fixed', clip: true},
+      children: [],
     })),
   }));
+  const resolvedPages = pages.length ? pages : [{id: 'page-1', name: 'Canvas', choose: false, nodes: []}];
   return {
     version: 1,
-    doc: {
-      schema: 2,
+    doc: normalizeLocalStudioDoc({
       title: state.title || 'Seenry canvas',
-      pages: pages.length ? pages : [{id: 'page-1', name: 'Canvas', choose: false, nodes: []}],
-      variables: [],
-      fonts: ['Inter'],
-      comments: [],
-    },
+      activePageId: resolvedPages[0].id,
+      pages: resolvedPages,
+    }, state.title || 'Seenry canvas'),
   };
 }
 
@@ -2789,10 +2917,10 @@ function readLocalStudioDoc() {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
     if (parsed && typeof parsed === 'object' && parsed.doc && typeof parsed.doc === 'object') {
-      return {version: Number(parsed.version) || 1, doc: parsed.doc};
+      return {version: Number(parsed.version) || 1, doc: normalizeLocalStudioDoc(parsed.doc)};
     }
     if (parsed && typeof parsed === 'object' && Array.isArray(parsed.pages)) {
-      return {version: Number(parsed._version) || 1, doc: parsed};
+      return {version: Number(parsed._version) || 1, doc: normalizeLocalStudioDoc(parsed)};
     }
   } catch {
     try { renameSync(file, `${file}.corrupt-${Date.now()}`); } catch {}
@@ -2803,13 +2931,15 @@ function readLocalStudioDoc() {
 function writeLocalStudioDoc(payload) {
   const current = readLocalStudioDoc();
   const nextVersion = (Number(current.version) || 1) + 1;
-  const doc = payload && typeof payload === 'object' && payload.doc && typeof payload.doc === 'object' ? payload.doc : payload;
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Invalid studio document');
+  const rawDoc = payload && typeof payload === 'object' && payload.doc && typeof payload.doc === 'object' ? payload.doc : payload;
+  if (!rawDoc || typeof rawDoc !== 'object' || Array.isArray(rawDoc)) throw new Error('Invalid studio document');
+  const doc = normalizeLocalStudioDoc(rawDoc, current.doc?.title || 'Seenry canvas');
   const envelope = {version: nextVersion, updatedAt: new Date().toISOString(), doc};
   const serialized = JSON.stringify(envelope, null, 2) + '\n';
   if (Buffer.byteLength(serialized, 'utf8') > STUDIO_DOC_LIMIT) throw new Error('Studio document exceeds 1 MB limit');
   writeAtomic(studioDocFile(), serialized);
-  return envelope;
+  const hash = createHash('sha256').update(serialized, 'utf8').digest('hex');
+  return {...envelope, hash};
 }
 
 function studioShellHtml(title = 'Seenry Canvas Studio') {
@@ -2829,27 +2959,88 @@ function studioShellHtml(title = 'Seenry Canvas Studio') {
 </html>`;
 }
 
-function serve(port, attempts = 20) {
+function buildStaticAsset(filePath, contentType, {compress = true, cacheControl = 'public, max-age=3600'} = {}) {
+  if (!existsSync(filePath)) return null;
+  const raw = readFileSync(filePath);
+  const hash = createHash('sha256').update(raw).digest('hex').slice(0, 16);
+  const gz = compress ? gzipSync(raw, {level: 6}) : null;
+  return {raw, gz, type: contentType, etag: `"${hash}"`, etagGz: gz ? `"${hash}-gz"` : null, cacheControl};
+}
+
+function serve(initialPort, attempts = 20) {
   if (!existsSync(dir)) init();
   writeFoundations();
+  // Pre-load & gzip studio bundle assets once in memory with strong ETag + 304 support (zero per-request readFileSync/compression).
+  const assetCache = new Map();
+  const studioJs = buildStaticAsset(STUDIO_JS_ASSET, TYPES['.js']);
+  const studioCss = buildStaticAsset(STUDIO_CSS_ASSET, TYPES['.css']);
+  if (studioJs) assetCache.set('/_seenry/studio.js', studioJs);
+  if (studioCss) assetCache.set('/_seenry/studio.css', studioCss);
+
   // Saves reach the page the moment they land: a folder watch pushes a server-sent event, and the page polls only as a fallback.
-  const listeners = new Set(), changed = new Set(); let pushTimer = 0;
-  const push = () => { const files = [...changed].slice(0, 50); changed.clear(); for (const res of listeners) { try { res.write(`data: ${JSON.stringify({files})}\n\n`); } catch {} } };
-  try {
-    watch(dir, {recursive: true}, (event, name) => {
-      const rel = String(name || '').split(sep).join('/');
-      if (!rel || rel.split('/').some(part => part.startsWith('.') && part !== '.activity.jsonl')) return;
-      changed.add(rel); clearTimeout(pushTimer); pushTimer = setTimeout(push, 30);
-    }).on('error', () => {});
-  } catch {}
-  setInterval(() => { for (const res of listeners) { try { res.write(': still here\n\n'); } catch {} } }, 25000).unref();
+  const listeners = new Set(), changed = new Set();
+  let pushTimer = 0, watcher = null, heartbeat = null, watchActive = false, componentsDirty = false;
+  let lastSelfStudioHash = '', suppressStudioDocUntil = 0;
+  let currentPort = initialPort, remaining = attempts, cleaned = false;
+
+  const push = () => {
+    const files = [...changed].slice(0, 50);
+    changed.clear();
+    if (!files.length) return;
+    const payload = `data: ${JSON.stringify({files})}\n\n`;
+    for (const res of listeners) { try { res.write(payload); } catch {} }
+  };
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearTimeout(pushTimer); pushTimer = 0;
+    if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+    if (watcher) { try { watcher.close(); } catch {} watcher = null; }
+    for (const res of listeners) { try { res.end(); } catch {} }
+    listeners.clear();
+    try { server.close(); } catch {}
+    try {
+      const stored = JSON.parse(readFileSync(pidFile, 'utf8'));
+      if (stored?.pid === process.pid) rmSync(pidFile, {force: true});
+    } catch {}
+  };
+
   const server = createServer((req, res) => {
-    const send = (code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}); res.end(body); };
+    const send = (code, body, type = 'text/plain; charset=utf-8', extraHeaders = {}) => {
+      res.writeHead(code, {'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extraHeaders});
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    const sendCachedAsset = asset => {
+      if (!asset) return send(404, 'Not found');
+      const useGz = Boolean(asset.gz) && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+      const etag = useGz ? asset.etagGz : asset.etag;
+      const body = useGz ? asset.gz : asset.raw;
+      const headers = {
+        'content-type': asset.type,
+        'cache-control': asset.cacheControl,
+        'etag': etag,
+        'x-content-type-options': 'nosniff',
+        ...(asset.gz ? {'vary': 'Accept-Encoding'} : {}),
+        ...(useGz ? {'content-encoding': 'gzip'} : {}),
+      };
+      const inm = String(req.headers['if-none-match'] || '');
+      if (inm) {
+        const tags = inm.split(',').map(s => s.trim());
+        if (tags.includes('*') || tags.includes(etag) || tags.includes(asset.etag) || (asset.etagGz && tags.includes(asset.etagGz))) {
+          res.writeHead(304, headers);
+          res.end();
+          return;
+        }
+      }
+      headers['content-length'] = String(body.length);
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
     const host = String(req.headers.host || '');
     // Only this machine's browser talks to the canvas: refuse other hosts and cross-site writes.
     if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return send(403, 'Forbidden');
-    let path;
-    try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return send(400, 'Bad request'); }
+    let reqUrl, path;
+    try { reqUrl = new URL(req.url, 'http://x'); path = decodeURIComponent(reqUrl.pathname); } catch { return send(400, 'Bad request'); }
     if (req.method === 'POST' && path === '/feedback') {
       const origin = req.headers.origin;
       if (origin && origin !== `http://${host}`) return send(403, 'Forbidden');
@@ -2864,7 +3055,7 @@ function serve(port, attempts = 20) {
             notes: (Array.isArray(d.notes) ? d.notes : []).slice(0, 200).map(n => ({frame: text(n.frame, 200), target: text(n.target, 160), selector: text(n.selector, 240), text: text(n.text, 2000)})),
             riff: (Array.isArray(d.riff) ? d.riff : []).slice(0, 20).map(r => ({section: text(r.section, 120), frame: text(r.frame, 200)})),
             general: text(d.general, 4000), at: new Date().toISOString()};
-          const state = readState();
+          const state = readState({syncComponents: false});
           const comparisons = decisions(state.sections, clean.picks, String(d.remember || ''));
           if (comparisons.length) {
             clean.comparisons = comparisons;
@@ -2901,7 +3092,17 @@ function serve(port, attempts = 20) {
         try {
           const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           const saved = writeLocalStudioDoc(parsed);
-          changed.add('studio-doc.json'); clearTimeout(pushTimer); pushTimer = setTimeout(push, 15);
+          // Suppress self-echo from fs.watch (and never echo back to the saving tab so in-flight edits aren't clobbered).
+          lastSelfStudioHash = saved.hash;
+          suppressStudioDocUntil = Date.now() + 750;
+          const senderTab = String(req.headers['x-seenry-tab'] || '').trim();
+          if (senderTab) {
+            const payload = `data: ${JSON.stringify({files: ['studio-doc.json'], version: saved.version, source: senderTab})}\n\n`;
+            for (const l of listeners) {
+              if (l.__seenryTab && l.__seenryTab === senderTab) continue;
+              try { l.write(payload); } catch {}
+            }
+          }
           send(200, JSON.stringify({ok: true, version: saved.version, doc: saved.doc}), TYPES['.json']);
         } catch (err) {
           send(400, JSON.stringify({error: err.message || 'Bad request'}), TYPES['.json']);
@@ -2911,6 +3112,7 @@ function serve(port, attempts = 20) {
     }
     if (req.method === 'GET' && path === '/events') {
       res.writeHead(200, {'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', connection: 'keep-alive'});
+      res.__seenryTab = String(reqUrl.searchParams.get('tab') || '').trim();
       res.write('retry: 1000\n\n'); listeners.add(res);
       req.on('close', () => listeners.delete(res));
       return;
@@ -2934,20 +3136,39 @@ function serve(port, attempts = 20) {
       const origin = req.headers.origin;
       if (origin && origin !== `http://${host}`) return send(403, 'Forbidden');
       if (!syncConfig()) return send(200, JSON.stringify({linked: false, available: existsSync(syncScript)}), TYPES['.json']);
-      onlineUrl().then(url => send(200, JSON.stringify({linked: true, url}), TYPES['.json']), error => send(502, JSON.stringify({linked: true, error: error.message}), TYPES['.json']));
+      let body = '';
+      req.on('data', chunk => { body += chunk; if (body.length > 4096) req.destroy(); });
+      req.on('end', () => {
+        let access = 'anyone';
+        if (body.trim()) { try { const parsed = JSON.parse(body); if (parsed?.access === 'account') access = 'account'; } catch {} }
+        onlineShare(access).then(
+          result => send(200, JSON.stringify(result), TYPES['.json']),
+          error => send(502, JSON.stringify({linked: true, error: error.message}), TYPES['.json'])
+        );
+      });
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'Method not allowed');
+    if (path === '/health') {
+      return send(200, JSON.stringify({ok: true, pid: process.pid, port: currentPort}), TYPES['.json']);
+    }
     if (path === '/_seenry/studio.js') {
-      return existsSync(STUDIO_JS_ASSET) ? send(200, readFileSync(STUDIO_JS_ASSET), TYPES['.js']) : send(404, 'Not found');
+      if (!assetCache.has(path) && existsSync(STUDIO_JS_ASSET)) assetCache.set(path, buildStaticAsset(STUDIO_JS_ASSET, TYPES['.js']));
+      return sendCachedAsset(assetCache.get(path));
     }
     if (path === '/_seenry/studio.css') {
-      return existsSync(STUDIO_CSS_ASSET) ? send(200, readFileSync(STUDIO_CSS_ASSET), TYPES['.css']) : send(404, 'Not found');
+      if (!assetCache.has(path) && existsSync(STUDIO_CSS_ASSET)) assetCache.set(path, buildStaticAsset(STUDIO_CSS_ASSET, TYPES['.css']));
+      return sendCachedAsset(assetCache.get(path));
     }
     if (path.startsWith('/_seenry/fonts/')) {
       const name = basename(path), inter = name === 'Inter-latin-opsz.woff2';
-      const font = inter ? join(here, '..', 'assets', 'fonts', name) : join(here, '..', '..', 'seenry', 'assets', 'sheet', name);
-      return (inter || /^runde-(Regular|Medium|Semibold)\.woff2$/.test(name)) && existsSync(font) ? send(200, readFileSync(font), TYPES['.woff2']) : send(404, 'Not found');
+      if (!(inter || /^runde-(Regular|Medium|Semibold)\.woff2$/.test(name))) return send(404, 'Not found');
+      if (!assetCache.has(path)) {
+        const font = inter ? join(here, '..', 'assets', 'fonts', name) : join(here, '..', '..', 'seenry', 'assets', 'sheet', name);
+        const built = buildStaticAsset(font, TYPES['.woff2'], {compress: false, cacheControl: 'public, max-age=86400'});
+        if (built) assetCache.set(path, built);
+      }
+      return sendCachedAsset(assetCache.get(path));
     }
     if (path === '/studio' || path === '/studio/') {
       if (studioAssetsAvailable()) {
@@ -2956,7 +3177,6 @@ function serve(port, attempts = 20) {
       return send(200, page(null), TYPES['.html']);
     }
     if (path === '/') {
-      const reqUrl = new URL(req.url, 'http://x');
       const wantsStudio = reqUrl.searchParams.get('studio') === '1' || reqUrl.searchParams.get('v') === '2';
       const wantsClassic = reqUrl.searchParams.get('classic') === '1' || reqUrl.searchParams.get('embed') === '1';
       if (!wantsClassic && wantsStudio && studioAssetsAvailable()) {
@@ -2965,14 +3185,17 @@ function serve(port, attempts = 20) {
       return send(200, page(null), TYPES['.html']);
     }
     if (path === '/state') {
-      writeComponents();
-      const state = readState({pending: true});
+      if (componentsDirty || !watchActive) {
+        componentsDirty = false;
+        writeComponents();
+      }
+      const state = readState({pending: true, syncComponents: false});
       let edited = false;
       for (const f of state.sections.filter(x => !x.system && !x.reference && !x.archived).flatMap(x => x.frames)) {
         if (f.kind !== 'page') continue;
         const was = seen.get(f.id);
         if (was !== f.rev) {
-          const parts = partsIn(join(dir, f.src)), before = seenParts.get(f.id) || [], added = parts.filter(p => !before.includes(p));
+          const parts = Array.isArray(f.parts) ? f.parts : partsIn(join(dir, f.src)), before = seenParts.get(f.id) || [], added = parts.filter(p => !before.includes(p));
           let chunks = {}; try { chunks = partChunks(readFileSync(join(dir, f.src), 'utf8')); } catch {}
           const rewrote = rewroteParts(seenChunks.get(f.id), chunks);
           if (seenReady) { edited = true; activity(rewrote ? 'warn' : 'edit', rewrote ? `Rewrote ${f.name}: ${rewrote} parts changed in one save. Patch the part that needs it instead` : added.length ? `Added ${added.join(', ')} to ${f.name}` : `${was === undefined ? 'Started' : 'Changed'} ${f.name}`, f.id); }
@@ -2995,18 +3218,58 @@ function serve(port, attempts = 20) {
     if (!file || !existsSync(file) || !statSync(file).isFile()) return send(404, 'Not found');
     send(200, readFileSync(file), TYPES[extname(file).toLowerCase()] || 'application/octet-stream');
   });
+
   server.on('error', error => {
-    if (error.code === 'EADDRINUSE' && attempts > 0) return serve(port + 1, attempts - 1);
+    if (error.code === 'EADDRINUSE' && remaining > 0) {
+      remaining--;
+      currentPort += 1;
+      server.listen(currentPort, '127.0.0.1');
+      return;
+    }
     // Windows reserves whole port ranges (Hyper-V, WinNAT) and answers EACCES inside them: step past the range.
-    if (error.code === 'EACCES' && process.platform === 'win32' && attempts > 0) return serve(port + 101, attempts - 1);
-    console.error(`The canvas could not start: ${error.message}${/EPERM|EACCES/.test(error.code || '') ? ' (binding 127.0.0.1 was refused: a sandbox blocks local servers)' : ''}`); process.exit(1);
+    if (error.code === 'EACCES' && process.platform === 'win32' && remaining > 0) {
+      remaining--;
+      currentPort += 101;
+      server.listen(currentPort, '127.0.0.1');
+      return;
+    }
+    cleanup();
+    console.error(`The canvas could not start: ${error.message}${/EPERM|EACCES/.test(error.code || '') ? ' (binding 127.0.0.1 was refused: a sandbox blocks local servers)' : ''}`);
+    process.exit(1);
   });
-  server.listen(port, '127.0.0.1', () => {
-    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port}));
-    console.log(`Seenry canvas: http://127.0.0.1:${port}/`);
+
+  // Start watcher, heartbeat, and signal handlers ONLY after port binding succeeds so EADDRINUSE retries never leak handles.
+  server.once('listening', () => {
+    try {
+      watcher = watch(dir, {recursive: true}, (event, name) => {
+        const rel = String(name || '').split(sep).join('/');
+        if (!rel || rel.endsWith('.tmp') || rel.split('/').some(part => (part.startsWith('.') && part !== '.activity.jsonl') || part.endsWith('.tmp'))) return;
+        if (rel === 'components.css' || rel === 'tokens.css' || rel === 'fonts.css' || rel === 'canvas.json') {
+          componentsDirty = true;
+        }
+        if (rel === 'studio-doc.json') {
+          let diskHash = '';
+          try { diskHash = createHash('sha256').update(readFileSync(studioDocFile())).digest('hex'); } catch {}
+          if (diskHash && diskHash === lastSelfStudioHash) return;
+          if (!diskHash && Date.now() < suppressStudioDocUntil) return;
+        }
+        changed.add(rel); clearTimeout(pushTimer); pushTimer = setTimeout(push, 50);
+      });
+      watcher.on('error', () => { watchActive = false; });
+      watchActive = true;
+    } catch {
+      watchActive = false;
+    }
+    heartbeat = setInterval(() => { for (const res of listeners) { try { res.write(': still here\n\n'); } catch {} } }, 25000);
+    heartbeat.unref();
+    const onSignal = () => { cleanup(); process.exit(0); };
+    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', onSignal);
+    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port: currentPort}));
+    console.log(`Seenry canvas: http://127.0.0.1:${currentPort}/`);
   });
-  const close = () => { try { rmSync(pidFile, {force: true}); } catch {} process.exit(0); };
-  process.on('SIGINT', close); process.on('SIGTERM', close);
+
+  server.listen(currentPort, '127.0.0.1');
 }
 
 const problemsFile = () => join(dir, '.problems.json');
@@ -3028,13 +3291,16 @@ async function problems(names) {
   for (const f of frames) { const s = stored[f.id]; if (s && s.rev === f.rev) report.push({frame: f.id, src: f.src, from: 'canvas', results: s.results}); else stale.push(f); }
   if (stale.length) {
     await withBrowser(async (browser, base) => {
-      for (const f of stale) {
+      const checked = await runPool(stale, 4, async f => {
         const results = [];
         for (const w of widthsFor(f)) {
           const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, w === 390 ? 844 : f.h, 'light');
           results.push({width: w, problems: await page.evaluate(`(${PROBLEMS_JS})(document, 8)`)});
           await context.close();
         }
+        return {f, results};
+      });
+      for (const {f, results} of checked) {
         writeProblems(f.id, f.rev, results);
         report.push({frame: f.id, src: f.src, from: 'browser', results});
       }
@@ -3383,8 +3649,9 @@ async function update() {
     rmSync(pidFile, {force: true});
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [script, 'serve', dir, '--port', String(info.port)], {detached: true, stdio: ['ignore', log, log]}).unref();
+    closeSync(log);
     let now = null;
-    for (let i = 0; i < 50 && !(now = running()); i++) await new Promise(r => setTimeout(r, 100));
+    for (let i = 0; i < 80 && !((now = running()) && await serverHealthy(now)); i++) await new Promise(r => setTimeout(r, 50));
     if (watching) startSync(join(dirname(script), 'sync.mjs'));
     if (!now) { console.error(`The canvas did not come back. See ${join(dir, '.canvas.log')}, then run "canvas.mjs open".`); return 1; }
     console.log(`Restarted the canvas on the new code: http://127.0.0.1:${now.port}/${now.port === info.port ? '' : ' (a new port: reload the pane at this address)'}. Your screens and feedback are as they were.${watching ? ' Sync to Seenry restarted too.' : ''}`);
@@ -3393,13 +3660,37 @@ async function update() {
   return 0;
 }
 
+async function serverHealthy(info) {
+  if (!info || !info.port) return false;
+  try {
+    const res = await fetch(`http://127.0.0.1:${info.port}/health`, {signal: AbortSignal.timeout(600)});
+    if (res.ok) return true;
+    // Fallback for an older running server process that predates /health.
+    if (res.status === 404) {
+      const st = await fetch(`http://127.0.0.1:${info.port}/state`, {signal: AbortSignal.timeout(600)});
+      return st.ok;
+    }
+    return false;
+  } catch { return false; }
+}
+
 async function startServer() {
   if (!existsSync(dir)) init();
   let info = running();
+  if (info && !(await serverHealthy(info))) {
+    // Recycled OS PID or dead listener: clear stale record and launch a fresh canvas server.
+    try { rmSync(pidFile, {force: true}); } catch {}
+    info = null;
+  }
   if (!info) {
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', dir, '--port', String(port)], {detached: true, stdio: ['ignore', log, log]}).unref();
-    for (let i = 0; i < 40 && !(info = running()); i++) await new Promise(r => setTimeout(r, 100));
+    closeSync(log);
+    for (let i = 0; i < 80; i++) {
+      const candidate = running();
+      if (candidate && await serverHealthy(candidate)) { info = candidate; break; }
+      await new Promise(r => setTimeout(r, 50));
+    }
     if (info) info.started = true;
   }
   return info;
@@ -3566,15 +3857,48 @@ function pickFrames(state, names) {
   return hits;
 }
 
+async function runPool(items, concurrency, worker) {
+  const results = new Array(items.length);
+  if (!items.length) return results;
+  let next = 0;
+  const count = Math.max(1, Math.min(concurrency, items.length));
+  await Promise.all(Array.from({length: count}, async () => {
+    while (next < items.length) {
+      const idx = next++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }));
+  return results;
+}
+
+async function launchChromium(chromium) {
+  if (process.env.SEENRY_CHROME_PATH) {
+    return chromium.launch({headless: true, executablePath: process.env.SEENRY_CHROME_PATH});
+  }
+  try {
+    return await chromium.launch({headless: true});
+  } catch (err) {
+    if (/Executable doesn't exist/i.test(String(err?.message || ''))) {
+      try { return await chromium.launch({headless: true, channel: 'chrome'}); } catch {}
+    }
+    throw err;
+  }
+}
+
 async function withBrowser(fn) {
   const playwright = await loadPlaywright();
   if (!playwright) { console.error('This command needs Playwright: npm i -D playwright && npx playwright install chromium, or pass --playwright <path to playwright/index.mjs>.'); process.exit(2); }
   const chromium = playwright.chromium || playwright.default?.chromium;
   const info = await startServer();
   if (!info) { console.error('The canvas did not start; see .canvas.log.'); process.exit(1); }
-  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
-  try { return await fn(browser, `http://127.0.0.1:${info.port}/`); }
-  finally { await browser.close(); if (info.started) { try { process.kill(info.pid); } catch {} rmSync(pidFile, {force: true}); } }
+  let browser = null;
+  try {
+    browser = await launchChromium(chromium);
+    return await fn(browser, `http://127.0.0.1:${info.port}/`);
+  } finally {
+    if (browser) { try { await browser.close(); } catch {} }
+    if (info.started) { try { process.kill(info.pid); } catch {} rmSync(pidFile, {force: true}); }
+  }
 }
 
 async function openPage(browser, url, width, height, mode, scale = 1) {
@@ -3582,8 +3906,9 @@ async function openPage(browser, url, width, height, mode, scale = 1) {
   const page = await context.newPage();
   await page.goto(url, {waitUntil: 'load'});
   if (mode === 'dark') await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(150);
+  await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]));
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForTimeout(40);
   // Judge the settled screen: an entrance caught mid-flight reads as faded text and fails contrast for no reason.
   await page.evaluate(() => { for (const a of document.getAnimations()) { const t = a.effect?.getComputedTiming?.(); if (t && Number.isFinite(t.endTime)) { try { a.finish(); } catch {} } } });
   return {context, page};
@@ -3593,21 +3918,24 @@ const modesFor = () => { const m = flag('mode', 'light'); return m === 'both' ? 
 const devicesFor = f => { const d = flag('device'); if (!d || f.device === 'image') return [[f.device, f.w, f.h]]; return (d === 'all' ? ['phone', 'tablet', 'desktop'] : d.split(',')).filter(x => DEVICES[x]).map(x => [x, ...DEVICES[x]]); };
 
 async function render(names) {
-  const state = readState(), frames = pickFrames(state, names), out = resolve(flag('out', join(dir, '.renders'))), scale = Number(flag('scale', 1)), shots = [];
+  const state = readState(), frames = pickFrames(state, names), out = resolve(flag('out', join(dir, '.renders'))), scale = Number(flag('scale', 1));
   for (const f of frames.slice(0, 6)) activity('look', `Looking at ${f.name}`, f.id);
   mkdirSync(out, {recursive: true});
+  const jobs = [];
+  for (const f of frames) for (const mode of modesFor()) for (const [device, w, h] of devicesFor(f)) jobs.push({f, mode, device, w, h});
+  let shots = [];
   await withBrowser(async (browser, base) => {
-    for (const f of frames) for (const mode of modesFor()) for (const [device, w, h] of devicesFor(f)) {
+    shots = await runPool(jobs, 4, async ({f, mode, device, w, h}) => {
       const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, mode, scale);
       const file = join(out, `${safe(f.id)}.${device}.${mode}.png`);
       const snap = join(dir, '.history', 'snapshots', `${safe(f.id)}.${device}.${mode}.png`);
-      await page.screenshot({path: file, fullPage: true});
+      const buf = await page.screenshot({path: file, fullPage: true});
       mkdirSync(dirname(snap), {recursive: true});
       if (existsSync(snap)) renameSync(snap, snap.replace(/\.png$/, '.prev.png'));
-      writeFileSync(snap, readFileSync(file));
-      shots.push({frame: f.id, device, mode, file});
+      writeFileSync(snap, buf);
       await context.close();
-    }
+      return {frame: f.id, device, mode, file};
+    });
   });
   if (json) console.log(JSON.stringify(shots, null, 2)); else for (const s of shots) console.log(`${s.frame}  ${s.device} ${s.mode}  ${s.file}`);
 }
@@ -3658,31 +3986,6 @@ async function verify(names) {
   activity('check', `Checking ${frames.length === 1 ? frames[0].name : frames.length + ' screens'}`, frames.length === 1 ? frames[0].id : '');
   const known = new Set(state.sections.flatMap(s => s.frames.map(f => f.src)));
   const find = id => { for (const s of state.sections) for (const f of s.frames) if (f.id === id) return {section: s, frame: f}; return null; };
-  await withBrowser(async (browser, base) => {
-    for (const f of frames) {
-      const [[device, w, h]] = devicesFor(f);
-      for (const mode of ['light', 'dark']) {
-        const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, mode);
-        const data = await page.evaluate(analyzeFrame, {width: w});
-        for (const i of data.issues) if (mode === 'light' || i.kind === 'contrast') issues.push({frame: f.id, mode, ...i});
-        if (mode === 'light') {
-          for (const n of data.nodes) {
-            if (n.href && !/^([a-z]+:|#|\/)/i.test(n.href) && /\.html(?:[#?].*)?$/i.test(n.href)) {
-              const target = resolve(dir, dirname(f.src), n.href.replace(/[#?].*$/, ''));
-              if (!existsSync(target)) issues.push({frame: f.id, mode, severity: 'error', kind: 'link', selector: n.selector, message: `Links to ${n.href}, which does not exist`});
-              else if (!known.has(relative(dir, target).split(sep).join('/'))) issues.push({frame: f.id, mode, severity: 'warn', kind: 'link', selector: n.selector, message: `Links to ${n.href}, which is not on the canvas (archived?)`});
-            }
-            // Options are meant to differ from each other, so they never count as drift.
-            const key = n.classes[0]; if (!key || find(f.id)?.section.choose) continue;
-            const look = ['font-size', 'font-weight', 'color', 'background', 'padding', 'radius'].map(k => n.styles[k]?.value || '-').join(' | ');
-            const group = key + ' @' + device;
-            ((byClass[group] = byClass[group] || {})[look] = byClass[group][look] || new Set()).add(f.id);
-          }
-        }
-        await context.close();
-      }
-    }
-  });
   // Options are where a design is first shown, so the study behind them is checked here: a teardown with measurements,
   // each option put beside a reference, and the execution bar on desktop screens. Showing options composed from memory
   // was the top failure in testing. A wireframe stage (set in canvas.json) is exempt: it has no look to study yet.
@@ -3692,93 +3995,131 @@ async function verify(names) {
   // What a weaker model skips unless a script holds it: the one idea in a line, a real image in the hero of every
   // sketch, and that image or its motif coming back below the hero once the pick is a full page.
   const sketches = drawn ? optionFrames.filter(f => f.sketch) : [], pages = drawn ? frames.filter(f => !f.sketch && f.idea && !find(f.id)?.section.choose) : [];
-  for (const f of sketches) if (f.idea.split(/\s+/).filter(Boolean).length < 6) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'idea', selector: 'meta[name=seenry-idea]', message: `${f.idea ? `Its idea line is ${f.idea.split(/\s+/).length} words (needs 6 or more)` : 'No idea line (needs 1)'}. Add to the <head> of ${f.src}: <meta name="seenry-idea" content="<the idea that carries the whole page>; <how the hero image and the interface meet>">`});
-  if (bar?.collectHero && (sketches.length || pages.length)) {
-    const seenry = resolve(dir, '..'), imageScript = relative(process.cwd(), join(here, '..', '..', 'seenry', 'scripts', 'image.mjs')), jobs = relative(process.cwd(), join(dir, 'img', 'jobs.json'));
-    const pending = existsSync(join(seenry, 'images.pending'));
-    const own = url => { try { const file = resolve(dir, '.' + decodeURIComponent(new URL(url).pathname)); return file.startsWith(dir + sep) && existsSync(file); } catch { return false; } };
-    await withBrowser(async (browser, base) => {
-      for (const f of [...sketches, ...pages]) {
-        const [[, w, h]] = devicesFor(f); if (w < 1200) continue;
-        const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, 'light');
-        const hero = bar.judgeHero(await page.evaluate(bar.collectHero), {sketch: f.sketch, full: !f.sketch, own});
+  const heroIds = new Set([...sketches, ...pages].map(f => f.id));
+  const execIds = new Set(optionFrames.map(f => f.id));
+  const heroCollected = new Map(), execCollected = new Map();
+
+  // Launch a single Playwright browser instance for ALL phases of verify (light/dark analysis, hero check, execution bar, teardown crops, and pair screenshots).
+  await withBrowser(async (browser, base) => {
+    const inspected = await runPool(frames, 4, async f => {
+      const [[device, w, h]] = devicesFor(f);
+      const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, 'light');
+      try {
+        const lightData = await page.evaluate(analyzeFrame, {width: w});
+        const heroRaw = (bar?.collectHero && heroIds.has(f.id) && w >= 1200) ? await page.evaluate(bar.collectHero) : null;
+        const execRaw = (bar && execIds.has(f.id) && w >= 1200) ? await page.evaluate(bar.collectExecution) : null;
+        // Toggle dark theme in-place on the already-loaded page to avoid a second full page load + context boot.
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await page.evaluate(() => { for (const a of document.getAnimations()) { const t = a.effect?.getComputedTiming?.(); if (t && Number.isFinite(t.endTime)) { try { a.finish(); } catch {} } } });
+        const darkData = await page.evaluate(analyzeFrame, {width: w});
+        return {f, device, w, h, lightData, darkData, heroRaw, execRaw};
+      } finally {
         await context.close();
+      }
+    });
+
+    for (const {f, device, lightData, darkData, heroRaw, execRaw} of inspected) {
+      if (heroRaw !== null) heroCollected.set(f.id, heroRaw);
+      if (execRaw !== null) execCollected.set(f.id, execRaw);
+      for (const i of lightData.issues) issues.push({frame: f.id, mode: 'light', ...i});
+      for (const n of lightData.nodes) {
+        if (n.href && !/^([a-z]+:|#|\/)/i.test(n.href) && /\.html(?:[#?].*)?$/i.test(n.href)) {
+          const target = resolve(dir, dirname(f.src), n.href.replace(/[#?].*$/, ''));
+          if (!existsSync(target)) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'link', selector: n.selector, message: `Links to ${n.href}, which does not exist`});
+          else if (!known.has(relative(dir, target).split(sep).join('/'))) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'link', selector: n.selector, message: `Links to ${n.href}, which is not on the canvas (archived?)`});
+        }
+        // Options are meant to differ from each other, so they never count as drift.
+        const key = n.classes[0]; if (!key || find(f.id)?.section.choose) continue;
+        const look = ['font-size', 'font-weight', 'color', 'background', 'padding', 'radius'].map(k => n.styles[k]?.value || '-').join(' | ');
+        const group = key + ' @' + device;
+        ((byClass[group] = byClass[group] || {})[look] = byClass[group][look] || new Set()).add(f.id);
+      }
+      for (const i of darkData.issues) if (i.kind === 'contrast') issues.push({frame: f.id, mode: 'dark', ...i});
+    }
+
+    for (const f of sketches) if (f.idea.split(/\s+/).filter(Boolean).length < 6) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'idea', selector: 'meta[name=seenry-idea]', message: `${f.idea ? `Its idea line is ${f.idea.split(/\s+/).length} words (needs 6 or more)` : 'No idea line (needs 1)'}. Add to the <head> of ${f.src}: <meta name="seenry-idea" content="<the idea that carries the whole page>; <how the hero image and the interface meet>">`});
+    if (bar?.collectHero && (sketches.length || pages.length)) {
+      const seenry = resolve(dir, '..'), imageScript = relative(process.cwd(), join(here, '..', '..', 'seenry', 'scripts', 'image.mjs')), jobs = relative(process.cwd(), join(dir, 'img', 'jobs.json'));
+      const pending = existsSync(join(seenry, 'images.pending'));
+      const own = url => { try { const file = resolve(dir, '.' + decodeURIComponent(new URL(url).pathname)); return file.startsWith(dir + sep) && existsSync(file); } catch { return false; } };
+      for (const f of [...sketches, ...pages]) {
+        const heroRaw = heroCollected.get(f.id);
+        if (!heroRaw) continue;
+        const hero = bar.judgeHero(heroRaw, {sketch: f.sketch, full: !f.sketch, own});
         for (const m of hero.noImage) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'hero-image', selector: 'img', message: `No generated or own image in the hero: ${m}. ${pending ? `Images are still generating. Run: node ${imageScript} --wait   then verify again.` : `Write one art-directed job for it in ${jobs} (fields: node ${imageScript} --template), run: node ${imageScript} --batch ${jobs} --background   then place the file in the hero as an <img> or a background and run verify again.`}`});
         for (const m of hero.small || []) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'hero-size', selector: 'img', message: `The photograph is boxed in: ${m}. Then run: node ${relative(process.cwd(), fileURLToPath(import.meta.url))} verify ${f.id}`});
         for (const m of hero.noReturn) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'idea-return', selector: 'section', message: `The idea stops at the hero: ${m}. Then run: node ${relative(process.cwd(), fileURLToPath(import.meta.url))} verify ${f.id}`});
         for (const m of hero.notes) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'idea-return', selector: 'section', message: m});
       }
-    });
-  }
-  if (optionFrames.length && drawn) {
-    const seenry = resolve(dir, '..'), tearFile = join(seenry, 'teardown.md');
-    // With no teardown yet, verify writes one: full-size crops of up to three references and a section each to fill in.
-    let tear = existsSync(tearFile) ? readFileSync(tearFile, 'utf8') : '', started = 0;
-    if (studio && !tear.trim()) {
-      const td = await seenryScript('teardown.mjs'), images = d => existsSync(d) ? readdirSync(d).filter(n => /\.(png|jpe?g|webp|avif)$/i.test(n)).sort().map(n => join(d, n)) : [];
-      const inputs = [...images(join(seenry, 'level')), ...images(join(dir, 'refs'))].slice(0, 3);
-      if (td && inputs.length) { await withBrowser(async browser => { started = (await td.prepareTeardown({dir: seenry, inputs, browser})).length; }); tear = readFileSync(tearFile, 'utf8'); }
     }
-    const problems = !studio ? [] : bar ? bar.teardownProblems(tear) : !tear.trim() ? ['it does not exist'] : tear.length < 900 ? ['it is too short to hold measurements per reference'] : [];
-    if (problems.length) issues.push({frame: find(optionFrames[0].id).section.id, mode: 'light', severity: 'error', kind: 'teardown', selector: relative(process.cwd(), tearFile), message: started
-      ? `Fill in ${relative(process.cwd(), tearFile)}: it was just written with ${started} reference sections, and their full-size crops are in ${relative(process.cwd(), join(dir, 'refs', 'crops'))}. Open each crop and replace every __ with a count or a measurement.`
-      : `Finish ${relative(process.cwd(), tearFile)} before any option is shown: ${problems.join('; ')}.${existsSync(join(dir, 'refs')) && readdirSync(join(dir, 'refs')).some(n => /\.(png|jpe?g|webp|avif)$/i.test(n)) || existsSync(join(seenry, 'level')) ? '' : ` Save two or more reference screens to ${relative(process.cwd(), join(dir, 'refs'))} first; verify then writes the crops and the sections to fill in.`}`});
-    const hasRefs = [join(dir, 'refs'), join(seenry, 'level')].some(d => existsSync(d) && readdirSync(d).some(f => /\.(png|jpe?g|webp|avif)$/i.test(f)));
-    // Each option is put beside its references here, so nobody has to remember to: the ones compose.md names, else
-    // the first level image and the first reference. A pair is redone only when the screen changed after it.
-    const refFiles = d => existsSync(d) ? readdirSync(d).filter(n => /\.(png|jpe?g|webp|avif)$/i.test(n)).sort().map(n => join(d, n)) : [];
-    const composeText = existsSync(join(seenry, 'compose.md')) ? readFileSync(join(seenry, 'compose.md'), 'utf8').toLowerCase() : '';
-    const allRefs = [...refFiles(join(seenry, 'level')), ...refFiles(join(dir, 'refs'))];
-    const asWord = s => new RegExp(`(^|[^a-z0-9-])${s.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9-])`);
-    const namedRefs = allRefs.filter(p => asWord(basename(p)).test(composeText) || (basename(p, extname(p)).length >= 4 && asWord(basename(p, extname(p))).test(composeText)));
-    const pairWith = (namedRefs.length ? namedRefs : [refFiles(join(seenry, 'level'))[0], refFiles(join(dir, 'refs'))[0]].filter(Boolean)).slice(0, 2);
-    if (hasRefs && judged) for (const f of optionFrames) {
-      const src = join(dir, f.src), changed = existsSync(src) ? statSync(src).mtimeMs : 0;
-      for (const ref of pairWith) {
-        const had = readPairs().find(e => e.frame === f.id && e.reference === basename(ref));
-        if (had && had.verdict && !had.verdict.skipped && Date.parse(had.at || 0) >= changed) continue;
-        const r = await pairCore(f, ref);
-        if (r.error) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'pair', selector: basename(ref), message: r.error});
+    if (optionFrames.length && drawn) {
+      const seenry = resolve(dir, '..'), tearFile = join(seenry, 'teardown.md');
+      // With no teardown yet, verify writes one: full-size crops of up to three references and a section each to fill in.
+      let tear = existsSync(tearFile) ? readFileSync(tearFile, 'utf8') : '', started = 0;
+      if (studio && !tear.trim()) {
+        const td = await seenryScript('teardown.mjs'), images = d => existsSync(d) ? readdirSync(d).filter(n => /\.(png|jpe?g|webp|avif)$/i.test(n)).sort().map(n => join(d, n)) : [];
+        const inputs = [...images(join(seenry, 'level')), ...images(join(dir, 'refs'))].slice(0, 3);
+        if (td && inputs.length) { started = (await td.prepareTeardown({dir: seenry, inputs, browser})).length; tear = readFileSync(tearFile, 'utf8'); }
       }
-    }
-    // The skill's worked example is a path to copy, not a page: a blind run copied it move for move. Each desktop option
-    // is put beside the example's screenshot too, unless the brief is the example's own product.
-    const exampleShot = join(here, '..', '..', 'seenry', 'assets', 'examples', 'waterline', 'waterline-example.jpg');
-    const briefText = [join(seenry, 'brief.md'), join(seenry, 'BRIEF.md')].filter(existsSync).map(p => readFileSync(p, 'utf8')).join('\n');
-    if (existsSync(exampleShot) && judged && !/ledgerline/i.test(briefText)) for (const f of optionFrames) {
-      const [[, w]] = devicesFor(f); if (w < 1200) continue;
-      const src = join(dir, f.src), changed = existsSync(src) ? statSync(src).mtimeMs : 0;
-      const had = readPairs().find(e => e.frame === f.id && e.reference === basename(exampleShot));
-      if (had && had.verdict && !had.verdict.skipped && Date.parse(had.at || 0) >= changed) continue;
-      const r = await pairCore(f, exampleShot, {example: true});
-      if (r.error) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'pair', selector: basename(exampleShot), message: r.error});
-    }
-    // A pair render is only evidence once someone other than the builder has judged it: a yes to "reskin" or
-    // "less finished" blocks the option until it is fixed and paired again.
-    const judge = await seenryScript('judge_pair.mjs'), pairs = readPairs().filter(e => optionFrames.some(f => f.id === e.frame));
-    for (const e of judged ? pairs : []) {
-      const src = join(dir, find(e.frame)?.frame.src || ''), stale = existsSync(src) && statSync(src).mtimeMs > Date.parse(e.at || 0);
-      if (judge?.blocked(e.verdict)) issues.push({frame: e.frame, mode: 'light', severity: 'error', kind: 'pair-verdict', selector: e.reference, message: judge.pairBlocks([e])[0] + (stale ? ' The screen changed since: pair it again for a new verdict.' : '')});
-      else if (!e.verdict || e.verdict.skipped) issues.push({frame: e.frame, mode: 'light', severity: 'warn', kind: 'pair-verdict', selector: e.reference, message: `Paired with ${e.reference} but not judged (${e.verdict?.skipped || 'no verdict'}): the pair image is yours to look at, the verdict is not yours to give. Run pair again where a model CLI is available.`});
-      else if (stale) issues.push({frame: e.frame, mode: 'light', severity: 'warn', kind: 'pair-verdict', selector: e.reference, message: `Changed since it was paired with ${e.reference}: pair it again.`});
-    }
-    if (bar) {
-      const level = existsSync(join(seenry, 'level.md')) ? readFileSync(join(seenry, 'level.md'), 'utf8') : '';
-      const allow = ((level.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').split(',').map(s => s.trim()).filter(Boolean);
-      await withBrowser(async (browser, base) => {
+      const problems = !studio ? [] : bar ? bar.teardownProblems(tear) : !tear.trim() ? ['it does not exist'] : tear.length < 900 ? ['it is too short to hold measurements per reference'] : [];
+      if (problems.length) issues.push({frame: find(optionFrames[0].id).section.id, mode: 'light', severity: 'error', kind: 'teardown', selector: relative(process.cwd(), tearFile), message: started
+        ? `Fill in ${relative(process.cwd(), tearFile)}: it was just written with ${started} reference sections, and their full-size crops are in ${relative(process.cwd(), join(dir, 'refs', 'crops'))}. Open each crop and replace every __ with a count or a measurement.`
+        : `Finish ${relative(process.cwd(), tearFile)} before any option is shown: ${problems.join('; ')}.${existsSync(join(dir, 'refs')) && readdirSync(join(dir, 'refs')).some(n => /\.(png|jpe?g|webp|avif)$/i.test(n)) || existsSync(join(seenry, 'level')) ? '' : ` Save two or more reference screens to ${relative(process.cwd(), join(dir, 'refs'))} first; verify then writes the crops and the sections to fill in.`}`});
+      const hasRefs = [join(dir, 'refs'), join(seenry, 'level')].some(d => existsSync(d) && readdirSync(d).some(f => /\.(png|jpe?g|webp|avif)$/i.test(f)));
+      // Each option is put beside its references here, so nobody has to remember to: the ones compose.md names, else
+      // the first level image and the first reference. A pair is redone only when the screen changed after it.
+      const refFiles = d => existsSync(d) ? readdirSync(d).filter(n => /\.(png|jpe?g|webp|avif)$/i.test(n)).sort().map(n => join(d, n)) : [];
+      const composeText = existsSync(join(seenry, 'compose.md')) ? readFileSync(join(seenry, 'compose.md'), 'utf8').toLowerCase() : '';
+      const allRefs = [...refFiles(join(seenry, 'level')), ...refFiles(join(dir, 'refs'))];
+      const asWord = s => new RegExp(`(^|[^a-z0-9-])${s.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9-])`);
+      const namedRefs = allRefs.filter(p => asWord(basename(p)).test(composeText) || (basename(p, extname(p)).length >= 4 && asWord(basename(p, extname(p))).test(composeText)));
+      const pairWith = (namedRefs.length ? namedRefs : [refFiles(join(seenry, 'level'))[0], refFiles(join(dir, 'refs'))[0]].filter(Boolean)).slice(0, 2);
+      if (hasRefs && judged) for (const f of optionFrames) {
+        const src = join(dir, f.src), changed = existsSync(src) ? statSync(src).mtimeMs : 0;
+        for (const ref of pairWith) {
+          const had = readPairs().find(e => e.frame === f.id && e.reference === basename(ref));
+          if (had && had.verdict && !had.verdict.skipped && Date.parse(had.at || 0) >= changed) continue;
+          const r = await pairCore(f, ref, {browser, base});
+          if (r.error) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'pair', selector: basename(ref), message: r.error});
+        }
+      }
+      // The skill's worked example is a path to copy, not a page: a blind run copied it move for move. Each desktop option
+      // is put beside the example's screenshot too, unless the brief is the example's own product.
+      const exampleShot = join(here, '..', '..', 'seenry', 'assets', 'examples', 'waterline', 'waterline-example.jpg');
+      const briefText = [join(seenry, 'brief.md'), join(seenry, 'BRIEF.md')].filter(existsSync).map(p => readFileSync(p, 'utf8')).join('\n');
+      if (existsSync(exampleShot) && judged && !/ledgerline/i.test(briefText)) for (const f of optionFrames) {
+        const [[, w]] = devicesFor(f); if (w < 1200) continue;
+        const src = join(dir, f.src), changed = existsSync(src) ? statSync(src).mtimeMs : 0;
+        const had = readPairs().find(e => e.frame === f.id && e.reference === basename(exampleShot));
+        if (had && had.verdict && !had.verdict.skipped && Date.parse(had.at || 0) >= changed) continue;
+        const r = await pairCore(f, exampleShot, {example: true, browser, base});
+        if (r.error) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: 'pair', selector: basename(exampleShot), message: r.error});
+      }
+      // A pair render is only evidence once someone other than the builder has judged it: a yes to "reskin" or
+      // "less finished" blocks the option until it is fixed and paired again.
+      const judge = await seenryScript('judge_pair.mjs'), pairs = readPairs().filter(e => optionFrames.some(f => f.id === e.frame));
+      for (const e of judged ? pairs : []) {
+        const src = join(dir, find(e.frame)?.frame.src || ''), stale = existsSync(src) && statSync(src).mtimeMs > Date.parse(e.at || 0);
+        if (judge?.blocked(e.verdict)) issues.push({frame: e.frame, mode: 'light', severity: 'error', kind: 'pair-verdict', selector: e.reference, message: judge.pairBlocks([e])[0] + (stale ? ' The screen changed since: pair it again for a new verdict.' : '')});
+        else if (!e.verdict || e.verdict.skipped) issues.push({frame: e.frame, mode: 'light', severity: 'warn', kind: 'pair-verdict', selector: e.reference, message: `Paired with ${e.reference} but not judged (${e.verdict?.skipped || 'no verdict'}): the pair image is yours to look at, the verdict is not yours to give. Run pair again where a model CLI is available.`});
+        else if (stale) issues.push({frame: e.frame, mode: 'light', severity: 'warn', kind: 'pair-verdict', selector: e.reference, message: `Changed since it was paired with ${e.reference}: pair it again.`});
+      }
+      if (bar) {
+        const level = existsSync(join(seenry, 'level.md')) ? readFileSync(join(seenry, 'level.md'), 'utf8') : '';
+        const allow = ((level.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').split(',').map(s => s.trim()).filter(Boolean);
         for (const f of optionFrames) {
-          const [[, w, h]] = devicesFor(f); if (w < 1200) continue;
-          const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, 'light');
-          const result = bar.judgeExecution(await page.evaluate(bar.collectExecution), {allow});
+          const execRaw = execCollected.get(f.id);
+          if (!execRaw) continue;
+          const result = bar.judgeExecution(execRaw, {allow});
           for (const m of result.thinProduct) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'product', selector: '[data-seenry-product]', message: m});
           for (const m of result.template || []) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'template', selector: 'img', message: m});
           for (const m of result.offGrid || []) issues.push({frame: f.id, mode: 'light', severity: 'error', kind: 'grid', selector: 'section', message: m});
           for (const m of result.notes) issues.push({frame: f.id, mode: 'light', severity: 'warn', kind: /headline/.test(m) ? 'headline' : /moments/.test(m) ? 'section' : 'hue', selector: /headline/.test(m) ? 'h1' : 'body', message: m});
-          await context.close();
         }
-      });
+      }
     }
-  }
+  });
   const seen = new Set();
   for (const i of [...issues]) { const k = i.frame + i.selector + i.message; if (seen.has(k)) issues.splice(issues.indexOf(i), 1); else seen.add(k); }
   // Drift is one screen drawing a component one way and another screen drawing it another way, at the same device size.
@@ -3810,18 +4151,23 @@ async function diffFrames(names) {
   const state = readState(), frames = pickFrames(state, names), results = [], out = join(dir, '.renders');
   mkdirSync(out, {recursive: true});
   await withBrowser(async (browser, base) => {
-    const blank = await (await browser.newContext()).newPage();
-    for (const f of frames) for (const mode of modesFor()) for (const [device, w, h] of devicesFor(f)) {
-      const snap = join(dir, '.history', 'snapshots', `${safe(f.id)}.${device}.${mode}.png`);
-      const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, mode);
-      const now = await page.screenshot({fullPage: true}); await context.close();
-      mkdirSync(dirname(snap), {recursive: true});
-      if (!existsSync(snap)) { writeFileSync(snap, now); results.push({frame: f.id, device, mode, baseline: true}); continue; }
-      const d = await blank.evaluate(diffImages, {a: readFileSync(snap).toString('base64'), b: now.toString('base64')});
-      const file = join(out, `${safe(f.id)}.${device}.${mode}.diff.png`);
-      writeFileSync(file, Buffer.from(d.png, 'base64'));
-      renameSync(snap, snap.replace(/\.png$/, '.prev.png')); writeFileSync(snap, now);
-      results.push({frame: f.id, device, mode, changed: +(100 * d.changed / d.total).toFixed(2), size: d.sizes[0] === d.sizes[2] && d.sizes[1] === d.sizes[3] ? 'same' : `${d.sizes[0]}×${d.sizes[1]} → ${d.sizes[2]}×${d.sizes[3]}`, file});
+    const blankCtx = await browser.newContext();
+    const blank = await blankCtx.newPage();
+    try {
+      for (const f of frames) for (const mode of modesFor()) for (const [device, w, h] of devicesFor(f)) {
+        const snap = join(dir, '.history', 'snapshots', `${safe(f.id)}.${device}.${mode}.png`);
+        const {context, page} = await openPage(browser, base + f.src.split('/').map(encodeURIComponent).join('/'), w, h, mode);
+        const now = await page.screenshot({fullPage: true}); await context.close();
+        mkdirSync(dirname(snap), {recursive: true});
+        if (!existsSync(snap)) { writeFileSync(snap, now); results.push({frame: f.id, device, mode, baseline: true}); continue; }
+        const d = await blank.evaluate(diffImages, {a: readFileSync(snap).toString('base64'), b: now.toString('base64')});
+        const file = join(out, `${safe(f.id)}.${device}.${mode}.diff.png`);
+        writeFileSync(file, Buffer.from(d.png, 'base64'));
+        renameSync(snap, snap.replace(/\.png$/, '.prev.png')); writeFileSync(snap, now);
+        results.push({frame: f.id, device, mode, changed: +(100 * d.changed / d.total).toFixed(2), size: d.sizes[0] === d.sizes[2] && d.sizes[1] === d.sizes[3] ? 'same' : `${d.sizes[0]}×${d.sizes[1]} → ${d.sizes[2]}×${d.sizes[3]}`, file});
+      }
+    } finally {
+      await blankCtx.close();
     }
   });
   if (json) console.log(JSON.stringify(results, null, 2));
@@ -3836,8 +4182,14 @@ async function compare(frameId, url) {
   const result = await withBrowser(async (browser, base) => {
     const shoot = async target => { const {context, page} = await openPage(browser, target, w, h, mode); const png = await page.screenshot({fullPage: true}); const data = await page.evaluate(analyzeFrame, {width: w}); await context.close(); return {png, data}; };
     const design = await shoot(base + f.src.split('/').map(encodeURIComponent).join('/')), build = await shoot(url);
-    const blank = await (await browser.newContext()).newPage();
-    const d = await blank.evaluate(diffImages, {a: design.png.toString('base64'), b: build.png.toString('base64')});
+    const blankCtx = await browser.newContext();
+    let d;
+    try {
+      const blank = await blankCtx.newPage();
+      d = await blank.evaluate(diffImages, {a: design.png.toString('base64'), b: build.png.toString('base64')});
+    } finally {
+      await blankCtx.close();
+    }
     const stem = join(out, `${safe(f.id)}.${device}.${mode}`);
     writeFileSync(stem + '.design.png', design.png); writeFileSync(stem + '.build.png', build.png); writeFileSync(stem + '.diff.png', Buffer.from(d.png, 'base64'));
     // The same text can appear several times (a nav link and a button); pair the k-th design occurrence with the k-th built one.
@@ -3868,7 +4220,7 @@ async function compare(frameId, url) {
 
 // The traced screen beside the reference it traces, at the same width and crop, so structure can be compared by eye.
 /** Renders one screen beside one reference, asks the judge, and records the verdict. Returns {error} when the reference cannot be read. */
-async function pairCore(f, ref, {mode = 'light', tall: wanted, example = false} = {}) {
+async function pairCore(f, ref, {mode = 'light', tall: wanted, example = false, browser: sharedBrowser = null, base: sharedBase = null} = {}) {
   const [[device, w, h]] = devicesFor(f);
   const tall = wanted || (example ? 'full' : String(h)), full = tall === 'full';
   let refData = null;
@@ -3882,17 +4234,24 @@ async function pairCore(f, ref, {mode = 'light', tall: wanted, example = false} 
   const out = join(dir, '.renders', 'pair'); mkdirSync(out, {recursive: true});
   const file = join(out, `${safe(f.id)}.${device}.${mode}.png`);
   activity('judge', `Comparing ${f.name} with ${example ? 'the worked example' : basename(ref.replace(/[?#].*$/, ''))}`, f.id);
-  await withBrowser(async (browser, base) => {
+  const renderPair = async (browser, base) => {
     const shoot = async target => { const {context, page} = await openPage(browser, target, w, h, mode); const png = await page.screenshot({fullPage: true}); await context.close(); return `data:image/png;base64,${png.toString('base64')}`; };
     const mine = await shoot(base + f.src.split('/').map(encodeURIComponent).join('/'));
     const theirs = refData || await shoot(ref);
     const H = full ? null : Number(tall), gap = 24, label = 36;
-    const page = await (await browser.newContext({viewport: {width: w * 2 + gap * 3, height: (H || h) + label + gap * 2}})).newPage();
-    const cell = src => `<figure><figcaption></figcaption><div class="crop"><img src="${src}"></div></figure>`;
-    await page.setContent(`<!doctype html><style>body{margin:0;padding:${gap}px;display:flex;gap:${gap}px;background:#e7e5e0;font:600 15px system-ui}figure{margin:0;width:${w}px}figcaption{height:${label}px}figure:first-child figcaption::before{content:"Yours"}figure:last-child figcaption::before{content:"Reference"}.crop{width:${w}px;${H ? `height:${H}px;` : ''}overflow:hidden;background:#fff}img{display:block;width:${w}px}</style>${cell(mine)}${cell(theirs)}`);
-    await page.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
-    await page.screenshot({path: file, fullPage: true});
-  });
+    const pairCtx = await browser.newContext({viewport: {width: w * 2 + gap * 3, height: (H || h) + label + gap * 2}});
+    try {
+      const page = await pairCtx.newPage();
+      const cell = src => `<figure><figcaption></figcaption><div class="crop"><img src="${src}"></div></figure>`;
+      await page.setContent(`<!doctype html><style>body{margin:0;padding:${gap}px;display:flex;gap:${gap}px;background:#e7e5e0;font:600 15px system-ui}figure{margin:0;width:${w}px}figcaption{height:${label}px}figure:first-child figcaption::before{content:"Yours"}figure:last-child figcaption::before{content:"Reference"}.crop{width:${w}px;${H ? `height:${H}px;` : ''}overflow:hidden;background:#fff}img{display:block;width:${w}px}</style>${cell(mine)}${cell(theirs)}`);
+      await page.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
+      await page.screenshot({path: file, fullPage: true});
+    } finally {
+      await pairCtx.close();
+    }
+  };
+  if (sharedBrowser && sharedBase) await renderPair(sharedBrowser, sharedBase);
+  else await withBrowser(renderPair);
   // One image per reference is kept as well, so pairing against a second reference does not erase the first.
   const refName = basename(ref.replace(/[?#].*$/, '')) || ref, kept = join(out, `${safe(f.id)}.${device}.${mode}.${safe(refName)}.png`);
   writeFileSync(kept, readFileSync(file));
@@ -4031,10 +4390,21 @@ if (command === 'init') {
 } else if (command === 'link' || command === 'sync' || command === 'library' || command === 'taste') {
   // Passed through to sync.mjs; after a link, or with no subcommand, the watch starts in the background.
   if (!existsSync(syncScript)) { console.error(`sync.mjs is not beside canvas.mjs (${here}). Install the seenry-canvas skill to sync online.`); process.exit(2); }
-  const sub = command === 'sync' ? positional[0] || 'watch' : command, rest = argv.slice(1).filter(a => a !== sub && a !== '--dir' && a !== flag('dir'));
+  const sub = command === 'sync' ? positional[0] || 'watch' : command;
+  // Strip only the subcommand token (once) and any --dir <value> pair so positional args like <canvas_id> survive intact.
+  const rawRest = [];
+  let strippedSub = command !== 'sync';
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--dir') { i++; continue; }
+    if (!strippedSub && a === sub) { strippedSub = true; continue; }
+    rawRest.push(a);
+  }
   if (sub !== 'watch') {
-    const forDir = sub === 'unlink' ? [] : ['--dir', dir];
-    const run = spawnSync(process.execPath, [syncScript, sub, ...forDir, ...rest.filter(a => resolve(a) !== dir)], {stdio: 'inherit'});
+    const studioSub = STUDIO_SYNC_SUBS.has(sub);
+    const forDir = (sub === 'unlink' || studioSub) ? [] : ['--dir', dir];
+    const forwarded = studioSub ? rawRest : rawRest.filter(a => resolve(a) !== dir);
+    const run = spawnSync(process.execPath, [syncScript, sub, ...forDir, ...forwarded], {stdio: 'inherit'});
     // A link only begun (--start) has nothing to sync yet; the watch starts once --finish has linked.
     if (run.status !== 0 || sub !== 'link' || argv.includes('--start')) process.exit(run.status ?? 1);
   }
@@ -4081,21 +4451,50 @@ if (command === 'init') {
   writeFileSync(join(dir, 'canvas.html'), page(readState()));
   console.log(`Wrote ${join(dir, 'canvas.html')}. It opens from disk; feedback is copied as text to paste to the agent.`);
 } else if (command === 'shot') {
-  const playwright = await loadPlaywright();
-  if (!playwright) { console.error('Playwright not found. Install it in the project or pass --playwright <path to playwright/index.mjs>.'); process.exit(2); }
-  const chromium = playwright.chromium || playwright.default?.chromium;
-  const info = await startServer();
-  if (!info) { console.error('The canvas did not start; see .canvas.log.'); process.exit(1); }
-  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
-  const tab = await browser.newPage({viewport: {width: Number(flag('width', 2000)), height: Number(flag('height', 1300))}, deviceScaleFactor: 1});
   const all = flag('view', 'decision') === 'all';
-  await tab.goto(`http://127.0.0.1:${info.port}/`);
-  await tab.waitForTimeout(2500);
-  await tab.evaluate(whole => window.seenryShot(whole), all);
-  await tab.waitForTimeout(600);
-  await tab.screenshot({path: join(dir, 'canvas.png')});
-  await browser.close();
-  if (info.started) { try { process.kill(info.pid); } catch {} rmSync(pidFile, {force: true}); }
+  await withBrowser(async (browser, base) => {
+    const context = await browser.newContext({viewport: {width: Number(flag('width', 2000)), height: Number(flag('height', 1300))}, deviceScaleFactor: 1});
+    try {
+      const tab = await context.newPage();
+      await tab.goto(base, {waitUntil: 'load'});
+      // Deterministic readiness wait: canvas state, frame iframes, fonts, and images (with bounded fallback cap) instead of 3.1s sleep.
+      await tab.evaluate(async () => {
+        const cap = (promise, ms) => Promise.race([promise, new Promise(r => setTimeout(r, ms))]);
+        const deadline = Date.now() + 1500;
+        while (typeof window.seenryShot !== 'function' && Date.now() < deadline) {
+          await new Promise(r => setTimeout(r, 15));
+        }
+        while (!document.querySelector('#world .frame, #stage .p-empty') && Date.now() < deadline) {
+          await new Promise(r => setTimeout(r, 15));
+        }
+        const iframes = [...document.querySelectorAll('#world iframe')];
+        await Promise.all(iframes.map(fr => cap(new Promise(resolve => {
+          const done = () => resolve();
+          try {
+            if (fr.contentDocument && fr.contentDocument.readyState === 'complete' && fr.contentWindow?.location?.href && fr.contentWindow.location.href !== 'about:blank') return done();
+          } catch { return done(); }
+          fr.addEventListener('load', done, {once: true});
+          fr.addEventListener('error', done, {once: true});
+        }), 1200)));
+        const docs = [document, ...iframes.map(fr => { try { return fr.contentDocument; } catch { return null; } }).filter(Boolean)];
+        await Promise.all(docs.map(async d => {
+          try { if (d.fonts?.ready) await cap(d.fonts.ready, 1000); } catch {}
+          const imgs = [...(d.images || [])];
+          await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : cap(new Promise(r => {
+            img.addEventListener('load', r, {once: true});
+            img.addEventListener('error', r, {once: true});
+          }), 1000)));
+        }));
+      });
+      await tab.evaluate(whole => window.seenryShot(whole), all);
+      // Short paint settle (2 rAFs + 80ms <= 250ms) so layout/transform commits cleanly before capture.
+      await tab.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await tab.waitForTimeout(80);
+      await tab.screenshot({path: join(dir, 'canvas.png')});
+    } finally {
+      await context.close();
+    }
+  });
   markShown();
   console.log(`Wrote ${join(dir, 'canvas.png')}`);
 } else {
