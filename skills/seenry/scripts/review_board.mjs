@@ -110,7 +110,7 @@ function inspect({phone, tablet, studio, quiet, software, app}) {
     // reserve 15–16px floor strictly for running body prose <p> (>50 chars).
     const isRunningProseP = el.tagName === 'P' && text.length > 50 && !el.closest('nav,header,footer,figcaption,table,[role=table]');
     const isCompactUiLabel = !isRunningProseP && size >= 12 && size <= 14.5 && !inProduct;
-    if (!archivalMeta && !monoscaleOk && !isCompactUiLabel && (size < (inProduct ? 12 : 12) || (phone && !inProduct && isRunningProseP && size < 14)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
+    if (!archivalMeta && !monoscaleOk && !isCompactUiLabel && (size < (inProduct ? 12 : 13) || (phone && !inProduct && isRunningProseP && size < 14)) && text.length > 2 && !/^[\d:.,\s]+$/.test(text)) f.small.push(`${size}px ${label(el)}`);
     else if (!archivalMeta && !monoscaleOk && !inProduct && !phone && text.length > 2 && !/^[\d:.,\s]+$/.test(text) && isRunningProseP && size < 15) f.desktopSmall.push(`${size}px ${label(el)}`);
     if (text.length > 2 && size < 24) {
       const rgb = c => (c === 'transparent' || /rgba?\([^)]*,\s*0\)$/.test(c)) ? [0, 0, 0, 0] : toRGBA(c);

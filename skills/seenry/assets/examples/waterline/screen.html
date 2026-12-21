@@ -289,7 +289,14 @@ h1{margin:0;text-wrap:balance}
   .close p{font-size:var(--size-16)}
   .foot2 .frame{flex-direction:column;gap:var(--space-3)}
   .foot2{background:linear-gradient(to top,var(--wl-abyss),transparent);padding-top:var(--space-12)}
-  .foot2 nav{gap:var(--space-5)}
+  .foot2 nav{flex-wrap:wrap;justify-content:center;gap:var(--space-2)}
+  .foot2 nav a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-2)}
+  .mark{min-height:44px;min-width:44px}
+  .btn{min-height:44px;height:auto;padding-top:var(--space-2);padding-bottom:var(--space-2)}
+  .seg button{min-height:44px;min-width:44px;padding:0 var(--space-3)}
+  .tg{width:44px;height:44px;padding:12px 6px;background-clip:content-box;margin:-12px -6px}
+  .tg:after{top:14px;left:8px}
+  .on .tg:after{left:auto;right:8px}
 }
 </style>
 </head>

@@ -10,8 +10,15 @@ const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CH
 const page = await browser.newPage({viewport: {width: 1440, height: 900}});
 const bars = '<svg width="600" height="200" viewBox="0 0 600 200" fill="oklch(0.5 0.1 190)"><rect x="10" y="40" width="40" height="160"/><rect x="70" y="80" width="40" height="120"/><rect x="130" y="20" width="40" height="180"/></svg>';
 try {
-  // 1. One chart in a box (dashboard archetype), a 3-line product headline, and a red alert on a teal page.
+  // 1. One chart in a box (dashboard archetype), a 3-line product headline, and 5 unrelated hue families.
   await page.setContent(`<body style="margin:40px;font:16px Arial"><h1 style="font-size:128px;line-height:1;width:700px;margin:0">See the week cash dips below your floor</h1>
+    <div style="display:flex;gap:8px;margin:16px 0">
+      <div style="width:160px;height:120px;background:hsl(185 85% 40%)"></div>
+      <div style="width:160px;height:120px;background:hsl(0 85% 48%)"></div>
+      <div style="width:160px;height:120px;background:hsl(60 90% 45%)"></div>
+      <div style="width:160px;height:120px;background:hsl(130 75% 40%)"></div>
+      <div style="width:160px;height:120px;background:hsl(275 80% 50%)"></div>
+    </div>
     <div data-seenry-product class="card" style="width:700px;padding:16px"><b>13-week cash</b>${bars}<p style="background:oklch(0.9 0.08 25);color:oklch(0.5 0.2 25);padding:12px;width:640px">W9 is $320k under</p></div></body>`);
   let found = judgeExecution(await page.evaluate(collectExecution), {archetype: 'dashboard'});
   assert.equal(found.thinProduct.length, 2, JSON.stringify(found));

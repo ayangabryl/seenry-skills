@@ -120,19 +120,21 @@ function runBoard(html, extraArgs = []) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   :root {
-    --paper: #f4f3ed;
+    --paper: #f9f9f8;
     --ink: #171717;
-    --muted: #595853;
+    --muted: #555552;
     --rule: rgba(23, 23, 23, 0.16);
-    --signal: #c74025;
+    --signal: #1b5e4a;
+    --on-signal: #ffffff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #141413;
-      --ink: #f4f3ee;
-      --muted: #a3a199;
-      --rule: rgba(244, 243, 238, 0.14);
-      --signal: #f07456;
+      --paper: #121314;
+      --ink: #f4f4f2;
+      --muted: #a3a39e;
+      --rule: rgba(244, 244, 242, 0.14);
+      --signal: #5fd4ad;
+      --on-signal: #0b1612;
     }
   }
   * { box-sizing: border-box; }
@@ -148,7 +150,7 @@ function runBoard(html, extraArgs = []) {
   h1 { font: 400 120px/0.98 Georgia, serif; letter-spacing: -0.035em; margin: 0 0 32px; max-width: 13ch; text-wrap: balance; }
   .hero-grid { display: grid; grid-template-columns: 1fr auto; gap: 48px; align-items: end; }
   .lede { font-size: 18px; line-height: 1.5; color: var(--muted); max-width: 48ch; margin: 0; }
-  .primary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 28px; background: var(--ink); color: var(--paper); font: 500 15px/1 Georgia, serif; border-radius: 0; }
+  .primary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 28px; background: var(--signal); color: var(--on-signal); font: 500 15px/1 Georgia, serif; border-radius: 0; }
   .index-sec { padding: 64px 0 96px; border-top: 1px solid var(--rule); }
   .sec-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
   .sec-head h2 { font: 400 40px/1.1 Georgia, serif; letter-spacing: -0.025em; margin: 0; }
@@ -175,7 +177,8 @@ function runBoard(html, extraArgs = []) {
     .hero-grid { grid-template-columns: 1fr; gap: 24px; }
     .row { grid-template-columns: 96px 1fr; gap: 8px 16px; }
     .spec-grid { grid-template-columns: 1fr; }
-    .nav-links { gap: 16px; }
+    .nav-links { gap: 8px; }
+    header a, footer a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; padding: 0 6px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style>
@@ -267,18 +270,20 @@ function runBoard(html, extraArgs = []) {
   body { margin: 0; background: var(--paper); color: var(--ink); font: 400 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
   a { color: inherit; text-decoration: none; transition: opacity 140ms ease; }
   a:active { opacity: 0.65; }
-  header { display: flex; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--rule); }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; border-bottom: 1px solid var(--rule); }
+  header a { display: inline-flex; align-items: center; gap: 8px; }
   main { padding: 72px 32px 64px; }
   h1 { font-size: 13px; font-weight: 500; margin: 0 0 24px; }
   .strip { display: grid; grid-template-columns: 120px 1fr 64px; gap: 16px; padding: 16px 0; border-top: 1px solid var(--rule); }
   .more { color: var(--signal); text-align: right; }
+  @media (max-width: 767px) { header { padding: 8px 20px; } header a { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 6px; } }
   @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
   <header>
-    <a href="#index" data-wordmark>New Archive</a>
-    <nav style="display:flex;gap:20px"><a href="#index">Index</a><a href="#notes">Notes</a></nav>
+    <a href="#index" data-wordmark><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="1" width="14" height="14" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="5" width="6" height="6" fill="var(--signal)"/></svg>New Archive</a>
+    <nav style="display:flex;gap:12px"><a href="#index">Index</a><a href="#notes">Notes</a></nav>
   </header>
   <main id="index" data-seenry-grid>
     <h1>Index of twenty-four printed monographs, 2019 to 2026</h1>
