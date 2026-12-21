@@ -1,5 +1,22 @@
 # Changelog
 
+## 10.0.0
+
+### Otherkind Concept, Soul & Bespoke Artifact Engine (`otherkind-craft.md`, 6 Cultural Concepts, 6 Signature Craft Toys, 6 Closing Grammars & Concept-Aware Telemetry)
+
+- **Uniform `v10.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`), holding `skills/seenry/SKILL.md <= 120` lines & `< 1,297` words, every `bans.md` bullet first sentence strictly `< 140` chars, and zero broken markdown links/anchors.
+- **Otherkind Concept, Soul & Bespoke Artifact Playbook (`skills/seenry/references/otherkind-craft.md`, `SKILL.md`, `iconic-direction.md`, `brief-expansion.md`, `bans.md`):**
+  - Breaks the repetitive 5-section agency brochure spine (`Hero + 2 CTAs → Obsidian widget → About → Contact Form → Obsidian giant colophon`) with **6 radically distinct `CULTURAL_CONCEPTS`** (`quiet-monograph-column`, `radiant-pigment-showcase`, `horizontal-gallery-reel`, `tactile-editorial-object`, `fullbleed-horizon-cinema`, `monumental-poster-zero-photo`) strictly scoped to brand/landing/editorial surfaces (`landing`, `marketing`, `studio`, `ecommerce`, `vsl`), while keeping Product UI & Native Mobile (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`) cleanly exempt (`null`).
+  - Ships **6 copy-pasteable `SIGNATURE_CRAFT_TOYS`** (`bezier-wordmark-inspector`, `procedural-halftone-canvas`, `coordinate-reticle-cursor`, `live-timezone-dock`, `dithered-portrait-grid`, `horizontal-exhibition-strip`) with GPU-composited motion, `prefers-reduced-motion` branches, mobile fallbacks, and zero `data-seenry-*` production leakage.
+  - Adds **6 diverse `CLOSING_GRAMMARS`** (`fixed-bottom-timezone-dock`, `direct-mailto-whisper`, `horizontal-reel-loop`, `single-command-dispatch-strip`, `minimal-colophon-line`, `monumental-wordmark-colophon`) and **`COPY_VOICE_PROTOCOL`** (0→1 founder voice, 50–90 word monograph intro ceiling, dotted-underline inline links, zero agency-brochure boilerplate).
+  - Updates `bans.md` with `< 120`-char first-sentence rules for `TEMPLATE_SPINE_BROCHURE` and stiff agency-brochure prose, plus 3 allowed studio idioms (Quiet Monograph Columns, Radiant Halftone/Bayer Canvas2D craft toys, and 0-overflow Horizontal Exhibition Strips).
+- **Concept, Toy & Closing Router (`skills/seenry/scripts/start.mjs`):**
+  - Mirrors all 6 `CULTURAL_CONCEPTS`, 6 `SIGNATURE_CRAFT_TOYS`, 6 `CLOSING_GRAMMARS`, and `COPY_VOICE_PROTOCOL` with 1:1 MCP parity, emits them on `--json` and `expandBrief()` (`null` on exempt Product UI), and appends compact `Concept: <id> · Toy: <toy> · Close: <close>` while holding CLI stdout strictly `<= 61` lines (`build`) / `<= 48` (`options`).
+- **Concept-Aware DOM Telemetry (`skills/seenry/scripts/measure.mjs`) & Static Linting (`skills/seenry/scripts/detect.mjs`):**
+  - Adds 7 ungameable v11 telemetry fields inside existing bags (`hero.conceptMode`, `hero.hasFixedBottomDock`, `hero.hasInteractiveSvgWordmark`, `hero.narrowEditorialColumn`, `richness.hasSignatureCraftToy`, `richness.signatureCraftToyKind`, `sections.hasAgencyFormColophonSpine`), fixes 0-hairline monograph `inferredMonoscale` + `hierarchy`, wires colossal inline SVG wordmarks into `brand.hasCustomWordmark`, exempts dotted-underline editorial/dock links from `decorativeUnderlineCount`, and isolates reticle cursor HUDs from `copyText` and contrast false positives.
+  - Updates `detect.mjs` to spare verified Bayer/dither craft toys from `SYNTHETIC_CANVAS_CRUTCH` (non-warm-stone only), spare `quiet-monograph` / `horizontal-reel` from `ICONIC_SCALE_TENSION`, and adds exit-0 warn-only Check #39 `TEMPLATE_SPINE_BROCHURE` scoped strictly to brand/landing/editorial surfaces.
+- **Browser Proof Suite (`tests/v100-otherkind-craft.browser.test.mjs`):** proves real Playwright measurement across `quiet-monograph-column`, `radiant-pigment-showcase`, `horizontal-gallery-reel`, and repetitive agency brochure fixtures alongside `start.mjs`, `detect.mjs`, and `10.0.0` budget checks.
+
 ## 9.0.0
 
 ### Iconic Top-5 Studio Engine (`iconic-direction.md`, 5 CSS-Explicit Hero Blueprints, Zero-Photo Poster Mastery & 6 Measured Iconic Signals)

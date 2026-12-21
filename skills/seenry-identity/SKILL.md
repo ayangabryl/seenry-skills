@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "9.0.0"
+  version: "10.0.0"
 ---
 
 # Seenry Identity

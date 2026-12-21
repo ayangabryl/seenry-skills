@@ -1,4 +1,6 @@
-# Iconic Art Direction Playbook (Seenry v9.0 / Top-5 Studio Engine)
+# Iconic Art Direction Playbook (Seenry v10.0 / Top-5 Studio & Otherkind Engine)
+
+> **v10.0 Otherkind Extension:** The 5 Hero Blueprints below pair with the **6 Cultural Concepts** (`CULTURAL_CONCEPTS`), **6 Signature Craft Toys** (`SIGNATURE_CRAFT_TOYS`), **6 Closing Grammars** (`CLOSING_GRAMMARS`), and 0→1 founder voice in **[Otherkind Craft](otherkind-craft.md)** — eliminating the repetitive 5-section agency brochure spine across brand, landing, and editorial surfaces.
 
 Empirical craft formulas bridging **8/10 Clean Swiss Boutique** to **9.5+/10 Iconic Top-5 Design Studio** (*Otherkind, Pentagram, Collins, Basic/Dept, Teenage Engineering, Apple, Stripe, Linear*) — grounded in Seenry's live production 5★ catalog (`103` human-curated 5★ editorial reviews, `22` R2-measured 5★ sites, `524` 5★ Heroes, `6,634` craft-scored assets, and `12,144` `video_motion_analysis` records).
 
@@ -155,4 +157,4 @@ Strictly GPU-composited (`transform`, `opacity`, `clip-path`), weighted with `cu
 | 5 | **`zeroPhotoPosterMode`** | `hero.zeroPhotoPosterMode`, `richness.zeroPhotoPosterMode` | `true` when zero-photo (`>= 4.8×`–`5.5×` scale + `1px` grid/SVG/interactive + `0` placeholder boxes) |
 | 6 | **`motionSignatureCount`** | `motion.motionSignatureCount` | `2–3` distinct GPU-composited `measured` motion signatures + `prefers-reduced-motion` |
 
-See also: [Studio Lineages](studio-lineages.md), [Brief Expansion](brief-expansion.md), [Bans](bans.md), and [UX Science](ux-science.md).
+See also: [Otherkind Craft](otherkind-craft.md), [Studio Lineages](studio-lineages.md), [Brief Expansion](brief-expansion.md), [Bans](bans.md), and [UX Science](ux-science.md).

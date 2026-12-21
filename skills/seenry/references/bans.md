@@ -46,6 +46,7 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 - **Cloned 3-zone SaaS header on brand sites**: `[icon+text] · [4 links] · [CTA box]` on every brand. Rotate header chrome silhouettes.
 - **Flat single-tone landing scroll**: 4–6 brand sections stuck on one pale surface with 0 dark cuts. Insert >= 2 high-contrast tonal bands.
 - **Empty zero-photo placeholders**: gradient boxes or broken stock hotlinks faking photos. Pivot straight to monumental-poster-zero-photo.
+- **`TEMPLATE_SPINE_BROCHURE`**: cloning Hero → About → Contact Form → dark giant colophon with zero craft toys. Pick 1 of 6 [Otherkind Concepts](otherkind-craft.md), 1 craft toy and a varied closing grammar.
 
 ## Color and surface slop
 
@@ -71,6 +72,7 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 - Scammy VSL urgency: fake countdown timers, fabricated scarcity, exit-intent hostage modals or fake `$19,997 VALUE — FREE` stacks.
 - Lorem ipsum, production notes (*placeholder, illustrative, demo data*), dead controls, or bare initials circles for people.
 - **`AI_SLOP_BRAND_NAME`**: cliché synthetic brand names (`ApexAir`, `NovaJet`, `LuminaFlow`, `AuraSync`, `SkyJet`). Invent grounded place, craft or surname marks.
+- **Stiff agency-brochure prose**: 3-paragraph mission statements or "We partner with ambitious brands" boilerplate. Write 0→1 founder voice: 8–18 word concrete sentences and 50–90 word monograph intros.
 
 ## Empirical UX-Science & Ergonomics Bans
 
@@ -90,3 +92,6 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 | **Deliberate `1.0×` Swiss archival monoscale** | The New Company (`13px` Neue Haas), Are.na (`12.5/19.2px`), Fey (`21px` letter) | Grid position, ink contrast, open paper and hairlines replace size scaling across the whole surface. |
 | **Earned `1px` architectural hairline grids & ledgers** | RXK Studio, Spiral, Vercel (`0px–2px` sharp corners, `0` drop shadows) | Crisp zero-shadow geometry aligning real columns/indices, never rounded Russian-doll boxes. |
 | **Flat grid-locked postmodern color blocks** | Memphis Milano (`#00b84c`, `#f8d400`, `#fe8a3d` in `#000` grid, `0px` radii, `0` gradients) | Flat architectural pigment disciplined by strict grid geometry, never muddy gradients or pastel blobs. |
+| **Quiet Monograph Columns & dotted inline links** | Otherkind homepage (`452px` column, `14px` monoscale, dotted links, live city dock) | Centered single column with colossal Bezier SVG wordmark, `0` shadows, and fixed utility dock — never an empty wireframe. |
+| **Radiant Halftone / Bayer-dithered Canvas2D craft toys** | Otherkind Cloudflare Workers (`4×4` Bayer 3D globe on burnt orange pigment) | Interactive ordered-dither/Floyd-Steinberg `<canvas>` artifact on committed brand pigment — never a `#F5F4F0` wave crutch. |
+| **Horizontal Exhibition Strips (`0` body overflow)** | Otherkind Case Studies (`600px` `24px`-radius shadowless horizontal track) | Dedicated `overflow-x: auto` exhibition reel with wheel/drag/key nav and live index counter (`documentElement` overflow = 0). |

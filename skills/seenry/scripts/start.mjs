@@ -79,13 +79,273 @@ export const ICONIC_HERO_BLUEPRINTS = [
   'editorial-broadsheet-grid',
 ];
 
-const HEADER_SILHOUETTES = {
+export const HEADER_SILHOUETTES = {
   'fullbleed-horizon-cinema': 'transparent-floating-rail',
   'asymmetric-edge-bleed': 'integrated-column-masthead',
   'monumental-poster-zero-photo': 'hairline-poster-masthead',
   'darkroom-hardware-stage': 'darkroom-telemetry-bar',
   'editorial-broadsheet-grid': 'broadsheet-edition-rule',
 };
+
+export const CULTURAL_CONCEPT_IDS = [
+  'quiet-monograph-column',
+  'radiant-pigment-showcase',
+  'horizontal-gallery-reel',
+  'tactile-editorial-object',
+  'fullbleed-horizon-cinema',
+  'monumental-poster-zero-photo',
+];
+
+export const CULTURAL_CONCEPTS = {
+  'quiet-monograph-column': {
+    id: 'quiet-monograph-column',
+    conceptMode: 'quiet-monograph',
+    reference: 'Otherkind homepage / archival studio',
+    anatomy: 'Centered 452-540px column on quiet paper; 0 navbar, 0 hero CTAs, 0 dark bands, 0 form, 0 colophon; 1.0x-1.4x monoscale + colossal Bezier SVG wordmark + fixed 48px bottom clock dock.',
+    defaultToys: ['bezier-wordmark-inspector', 'live-timezone-dock'],
+    defaultClosings: ['fixed-bottom-timezone-dock', 'direct-mailto-whisper'],
+  },
+  'radiant-pigment-showcase': {
+    id: 'radiant-pigment-showcase',
+    conceptMode: 'radiant-pigment',
+    reference: 'Otherkind Cloudflare Workers / Stripe Press / Daybreak',
+    anatomy: 'Committed radiant pigment stage (OKLCH C>=0.08, L 0.22-0.80); live 60fps 4x4 Bayer halftone Canvas2D object/field; shadowless tactile frame; 1-line founder statements; single-action dispatch strip.',
+    defaultToys: ['procedural-halftone-canvas', 'coordinate-reticle-cursor'],
+    defaultClosings: ['single-command-dispatch-strip', 'minimal-colophon-line'],
+  },
+  'horizontal-gallery-reel': {
+    id: 'horizontal-gallery-reel',
+    conceptMode: 'horizontal-reel',
+    reference: 'Otherkind Case Studies / Cargo / Active Theory',
+    anatomy: 'Corner-pinned chrome (BACK + 01/06 counter, 0 multi-link navbar); clamp(420px,68svh,640px) tall 24px-radius shadowless horizontal exhibition strip (overflow-x:auto on track, body overflow===0).',
+    defaultToys: ['horizontal-exhibition-strip', 'coordinate-reticle-cursor'],
+    defaultClosings: ['horizontal-reel-loop', 'fixed-bottom-timezone-dock'],
+  },
+  'tactile-editorial-object': {
+    id: 'tactile-editorial-object',
+    conceptMode: 'tactile-object',
+    reference: 'Otherkind Team / Teenage Engineering / Family',
+    anatomy: 'Floyd-Steinberg / Bayer dithered visual language in 20px shadowless cards; playful human detail + interactive join silhouette; accent reticle cursor + sharp #111 data-label pill; <=2 radii.',
+    defaultToys: ['dithered-portrait-grid', 'coordinate-reticle-cursor'],
+    defaultClosings: ['direct-mailto-whisper', 'minimal-colophon-line', 'fixed-bottom-timezone-dock'],
+  },
+  'fullbleed-horizon-cinema': {
+    id: 'fullbleed-horizon-cinema',
+    conceptMode: 'iconic-cinema',
+    reference: 'Apple / Polestar / Cosmos (upgraded v10/v11)',
+    anatomy: '100vw x 100svh edge-bleed plate (0px seams), transparent floating rail, >=5.0x scale, >=2 tonal chapters + 1 mandatory signatureCraftToy + varied closing grammar.',
+    defaultToys: ['live-timezone-dock', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'],
+    defaultClosings: ['single-command-dispatch-strip', 'fixed-bottom-timezone-dock', 'minimal-colophon-line', 'monumental-wordmark-colophon'],
+  },
+  'monumental-poster-zero-photo': {
+    id: 'monumental-poster-zero-photo',
+    conceptMode: 'zero-photo-poster',
+    reference: 'Pentagram / Collins / Studio Dumbar (upgraded v10/v11)',
+    anatomy: 'Exposed 1px Swiss grid, >=5.5x colossal display type, 0 photos, >=2 tonal chapters + 1 mandatory signatureCraftToy + varied closing grammar.',
+    defaultToys: ['bezier-wordmark-inspector', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'],
+    defaultClosings: ['direct-mailto-whisper', 'minimal-colophon-line', 'single-command-dispatch-strip', 'monumental-wordmark-colophon'],
+  },
+};
+
+export const SIGNATURE_CRAFT_TOY_IDS = [
+  'bezier-wordmark-inspector',
+  'procedural-halftone-canvas',
+  'coordinate-reticle-cursor',
+  'live-timezone-dock',
+  'dithered-portrait-grid',
+  'horizontal-exhibition-strip',
+];
+
+export const SIGNATURE_CRAFT_TOYS = {
+  'bezier-wordmark-inspector': {id: 'bezier-wordmark-inspector', hook: 'data-bezier-wordmark', summary: 'Colossal inline SVG wordmark exposing live Bezier anchor squares, tangent handles, and X/Y coordinates.'},
+  'procedural-halftone-canvas': {id: 'procedural-halftone-canvas', hook: 'data-craft-toy="procedural-halftone-canvas"', summary: '60fps Canvas2D 4x4 Bayer ordered-dithered 3D globe or field with pointer tilt and clickable reticle nodes.'},
+  'coordinate-reticle-cursor': {id: 'coordinate-reticle-cursor', hook: 'data-reticle-cursor', summary: 'GPU translate3d desktop crosshair cursor with tabular X/Y coordinates and sharp #111 data-label pill.'},
+  'live-timezone-dock': {id: 'live-timezone-dock', hook: 'data-timezone-dock', summary: 'Fixed 48px bottom bar with 2 live Intl.DateTimeFormat city clocks and dotted-underline utility links.'},
+  'dithered-portrait-grid': {id: 'dithered-portrait-grid', hook: 'data-craft-toy="dithered-portrait-grid"', summary: '20px shadowless Bayer/Floyd-Steinberg dithered portrait/object cards with interactive join silhouette.'},
+  'horizontal-exhibition-strip': {id: 'horizontal-exhibition-strip', hook: 'data-horizontal-reel', summary: 'Full-bleed overflow-x:auto shadowless exhibition track (body overflow===0) with wheel/drag/arrow-key nav.'},
+};
+
+export const CLOSING_GRAMMAR_IDS = [
+  'fixed-bottom-timezone-dock',
+  'direct-mailto-whisper',
+  'horizontal-reel-loop',
+  'single-command-dispatch-strip',
+  'minimal-colophon-line',
+  'monumental-wordmark-colophon',
+];
+
+export const CLOSING_GRAMMARS = {
+  'fixed-bottom-timezone-dock': {id: 'fixed-bottom-timezone-dock', summary: 'Zero <footer> slab; centered column ends in open paper above fixed 48px live dual-clock utility dock.'},
+  'direct-mailto-whisper': {id: 'direct-mailto-whisper', summary: 'Quiet 1-2 line founder sign-off with dotted-underline mailto: and 1-click Copy address action.'},
+  'horizontal-reel-loop': {id: 'horizontal-reel-loop', summary: 'Final exhibition plate inside track with Back to start loop, direct inquire link, and live index.'},
+  'single-command-dispatch-strip': {id: 'single-command-dispatch-strip', summary: '1px hairline single-row strip for 1 live CLI command or direct dispatch action (0 multi-field form).'},
+  'minimal-colophon-line': {id: 'minimal-colophon-line', summary: 'Single 56-72px top-ruled bottom line with year, city, and 2 quiet links (0 dark wall, 0 sitemap).'},
+  'monumental-wordmark-colophon': {id: 'monumental-wordmark-colophon', summary: 'Giant full-width footer wordmark (clamp(4rem,13.5vw,14rem)), rationed to <=1/6 flagship builds.'},
+};
+
+export const COPY_VOICE_PROTOCOL = {
+  voice: '0->1 human founder voice: concrete 8-18 word sentences, active present tense, real objects/cities/tools.',
+  monographIntroWords: '50-90 word intro ceiling (50-120 total body words on quiet-monograph-column).',
+  inlineLinks: 'Dotted-underline inline links (underline dotted 1px) inside prose and docks.',
+  bans: 'Zero 3-paragraph mission statements, zero "We partner with ambitious brands", zero Services->Process->Testimonials->Form conveyor belt.',
+};
+
+const stableHash = (str) => {
+  let h = 2166136261;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+/** Deterministic v10/v11 Cultural Concept router (1:1 parity with MCP worker/industry-worlds.js; null on exempt Product UI). */
+export function resolveCulturalConcept({
+  archetype = 'landing',
+  domainFamily = null,
+  industryWorld = null,
+  polarity = 'light',
+  studioLineage = null,
+  q = '',
+  brief = '',
+  dials = null,
+  hasPhotography = true,
+} = {}) {
+  const arch = String(archetype || 'landing').toLowerCase();
+  if (!ICONIC_SURFACE_ARCHETYPES.has(arch)) return null;
+  const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
+  const pol = String(polarity || 'light').toLowerCase();
+  const lin = String(studioLineage || '').toLowerCase();
+  const text = String(q || brief || '');
+
+  // 1. Explicit brief/dial cues
+  if (
+    dials?.typeVoice === 'monoscale'
+    || /\b(otherkind|monograph|quiet studio|archival studio|monoscale|founder note|design studio|branding studio|creative studio)\b/i.test(text)
+  ) {
+    return 'quiet-monograph-column';
+  }
+  if (/\b(case stud(?:y|ies)|horizontal|reel|exhibition|lookbook|gallery strip|selected works|showreel)\b/i.test(text)) {
+    return 'horizontal-gallery-reel';
+  }
+  if (
+    pol === 'pigment'
+    || pol === 'pigment-ground'
+    || /\b(cloudflare|workers|edge network|global network|radiant|pigment|halftone|dither(?:ed)? globe|3d globe|daybreak|stripe press|interactive globe)\b/i.test(text)
+  ) {
+    return 'radiant-pigment-showcase';
+  }
+  if (/\b(team page|dither(?:ed)?|pixel[- ]art|hardware|synth|camera|ceramic|watch|speaker|tactile|teenage engineering|family|physical object|toy)\b/i.test(text)) {
+    return 'tactile-editorial-object';
+  }
+  if (/\b(zero[- ]photo|poster|typeface|foundry|manifesto|broadsheet)\b/i.test(text) || lin === 'kinetic-typographic-poster') {
+    return 'monumental-poster-zero-photo';
+  }
+  if (arch === 'studio' && (dials?.density ?? 2) <= 2) {
+    return 'quiet-monograph-column';
+  }
+
+  // 2. Zero-photo fallback
+  if (hasPhotography === false) {
+    if (['developer', 'ai-voice', 'fintech', 'saas-ops'].includes(world)) return 'radiant-pigment-showcase';
+    if (['education', 'consumer', 'studio'].includes(world)) return 'quiet-monograph-column';
+    return 'monumental-poster-zero-photo';
+  }
+
+  // 3. Domain-world diversification
+  if (world === 'media') return 'horizontal-gallery-reel';
+  if (['developer', 'ai-voice', 'fintech'].includes(world)) return 'radiant-pigment-showcase';
+  if (['industrial', 'luxury-fashion', 'food-bev'].includes(world)) return 'tactile-editorial-object';
+  if (['education', 'legal'].includes(world)) return 'quiet-monograph-column';
+  if (['aviation', 'hospitality', 'fitness', 'editorial-brand'].includes(world)) return 'fullbleed-horizon-cinema';
+  const pool = ['tactile-editorial-object', 'quiet-monograph-column', 'radiant-pigment-showcase', 'fullbleed-horizon-cinema'];
+  return pool[stableHash(`${world}|${text.toLowerCase()}`) % pool.length];
+}
+
+/** Deterministic v10/v11 Signature Craft Toy resolver (null on exempt Product UI). */
+export function resolveSignatureCraftToy({
+  conceptId = null,
+  archetype = 'landing',
+  domainFamily = null,
+  industryWorld = null,
+  q = '',
+  brief = '',
+} = {}) {
+  const arch = String(archetype || 'landing').toLowerCase();
+  if (!ICONIC_SURFACE_ARCHETYPES.has(arch) || !conceptId) return null;
+  const text = String(q || brief || '');
+  const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
+  if (/\b(bezier|vector anchor|wordmark inspector)\b/i.test(text)) return 'bezier-wordmark-inspector';
+  if (/\b(halftone|bayer|dither(?:ed)? globe|3d globe|cloudflare|workers)\b/i.test(text)) return 'procedural-halftone-canvas';
+  if (/\b(horizontal|reel|exhibition|case stud|lookbook|gallery strip)\b/i.test(text)) return 'horizontal-exhibition-strip';
+  if (/\b(dither(?:ed)? portrait|pixel[- ]art|team page|design dog)\b/i.test(text)) return 'dithered-portrait-grid';
+  if (/\b(timezone|world clock|seoul|nyc clock|bottom dock)\b/i.test(text)) return 'live-timezone-dock';
+  if (/\b(reticle|crosshair|coordinate cursor)\b/i.test(text)) return 'coordinate-reticle-cursor';
+  if (conceptId === 'quiet-monograph-column') return 'bezier-wordmark-inspector';
+  if (conceptId === 'radiant-pigment-showcase') return 'procedural-halftone-canvas';
+  if (conceptId === 'horizontal-gallery-reel') return 'horizontal-exhibition-strip';
+  if (conceptId === 'tactile-editorial-object') return 'dithered-portrait-grid';
+  if (conceptId === 'fullbleed-horizon-cinema') {
+    if (world === 'aviation' || world === 'hospitality') return 'live-timezone-dock';
+    if (world === 'fitness' || world === 'editorial-brand') return 'coordinate-reticle-cursor';
+    const pool = ['coordinate-reticle-cursor', 'live-timezone-dock', 'procedural-halftone-canvas'];
+    return pool[stableHash(`toy|${world}|${text}`) % pool.length];
+  }
+  const posterPool = ['bezier-wordmark-inspector', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'];
+  return posterPool[stableHash(`poster-toy|${world}|${text}`) % posterPool.length];
+}
+
+/** Deterministic v10/v11 Closing Grammar resolver (null on exempt Product UI). */
+export function resolveClosingGrammar({
+  conceptId = null,
+  archetype = 'landing',
+  domainFamily = null,
+  industryWorld = null,
+  q = '',
+  brief = '',
+} = {}) {
+  const arch = String(archetype || 'landing').toLowerCase();
+  if (!ICONIC_SURFACE_ARCHETYPES.has(arch) || !conceptId) return null;
+  const text = String(q || brief || '');
+  const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
+  if (conceptId === 'quiet-monograph-column') {
+    return /\b(mailto|whisper|email sign-?off)\b/i.test(text) ? 'direct-mailto-whisper' : 'fixed-bottom-timezone-dock';
+  }
+  if (conceptId === 'radiant-pigment-showcase') return 'single-command-dispatch-strip';
+  if (conceptId === 'horizontal-gallery-reel') return 'horizontal-reel-loop';
+  if (conceptId === 'tactile-editorial-object') return 'direct-mailto-whisper';
+  if (/\b(colophon|monumental footer|giant wordmark)\b/i.test(text)) return 'monumental-wordmark-colophon';
+  if (conceptId === 'fullbleed-horizon-cinema') {
+    if (world === 'aviation') return 'single-command-dispatch-strip';
+    if (world === 'hospitality') return 'fixed-bottom-timezone-dock';
+    const pool = ['minimal-colophon-line', 'single-command-dispatch-strip', 'fixed-bottom-timezone-dock', 'monumental-wordmark-colophon'];
+    return pool[stableHash(`close|${world}|${text}`) % pool.length];
+  }
+  const posterClose = ['minimal-colophon-line', 'direct-mailto-whisper', 'single-command-dispatch-strip', 'monumental-wordmark-colophon'];
+  return posterClose[stableHash(`poster-close|${world}|${text}`) % posterClose.length];
+}
+
+/** Resolve full v10/v11 Otherkind Direction metadata (null fields on exempt Product UI). */
+export function resolveOtherkindDirection(archetype = 'landing', industryWorld = 'saas-ops', polarity = 'light', studioLineage = '', brief = '', dials = null, hasPhotography = true) {
+  const culturalConcept = resolveCulturalConcept({archetype, domainFamily: industryWorld, polarity, studioLineage, q: brief, dials, hasPhotography});
+  if (!culturalConcept) {
+    return {
+      culturalConcept: null,
+      signatureCraftToy: null,
+      closingGrammar: null,
+      copyVoiceProtocol: null,
+    };
+  }
+  const signatureCraftToy = resolveSignatureCraftToy({conceptId: culturalConcept, archetype, domainFamily: industryWorld, q: brief});
+  const closingGrammar = resolveClosingGrammar({conceptId: culturalConcept, archetype, domainFamily: industryWorld, q: brief});
+  return {
+    culturalConcept,
+    signatureCraftToy,
+    closingGrammar,
+    copyVoiceProtocol: COPY_VOICE_PROTOCOL,
+  };
+}
 
 /** Resolve 1 of 5 CSS-explicit Iconic Hero Blueprints on brand/landing/editorial surfaces (null on exempt CRM/dashboard/docs/mobile-app/pricing). */
 export function resolveIconicBlueprint(archetype = 'landing', industryWorld = 'saas-ops', polarity = 'light', studioLineage = '', brief = '', hasPhotography = true) {
@@ -206,6 +466,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
   const isWorkspace = archetype === 'crm' || archetype === 'dashboard' || archetype === 'docs';
   const lineage = resolveStudioLineage(archetype, raw, dials);
   const iconic = resolveIconicDirection(archetype, world.id, dials.polarity || 'light', lineage, raw);
+  const otherkind = resolveOtherkindDirection(archetype, world.id, dials.polarity || 'light', lineage, raw, dials);
   return {
     underSpecified,
     briefWordCount,
@@ -219,6 +480,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     artDirectionShots: world.shots,
     authenticDomainProof: world.proof,
     ...iconic,
+    ...otherkind,
     namingRule: 'Invent 1 grounded place, craft or surname mark + 24x24 geometric SVG (ban Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law).',
     mobileHeaderLaw: 'At <=640px fold >=3 nav links into Menu drawer (<=3 top-bar items, >=44x44px) and keep 0 numbered 01 · / 01 / eyebrows.',
     reference: 'references/brief-expansion.md',
@@ -459,6 +721,7 @@ async function main(args) {
   const industryWorld=detectIndustryWorld(brief,archetype);
   const briefExpansion=expandBrief(brief,archetype,dials);
   const iconic=resolveIconicDirection(archetype,industryWorld,dials.polarity,studioLineage,brief);
+  const otherkind=resolveOtherkindDirection(archetype,industryWorld,dials.polarity,studioLineage,brief,dials);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
   const action=buildMode(args,brief,mine);
   const directSteps=[
@@ -467,7 +730,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,...iconic,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,...iconic,...otherkind,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -486,6 +749,9 @@ async function main(args) {
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
   const heroNote = iconic.iconicHeroBlueprint ? ` · Hero: ${iconic.iconicHeroBlueprint} (${iconic.headerSilhouette})` : '';
   if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}${heroNote}`);
+  if (brief.trim() && otherkind.culturalConcept) {
+    out.push(`Concept: ${otherkind.culturalConcept} · Toy: ${otherkind.signatureCraftToy} · Close: ${otherkind.closingGrammar} (references/otherkind-craft.md)`);
+  }
   if (brief.trim() && briefExpansion.underSpecified) {
     const iconicTail = iconic.iconicHeroBlueprint ? ` · Zero-photo: ${iconic.zeroPhotoFallback} · Scale >=5x · >=2 tonal bands (references/iconic-direction.md)` : '';
     out.push(`Expand (<25w — references/brief-expansion.md): ${briefExpansion.palette} (dark ${briefExpansion.darkPalette}) · ${briefExpansion.fontPairing} · Centerpiece: ${briefExpansion.signatureInteractive}`);
@@ -494,8 +760,8 @@ async function main(args) {
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
   if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());
-  // Keep CLI summary strictly within budget (<=48 lines options, <=61 lines build => <=62 split lines) by trimming tail bans while keeping taste/expansion/steps intact.
-  const lineCap = slug ? 0 : (action === 'options' ? 48 : 61);
+  // Keep CLI summary strictly within budget (<=47 lines options, <=60 lines build => <=61 stdout lines) by trimming tail bans while keeping taste/expansion/steps intact.
+  const lineCap = slug ? 0 : (action === 'options' ? 47 : 60);
   if (lineCap > 0 && out.length > lineCap) {
     const neverIdx = out.indexOf('Never (references/bans.md):');
     if (neverIdx >= 0) {

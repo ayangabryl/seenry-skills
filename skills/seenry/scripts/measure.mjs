@@ -186,6 +186,8 @@ export function collectStudioTelemetry(opts = {}) {
 
   const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim();
   const shortLabel = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 36)}"`;
+  const clsStr = (el) => (typeof el.className === 'string' ? el.className : el.className?.baseVal || '');
+  const isReticleOverlay = (el) => !!(el && el.nodeType === 1 && el.closest('[data-reticle-cursor], [data-craft-toy="coordinate-reticle-cursor"]'));
   const primaryFont = (ff) => String(ff || '').split(',')[0].trim().replace(/^["']|["']$/g, '');
 
   const extractGradientColors = (bgImg) => {
@@ -285,6 +287,7 @@ export function collectStudioTelemetry(opts = {}) {
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
   const contrastIssues = [];
   for (const el of textNodes) {
+    if (isReticleOverlay(el)) continue;
     const text = ownText(el);
     if (text.length < 2) continue;
     if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],del,s')) continue;
@@ -387,25 +390,8 @@ export function collectStudioTelemetry(opts = {}) {
     ? +bodyLineHeightSamples[Math.floor(bodyLineHeightSamples.length / 2)].toFixed(2)
     : null;
 
-  // Detect deliberate Swiss monoscale (e.g. The New Company 13px, Are.na 12.5px)
-  const explicitMonoscale = !!(document.documentElement.hasAttribute('data-seenry-monoscale')
-    || document.body.hasAttribute('data-seenry-monoscale')
-    || document.querySelector('[data-seenry-monoscale],[data-scale="monoscale"]'));
-  let hairlineRulesTotal = 0;
-  for (const el of visNodes) {
-    const cs = getComputedStyle(el);
-    const hasHairline = ['Top', 'Right', 'Bottom', 'Left'].some((side) => {
-      const bw = parseFloat(cs[`border${side}Width`]) || 0;
-      return bw >= 0.5 && bw <= 1.25 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] > 0.04;
-    });
-    if (el.tagName === 'HR' || hasHairline) hairlineRulesTotal++;
-  }
-  const allHeadingSizes = headings.map((h) => parseFloat(getComputedStyle(h).fontSize) || 0).filter(Boolean);
-  const maxHeadingSize = allHeadingSizes.length ? Math.max(...allHeadingSizes) : h1Size;
-  const inferredMonoscale = h1Size > 0 && h1Size <= 16 && maxHeadingSize <= 18 && displayToBodyRatio >= 0.9 && displayToBodyRatio <= 1.25 && hairlineRulesTotal >= 3;
-  const isMonoscale = explicitMonoscale || inferredMonoscale;
-
-  // Hierarchy check ("clear" vs "unclear") — calibrated to archetype so dense dashboards never false-positive
+  // Archetype, workspace shell, and early v11 Otherkind monograph geometry (needed by monoscale, hierarchy, and dotted-link rules)
+  const foldBottom = Math.min(vh, 900);
   const navAside = [...document.querySelectorAll('aside')].find((a) =>
     !a.closest('main,article,section')
     && !a.matches('[role="dialog"],[aria-modal="true"],.drawer,.modal')
@@ -420,6 +406,121 @@ export function collectStudioTelemetry(opts = {}) {
   const docArchetype = String(opts.archetype || document.documentElement.getAttribute('data-seenry-archetype') || document.body.getAttribute('data-seenry-archetype') || '').trim().toLowerCase();
   const docLineage = String(opts.lineage || document.documentElement.getAttribute('data-seenry-lineage') || document.body.getAttribute('data-seenry-lineage') || '').trim().toLowerCase();
   const appSurface = !!(opts.app || docArchetype === 'dashboard' || docArchetype === 'crm' || document.querySelector('[data-seenry-surface="app"]') || (!docArchetype && hasAsideMainShell));
+
+  const isSvgVis = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0.5 || r.height <= 0.5) return false;
+    if (isAncestorHidden(el)) return false;
+    if (el.closest('template, script, style, noscript')) return false;
+    return true;
+  };
+  const isInLogoWall = (sv) => !!sv.closest('[data-proof], .logo-wall, .logo-row, .logo-grid, .logo-item, .logo-strip, .logo-marquee, .partners, .partner-logos, .merchant-badge, .brand-badge, [class*="logo-wall" i], [class*="logo-row" i], [class*="partner-logo" i]');
+  const topHeader = [...document.querySelectorAll('header')].find((h) => isVis(h) && !h.closest('main,article,section,aside'));
+
+  // v11: Fixed bottom utility / timezone dock
+  const COOKIE_DOCK_RE = /cookie|consent|gdpr|privacy-banner|onetrust/i;
+  const fixedBottomDockEls = visNodes.filter((el) => {
+    const cs = getComputedStyle(el);
+    if (cs.position !== 'fixed' || isReticleOverlay(el)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < vh - 12 || r.top > vh - 20) return false;
+    if (r.height < 28 || r.height > 80 || r.width < vw * 0.45) return false;
+    if (docArchetype === 'mobile-app' && el.matches('[role="tablist"], .tab-bar, .bottom-tabs, .capsule-tabs')) return false;
+    const meta = `${el.id || ''} ${clsStr(el)} ${el.getAttribute('aria-label') || ''} ${(el.textContent || '').slice(0, 120)}`;
+    if (COOKIE_DOCK_RE.test(meta)) return false;
+    const hasClock = !!el.querySelector('time, [data-clock]')
+      || el.matches('[data-timezone-dock]')
+      || !!el.querySelector('[data-timezone-dock]')
+      || /\b\d{1,2}:\d{2}\b/.test(el.textContent || '');
+    const utilLinks = [...el.querySelectorAll('a[href], button')].filter(isVis).length;
+    return hasClock || utilLinks >= 2;
+  });
+  const hasFixedBottomDock = fixedBottomDockEls.length > 0;
+
+  // v11: Narrow centered editorial monograph column (vw >= 1024, non-app)
+  let narrowEditorialColumn = false;
+  if (vw >= 1024 && !appSurface) {
+    const topHeaderLinks = topHeader
+      ? [...topHeader.querySelectorAll('a[href]')].filter((a) => isVis(a) && !isOffscreenOverlay(a)).length
+      : 0;
+    if (!topHeader || topHeaderLinks <= 2) {
+      const colRoot = mainWorkspace || document.body;
+      const hasFixedAnc = (el) => {
+        for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+          if (getComputedStyle(n).position === 'fixed') return true;
+        }
+        return false;
+      };
+      const editorialBlocks = [...colRoot.querySelectorAll('h1,h2,h3,h4,p,img,video,canvas,svg,figure,article,form,table,ul,ol,blockquote,[data-craft-toy]')].filter((el) => {
+        if (!isSvgVis(el)) return false;
+        if (el.closest('header, nav, footer, [data-timezone-dock], [data-reticle-cursor], [data-craft-toy="coordinate-reticle-cursor"], [aria-hidden="true"]')) return false;
+        if (fixedBottomDockEls.some((d) => d === el || d.contains(el))) return false;
+        if (hasFixedAnc(el)) return false;
+        const r = el.getBoundingClientRect();
+        return r.width >= 40 && r.height >= 12;
+      });
+      if (editorialBlocks.length >= 2) {
+        let minL = Infinity, maxR = -Infinity;
+        for (const el of editorialBlocks) {
+          const r = el.getBoundingClientRect();
+          if (r.left < minL) minL = r.left;
+          if (r.right > maxR) maxR = r.right;
+        }
+        const colW = maxR - minL;
+        const colCenter = (minL + maxR) / 2;
+        if (colW >= 280 && colW <= 620 && Math.abs(colCenter - vw / 2) <= 64) {
+          narrowEditorialColumn = true;
+        }
+      }
+    }
+  }
+
+  // v11: Colossal interactive inline SVG wordmark in fold (wired into brand.hasCustomWordmark & monoscale)
+  const interactiveWordmarkSvgs = [...document.querySelectorAll('svg')].filter((sv) => {
+    if (!isSvgVis(sv)) return false;
+    if (sv.closest('footer') || isInLogoWall(sv)) return false;
+    if (sv.querySelectorAll('text').length >= 4) return false;
+    const r = sv.getBoundingClientRect();
+    if (r.top >= foldBottom || r.bottom <= 0) return false;
+    if (r.width < 140 || r.height < 36) return false;
+    const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
+    if (prims < 2) return false;
+    const hasHook = sv.matches('[data-wordmark],[data-bezier-wordmark],[data-craft-toy="bezier-wordmark-inspector"],.wordmark')
+      || !!sv.closest('[data-bezier-wordmark],[data-craft-toy="bezier-wordmark-inspector"],[data-wordmark],.wordmark');
+    const hasBezierChildren = !!sv.querySelector('.anchor,.handle,[data-anchor],[data-handle],.bezier-overlay,[data-bezier-overlay]');
+    return hasHook || hasBezierChildren || (narrowEditorialColumn && !topHeader);
+  });
+  const hasInteractiveSvgWordmark = interactiveWordmarkSvgs.length > 0;
+
+  // Detect deliberate Swiss / Otherkind quiet-monograph monoscale (e.g. The New Company 13px, Are.na 12.5px, Otherkind 14px)
+  const explicitMonoscale = !!(document.documentElement.hasAttribute('data-seenry-monoscale')
+    || document.body.hasAttribute('data-seenry-monoscale')
+    || document.querySelector('[data-seenry-monoscale],[data-scale="monoscale"]'));
+  let hairlineRulesTotal = 0;
+  for (const el of visNodes) {
+    const cs = getComputedStyle(el);
+    const hasHairline = ['Top', 'Right', 'Bottom', 'Left'].some((side) => {
+      const bw = parseFloat(cs[`border${side}Width`]) || 0;
+      return bw >= 0.5 && bw <= 1.25 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] > 0.04;
+    });
+    if (el.tagName === 'HR' || hasHairline) hairlineRulesTotal++;
+  }
+  const allHeadingSizes = headings.map((h) => parseFloat(getComputedStyle(h).fontSize) || 0).filter(Boolean);
+  const maxHeadingSize = allHeadingSizes.length ? Math.max(...allHeadingSizes) : h1Size;
+  const quietMonographMonoscale = narrowEditorialColumn
+    && !topHeader
+    && (hasInteractiveSvgWordmark || hasFixedBottomDock)
+    && h1Size > 0
+    && h1Size <= 22
+    && maxHeadingSize <= 24
+    && displayToBodyRatio >= 0.9
+    && displayToBodyRatio <= 1.45;
+  const inferredMonoscale = (h1Size > 0 && h1Size <= 16 && maxHeadingSize <= 18 && displayToBodyRatio >= 0.9 && displayToBodyRatio <= 1.25 && hairlineRulesTotal >= 3)
+    || quietMonographMonoscale;
+  const isMonoscale = explicitMonoscale || inferredMonoscale;
+
+  // Hierarchy check ("clear" vs "unclear") — calibrated to archetype so dense dashboards never false-positive
   const minRatioForWidth = appSurface ? 1.35 : (docArchetype === 'docs' || docArchetype === 'mobile-app' ? 1.6 : (vw < 768 ? 1.75 : 2.2));
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
@@ -881,12 +982,17 @@ export function collectStudioTelemetry(opts = {}) {
     if (!el.closest('table,[role=table],pre,code') && r.height >= 36 && ((lw >= 2 && !topVis && !botVis && !rightVis && toOKLCH(toRGBA(cs.borderLeftColor)).C >= 0.06) || (rw >= 2 && !topVis && !botVis && !leftVis && toOKLCH(toRGBA(cs.borderRightColor)).C >= 0.06))) {
       sideStripeBorderCount++;
     }
-    // Permanent decorative underlines on buttons, headings, nav links, or standalone non-prose links
+    // Permanent decorative underlines on buttons, headings, nav links, or standalone non-prose links (v11: exempt dotted editorial links & fixed bottom docks)
     if (el.matches('button,[role=button],h1,h2,h3,h4,nav a,a[href]') && !el.closest('[data-seenry-product]')) {
       const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
       const parentP = el.tagName === 'A' ? el.closest('p') : null;
       const isInlineProseLink = !!(parentP && (parentP.textContent || '').replace(/\s+/g, ' ').trim().length > text.length + 12);
-      if (!isInlineProseLink && text.length >= 2) {
+      const isDottedEditorialLink = el.tagName === 'A' && (
+        cs.textDecorationStyle === 'dotted'
+        || (botVis && cs.borderBottomStyle === 'dotted')
+      );
+      const inFixedDock = fixedBottomDockEls.some((d) => d.contains(el));
+      if (!isInlineProseLink && !isDottedEditorialLink && !inFixedDock && text.length >= 2) {
         const hasTextUnderline = (cs.textDecorationLine || '').includes('underline');
         const hasTightBottomRule = botVis && !topVis && !leftVis && !rightVis && r.height <= 44 && r.width <= 320 && !el.closest('header,footer,nav');
         if (hasTextUnderline || hasTightBottomRule) {
@@ -1305,7 +1411,7 @@ export function collectStudioTelemetry(opts = {}) {
     ['Delve into', /\bdelve into\b/i],
   ];
   const copyText = textNodes
-    .filter((el) => !el.closest('code,pre,kbd,samp'))
+    .filter((el) => !el.closest('code,pre,kbd,samp,[data-reticle-cursor],[data-craft-toy="coordinate-reticle-cursor"],[aria-hidden="true"]') && !isReticleOverlay(el))
     .map((el) => ownText(el))
     .join(' ');
   const buzzwordHits = [];
@@ -1335,7 +1441,6 @@ export function collectStudioTelemetry(opts = {}) {
   if (hasFakeTimerDom && !scamHits.includes('countdown timer')) scamHits.push('countdown timer');
 
   // 5d. v4.3 First-Screen Agency Restraint telemetry (fold y < 900, excluding chrome <header>/<nav>)
-  const foldBottom = Math.min(vh, 900);
   const isChromeHeader = (el) => {
     if (!el || el.nodeType !== 1) return false;
     if (el.closest('nav')) return true;
@@ -1367,6 +1472,7 @@ export function collectStudioTelemetry(opts = {}) {
       if (['script', 'style', 'noscript', 'template'].includes(pTag)) continue;
       if (!includeSvg && parent.closest('svg')) continue;
       if (isChromeHeader(parent)) continue;
+      if (isReticleOverlay(parent)) continue;
       if (!isVis(parent)) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -1598,15 +1704,6 @@ export function collectStudioTelemetry(opts = {}) {
   const isSerifFamily = (ff) => /serif|garamond|newsreader|fraunces|playfair|cormorant|libre\s*baskerville|hedvig|georgia|times|source\s*serif/i.test(String(ff || ''));
 
   // 8a. Brand identity & icon parity (real accessible SVG marks & Lucide/Phosphor icons carry aria-hidden="true"!)
-  const isSvgVis = (el) => {
-    if (!el || el.nodeType !== 1) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 0.5 || r.height <= 0.5) return false;
-    if (isAncestorHidden(el)) return false;
-    if (el.closest('template, script, style, noscript')) return false;
-    return true;
-  };
-  const topHeader = [...document.querySelectorAll('header')].find((h) => isVis(h) && !h.closest('main,article,section,aside'));
   const sideAside = [...document.querySelectorAll('aside')].find((a) => isVis(a) && !a.closest('main,article,section') && !a.matches('[role="dialog"],[aria-modal="true"],.drawer,.modal'));
   const brandContainers = [topHeader, sideAside].filter(Boolean);
   const headerSvgCandidates = brandContainers.flatMap((c) => [...c.querySelectorAll('svg')]).filter((sv) => {
@@ -1622,7 +1719,6 @@ export function collectStudioTelemetry(opts = {}) {
   const hasSvgLogoMark = !!logoMarkEl;
   const logoPrimitiveCount = logoMarkEl ? logoMarkEl.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length : 0;
 
-  const isInLogoWall = (sv) => !!sv.closest('[data-proof], .logo-wall, .logo-row, .logo-grid, .logo-item, .logo-strip, .logo-marquee, .partners, .partner-logos, .merchant-badge, .brand-badge, [class*="logo-wall" i], [class*="logo-row" i], [class*="partner-logo" i]');
   const isBrandLogoSvg = (sv) => sv === logoMarkEl
     || (!!sv.closest('header, aside, footer') && !!sv.closest('[data-wordmark], .logo, .brand-logo, .brand-mark, .wordmark, .brand-mark-btn, a.brand, a[href="/"]'));
   const isStrokedSvg = (node) => {
@@ -2019,7 +2115,6 @@ export function collectStudioTelemetry(opts = {}) {
   // =========================================================================
   // 8f. v6.0 Tier-3 v0 / Tailwind / Tremor Anti-Template DOM Detectors
   // =========================================================================
-  const clsStr = (el) => (typeof el.className === 'string' ? el.className : el.className?.baseVal || '');
 
   // 8f-1. Hero Announcement Pill directly above fold H1 (INCLUDING <a>, <button>, <span>, <div>!)
   let heroAnnouncementPillCount = 0;
@@ -3017,7 +3112,7 @@ export function collectStudioTelemetry(opts = {}) {
       || (fz >= 18 && trackingEm <= -0.02)
       || hasStructuralModifier;
   });
-  const hasCustomWordmark = hasSvgLogoMark || hasWideBrandSvg || hasBespokeTypographicWordmark;
+  const hasCustomWordmark = hasSvgLogoMark || hasWideBrandSvg || hasBespokeTypographicWordmark || hasInteractiveSvgWordmark;
 
   // 5. zeroPhotoPosterMode (mirrored on hero.zeroPhotoPosterMode & richness.zeroPhotoPosterMode)
   let emptyHeroPlaceholderCount = 0;
@@ -3069,6 +3164,222 @@ export function collectStudioTelemetry(opts = {}) {
     cssCompositeOverlayMotion,
   ].filter(Boolean).length;
 
+  // =========================================================================
+  // 8j. v10.0/v11.0 Otherkind Concept, Signature Craft Toy & Brochure Spine Telemetry
+  // =========================================================================
+  const isCanvasPaintedNonBlank = (c) => {
+    if (!c || c.tagName.toLowerCase() !== 'canvas') return false;
+    if (!(c.width >= 16 && c.height >= 16)) return false;
+    try {
+      const ctx2d = c.getContext('2d', {willReadFrequently: true});
+      if (!ctx2d) return true;
+      const checkRegion = (sx, sy, sw, sh, stride) => {
+        const data = ctx2d.getImageData(sx, sy, sw, sh).data;
+        let nonZeroAlpha = 0;
+        const buckets = new Set();
+        for (let i = 0; i < data.length; i += stride) {
+          if (data[i + 3] > 8) {
+            nonZeroAlpha++;
+            buckets.add(`${data[i] >> 3}-${data[i + 1] >> 3}-${data[i + 2] >> 3}`);
+          } else {
+            buckets.add('T');
+          }
+          if (nonZeroAlpha >= 6 && buckets.size >= 2) return true;
+        }
+        return false;
+      };
+      const sw = Math.min(c.width, 64), sh = Math.min(c.height, 64);
+      const sx = Math.max(0, Math.floor((c.width - sw) / 2));
+      const sy = Math.max(0, Math.floor((c.height - sh) / 2));
+      if (checkRegion(sx, sy, sw, sh, 16)) return true;
+      const fullStride = Math.max(4, Math.floor((c.width * c.height) / 512) * 4);
+      return checkRegion(0, 0, c.width, c.height, fullStride);
+    } catch {
+      return true; // Tainted cross-origin canvas
+    }
+  };
+
+  // Toy 1: bezier-wordmark-inspector
+  const bezierToyOk = hasInteractiveSvgWordmark && interactiveWordmarkSvgs.some((sv) => {
+    const host = sv.closest('[data-craft-toy="bezier-wordmark-inspector"],[data-bezier-wordmark],figure,section,main') || sv;
+    const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
+    const hasBezierOverlay = !!sv.querySelector('.bezier-overlay,[data-bezier-overlay],.anchor,.handle,[data-anchor],[data-handle]');
+    const hasReadoutOrCtrl = !!host.querySelector('[data-bezier-readout],[data-bezier-cycle],output,[aria-live],button');
+    return prims >= 3 && (hasBezierOverlay || (sv.matches('[data-bezier-wordmark],[data-craft-toy="bezier-wordmark-inspector"]') && hasReadoutOrCtrl));
+  });
+
+  // Toy 2: procedural-halftone-canvas
+  const halftoneCanvasToyOk = [...document.querySelectorAll('canvas')].some((c) => {
+    if (!isPaintedVis(c)) return false;
+    if (c.hasAttribute('_echarts_instance_') || c.closest('[_echarts_instance_]') || c.classList.contains('chartjs-render-monitor')) return false;
+    const r = c.getBoundingClientRect();
+    if (r.width < 180 || r.height < 140) return false;
+    if (!isCanvasPaintedNonBlank(c)) return false;
+    const hasExplicitHook = c.matches('[data-craft-toy="procedural-halftone-canvas"],[data-halftone-canvas]')
+      || !!c.closest('[data-craft-toy="procedural-halftone-canvas"],[data-halftone-stage]');
+    const host = c.closest('[data-craft-toy="procedural-halftone-canvas"],[data-halftone-stage],section,article,figure,main,div') || document.body;
+    const hasInteractiveCtrl = host.querySelectorAll('[data-reticle-node],[data-node],button,[role="button"],input[type="range"]').length >= 1;
+    const hasHalftoneMeta = /bayer|halftone|dither|globe/i.test(`${c.id || ''} ${clsStr(c)} ${c.getAttribute('aria-label') || ''}`);
+    return hasExplicitHook || (hasInteractiveCtrl && hasHalftoneMeta);
+  });
+
+  // Toy 3: horizontal-exhibition-strip (requires overflow === 0 on documentElement)
+  let horizontalExhibitionStripDetected = false;
+  if (overflow === 0) {
+    const reelTracks = new Set([
+      ...document.querySelectorAll('[data-horizontal-reel], [data-craft-toy="horizontal-exhibition-strip"]'),
+      ...visNodes.filter((el) => {
+        const cs = getComputedStyle(el);
+        return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 80;
+      }),
+    ]);
+    for (const host of reelTracks) {
+      if (!isVis(host)) continue;
+      const track = (host.scrollWidth > host.clientWidth + 40)
+        ? host
+        : (host.querySelector('[data-horizontal-reel]') || [...host.querySelectorAll('*')].find((d) => isVis(d) && d.scrollWidth > d.clientWidth + 40) || host);
+      const minPlateH = vw >= 1024 ? 320 : 220;
+      const plateCandidates = [...track.children].length >= 3
+        ? [...track.children]
+        : [...track.querySelectorAll('.reel-plate, figure, article, [data-plate]')];
+      const validPlates = plateCandidates.filter((p) => {
+        if (!isVis(p)) return false;
+        const pr = p.getBoundingClientRect();
+        if (pr.height < minPlateH || pr.width < 220) return false;
+        return !hasDropShadow(getComputedStyle(p).boxShadow);
+      });
+      if (validPlates.length >= 3 && (track.scrollWidth > track.clientWidth + 80 || track.matches('[data-horizontal-reel]'))) {
+        horizontalExhibitionStripDetected = true;
+        break;
+      }
+    }
+  }
+
+  // Toy 4: dithered-portrait-grid
+  let ditheredPortraitGridToyOk = false;
+  {
+    const ditherCards = visNodes.filter((el) => {
+      if (el.matches('html,body,main,section,header,footer,nav')) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 100 || r.height < 100 || r.width > vw * 0.65) return false;
+      const cs = getComputedStyle(el);
+      const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (rad < 16 || rad > 26 || hasDropShadow(cs.boxShadow)) return false;
+      const hasPaintedCanvas = [...el.querySelectorAll('canvas')].some((c) => isPaintedVis(c) && isCanvasPaintedNonBlank(c));
+      const hasPixelImg = [...el.querySelectorAll('img')].some((im) => {
+        if (!isPaintedVis(im) || !(im.complete && im.naturalWidth > 0)) return false;
+        const ir = (getComputedStyle(im).imageRendering || '').toLowerCase();
+        return ir === 'pixelated' || ir === 'crisp-edges';
+      });
+      const inExplicitGrid = !!el.closest('[data-craft-toy="dithered-portrait-grid"]');
+      const hasSilhouetteSvg = inExplicitGrid && [...el.querySelectorAll('svg')].some((sv) => isSvgVis(sv) && sv.querySelectorAll('path,circle,rect,polygon,ellipse').length >= 2);
+      return hasPaintedCanvas || hasPixelImg || hasSilhouetteSvg;
+    });
+    const leafDitherCards = ditherCards.filter((c) => !ditherCards.some((o) => o !== c && c.contains(o)));
+    if (leafDitherCards.length >= 2) {
+      ditheredPortraitGridToyOk = true;
+    }
+  }
+
+  // Toy 5: live-timezone-dock
+  const timezoneDockToyOk = fixedBottomDockEls.some((d) =>
+    !!d.querySelector('time, [data-clock]')
+    || /\b\d{1,2}:\d{2}\b/.test(d.textContent || '')
+  );
+
+  // Toy 6: coordinate-reticle-cursor (respects reducedMotion: 'reduce' where cursor hides cleanly via CSS)
+  const prefersReducedNow = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const visibleDataLabelCount = [...document.querySelectorAll('[data-label]')].filter(isVis).length;
+  const reticleCursorToyOk = visibleDataLabelCount >= 2 && [...document.querySelectorAll('[data-reticle-cursor], [data-craft-toy="coordinate-reticle-cursor"]')].some((el) => {
+    const cs = getComputedStyle(el);
+    if (cs.position !== 'fixed' || cs.pointerEvents !== 'none') return false;
+    if (!prefersReducedNow && vw >= 1024 && cs.display === 'none') return false;
+    return true;
+  });
+
+  const detectedCraftToys = [];
+  if (halftoneCanvasToyOk) detectedCraftToys.push('procedural-halftone-canvas');
+  if (horizontalExhibitionStripDetected) detectedCraftToys.push('horizontal-exhibition-strip');
+  if (bezierToyOk) detectedCraftToys.push('bezier-wordmark-inspector');
+  if (ditheredPortraitGridToyOk) detectedCraftToys.push('dithered-portrait-grid');
+  if (timezoneDockToyOk) detectedCraftToys.push('live-timezone-dock');
+  if (reticleCursorToyOk) detectedCraftToys.push('coordinate-reticle-cursor');
+  const hasSignatureCraftToy = detectedCraftToys.length > 0;
+  const signatureCraftToyKind = detectedCraftToys[0] || null;
+
+  // Radiant pigment stage check (non-warm-stone committed pigment canvas/hero stage)
+  let heroStagePigmentC = 0;
+  const pigmentStageEls = [
+    document.body,
+    heroHostEl,
+    ...[...document.querySelectorAll('main > section, main > div, body > section, [data-halftone-stage]')].slice(0, 6),
+  ];
+  for (const el of pigmentStageEls) {
+    if (!el || !isVis(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (el !== document.body && (r.width < vw * 0.65 || r.height < 260 || r.top >= foldBottom)) continue;
+    const bg = toRGBA(getComputedStyle(el).backgroundColor);
+    if (bg[3] < 0.85) continue;
+    const lch = toOKLCH(bg);
+    if (lch.L >= 0.18 && lch.L <= 0.84 && lch.C > heroStagePigmentC) heroStagePigmentC = lch.C;
+  }
+  const hasRadiantPigmentStage = ((canvasOklch.C >= 0.06 && canvasOklch.L >= 0.18 && canvasOklch.L <= 0.84) || heroStagePigmentC >= 0.08)
+    && !isBoneVermilionSpecSheet;
+
+  // Verified, unspoofable hero.conceptMode (strictly null on exempt Product UI)
+  const isExemptConceptSurface = appSurface || ['docs', 'mobile-app', 'pricing'].includes(docArchetype);
+  const declaredConcept = String(document.documentElement.getAttribute('data-concept') || document.body.getAttribute('data-concept') || '').trim().toLowerCase();
+  let conceptMode = null;
+  if (!isExemptConceptSurface) {
+    if (narrowEditorialColumn && !topHeader && (hasInteractiveSvgWordmark || hasFixedBottomDock || isMonoscale) && restingCardShadowCount === 0) {
+      conceptMode = 'quiet-monograph';
+    } else if (horizontalExhibitionStripDetected && overflow === 0 && restingCardShadowCount === 0) {
+      conceptMode = 'horizontal-reel';
+    } else if (hasRadiantPigmentStage && !isBoneVermilionSpecSheet && coldSpecJargonCount < 2 && restingCardShadowCount === 0 && (halftoneCanvasToyOk || heroHasProceduralCanvas || hasBespokeCanvasOrSvgViz)) {
+      conceptMode = 'radiant-pigment';
+    } else if ((ditheredPortraitGridToyOk || (declaredConcept === 'tactile-object' && hasSignatureCraftToy)) && !isBoneVermilionSpecSheet && restingCardShadowCount === 0) {
+      conceptMode = 'tactile-object';
+    } else if (zeroPhotoPosterMode === true) {
+      conceptMode = 'zero-photo-poster';
+    } else if (heroBleedRatio >= 0.85 && !boxedPhotoUnderHeaderTrap) {
+      conceptMode = 'iconic-cinema';
+    }
+  }
+
+  // sections.hasAgencyFormColophonSpine: generic >=3-input contact <form> + dark giant colophon <footer> with 0 craft toys
+  let hasAgencyFormColophonSpine = false;
+  if (!isExemptConceptSurface && !hasSignatureCraftToy) {
+    const hasMultiInputContactForm = [...document.querySelectorAll('form')].some((form) => {
+      if (!isVis(form) || form.getAttribute('role') === 'search') return false;
+      const fields = [...form.querySelectorAll('input, textarea')].filter((ctrl) => {
+        if (!isVis(ctrl) || ctrl.disabled) return false;
+        if (ctrl.tagName === 'TEXTAREA') return true;
+        const t = (ctrl.getAttribute('type') || 'text').toLowerCase();
+        return ['text', 'email', 'tel', 'url', 'search', 'number', ''].includes(t);
+      });
+      return fields.length >= 3;
+    });
+    const hasDarkGiantColophonFooter = [...document.querySelectorAll('footer')].some((ft) => {
+      if (!isVis(ft)) return false;
+      const fr = ft.getBoundingClientRect();
+      if (fr.height < 260) return false;
+      const fBg = resolveEffectiveBg(ft).bg;
+      if (toOKLCH(fBg).L >= 0.25) return false;
+      const hasGiantDisplay = [...ft.querySelectorAll('*')].some((el) => {
+        if (!isVis(el)) return false;
+        if (!ownText(el)) return false;
+        return (parseFloat(getComputedStyle(el).fontSize) || 0) >= 64;
+      });
+      const hasGiantWordmarkSvg = [...ft.querySelectorAll('svg')].some((sv) => {
+        if (!isSvgVis(sv)) return false;
+        const sr = sv.getBoundingClientRect();
+        return sr.width >= 320 && sr.height >= 64;
+      });
+      return hasGiantDisplay || hasGiantWordmarkSvg;
+    });
+    hasAgencyFormColophonSpine = hasMultiInputContactForm && hasDarkGiantColophonFooter;
+  }
+
   return {
     width: vw,
     overflow,
@@ -3101,6 +3412,7 @@ export function collectStudioTelemetry(opts = {}) {
       maxRepeatedSkeletonCount,
       tonalInversionCount,
       tonalLuminanceSpread,
+      hasAgencyFormColophonSpine,
     },
     hero: {
       architectureGuess,
@@ -3110,6 +3422,11 @@ export function collectStudioTelemetry(opts = {}) {
       heroBleedRatio,
       boxedPhotoUnderHeaderTrap,
       zeroPhotoPosterMode,
+      conceptMode,
+      hasFixedBottomDock,
+      hasInteractiveSvgWordmark,
+      narrowEditorialColumn,
+      hasRadiantPigmentStage,
       hasInteractiveHeroControl,
       hasProductUiInHero,
       layeredDepthCount,
@@ -3127,6 +3444,8 @@ export function collectStudioTelemetry(opts = {}) {
       hasBoilerplatePieDonut,
       hasBespokeCanvasOrSvgViz,
       zeroPhotoPosterMode,
+      hasSignatureCraftToy,
+      signatureCraftToyKind,
       interactiveStateVerified,
       tonalStepCount,
       elevationLayerCount,
@@ -3336,6 +3655,7 @@ export function collectStudioTelemetry(opts = {}) {
       touchTargetFailureExamples,
       unlabeledInputExamples,
       unsizedImageExamples,
+      detectedCraftToys,
     },
   };
 }

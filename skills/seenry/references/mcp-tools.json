@@ -1,11 +1,11 @@
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
     {
       "name": "design_direction",
       "title": "Plan a UI implementation",
-      "description": "Start here for any UI or redesign (10 archetypes, 12 lineages, 18 worlds, 5 iconic hero blueprints + zero-photo mode, 5 dials, auto brief expansion). Synthesizes studioDna from 4–5★ reviews, visual-DNA, CSS, motion, anti-patterns & Taste Profile. 1 credit.",
+      "description": "Start here for any UI/redesign (10 archetypes, 12 lineages, 18 worlds, 6 cultural concepts, 6 craft toys, 5 blueprints, 5 dials, brief expansion). Builds studioDna from 4–5★ reviews, visual-DNA, CSS, motion, anti-patterns & Taste Profile. 1 credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -537,7 +537,7 @@
     {
       "name": "design_review",
       "title": "Check the rendered implementation",
-      "description": "Submit renders + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v10.0 anti-slop, Tier-3/4, UX-science, iconicAuthority, CRM & mobile critics (0–100). Free.",
+      "description": "Submit renders + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v11.0 anti-slop, Tier-3/4, UX-science, iconicAuthority, CRM & mobile critics (0–100). Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

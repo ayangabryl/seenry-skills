@@ -355,6 +355,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const policy = STUDIO_ARCHETYPE_DEFAULTS[effArch] || STUDIO_ARCHETYPE_DEFAULTS.landing;
   const maxShadows = effRich >= 4 ? Math.max(policy.maxShadows, 4) : effRich <= 2 ? 0 : policy.maxShadows;
   const hasMonoscale = /data-seenry-monoscale/i.test(raw);
+  const isQuietMonographSource = /data-bezier-wordmark|data-timezone-dock|data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|live-timezone-dock)["']|data-concept\s*=\s*["']quiet-monograph(?:-column)?["']/i.test(raw);
+  const isHorizontalReelSource = /data-horizontal-reel|data-craft-toy\s*=\s*["']horizontal-exhibition-strip["']|data-concept\s*=\s*["']horizontal-(?:gallery-)?reel["']/i.test(raw);
   const isDashboard = effArch === 'dashboard' || effArch === 'crm' || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
 
   const findings = [];
@@ -547,7 +549,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  const underlineHits = [...raw.matchAll(UNDERLINE_CTA_RULE_RE)].filter(m => !/:hover|:focus/i.test(m[0].split('{')[0]));
+  const underlineHits = [...raw.matchAll(UNDERLINE_CTA_RULE_RE)].filter((m) =>
+    !/:hover|:focus/i.test(m[0].split('{')[0])
+    && !/text-decoration(?:-style)?\s*:[^;{}]*dotted|border-bottom\s*:[^;{}]*dotted/i.test(m[0])
+  );
   if (underlineHits.length) {
     push('AI_DECORATIVE_UNDERLINE', 'high', `Permanent decorative underline/bottom-rule on CTA, button, heading, or nav selector (${underlineHits[0][0].split('{')[0].trim().slice(0, 40)}).`, underlineHits[0].index, 'Remove permanent underlines from buttons, hero secondary CTAs, headings, and nav links; reserve underlines strictly for inline <p> prose links.');
   }
@@ -753,7 +758,9 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         return prims >= 2;
       });
     });
-    if (!hasLogoMark && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
+    const hasColossalWordmarkSvg = [...raw.matchAll(/<svg\b[^>]*data-bezier-wordmark[^>]*>([\s\S]*?)<\/svg>/gi)]
+      .some((sm) => (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length >= 2);
+    if (!hasLogoMark && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
       push('BRAND_IDENTITY_THIN', 'high', 'Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> without padding decorative icon counts.');
     }
   }
@@ -881,7 +888,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         }
       }
     }
-    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < 56) {
+    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < 56 && !isHorizontalReelSource && !(isQuietMonographSource && maxDesktopPx <= 24)) {
       push('TIMID_DISPLAY_TENSION', 'high', `Timid desktop display H1 max size ${Math.round(maxDesktopPx)}px (<56px; marketing requires >=56px / >=3.4× body or explicit 1.0× monoscale).`, maxRuleIdx, 'Raise desktop display H1 to 56–120px (3.8×–7.5×) at weight 400–500 with tight negative tracking (-0.03em to -0.045em).');
     }
   }
@@ -931,28 +938,33 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const warmStoneVermilionPair = !!(stoneHit && vermilionHit);
     const hasCanvasEl = /<canvas\b/i.test(raw);
     const hasRealMediaEl = /<(?:img|video|picture)\b/i.test(raw);
+    const hasVerifiedHalftoneOrDitherToy = !warmStoneVermilionPair && hasCanvasEl && (
+      /data-craft-toy\s*=\s*["'](?:procedural-halftone-canvas|dithered-portrait-grid)["']/i.test(raw)
+      || /\b(?:bayer|BAYER4|floyd[- ]?steinberg|ordered[- ]?dither|halftone)\b/i.test(raw)
+    );
     const syntheticCanvasWithoutMedia = hasCanvasEl && !hasRealMediaEl && !isDashboard && effArch !== 'docs';
     const coldText = proseCopy || copy;
     const coldTelemetryHits = coldText ? [...coldText.matchAll(TIER4_TELEMETRY_PROSE_RE)] : [];
+    const spareHalftoneToy = hasVerifiedHalftoneOrDitherToy && coldTelemetryHits.length < 2;
     const isExplicitHardwareSwiss = (effLineage === 'swiss-architectural-grid' || /data-seenry-hardware\s*=\s*["']?true["']?/i.test(raw))
       && ['landing', 'docs', 'studio', 'pricing'].includes(effArch)
       && coldTelemetryHits.length < 2;
 
     if (!isExplicitHardwareSwiss) {
       const tier4Score = (warmStoneVermilionPair ? 2 : 0)
-        + (syntheticCanvasWithoutMedia ? 1 : 0)
+        + (syntheticCanvasWithoutMedia && !spareHalftoneToy ? 1 : 0)
         + (coldTelemetryHits.length >= 2 ? 1 : 0)
         + (coldTelemetryHits.length >= 4 ? 1 : 0);
       const artSurface = ['marketing', 'vsl', 'crm', 'ecommerce', 'mobile-app'].includes(effArch);
       if ((artSurface && tier4Score >= 2) || tier4Score >= 3 || (artSurface && coldTelemetryHits.length >= 2)) {
         const reasons = [];
         if (warmStoneVermilionPair) reasons.push(`${stoneHit[0]}+${vermilionHit[0]} bone/vermilion`);
-        if (syntheticCanvasWithoutMedia) reasons.push('<canvas> without <img>/<video>');
+        if (syntheticCanvasWithoutMedia && !spareHalftoneToy) reasons.push('<canvas> without <img>/<video>');
         if (coldTelemetryHits.length) reasons.push(`${coldTelemetryHits.length} cold telemetry/colophon hit(s): ${coldTelemetryHits.slice(0, 2).map(m => m[0]).join(', ')}`);
         push('TIER4_SPEC_SHEET_SLOP', 'high', `Tier-4 Tech-Brutalist Vermilion Spec-Sheet AI slop detected (${reasons.join('; ')}).`, (vermilionHit || stoneHit || coldTelemetryHits[0])?.index || 0, 'Commit to 1 of 12 domain-true Studio Lineages with a living chromatic world and commissioned art direction; vermilion is strictly hardware-only.');
       }
-      if (syntheticCanvasWithoutMedia && ['marketing', 'vsl', 'ecommerce'].includes(effArch)) {
-        push('SYNTHETIC_CANVAS_CRUTCH', 'high', `Procedural <canvas> standing in for hero art direction on ${effArch} with 0 <img>/<video> media plates.`, raw.search(/<canvas\b/i), 'Replace procedural <canvas> waves/oscilloscopes with commissioned editorial photography, tactile 3D, film frame, or bespoke illustration.');
+      if (syntheticCanvasWithoutMedia && !spareHalftoneToy && ['marketing', 'vsl', 'ecommerce'].includes(effArch)) {
+        push('SYNTHETIC_CANVAS_CRUTCH', 'high', `Procedural <canvas> standing in for hero art direction on ${effArch} with 0 <img>/<video> media plates.`, raw.search(/<canvas\b/i), 'Replace procedural <canvas> waves/oscilloscopes with commissioned editorial photography, tactile 3D, film frame, or a verified Bayer/dither craft toy.');
       }
     }
   }
@@ -1069,8 +1081,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 38. ICONIC_SCALE_TENSION (warn-only, exit 0): polite 8/10 boutique desktop H1 (56–67px) on brand/landing surfaces
-  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && !isDashboard && !hasMonoscale) {
+  // 38. ICONIC_SCALE_TENSION (warn-only, exit 0): polite 8/10 boutique desktop H1 (56–67px) on brand/landing surfaces (spares quiet-monograph & horizontal-reel)
+  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && !isDashboard && !hasMonoscale && !isQuietMonographSource && !isHorizontalReelSource) {
     const desktopCss = maskMobileMediaBlocks(raw);
     let maxDesktopPx = NaN;
     let maxRuleIdx = 0;
@@ -1093,6 +1105,45 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         maxRuleIdx,
         'Elevate desktop display H1 to clamp(3.25rem, 7.5vw, 8.25rem) (>= 72–136px, >= 4.5–5.0× body, tracking -0.045em, leading 0.90–0.96) or commit to 1.0× Swiss monoscale (references/iconic-direction.md).',
       );
+    }
+  }
+
+  // 39. v10.0/v11.0 TEMPLATE_SPINE_BROCHURE (warn-only, exit 0): repetitive agency form + dark giant colophon spine with 0 craft toys
+  // Strictly scoped to ICONIC_SURFACE_ARCHETYPES (landing|marketing|studio|ecommerce|vsl); NEVER fires on crm/dashboard/docs/mobile-app/pricing.
+  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && ['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const hasAnyCraftToy = /data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|procedural-halftone-canvas|coordinate-reticle-cursor|live-timezone-dock|dithered-portrait-grid|horizontal-exhibition-strip)["']|data-bezier-wordmark|data-timezone-dock|data-reticle-cursor|data-horizontal-reel/i.test(raw)
+      || (/<canvas\b/i.test(raw) && /\b(?:bayer|BAYER4|floyd[- ]?steinberg|ordered[- ]?dither)\b/i.test(raw));
+    if (!hasAnyCraftToy) {
+      const formMatches = [...raw.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)];
+      const hasContactForm = formMatches.some((fm) => {
+        if (/role\s*=\s*["']search["']/i.test(fm[1] || '')) return false;
+        const inputs = [...fm[2].matchAll(/<input\b([^>]*)>/gi)].filter((im) => {
+          const t = (im[1].match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1] || 'text').toLowerCase();
+          return !['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio', 'range', 'file', 'color'].includes(t);
+        });
+        const textareas = (fm[2].match(/<textarea\b/gi) || []).length;
+        return inputs.length + textareas >= 3;
+      });
+      const footerMatch = raw.match(/<footer\b([^>]*)>([\s\S]*?)<\/footer>/i);
+      let hasDarkGiantColophon = false;
+      if (footerMatch) {
+        const fAttrs = footerMatch[1] || '';
+        const fBody = footerMatch[2] || '';
+        const hasGiantWordmarkCss = /(?:footer[^{]*|\.colophon[^{]*|\.footer-wordmark[^{]*|\.giant-wordmark[^{]*)\{[^}]*font-size\s*:\s*(?:(?:6[4-9]|[7-9]\d|\d{3,})px|(?:[4-9]|1\d)(?:\.\d+)?rem|clamp\([^)]*(?:[6-9]|1\d)(?:\.\d+)?rem\s*\))/i.test(raw);
+        const hasGiantClass = /\b(?:colophon|footer-wordmark|giant-wordmark|monumental-wordmark)\b/i.test(`${fAttrs} ${fBody}`);
+        const hasDarkFooterStyle = /footer[^{]*\{[^}]*background(?:-color)?\s*:\s*(?:#(?:0[0-9a-f]{2}|1[0-9a-f]{2}|2[0-4][0-9a-f]|0[0-9a-f]{5}|1[0-9a-f]{5}|2[0-5][0-9a-f]{4})\b|var\([^)]*(?:obsidian|dark|black|ink|void|night)[^)]*\)|rgb\(\s*(?:[0-4]?\d)\s*,)/i.test(raw)
+          || /\b(?:bg-black|bg-neutral-950|bg-zinc-950|bg-stone-950|bg-slate-950|obsidian|dark-footer)\b/i.test(fAttrs);
+        hasDarkGiantColophon = hasDarkFooterStyle && (hasGiantWordmarkCss || hasGiantClass);
+      }
+      if (hasContactForm && hasDarkGiantColophon) {
+        push(
+          'TEMPLATE_SPINE_BROCHURE',
+          'warn',
+          `Repetitive agency brochure spine detected on ${effArch} (multi-field contact <form> + dark giant colophon <footer> with 0 signature craft toys).`,
+          footerMatch.index || formMatches[0]?.index || 0,
+          'Break the single template spine: pick 1 of 6 Cultural Concepts, add >= 1 signatureCraftToy, and rotate across the 6 Closing Grammars (references/otherkind-craft.md).',
+        );
+      }
     }
   }
 

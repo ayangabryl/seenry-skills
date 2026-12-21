@@ -1,4 +1,4 @@
-# Zero-Effort Brief Expansion Playbook (Seenry v9.0 / Iconic Top-5 Studio Engine)
+# Zero-Effort Brief Expansion Playbook (Seenry v10.0 / Otherkind Top-5 Studio Engine)
 
 Expand any under-specified 6–24 word prompt (e.g. *"build me a landing page for my airplane company"*, *"make a website for my dental clinic"*, *"build a crm for my real estate brokerage"*) into a **commissioned Top-10 Studio creative direction on Shot 1** — zero setup questions, zero generic templates, zero cliché AI brand names.
 
@@ -62,6 +62,17 @@ On **Iconic Brand & Editorial surfaces** (`landing`, `marketing`, `studio`, `eco
 - **EXEMPT Product UI & Native Mobile (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`):** Never apply monumental landing heroes or forced dark/light section flips; keep Linear / Attio / ElevenLabs / iOS 26 HIG ergonomics.
 
 **Zero-Photo Fallback Contract:** When real photography is unavailable, **NEVER** emit empty gradient boxes, broken `<img>` tags, or unverified stock hotlinks. Pivot immediately to **`monumental-poster-zero-photo`** (or **`darkroom-hardware-stage`** on dark/dev/hardware) with `displayBodyRatio >= 5.5×`, an exposed `1px` architectural hairline grid with 1 open void quadrant, one bespoke `1–1.5px` geometric `<svg>` technical diagram (`<= 2` text labels) or live interactive instrument, bespoke typographic wordmark, and `>= 2` high-contrast tonal bands ([Iconic Direction](iconic-direction.md)).
+
+## 4c. Cultural Concept, Signature Craft Toy & Closing Grammar Routing ([Otherkind Craft](otherkind-craft.md))
+
+On `landing`, `marketing`, `studio`, `ecommerce`, and `vsl` briefs, break the single-spine agency brochure habit by resolving **1 of 6 `CULTURAL_CONCEPTS`**, **>= 1 mandatory `signatureCraftToy`**, **1 of 6 `CLOSING_GRAMMARS`**, and **0→1 founder copy compression** (`COPY_VOICE_PROTOCOL`):
+
+- **`quiet-monograph-column`** (`bezier-wordmark-inspector` + `live-timezone-dock`, closing `fixed-bottom-timezone-dock` / `direct-mailto-whisper`, `50–90` word intro): `education`, `legal`, `studio` monographs, and `otherkind`/`monoscale`/`founder note` briefs.
+- **`radiant-pigment-showcase`** (`procedural-halftone-canvas`, closing `single-command-dispatch-strip` / `minimal-colophon-line`, `<= 12w` statements): `developer`, `ai-voice`, `fintech`, and `pigment`/`halftone`/`3D globe` briefs.
+- **`horizontal-gallery-reel`** (`horizontal-exhibition-strip`, closing `horizontal-reel-loop` / `fixed-bottom-timezone-dock`, `<= 10w` captions): `media` and `case study`/`reel`/`exhibition`/`lookbook` briefs.
+- **`tactile-editorial-object`** (`dithered-portrait-grid` + `coordinate-reticle-cursor`, closing `direct-mailto-whisper` / `minimal-colophon-line`): `industrial`, `luxury-fashion`, `food-bev`, and `dithered`/`hardware`/`team page` briefs.
+- **`fullbleed-horizon-cinema`** & **`monumental-poster-zero-photo`**: evolved v10 flagships (`aviation`, `hospitality`, `fitness`, `editorial-brand`, and zero-photo posters) now paired with `>= 1` mandatory `signatureCraftToy` and rotated closing grammars (`monumental-wordmark-colophon` capped to ~1/6 of builds).
+- **EXEMPT Product UI (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`):** All cultural-concept / craft-toy / closing-grammar slots remain `null`.
 
 ## 5. Shot-1 UX-Science & Mobile Header Collapse Gate
 

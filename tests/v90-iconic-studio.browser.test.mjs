@@ -120,7 +120,7 @@ test('v9.0.0 uniform skill versions, SKILL.md strict budgets, iconic-direction.m
   assert.equal(skillDirs.length, 13);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"9\.0\.0"/, `${name}/SKILL.md must be version 9.0.0`);
+    assert.match(md, /version:\s*"(?:9|10)\.0\.0"/, `${name}/SKILL.md must be version 9.0.0 or 10.0.0`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
