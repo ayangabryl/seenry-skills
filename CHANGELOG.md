@@ -1,5 +1,21 @@
 # Changelog
 
+## 9.0.0
+
+### Iconic Top-5 Studio Engine (`iconic-direction.md`, 5 CSS-Explicit Hero Blueprints, Zero-Photo Poster Mastery & 6 Measured Iconic Signals)
+
+- **Uniform `v9.0.0` across all 13 canonical skills** (`seenry` through `seenry-video`), holding `skills/seenry/SKILL.md <= 120` lines & `< 1,297` words, `< 140`-char first-sentence ban budgets, and zero broken markdown links/anchors.
+- **Iconic Art Direction Playbook (`skills/seenry/references/iconic-direction.md`, `SKILL.md`, `brief-expansion.md`, `bans.md`):**
+  - Codifies the **5 CSS-explicit Iconic Hero Blueprints** (`fullbleed-horizon-cinema`, `asymmetric-edge-bleed`, `monumental-poster-zero-photo`, `darkroom-hardware-stage`, `editorial-broadsheet-grid`) strictly scoped to brand/landing/editorial surfaces (`landing`, `marketing`, `studio`, `ecommerce`, `vsl`) while explicitly exempting Product UI / CRMs / Dashboards / Docs / Mobile Apps / Pricing (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`).
+  - Embeds live Seenry 5★ catalog benchmarks (`96–136px` / `>= 5.0×` scale tension, `100svh` hero dominance, `0px` sharp plate seams, `>= 2` high-contrast full-width tonal chapter inversions, breaking the cloned 3-zone SaaS header across 5 header silhouettes, **Zero-Photo 9.5/10 Monumental Poster Mastery**, bespoke typographic/geometric wordmarks + monumental colophon footer wordmark, and `3` GPU-only `measured` motion recipes with `prefers-reduced-motion`).
+  - Adds `< 140`-char anti-mediocrity bans to `bans.md` covering the boxed-photo-under-white-bar hero trap, cloned 3-zone SaaS headers on brand sites, flat single-tone 4–6 section landing scrolls, and empty zero-photo placeholders.
+- **Iconic Brief Routing (`skills/seenry/scripts/start.mjs`):**
+  - Emits `iconicHeroBlueprint`, `headerSilhouette`, `zeroPhotoFallback`, `tonalInversionPlan`, and `scaleTensionTarget` on brand/landing surfaces (`null` on exempt Product UI / mobile archetypes) while preserving 1:1 MCP 12-lineage parity and keeping CLI stdout strictly `<= 62` lines (`build`) / `<= 48` (`options`).
+- **6 New Real DOM-Measured Iconic Signals (`skills/seenry/scripts/measure.mjs`) & Warn-Only Static Checks (`skills/seenry/scripts/detect.mjs`):**
+  - Adds Section 8i to `measure.mjs` emitting `hero.heroBleedRatio`, `hero.boxedPhotoUnderHeaderTrap`, `typography.displayBodyRatio`, `sections.tonalInversionCount`, `sections.tonalLuminanceSpread`, `brand.hasCustomWordmark`, `hero.zeroPhotoPosterMode`, `richness.zeroPhotoPosterMode`, and `motion.motionSignatureCount` inside existing telemetry bags (100% backwards-compatible).
+  - Adds warn-only (exit `0`) brand-landing checks `ICONIC_ZERO_PHOTO_PLACEHOLDER` and `ICONIC_SCALE_TENSION` (`56–67px` polite boutique desktop H1) in `detect.mjs`, strictly scoped to `landing|marketing|studio|ecommerce|vsl` and never firing on `crm|dashboard|docs|mobile-app|pricing`.
+- **Browser Proof Suite (`tests/v90-iconic-studio.browser.test.mjs`):** proves all 6 new `measure.mjs` signals via Playwright across a full-bleed iconic hero, an 8/10 boxed-photo boutique layout, a zero-photo monumental typographic poster, an asymmetric edge-bleed hero, and an exempt CRM workspace, plus `start.mjs`, `detect.mjs`, and `9.0.0` budget checks.
+
 ## 8.0.0
 
 ### Lazy Prompt → Studio Output Protocol (`brief-expansion.md`, `start.mjs` Anti-Hijack & 12-Lineage Parity, `AI_SLOP_BRAND_NAME`)

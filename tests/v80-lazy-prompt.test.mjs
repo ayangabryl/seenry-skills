@@ -69,13 +69,17 @@ const LAZY_PROMPTS = [
   },
 ];
 
-test('v8.0.0 uniform skill versions, SKILL.md budgets, bans.md < 140 chars, and brief-expansion.md 18-world parity', () => {
+test('v8.0+ uniform skill versions, SKILL.md budgets, bans.md < 140 chars, and brief-expansion.md 18-world parity', () => {
   const skillDirs = readdirSync(resolve('skills')).filter((n) => existsSync(resolve('skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
+  const seenVersions = new Set();
   for (const name of skillDirs) {
     const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"8\.0\.0"/, `${name}/SKILL.md must be version 8.0.0`);
+    const m = md.match(/version:\s*"((?:8|9|10)\.\d+\.\d+)"/);
+    assert.ok(m, `${name}/SKILL.md must be uniform semver >= 8.0.0`);
+    seenVersions.add(m[1]);
   }
+  assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
 
   const skill = readFileSync(resolve('skills/seenry/SKILL.md'), 'utf8');
   const lines = skill.split('\n').length;

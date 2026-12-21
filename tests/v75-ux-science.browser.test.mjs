@@ -6,8 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -16,8 +17,9 @@ import {measureUrl} from '../skills/seenry/scripts/measure.mjs';
 import {scanSource, detectPaths} from '../skills/seenry/scripts/detect.mjs';
 import {bans} from '../skills/seenry/scripts/start.mjs';
 
-const boardScript = resolve('skills/seenry/scripts/review_board.mjs');
-const detectScript = resolve('skills/seenry/scripts/detect.mjs');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const boardScript = resolve(repoRoot, 'skills/seenry/scripts/review_board.mjs');
+const detectScript = resolve(repoRoot, 'skills/seenry/scripts/detect.mjs');
 const UX_CODES = [
   'UX_CHOICE_OVERLOAD',
   'UX_FORM_NO_LABEL',
@@ -696,24 +698,24 @@ test('v7.5 clean studio fixtures (SUNROOM, RALLY, SEASON, JETTY) pass with ZERO 
   }
 });
 
-test('v7.5.0 packaging uniformity, SKILL.md budgets, ux-science.md handbook, and bans.md limits hold', () => {
-  const skillDirs = readdirSync(resolve('skills')).filter((n) => existsSync(resolve('skills', n, 'SKILL.md')));
+test('v7.5+ packaging uniformity, SKILL.md budgets, ux-science.md handbook, and bans.md limits hold', () => {
+  const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
   const seenVersions = new Set();
   for (const name of skillDirs) {
-    const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    const vm = md.match(/version:\s*"([78]\.\d+\.\d+)"/);
-    assert.ok(vm, `${name}/SKILL.md must be version 7.x/8.x`);
+    const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
+    const vm = md.match(/version:\s*"((?:7|8|9|10)\.\d+\.\d+)"/);
+    assert.ok(vm, `${name}/SKILL.md must be uniform version >= 7.0.0`);
     seenVersions.add(vm[1]);
   }
   assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
-  const skill = readFileSync(resolve('skills/seenry/SKILL.md'), 'utf8');
+  const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
   assert.ok(skill.split('\n').length <= 120, `SKILL.md lines=${skill.split('\n').length}`);
   assert.ok(skill.split(/\s+/).length < 1297, `SKILL.md words=${skill.split(/\s+/).length}`);
   assert.match(skill, /references\/ux-science\.md/);
 
-  const handbook = readFileSync(resolve('skills/seenry/references/ux-science.md'), 'utf8');
-  const bansMd = readFileSync(resolve('skills/seenry/references/bans.md'), 'utf8');
+  const handbook = readFileSync(resolve(repoRoot, 'skills/seenry/references/ux-science.md'), 'utf8');
+  const bansMd = readFileSync(resolve(repoRoot, 'skills/seenry/references/bans.md'), 'utf8');
   for (const code of UX_CODES) {
     assert.ok(handbook.includes(code), `ux-science.md missing ${code}`);
     assert.ok(bansMd.includes(code), `bans.md missing ${code}`);

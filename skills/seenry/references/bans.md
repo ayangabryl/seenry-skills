@@ -42,6 +42,10 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 - Garish pastel alert row washes or saturated KPI slabs (`ROW_WASH_SLOP`, light chroma `>= 0.045`). Use a `6px` dot + muted AA word on clean ground.
 - Stacking full-width `border-top` / `border-bottom` dividers between every section or short list. Step down the ladder: Whitespace (`80–144px`) → Scale → Borderless tonal shift → Earned `1px` hairline.
 - Leaking internal `data-seenry-*` attributes into final production HTML or cloning `"Darkroom"` toggles next to CTAs. Strip authoring attributes before delivery.
+- **Boxed-photo-under-white-bar hero trap**: solid white header + rounded 16:9 photo boxed under copy. Use 1 of 5 [Iconic Blueprints](iconic-direction.md).
+- **Cloned 3-zone SaaS header on brand sites**: `[icon+text] · [4 links] · [CTA box]` on every brand. Rotate header chrome silhouettes.
+- **Flat single-tone landing scroll**: 4–6 brand sections stuck on one pale surface with 0 dark cuts. Insert >= 2 high-contrast tonal bands.
+- **Empty zero-photo placeholders**: gradient boxes or broken stock hotlinks faking photos. Pivot straight to monumental-poster-zero-photo.
 
 ## Color and surface slop
 

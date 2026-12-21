@@ -18,6 +18,8 @@ const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.a
 
 export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4f46e5', '#1d4ed8'];
 
+export const ICONIC_SURFACE_ARCHETYPES = new Set(['landing', 'marketing', 'studio', 'ecommerce', 'vsl']);
+
 export const AI_BUZZWORD_RE = /\b(elevate(?:s|d|ing)?|seamless(?:ly)?|supercharge(?:s|d|ing)?|unlock(?:s|ed|ing)?|next[- ]gen(?:eration)?|all[- ]in[- ]one|crafted for modern teams|built for modern teams|streamline your workflow|revolutioniz(?:e|es|ed|ing)|delve into)\b/i;
 
 export const AI_SLOP_BRAND_NAME_RE = /\b(?:(?:Nova|Apex|Aura|Lumina|Nexus|Zenith|Veloce|Aero|Sky|Pulse|Spark|Sync|Cloud|Sphere|Quantum|Hyper|Omni|Synergy|Stratos|Lumen)(?:Air|Jet|Fly|Aero|Flight|Wings|Flow|Sync|Pulse|Spark|Cloud|Sphere|Craft|Pro|AI|IQ|Ops|Hub|Labs?|Care|Dental|Smile|Med|Health|Fit|Homes|Realty|Estate|Legal|Law|Lex|Pay|Fin|Tech|Scale|Stack|Mind|Core|Wave|Grid|Forge|Works)|(?:Vanguard|Apex|Nova|Zenith|Lumina|Aura)\s+(?:Law|Legal|Air|Aviation|Dental|Health|Fitness|Realty|Homes)|SmileCare|BrightDental|ClearSmile|PearlDental|LuxHomes|PrimeRealty|DreamHomes|EliteFitness|FitPro|PeakFit|ApexLaw|JusticePro|SkyJet|AeroFlow|NimbusAir|StratoJet|VeloceJet|NovaHealth|AuraWellness|LuminaSkin|GlowCraft|CraftFlow|TasteFlow|BrewSync|CoffeePulse|BeanFlow)\b/g;
@@ -1040,6 +1042,57 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
     if (brandHits.size) {
       push('AI_SLOP_BRAND_NAME', 'warn', `Synthetic AI cliché brand name detected in title/header/H1: ${[...brandHits].join(', ')}.`, firstBrandIdx, 'Replace with a grounded 1–2 word place, physical craft, or founder surname mark (or add data-seenry-brand-locked if client-mandated).');
+    }
+  }
+
+  // =========================================================================
+  // v9.0/v10.0 Warn-only Iconic Brand-Landing Anti-Mediocrity Checks
+  // Strictly scoped to ICONIC_SURFACE_ARCHETYPES (landing|marketing|studio|ecommerce|vsl)
+  // NEVER fires on crm, dashboard, docs, mobile-app, or pricing!
+  // =========================================================================
+
+  // 37. ICONIC_ZERO_PHOTO_PLACEHOLDER (warn-only, exit 0): placeholder photo boxes or unverified stock hotlinks
+  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && ['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
+    const placeholderClsHit = raw.match(/(?:class(?:Name)?|id)\s*=\s*["'][^"']*\b(?:photo|image|hero|media)-?placeholder\b[^"']*["']/i);
+    const stockHotlinkHit = !/data-seenry-verified-media/i.test(raw)
+      ? raw.match(/\bsrc\s*=\s*["']https?:\/\/(?:via\.placeholder\.com|placehold\.co|picsum\.photos|source\.unsplash\.com|images\.unsplash\.com\/photo-)[^"']*["']/i)
+      : null;
+    const hit = placeholderClsHit || stockHotlinkHit;
+    if (hit) {
+      push(
+        'ICONIC_ZERO_PHOTO_PLACEHOLDER',
+        'warn',
+        `Placeholder photo hook or unverified stock hotlink detected on ${effArch} surface (${hit[0].slice(0, 56)}).`,
+        hit.index || 0,
+        'Remove placeholder boxes/stock links; either generate real plates via seenry-assets or switch to the monumental-poster-zero-photo blueprint (references/iconic-direction.md).',
+      );
+    }
+  }
+
+  // 38. ICONIC_SCALE_TENSION (warn-only, exit 0): polite 8/10 boutique desktop H1 (56–67px) on brand/landing surfaces
+  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && !isDashboard && !hasMonoscale) {
+    const desktopCss = maskMobileMediaBlocks(raw);
+    let maxDesktopPx = NaN;
+    let maxRuleIdx = 0;
+    for (const m of desktopCss.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
+      const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
+      if (!fzM) continue;
+      const px = parseDesktopFontSizePx(fzM[1]);
+      if (Number.isFinite(px) && px > 16) {
+        if (!Number.isFinite(maxDesktopPx) || px > maxDesktopPx) {
+          maxDesktopPx = px;
+          maxRuleIdx = m.index || 0;
+        }
+      }
+    }
+    if (Number.isFinite(maxDesktopPx) && maxDesktopPx >= 56 && maxDesktopPx < 68) {
+      push(
+        'ICONIC_SCALE_TENSION',
+        'warn',
+        `Polite boutique desktop H1 max size ${Math.round(maxDesktopPx)}px on ${effArch} (passes 56px floor but sits below Iconic >= 72px / 5.0× tension).`,
+        maxRuleIdx,
+        'Elevate desktop display H1 to clamp(3.25rem, 7.5vw, 8.25rem) (>= 72–136px, >= 4.5–5.0× body, tracking -0.045em, leading 0.90–0.96) or commit to 1.0× Swiss monoscale (references/iconic-direction.md).',
+      );
     }
   }
 

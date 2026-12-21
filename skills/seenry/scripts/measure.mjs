@@ -1149,6 +1149,14 @@ export function collectStudioTelemetry(opts = {}) {
   let keyframesCount = 0;
   let hasDarkThemeTokens = false;
   let hasResponsiveMediaRules = false;
+  let cssClipPathOrReveal = false;
+  let cssScrollTimelineOrIndexTransition = false;
+  let cssHasCompositeIndexTrans = false;
+  let cssTactileHoverOrPress = false;
+  let cssCompositeOverlayMotion = false;
+  const COMPOSITE_PROP_RE = /\b(?:transform|opacity|clip-path|filter|translate|scale|rotate)\b/i;
+  const REVEAL_SEL_RE = /plate-reveal|line-mask|\[data-inview|\[data-ready|\[data-reveal|\.reveal\b|\[data-animate/i;
+  const OVERLAY_MOTION_SEL_RE = /\bdialog\b|\[role\s*=\s*["']?dialog["']?\]|\.drawer\b|\.sheet\b|\.modal\b|\[data-drawer\]|\[data-sheet\]|\bdetails\b/i;
   const LAYOUT_PROP_RE = /^(?:width|height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)$/i;
   const LAYOUT_ANIM_SKIP_SEL_RE = /\.skip-link|skip-to-content/i;
   const LAYOUT_KF_PROPS = ['width', 'height', 'top', 'left', 'right', 'bottom', 'margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
@@ -1177,14 +1185,23 @@ export function collectStudioTelemetry(opts = {}) {
       if (rule.type === 7) {
         keyframesCount++;
         if (!isReducedRule && rule.cssRules) {
+          let kfHasLayout = false;
+          let kfHasClip = false;
+          let kfHasOp = false;
+          let kfHasTf = false;
           for (const kf of rule.cssRules) {
             for (const prop of LAYOUT_KF_PROPS) {
               const v = (kf.style?.[prop] || '').trim();
               if (v && !/^(?:auto|initial|inherit|unset)$/i.test(v)) {
                 layoutAnimSet.add(`kf:${rule.name || 'anon'}:${prop}`);
+                kfHasLayout = true;
               }
             }
+            if ((kf.style?.clipPath || '').trim()) kfHasClip = true;
+            if ((kf.style?.opacity || '').trim()) kfHasOp = true;
+            if ((kf.style?.transform || '').trim()) kfHasTf = true;
           }
+          if (!kfHasLayout && (kfHasClip || (kfHasOp && kfHasTf))) cssClipPathOrReveal = true;
         }
       }
       if (rule.selectorText) {
@@ -1194,6 +1211,9 @@ export function collectStudioTelemetry(opts = {}) {
         if (!isReducedRule && !LAYOUT_ANIM_SKIP_SEL_RE.test(rule.selectorText) && rule.style) {
           const tp = (rule.style.transitionProperty || '').trim();
           const td = (rule.style.transitionDuration || '').trim();
+          let ruleHasLayout = false;
+          let ruleHasComposite = false;
+          let ruleHasClip = false;
           if (tp && tp !== 'none') {
             const props = tp.split(',').map((s) => s.trim()).filter(Boolean);
             const durs = td ? td.split(',').map((s) => parseFloat(s) || 0) : [];
@@ -1201,8 +1221,24 @@ export function collectStudioTelemetry(opts = {}) {
               const dur = durs.length ? (durs[idx % durs.length] ?? 0) : (rule.style.transition ? 1 : 0);
               if (dur > 0 && LAYOUT_PROP_RE.test(p)) {
                 layoutAnimSet.add(`tr:${rule.selectorText.trim().slice(0, 60)}:${p.toLowerCase()}`);
+                ruleHasLayout = true;
               }
+              if (dur > 0 && /^all$/i.test(p)) ruleHasLayout = true;
+              if (dur > 0 && COMPOSITE_PROP_RE.test(p)) ruleHasComposite = true;
+              if (dur > 0 && /^clip-path$/i.test(p)) ruleHasClip = true;
             });
+          }
+          if (!ruleHasLayout) {
+            if (ruleHasClip || (ruleHasComposite && (REVEAL_SEL_RE.test(rule.selectorText) || /clip-path\s*:/i.test(cssText)))) {
+              cssClipPathOrReveal = true;
+            }
+            if (ruleHasComposite) cssHasCompositeIndexTrans = true;
+            if (OVERLAY_MOTION_SEL_RE.test(rule.selectorText) && ruleHasComposite) cssCompositeOverlayMotion = true;
+          }
+          if (/animation-timeline\s*:/i.test(cssText)) cssScrollTimelineOrIndexTransition = true;
+          const tfAll = rule.style.transform || '';
+          if (/:active\b/.test(rule.selectorText) && /\bscale\(\s*0\.9[4-9]\d*\s*\)/i.test(tfAll)) {
+            cssTactileHoverOrPress = true;
           }
         }
         if (/:hover\b/.test(rule.selectorText)) {
@@ -1213,6 +1249,12 @@ export function collectStudioTelemetry(opts = {}) {
           if (NEG_Y_RE.test(tf) || negTranslateProp) {
             hoverLiftCount++;
             if (hoverLiftExamples.length < 6) hoverLiftExamples.push(`${rule.selectorText} { ${tf ? `transform: ${tf}` : `translate: ${tr}`} }`);
+          } else if (!isReducedRule) {
+            if (/\b(?:translateX|scaleX)\s*\(/i.test(tf) || /\bscale\(\s*1\.0[1-9]\d*\s*\)/i.test(tf)) {
+              cssTactileHoverOrPress = true;
+            } else if (/:not\(:hover\)/i.test(rule.selectorText) && parseFloat(rule.style?.opacity) < 0.95) {
+              cssTactileHoverOrPress = true;
+            }
           }
         }
       }
@@ -2819,6 +2861,214 @@ export function collectStudioTelemetry(opts = {}) {
     }
   }
 
+  // =========================================================================
+  // 8i. v9.0/v10.0 Iconic Art Direction Telemetry (6 real DOM-measured signals)
+  // =========================================================================
+
+  // 1. heroBleedRatio & boxedPhotoUnderHeaderTrap
+  const heroMediaCandidates = [];
+  for (const el of foldMediaEls) {
+    const tag = el.tagName.toLowerCase();
+    if (tag !== 'img' && tag !== 'video') continue;
+    const loaded = tag === 'img'
+      ? !!(el.complete && el.naturalWidth > 0)
+      : (el.readyState >= 1 || el.videoWidth > 0 || !!el.getAttribute('poster'));
+    if (!loaded) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 200 || r.height < 120) continue;
+    const iw = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+    const ih = Math.max(0, Math.min(r.bottom, foldBottom) - Math.max(r.top, 0));
+    if (iw >= 160 && ih >= 100) heroMediaCandidates.push({el, r, area: iw * ih});
+  }
+  for (const el of document.querySelectorAll('section, div, figure, picture, article')) {
+    if (!isPaintedVis(el) || isChromeHeader(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 280 || r.height < 140 || r.top >= foldBottom || r.bottom <= 0) continue;
+    const bgImg = getComputedStyle(el).backgroundImage || '';
+    if (/url\(/i.test(bgImg) && !/data:image\/svg\+xml/i.test(bgImg)) {
+      const iw = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+      const ih = Math.max(0, Math.min(r.bottom, foldBottom) - Math.max(r.top, 0));
+      if (iw >= 200 && ih >= 120) heroMediaCandidates.push({el, r, area: iw * ih});
+    }
+  }
+  heroMediaCandidates.sort((a, b) => b.area - a.area);
+  const primaryHeroMedia = heroMediaCandidates[0] || null;
+  let heroBleedRatio = 0;
+  let boxedPhotoUnderHeaderTrap = false;
+  if (primaryHeroMedia) {
+    const {el, r} = primaryHeroMedia;
+    const widthSpan = Math.min(1, r.width / Math.max(1, vw));
+    const touchesLeft = r.left <= 4;
+    const touchesRight = (vw - r.right) <= 4;
+    const elCs = getComputedStyle(el);
+    const parentEl = el.parentElement;
+    const parentCs = parentEl ? getComputedStyle(parentEl) : null;
+    const parentMatchesWidth = parentEl ? Math.abs(parentEl.getBoundingClientRect().width - r.width) <= 6 : false;
+    const rad = Math.max(
+      parseFloat(elCs.borderTopLeftRadius) || 0,
+      parentMatchesWidth && parentCs ? (parseFloat(parentCs.borderTopLeftRadius) || 0) : 0,
+    );
+    if (touchesLeft && touchesRight && widthSpan >= 0.96) {
+      heroBleedRatio = 1;
+    } else if ((touchesLeft || touchesRight) && rad <= 4 && r.width >= vw * 0.42 && r.height >= Math.min(vh, 900) * 0.55) {
+      heroBleedRatio = +Math.max(widthSpan, 0.85).toFixed(2);
+    } else {
+      heroBleedRatio = +widthSpan.toFixed(2);
+    }
+    if (vw >= 1024 && !appSurface && !hasStagedProductWindow && topHeader) {
+      const hRect = topHeader.getBoundingClientRect();
+      const hCs = getComputedStyle(topHeader);
+      const hBgRaw = toRGBA(hCs.backgroundColor);
+      const hBgEff = hBgRaw[3] >= 0.85
+        ? hBgRaw
+        : (!['fixed', 'absolute'].includes(hCs.position) ? resolveEffectiveBg(topHeader).bg : [0, 0, 0, 0]);
+      const hasOpaqueHeaderAbove = hBgEff[3] >= 0.85 && hRect.height >= 44 && r.top >= hRect.bottom - 4;
+      const insetBothSides = r.left >= 24 && (vw - r.right) >= 24;
+      const belowFoldH1 = !!(foldH1 && r.top >= foldH1.getBoundingClientRect().bottom - 4);
+      const roundedOrBoxed = rad >= 8 || hasAll4Borders(elCs) || (parentMatchesWidth && parentCs ? hasAll4Borders(parentCs) : false);
+      if (hasOpaqueHeaderAbove && insetBothSides && heroBleedRatio < 0.85 && (roundedOrBoxed || belowFoldH1)) {
+        boxedPhotoUnderHeaderTrap = true;
+      }
+    }
+  }
+
+  // 2. displayBodyRatio (canonical v9/v10 alias mirroring displayToBodyRatio)
+  const displayBodyRatio = displayToBodyRatio;
+
+  // 3. tonalInversionCount & tonalLuminanceSpread (full-width body sections + hero; excludes nav headers & footers)
+  const bandCandidates = [];
+  const bandSeen = new Set();
+  for (const el of [heroHostEl, ...sectionEls]) {
+    if (!el || bandSeen.has(el) || !isVis(el) || el.matches('header, footer, nav')) continue;
+    const br = el.getBoundingClientRect();
+    if (br.width < vw * 0.80 || br.height < 140) continue;
+    bandSeen.add(el);
+    bandCandidates.push(el);
+  }
+  const tonalBuckets = new Set();
+  let minBandL = Infinity;
+  let maxBandL = -Infinity;
+  for (const band of bandCandidates) {
+    const br = band.getBoundingClientRect();
+    const bCs = getComputedStyle(band);
+    let effBg = resolveEffectiveBg(band).bg;
+    if (toRGBA(bCs.backgroundColor)[3] < 0.2 && band.children.length === 1 && isVis(band.children[0])) {
+      const ch = band.children[0];
+      const cr = ch.getBoundingClientRect();
+      if (cr.width >= br.width * 0.9 && cr.height >= br.height * 0.8 && toRGBA(getComputedStyle(ch).backgroundColor)[3] >= 0.6) {
+        effBg = resolveEffectiveBg(ch).bg;
+      }
+    }
+    let effL = toOKLCH(effBg).L;
+    const bandArea = Math.max(1, br.width * br.height);
+    const fullMedia = [...band.querySelectorAll('img, video')].find((m) => {
+      if (!isPaintedVis(m)) return false;
+      const mr = m.getBoundingClientRect();
+      return (mr.width * mr.height) >= bandArea * 0.80;
+    });
+    if (fullMedia) {
+      const bandHeading = [...band.querySelectorAll('h1, h2, h3, [role="heading"]')].find(isVis);
+      if (bandHeading) {
+        const hL = toOKLCH(toRGBA(getComputedStyle(bandHeading).color)).L;
+        if (hL >= 0.75) effL = 0.18;
+        else if (hL <= 0.35) effL = 0.88;
+      }
+    }
+    if (effL < minBandL) minBandL = effL;
+    if (effL > maxBandL) maxBandL = effL;
+    tonalBuckets.add(effL < 0.38 ? 'dark' : effL > 0.72 ? 'light' : 'mid');
+  }
+  const tonalLuminanceSpread = bandCandidates.length ? +(maxBandL - minBandL).toFixed(2) : 0;
+  const tonalInversionCount = bandCandidates.length === 0 ? 0 : (tonalLuminanceSpread < 0.30 ? 1 : tonalBuckets.size);
+
+  // 4. hasCustomWordmark (geometric SVG mark, wide SVG wordmark, or bespoke typographic wordmark)
+  const wordmarkRoots = [...new Set([
+    ...brandContainers,
+    ...[...document.querySelectorAll('header, [data-wordmark], .wordmark, .poster-mark, .logo, .brand')].filter((el) => isVis(el) && el.getBoundingClientRect().top < foldBottom && !el.closest('footer')),
+  ])];
+  const hasWideBrandSvg = wordmarkRoots.some((root) => {
+    const svgs = root.tagName.toLowerCase() === 'svg' ? [root] : [...root.querySelectorAll('svg')];
+    return svgs.some((sv) => {
+      if (!isSvgVis(sv)) return false;
+      const r = sv.getBoundingClientRect();
+      const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
+      return prims >= 2 && ((r.width >= 48 && r.height >= 12 && r.height <= 64) || (r.width >= 14 && r.width <= 64 && r.height >= 14 && r.height <= 64));
+    });
+  });
+  const wordmarkCandidates = [];
+  for (const el of document.querySelectorAll('[data-wordmark], header a[href="/"], header a[href="#top"], header a[href="#"], .wordmark, .poster-mark, .logo, .brand')) {
+    if (!isVis(el) || el.closest('footer')) continue;
+    if (el.getBoundingClientRect().top >= foldBottom) continue;
+    wordmarkCandidates.push(el);
+  }
+  const hasBespokeTypographicWordmark = wordmarkCandidates.some((el) => {
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (txt.length < 2 || txt.length > 36) return false;
+    const cs = getComputedStyle(el);
+    const wFont = primaryFont(cs.fontFamily);
+    if (!wFont || GENERIC_FONTS.has(wFont.toLowerCase())) return false;
+    const fz = parseFloat(cs.fontSize) || 16;
+    const lsPx = cs.letterSpacing !== 'normal' ? (parseFloat(cs.letterSpacing) || 0) : 0;
+    const trackingEm = fz > 0 ? lsPx / fz : 0;
+    const hasStructuralModifier = !!el.querySelector('sup, small, .wordmark-sup, .poster-reg');
+    return wFont.toLowerCase() !== bodyFont.toLowerCase()
+      || Math.abs(trackingEm) >= 0.03
+      || (cs.textTransform === 'uppercase' && fz >= 13 && trackingEm >= 0.02)
+      || (fz >= 18 && trackingEm <= -0.02)
+      || hasStructuralModifier;
+  });
+  const hasCustomWordmark = hasSvgLogoMark || hasWideBrandSvg || hasBespokeTypographicWordmark;
+
+  // 5. zeroPhotoPosterMode (mirrored on hero.zeroPhotoPosterMode & richness.zeroPhotoPosterMode)
+  let emptyHeroPlaceholderCount = 0;
+  for (const el of visNodes) {
+    const tag = el.tagName.toLowerCase();
+    if (!['div', 'figure', 'aside'].includes(tag) || el === heroHostEl || isChromeHeader(el)) continue;
+    if (el.querySelector('h1, img, video, canvas, svg, button, a[href], input, select, textarea, [role="tab"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top >= foldBottom || r.bottom <= 0 || r.width < 200 || r.height < 120 || r.width >= vw * 0.96) continue;
+    const wordsInEl = countWords(el.innerText || el.textContent || '');
+    const cls = clsStr(el);
+    const isExplicitPlaceholder = /\b(?:photo|image|hero|media)-?placeholder\b/i.test(cls) || /\bplaceholder\b/i.test(el.id || '');
+    const cs = getComputedStyle(el);
+    const hasGrad = /gradient\(/i.test(cs.backgroundImage || '');
+    const ownBg = toRGBA(cs.backgroundColor);
+    const pbg = resolveParentBg(el);
+    const distinctFill = ownBg[3] >= 0.45 && Math.hypot(ownBg[0] - pbg[0], ownBg[1] - pbg[1], ownBg[2] - pbg[2]) >= 16;
+    if (isExplicitPlaceholder || (wordsInEl < 3 && (hasGrad || distinctFill))) {
+      emptyHeroPlaceholderCount++;
+    }
+  }
+  const hasArchitecturalPosterGrid = hairlineRulesTotal >= 2 || hasBespokeCanvasOrSvgViz || hasInteractiveHeroControl || interactiveWidgetCount >= 1;
+  const zeroPhotoPosterMode = !appSurface
+    && docArchetype !== 'docs'
+    && docArchetype !== 'mobile-app'
+    && !heroHasCommissionedMedia
+    && mediaPlateCount === 0
+    && !heroHasProceduralCanvas
+    && emptyHeroPlaceholderCount === 0
+    && (vw >= 1024 ? (displayToBodyRatio >= 4.8 || h1Size >= 76) : displayToBodyRatio >= 3.0)
+    && hasArchitecturalPosterGrid;
+
+  // 6. motionSignatureCount (4 restrained GPU-composited categories; excludes layout-thrashing & negative translateY lifts)
+  const hasStickyStructuralRail = visNodes.some((el) => {
+    if (isChromeHeader(el) || el.matches('header, nav')) return false;
+    const cs = getComputedStyle(el);
+    if (cs.position !== 'sticky') return false;
+    const r = el.getBoundingClientRect();
+    return r.height >= 120 && r.width >= 120;
+  });
+  const hasInteractiveIndexSurface = !!document.querySelector('[role="tablist"], [role="tab"], input[type="range"], [data-scrub], [data-chapter], .index-ledger, [data-filter]');
+  const hasStickyOrHairlineInteractive = hasStickyStructuralRail
+    || cssScrollTimelineOrIndexTransition
+    || (hasInteractiveIndexSurface && cssHasCompositeIndexTrans);
+  const motionSignatureCount = [
+    cssClipPathOrReveal,
+    hasStickyOrHairlineInteractive,
+    cssTactileHoverOrPress,
+    cssCompositeOverlayMotion,
+  ].filter(Boolean).length;
+
   return {
     width: vw,
     overflow,
@@ -2838,6 +3088,7 @@ export function collectStudioTelemetry(opts = {}) {
     heroMediaWordCount,
     brand: {
       hasSvgLogoMark,
+      hasCustomWordmark,
       logoPrimitiveCount,
       iconCount,
       iconStrokeVariance,
@@ -2848,12 +3099,17 @@ export function collectStudioTelemetry(opts = {}) {
       sectionRhythmUniqueRatio,
       consecutiveClonedSections,
       maxRepeatedSkeletonCount,
+      tonalInversionCount,
+      tonalLuminanceSpread,
     },
     hero: {
       architectureGuess,
       isFullBleedBottomLeftClone,
       justifiedCampaignFullbleed,
       mediaAreaRatio,
+      heroBleedRatio,
+      boxedPhotoUnderHeaderTrap,
+      zeroPhotoPosterMode,
       hasInteractiveHeroControl,
       hasProductUiInHero,
       layeredDepthCount,
@@ -2870,6 +3126,7 @@ export function collectStudioTelemetry(opts = {}) {
       workspacePaneCount,
       hasBoilerplatePieDonut,
       hasBespokeCanvasOrSvgViz,
+      zeroPhotoPosterMode,
       interactiveStateVerified,
       tonalStepCount,
       elevationLayerCount,
@@ -2882,6 +3139,7 @@ export function collectStudioTelemetry(opts = {}) {
       h1Size,
       bodySize,
       displayToBodyRatio,
+      displayBodyRatio,
       h1TrackingEm,
       h1LineHeight,
       bodyMeasureCh,
@@ -2972,6 +3230,7 @@ export function collectStudioTelemetry(opts = {}) {
       respectsReducedMotion,
       animatedElementsCount,
       layoutPropertyAnimations,
+      motionSignatureCount,
     },
     ux: {
       heroCompetingPrimaryCtas,

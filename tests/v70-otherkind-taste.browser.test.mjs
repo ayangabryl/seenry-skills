@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createServer} from 'node:http';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -16,9 +16,10 @@ import {scanSource} from '../skills/seenry/scripts/detect.mjs';
 import {buildCriticSchema, applyStudioCaps} from '../skills/seenry/scripts/critic.mjs';
 import {STUDIO_LINEAGES, bans} from '../skills/seenry/scripts/start.mjs';
 
-const boardScript = resolve('skills/seenry/scripts/review_board.mjs');
-const detectScript = resolve('skills/seenry/scripts/detect.mjs');
-const appPreflightScript = resolve('skills/seenry-apps/scripts/app_preflight.mjs');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const boardScript = resolve(repoRoot, 'skills/seenry/scripts/review_board.mjs');
+const detectScript = resolve(repoRoot, 'skills/seenry/scripts/detect.mjs');
+const appPreflightScript = resolve(repoRoot, 'skills/seenry-apps/scripts/app_preflight.mjs');
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
 if (!playwright) {
@@ -626,20 +627,20 @@ test('v7.0 critic.mjs enforces First-Glance Human Taste Test & Tier-4 cap while 
   assert.equal(otherkindPass.tier4_capped, undefined);
   assert.equal(otherkindPass.scores.overall, 9);
 
-  // Hard v7.0.0 invariants
+  // Hard v7.0+ invariants
   assert.equal(STUDIO_LINEAGES.length, 12);
-  const skill = readFileSync(resolve('skills/seenry/SKILL.md'), 'utf8');
+  const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
   assert.ok(skill.split('\n').length <= 120, `SKILL.md lines=${skill.split('\n').length}`);
   assert.ok(skill.split(/\s+/).length < 1297, `SKILL.md words=${skill.split(/\s+/).length}`);
   const banLines = bans();
   assert.ok(banLines.every(l => l.length < 140), 'all bans.md first sentences must stay < 140 chars');
-  const skillDirs = readdirSync(resolve('skills')).filter(n => existsSync(resolve('skills', n, 'SKILL.md')));
+  const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter(n => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
   const seenVersions = new Set();
   for (const name of skillDirs) {
-    const md = readFileSync(resolve('skills', name, 'SKILL.md'), 'utf8');
-    const vm = md.match(/version:\s*"([78]\.\d+\.\d+)"/);
-    assert.ok(vm, `${name}/SKILL.md must be uniform version 7.x/8.x`);
+    const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
+    const vm = md.match(/version:\s*"((?:7|8|9|10)\.\d+\.\d+)"/);
+    assert.ok(vm, `${name}/SKILL.md must be uniform version >= 7.0.0`);
     seenVersions.add(vm[1]);
   }
   assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);

@@ -1,4 +1,4 @@
-# Zero-Effort Brief Expansion Playbook (Seenry v8.0)
+# Zero-Effort Brief Expansion Playbook (Seenry v9.0 / Iconic Top-5 Studio Engine)
 
 Expand any under-specified 6–24 word prompt (e.g. *"build me a landing page for my airplane company"*, *"make a website for my dental clinic"*, *"build a crm for my real estate brokerage"*) into a **commissioned Top-10 Studio creative direction on Shot 1** — zero setup questions, zero generic templates, zero cliché AI brand names.
 
@@ -49,6 +49,19 @@ When no brand name is supplied, invent **one grounded 1–2 word mark** using on
 - **Commission `>= 2` cohesive plates** matching the world's single Lighting, Lens, Surface, and Color-Grade recipe (`seenry-assets` / `image.mjs --batch` — never stock grins, CGI gloss, or baked-in text).
 - **Hero plate (`16:9` desktop / `4:5` mobile):** One main physical subject filling `>= 50%` of the frame in natural directional daylight with **`40–45%` clean negative space** (sky, plaster, limestone, tarmac, or calm shadow) reserved for display typography.
 - **Secondary plate (`4:3`):** Unposed human portrait or tactile craft macro shot in the identical color temperature and lens family.
+
+## 4b. Iconic Hero Blueprint Routing, Header Silhouette & Zero-Photo Fallback Contract
+
+On **Iconic Brand & Editorial surfaces** (`landing`, `marketing`, `studio`, `ecommerce`, `vsl`), break out of the polite 8/10 boutique box by committing to 1 of the **5 CSS-explicit [Iconic Hero Blueprints](iconic-direction.md)**, rotated header chrome, `>= 5.0×` display scale (`96–136px`, `lh: 0.90–0.96`), and **`>= 2` high-contrast full-width tonal bands** (`tonalInversionCount >= 2`, `ΔL >= 0.30`):
+
+- **`fullbleed-horizon-cinema`** (`transparent-floating-rail`): `aviation`, `hospitality`, `fitness`, `editorial-brand`.
+- **`asymmetric-edge-bleed`** (`integrated-column-masthead`): `healthcare`, `real-estate`, `food-bev`, `luxury-fashion`, `education`, `consumer`, `fintech`, `saas-ops`.
+- **`editorial-broadsheet-grid`** (`broadsheet-edition-rule`): `legal`, `media`, and non-real-estate `editorial-monograph` studios.
+- **`darkroom-hardware-stage`** (`darkroom-telemetry-bar`): `developer`, `ai-voice`, `industrial`, and dark-polarity landings.
+- **`monumental-poster-zero-photo`** (`hairline-poster-masthead`): `kinetic-typographic-poster`, foundries, manifestos, and **mandatory Zero-Photo Fallback**.
+- **EXEMPT Product UI & Native Mobile (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`):** Never apply monumental landing heroes or forced dark/light section flips; keep Linear / Attio / ElevenLabs / iOS 26 HIG ergonomics.
+
+**Zero-Photo Fallback Contract:** When real photography is unavailable, **NEVER** emit empty gradient boxes, broken `<img>` tags, or unverified stock hotlinks. Pivot immediately to **`monumental-poster-zero-photo`** (or **`darkroom-hardware-stage`** on dark/dev/hardware) with `displayBodyRatio >= 5.5×`, an exposed `1px` architectural hairline grid with 1 open void quadrant, one bespoke `1–1.5px` geometric `<svg>` technical diagram (`<= 2` text labels) or live interactive instrument, bespoke typographic wordmark, and `>= 2` high-contrast tonal bands ([Iconic Direction](iconic-direction.md)).
 
 ## 5. Shot-1 UX-Science & Mobile Header Collapse Gate
 

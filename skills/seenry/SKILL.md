@@ -4,7 +4,7 @@ description: "Designs and builds studio-grade pages, sites, CRMs, dashboards and
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "8.0.0"
+  version: "9.0.0"
 ---
 
 # Seenry
@@ -16,8 +16,8 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 ## The 5-Stage Studio Creative Direction Loop
 
 1. **Diagnose archetype, lineage & pixels.** Run `node scripts/start.mjs "<brief>"`, pick **1 of 12 [Lineages](references/studio-lineages.md)** + 1 of 10 [playbooks](references/mechanics/index.md) ([CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md)) + **5 Taste Dials** ([dials](references/dials-and-verbs.md)). Call MCP (`design_direction`, `get_level_bar`, `get_design_kit` — [routing](references/mcp-routing.md)), open **3 full-size refs**, write `.seenry/studio-brief.md`.
-2. **Design system & Positive Art Direction.** Pick OFL/foundry fonts (`seenry-identity`, `>=75%` at `300–500`), living palette (ban `#F5F4F0+#E8491D` unless hardware), **`0` resting shadows**, `<=2–3` radii, `0–1` nesting, SVG mark, real media (`seenry-assets`: photos, 3D, illustration, or flat live UI — `<canvas>` only on dashboards/docs/hardware).
-3. **Composition & anti-slop.** Build with **display tension** (`>=56px` landing / `>=60px` marketing, or `1.0×` monoscale; `18–28px` CRM/dashboard) and varied rhythm. Refuse Tier-3 tells (hero pill, macOS dots, icon boxes, `Most popular`, badge soup) and **Tier-4 slop** (`TIER4_SPEC_SHEET_SLOP`, `<canvas>` crutches, `LAT`/`EPOCH`/`Plate 02`, gray CRM tables, `Maya Chen`/`Hendrik Vermeer`). Strip `data-seenry-*`.
+2. **Design system & Positive Art Direction.** Pick OFL/foundry fonts (`seenry-identity`, `>=75%` at `300–500`), living palette (ban `#F5F4F0+#E8491D` unless hardware), **`0` resting shadows**, `<=2–3` radii, `0–1` nesting, bespoke wordmark/SVG, real media (`seenry-assets`, or zero-photo `monumental-poster-zero-photo` in [Iconic Direction](references/iconic-direction.md); `<canvas>` only on dashboards/docs/hardware).
+3. **Composition & anti-slop.** On brand/landing/editorial surfaces, use 1 of 5 [Iconic Blueprints](references/iconic-direction.md), `>=5.0×` scale (`96–136px`, `-0.045em`, or `1.0×` monoscale), `>=2` tonal bands, and rotated header chrome (`18–28px` CRM/dashboard). Refuse Tier-3/Tier-4 tells (hero pill, macOS dots, icon boxes, `Most popular`, badge soup, `TIER4_SPEC_SHEET_SLOP`, `<canvas>` crutches, `LAT`/`EPOCH`/`Plate 02`, gray CRM tables, `Maya Chen`/`Hendrik Vermeer`). Strip `data-seenry-*`.
 4. **Motion & states.** Follow `seenry-motion`'s frequency gate (`0ms` frequent actions), focus motion in 1–2 moments, keep chrome still (`prefers-reduced-motion`, focus rings, press `0.97`, loading/empty/error).
 5. **CI + visual + probe loop (<=3 rounds).** Run `detect.mjs <src> --archetype <id>`, pass the **2-Second Human Taste & Squint Test** (`1440`/`1024`/`390` L+D), run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + `design_review`, check `DESIGN.md` (`design_md.mjs`).
 
@@ -101,7 +101,7 @@ Assumed:     invented brand, fictional copy, stand-in media or facts to replace
 
 | Need | Read |
 | --- | --- |
-| Lineages & Taste Test | [Studio Lineages](references/studio-lineages.md), [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
+| Lineages & Taste Test | [Iconic Direction](references/iconic-direction.md), [Studio Lineages](references/studio-lineages.md), [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
 | Brief, Playbooks & Dials | [Brief Expansion](references/brief-expansion.md), [Mechanics](references/mechanics/index.md), [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
 | UX Science & Bans | [UX Science](references/ux-science.md), [bans](references/bans.md), [design practices](references/design-practices.md) |
 | MCP, research & styles | [MCP routing](references/mcp-routing.md), [research](references/research.md), `start.mjs --style <slug>`, [styles](references/styles/index.json) |

@@ -69,6 +69,84 @@ export const STUDIO_LINEAGES = [
   'warm-cinema-campaign',
 ];
 
+export const ICONIC_SURFACE_ARCHETYPES = new Set(['landing', 'marketing', 'studio', 'ecommerce', 'vsl']);
+
+export const ICONIC_HERO_BLUEPRINTS = [
+  'fullbleed-horizon-cinema',
+  'asymmetric-edge-bleed',
+  'monumental-poster-zero-photo',
+  'darkroom-hardware-stage',
+  'editorial-broadsheet-grid',
+];
+
+const HEADER_SILHOUETTES = {
+  'fullbleed-horizon-cinema': 'transparent-floating-rail',
+  'asymmetric-edge-bleed': 'integrated-column-masthead',
+  'monumental-poster-zero-photo': 'hairline-poster-masthead',
+  'darkroom-hardware-stage': 'darkroom-telemetry-bar',
+  'editorial-broadsheet-grid': 'broadsheet-edition-rule',
+};
+
+/** Resolve 1 of 5 CSS-explicit Iconic Hero Blueprints on brand/landing/editorial surfaces (null on exempt CRM/dashboard/docs/mobile-app/pricing). */
+export function resolveIconicBlueprint(archetype = 'landing', industryWorld = 'saas-ops', polarity = 'light', studioLineage = '', brief = '', hasPhotography = true) {
+  const arch = String(archetype || 'landing').toLowerCase();
+  if (!ICONIC_SURFACE_ARCHETYPES.has(arch)) return null;
+  const world = String(industryWorld || 'saas-ops').toLowerCase();
+  const pol = String(polarity || 'light').toLowerCase();
+  const lin = String(studioLineage || '').toLowerCase();
+  const q = String(brief || '');
+  if (hasPhotography === false) {
+    return (pol === 'dark' || ['developer', 'ai-voice', 'industrial'].includes(world))
+      ? 'darkroom-hardware-stage'
+      : 'monumental-poster-zero-photo';
+  }
+  if (pol === 'dark' || lin === 'precision-obsidian-tool' || (['developer', 'ai-voice', 'industrial'].includes(world) && arch !== 'studio')) {
+    return 'darkroom-hardware-stage';
+  }
+  if (lin === 'kinetic-typographic-poster' || /\b(poster|typeface|foundry|manifesto|zero[- ]photo|typographic)\b/i.test(q)) {
+    return 'monumental-poster-zero-photo';
+  }
+  if (['aviation', 'hospitality', 'fitness', 'editorial-brand'].includes(world)) {
+    return 'fullbleed-horizon-cinema';
+  }
+  if (['legal', 'media'].includes(world) || (lin === 'editorial-monograph' && world !== 'real-estate')) {
+    return 'editorial-broadsheet-grid';
+  }
+  return 'asymmetric-edge-bleed';
+}
+
+/** Resolve full v9.0 Iconic Hero Direction metadata for brand/landing surfaces (null fields on exempt Product UI / mobile surfaces). */
+export function resolveIconicDirection(archetype = 'landing', industryWorld = 'saas-ops', polarity = 'light', studioLineage = '', brief = '', hasPhotography = true) {
+  const iconicHeroBlueprint = resolveIconicBlueprint(archetype, industryWorld, polarity, studioLineage, brief, hasPhotography);
+  if (!iconicHeroBlueprint) {
+    return {
+      iconicHeroBlueprint: null,
+      headerSilhouette: null,
+      zeroPhotoFallback: null,
+      tonalInversionPlan: null,
+      scaleTensionTarget: null,
+    };
+  }
+  const world = String(industryWorld || 'saas-ops').toLowerCase();
+  const pol = String(polarity || 'light').toLowerCase();
+  const zeroPhotoFallback = (pol === 'dark' || ['developer', 'ai-voice', 'industrial'].includes(world))
+    ? 'darkroom-hardware-stage'
+    : 'monumental-poster-zero-photo';
+  const tonalInversionPlan = pol === 'dark'
+    ? 'obsidian-base + >=1 full-bleed warm-bone/alabaster monograph chapter (tonalInversionCount >= 2, ΔL >= 0.30)'
+    : 'light-base + >=1 full-bleed deep-obsidian/brand-ink chapter inversion (tonalInversionCount >= 2, ΔL >= 0.30)';
+  const scaleTensionTarget = iconicHeroBlueprint === 'monumental-poster-zero-photo'
+    ? 'clamp(4.25rem, 9.5vw, 9.5rem) (>=5.5x body, lh 0.88-0.94, -0.05em)'
+    : 'clamp(3.25rem, 7.5vw, 8.25rem) (>=5.0x body / 96-136px, lh 0.90-0.96, -0.045em)';
+  return {
+    iconicHeroBlueprint,
+    headerSilhouette: HEADER_SILHOUETTES[iconicHeroBlueprint],
+    zeroPhotoFallback,
+    tonalInversionPlan,
+    scaleTensionTarget,
+  };
+}
+
 export const INDUSTRY_WORLDS = {
   aviation: {id: 'aviation', label: 'Aviation & Private Mobility', light: '#f3f6f9 / #164b8a', dark: '#0a111a / #5ba4f5', lineage: 'sculptural-gallery', pairing: 'Albert Sans + Azeret Mono', interactive: 'Range & Route Flight-Time Planner (ICAO pairs, pax, nm, FL450)', shots: 'dawn hangar jet (16:9) + wool/walnut cabin (4:3)', proof: 'KTAS, nm, FL450, ICAO, Part 135'},
   'real-estate': {id: 'real-estate', label: 'Real Estate & Brokerage', light: '#f6f6f3 / #1d5650', dark: '#111615 / #4db6aa', lineage: 'editorial-monograph', pairing: 'Hedvig Serif + Hanken Grotesk', workspacePairing: 'Geist + Geist Mono', interactive: 'Architectural Residence & Valuation Explorer', crmInteractive: 'Dual Buyer/Seller Escrow Pipeline + 440px Property Dossier (MLS#, contingencies)', shots: 'tilt-shift travertine residence (16:9) + oak casement interior (4:3)', proof: 'sq ft, $/sq ft, DOM, MLS#, cap rate, escrow days'},
@@ -117,7 +195,7 @@ export function detectIndustryWorld(brief = '', archetype = 'landing') {
   return 'saas-ops';
 }
 
-/** Expand under-specified prompts (< 25 words) into grounded v8.0 studio direction. */
+/** Expand under-specified prompts (< 25 words) into grounded v9.0 studio direction. */
 export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
   const raw = String(brief || '').trim();
   const toks = raw ? raw.split(/\s+/).filter(Boolean) : [];
@@ -126,6 +204,8 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
   const world = INDUSTRY_WORLDS[industryWorld] || INDUSTRY_WORLDS['saas-ops'];
   const underSpecified = briefWordCount > 0 && briefWordCount < 25;
   const isWorkspace = archetype === 'crm' || archetype === 'dashboard' || archetype === 'docs';
+  const lineage = resolveStudioLineage(archetype, raw, dials);
+  const iconic = resolveIconicDirection(archetype, world.id, dials.polarity || 'light', lineage, raw);
   return {
     underSpecified,
     briefWordCount,
@@ -138,6 +218,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     signatureInteractive: archetype === 'crm' && world.crmInteractive ? world.crmInteractive : world.interactive,
     artDirectionShots: world.shots,
     authenticDomainProof: world.proof,
+    ...iconic,
     namingRule: 'Invent 1 grounded place, craft or surname mark + 24x24 geometric SVG (ban Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law).',
     mobileHeaderLaw: 'At <=640px fold >=3 nav links into Menu drawer (<=3 top-bar items, >=44x44px) and keep 0 numbered 01 · / 01 / eyebrows.',
     reference: 'references/brief-expansion.md',
@@ -377,6 +458,7 @@ async function main(args) {
   const studioLineage=resolveStudioLineage(archetype,brief,dials);
   const industryWorld=detectIndustryWorld(brief,archetype);
   const briefExpansion=expandBrief(brief,archetype,dials);
+  const iconic=resolveIconicDirection(archetype,industryWorld,dials.polarity,studioLineage,brief);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
   const action=buildMode(args,brief,mine);
   const directSteps=[
@@ -385,7 +467,7 @@ async function main(args) {
     'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,...iconic,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -402,10 +484,12 @@ async function main(args) {
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}`);
+  const heroNote = iconic.iconicHeroBlueprint ? ` · Hero: ${iconic.iconicHeroBlueprint} (${iconic.headerSilhouette})` : '';
+  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}${heroNote}`);
   if (brief.trim() && briefExpansion.underSpecified) {
+    const iconicTail = iconic.iconicHeroBlueprint ? ` · Zero-photo: ${iconic.zeroPhotoFallback} · Scale >=5x · >=2 tonal bands (references/iconic-direction.md)` : '';
     out.push(`Expand (<25w — references/brief-expansion.md): ${briefExpansion.palette} (dark ${briefExpansion.darkPalette}) · ${briefExpansion.fontPairing} · Centerpiece: ${briefExpansion.signatureInteractive}`);
-    out.push(`Shots & proof: ${briefExpansion.artDirectionShots} · Units: ${briefExpansion.authenticDomainProof} · Ban AI_SLOP_BRAND_NAME · Collapse mobile nav <=3 items.`);
+    out.push(`Shots & proof: ${briefExpansion.artDirectionShots} · Units: ${briefExpansion.authenticDomainProof} · Ban AI_SLOP_BRAND_NAME · Collapse mobile nav <=3 items${iconicTail}`);
   }
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && action==='build') out.push('', ...plan);
