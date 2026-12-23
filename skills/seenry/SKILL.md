@@ -9,19 +9,24 @@ metadata:
 
 # Seenry
 
-Build directly in the project's stack (React, Astro, Next.js, Vite, Tailwind, SwiftUI), held to Top-10 studio craft with zero AI slop. Use Canvas only when alternatives are requested or rules require it. Run without setup questions.
+Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested or rules require it. Run without setup questions.
 
 Worked example: [Waterline](assets/examples/waterline/README.md). Copy its discipline, never the page.
 
-## The 5-Stage Studio Creative Direction Loop
+## The loop: taste, idea, one build, one check, one repair
 
-1. **Diagnose archetype, lineage & pixels.** Run `node scripts/start.mjs "<brief>"`, pick **1 of 12 [Lineages](references/studio-lineages.md)** + 1 of 10 [playbooks](references/mechanics/index.md) ([CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md)) + **5 Taste Dials** ([dials](references/dials-and-verbs.md)). Call MCP (`design_direction`, `get_level_bar`, `get_design_kit` — [routing](references/mcp-routing.md)), open **3 full-size refs**, write `.seenry/studio-brief.md`.
-2. **Design system & Positive Art Direction.** Pick OFL/foundry fonts (`seenry-identity`, `>=75%` at `300–500`), living palette (ban `#F5F4F0+#E8491D` unless hardware), **`0` resting shadows**, `<=2–3` radii, `0–1` nesting, bespoke wordmark/SVG, real media (`seenry-assets`, zero-photo poster in [Iconic Direction](references/iconic-direction.md), or Bayer/dither `<canvas>` toy in [Otherkind Craft](references/otherkind-craft.md)).
-3. **Concept, toy & anti-slop.** On brand/landing/editorial surfaces, pick 1 of 6 Cultural Concepts + 1 `signatureCraftToy` + 1 of 6 Closing Grammars + founder copy ([Otherkind Craft](references/otherkind-craft.md), [Iconic Direction](references/iconic-direction.md))—never clone one form+colophon spine (`18–28px` CRM/dashboard). Refuse Tier-3/Tier-4 tells (hero pill, macOS dots, icon boxes, badge soup, `TIER4_SPEC_SHEET_SLOP`, `LAT`/`EPOCH`, gray CRM tables, `Maya Chen`/`Hendrik Vermeer`). Strip `data-seenry-*`.
-4. **Motion & states.** Follow `seenry-motion`'s frequency gate (`0ms` frequent actions), focus motion in 1–2 moments, keep chrome still (`prefers-reduced-motion`, focus rings, press `0.97`, loading/empty/error).
-5. **CI + visual + probe loop (<=3 rounds).** Run `detect.mjs <src> --archetype <id>`, pass the **2-Second Human Taste & Squint Test** (`1440`/`1024`/`390` L+D), run `measure.mjs <url> --archetype <id> --probe` / `check.mjs` + `design_review`, check `DESIGN.md` (`design_md.mjs`).
+1. **Taste first.** Read the project. Call `design_direction` once ([routing](references/mcp-routing.md)). Its `taste` block is what this person chose, loves, corrected and never wants. It leads wherever the brief and project leave a choice open. None saved? Do not guess it.
+2. **Open up to 3 references full size.** Loved ones first. Take one decision from each and name it. Skip any whose pixels do not fit. Without MCP, use [benchmarks](references/benchmarks.md) and live captures.
+3. **One idea only this product could have.** Before layout, write one sentence: what can it show that a competitor could not? A real object, place, record, person, number or line of copy. Build the first screen around it; let it decide type, colour and composition. **Swap test:** put a competitor's name on the page. If it still works, fix the idea, not the decoration.
+4. **Build once.** One direction, real copy, real media (`seenry-assets`), every state working. Motion only where it earns its place (`seenry-motion`).
+5. **Check once.** Render at 390 and 1440px (light and dark if supported). Look at the screenshots beside the references. Run `node scripts/detect.mjs <src>` and `design_review`.
+6. **Repair once, then stop.** Fix real faults in one pass, look again, deliver, list what is left. Never rebuild for a score: checks cannot see taste.
 
-**Lazy-Prompt Expansion Law ([Brief Expansion](references/brief-expansion.md)):** Under-specified prompt (`< 25` words)? Expand into a grounded studio identity without setup questions: ban cliché brand names (`Nova/Apex/Aura/SkyJet/AeroFlow`, `AI_SLOP_BRAND_NAME`), commit to 1 of 18 industry worlds, invent 1 domain-native interactive centerpiece, commission 2 photo plates, and hold Shot-1 UX-Science laws.
+**Your default look** is a cream page, a high-contrast serif headline with one word in coloured italics, tiny uppercase or mono labels, and a thin-ruled row of facts. Use these only when asked.
+
+**No recipes.** [Lineages](references/studio-lineages.md), [concepts and toys](references/otherkind-craft.md), [Iconic Direction](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are optional study, never a menu to pick from. Ignore check findings that only say a lineage, concept, craft toy or closing grammar is missing.
+
+**Thin brief?** Do not interview. Assume a specific audience, place and offer, say what you assumed, and avoid stock names (`AI_SLOP_BRAND_NAME`). Ideas: [Brief Expansion](references/brief-expansion.md).
 
 ## Shot-1 UX-Science Laws ([UX Science](references/ux-science.md))
 
@@ -34,9 +39,9 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 | Request / verb | Do |
 | --- | --- |
-| **`direct`** · **`options`** | 5-Stage Loop in code · Options Mode (`start.mjs --options`) |
+| **`direct`** · **`options`** | The loop, in code · Options Mode (`start.mjs --options`) |
 | **`bolder`** · **`quieter`** · **`distill`** | Shift dials via anchors, or cut via `seenry-subtract` ([dials](references/dials-and-verbs.md)) |
-| **`unslop`** ("generic/AI") | `detect.mjs` + [unslop](references/unslop.md), rebuild via 1 of 12 [Lineages](references/studio-lineages.md) |
+| **`unslop`** ("generic/AI") | `detect.mjs` + [unslop](references/unslop.md), then find the idea (step 3) |
 | **`typeset`** · **`arrange`** · **`colorize`** | Single-axis tuning via `seenry-identity` + `seenry-craft` |
 | **`clarify`** · **`animate`** | Human editorial voice · `seenry-motion` + `MOTION.md` |
 | **`critique`** · **`harden`** · **`polish`** | `seenry-review` · `seenry-break` · `measure.mjs --probe` + `design_md.mjs --check` |
@@ -60,18 +65,19 @@ First sketches are on the canvas within 5 minutes; no step loops more than twice
 
 Pass `--studio` on `verify`/`check.mjs` for teardown, pair judge & critic ([execution bar](references/execution-bar.md)). Unattended: `verify --judge`, `round --unattended`.
 
-## Hard rules (Studio Laws)
+## Hard rules
 
-1. **Kill templates first.** Refuse v0 templates & Tier-4 spec sheets via 1 of 12 [Lineages](references/studio-lineages.md).
-2. **One artifact, hero to footer.** Carry one organizing principle & chromatic world across type, grid, media and motion.
-3. **References give principles; product gives design.** Never copy one source wholesale unless replicating.
-4. **Positive Art Direction.** Ship photography, 3D, illustration, flat UI, or a Bayer/dither craft toy—never wave `<canvas>` crutches or OS chrome.
-5. **Architectural restraint.** `0–1` nesting, `<=2–3` radii, `0` resting shadows, `<=0.24α` rims, `>=75%` weights `<=500`, zero `data-seenry-*`.
-6. **Human voice, true proof.** Zero buzzwords, fake scarcity, coordinate/plate cosplay, colophons, `AI_SLOP_BRAND_NAME`, or LLM/DACH personas.
-7. **Everything works.** Wire or delete every control, link, shortcut and state.
-8. **Patch, never regenerate.** Fix faults surgically; never rewrite approved screens.
-9. **Never ship the [bans](references/bans.md).** Keep studio idioms (`11–12.5px` mono indices, `>80px` mastheads, `1px` ledgers) distinct from slop.
-10. **Verify pixels, never self-score.** Quote `detect.mjs`, `measure.mjs --probe` & `design_review` at 1440/1024/390 L+D.
+1. **Order of say.** Current request, accessibility and the existing project; then this person's taste; then references.
+2. **One idea, hero to footer.**
+3. **References set the level; the product gives the design.** Copy a layout only when asked.
+4. **Show the real thing.** Media that belongs to this product, never filler canvas, fake OS chrome or icon boxes.
+5. **Restraint.** Shallow nesting, few radii, shadows only when something floats, zero `data-seenry-*`.
+6. **Human voice, true proof.** No buzzwords, fake scarcity, invented customers or decorative coordinates. Mark fiction.
+7. **Everything works.** Wire or delete every control, link and state.
+8. **Patch, never regenerate** approved screens.
+9. **Never ship the [bans](references/bans.md)** unless the person asked for that look.
+10. **Trust pixels, never self-score.**
+11. **Learn only when told.** Save a correction with `design_feedback` only if the person said it and `allowFeedback` is true.
 
 ## Which skill, and what comes next
 
@@ -89,20 +95,20 @@ Companions: [companions](references/companions.md).
 ## Report
 
 ```
-Held to:     3 studied refs (IDs/URLs + principle from each)
-Lineage:     <studioLineage> · Archetype: <id> · Dials: Var/Warm/Art/Den/Mot · Polarity
-Tokens:      font pairing, scale ratio, radii (<=3), chromatic world & art-direction mode
-Checked:     detect.mjs / measure.mjs --probe / design_review (1440, 1024, 390 L+D)
-Not checked: anything unverified
-Assumed:     invented brand, fictional copy, stand-in media or facts to replace
+Idea:        the one sentence only this product could claim
+Taste used:  which saved choices or loves led, or "none saved"
+Held to:     references opened + the decision taken from each
+Checked:     what was rendered and run
+Left:        faults not fixed, anything unverified
+Assumed:     invented facts, copy or media to replace
 ```
 
 ## Read only when needed
 
 | Need | Read |
 | --- | --- |
-| Concepts & Lineages | [Otherkind Craft](references/otherkind-craft.md), [Iconic Direction](references/iconic-direction.md), [Studio Lineages](references/studio-lineages.md), [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
-| Brief, Playbooks & Dials | [Brief Expansion](references/brief-expansion.md), [Mechanics](references/mechanics/index.md), [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
+| Optional study | [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
+| Playbooks & Dials | [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
 | UX Science & Bans | [UX Science](references/ux-science.md), [bans](references/bans.md), [design practices](references/design-practices.md) |
 | MCP, research & styles | [MCP routing](references/mcp-routing.md), [research](references/research.md), `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Type, color & benchmarks | [look](references/look.md), [benchmarks](references/benchmarks.md) |

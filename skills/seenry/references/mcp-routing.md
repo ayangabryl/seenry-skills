@@ -4,12 +4,12 @@ Compact workflow map for `https://mcp.seenry.design` (55 tools across 4 stages, 
 
 ## 4 Workflow Stages
 
-### 1. Director (3 tools — Mandatory 4-Call v7.0 Grounding Loop)
+### 1. Director (taste first, one build, one check, one repair)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Plan a new page, screen or redesign | `design_direction` | Pass 1–2 short public terms + `surface` + `archetype` (10 archetypes incl. `crm`, `marketing`, `mobile-app`) + `studioLineage` (1 of 12) + **5 Taste Dials** (`variance`, `warmth`, `artDirection`, `density`, `motion`). Returns grounded `studioDna`, art-direction plan, chromatic world, and anti-slop guardrails. |
-| Study 3 real studio pixels + tokens | `get_level_bar` / `search_curated_references` / `compare_app_flows` → `get_design_kit` | Inspect 3 full-size real studio screenshots matched to `(archetype, lineage, warmth)`, then pull lineage-true OKLab/OFL tokens via `get_design_kit` (never vermilion autopilot!). |
-| Verify finished local render | `design_review` | Send real observed measurements from `measure.mjs --probe` at 390/1024/1440px L+D (incl. `tier4`, `crm`, and `mobile` ergonomics bags). Fix and re-check up to twice. |
+| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Returns the person's `taste`, up to a few `references`, and how to begin. Taste leads wherever the brief and project leave a choice open. |
+| Study the references | `get_reference_context` / `get_reference_asset`, or `get_level_bar` for one section | Open up to 3 full size, loved ones first. Add `get_design_kit` only when the project has no tokens and the brief gives none. |
+| Verify the finished render | `design_review` | Send measurements you observed at 390 and 1440px, once. Repair in one pass, then stop. It finds faults; it cannot see taste. |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
 
 ### 2. Research & Craft Synthesis (10 tools)
