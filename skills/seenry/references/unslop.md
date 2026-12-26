@@ -5,7 +5,7 @@ Use the smallest change that makes the product, content or task clearer. For a n
 1. Capture the screen at both widths. Inventory real copy, routes, states, input values and behavior. Protect them.
 2. Name the specific issue. Does the opening hide the product? Do repeated cards disguise the actual hierarchy? Are decorative labels competing with meaningful data? Can someone act on the right record?
 3. Study [relevant examples](level-bar.md). Use the nearest working sibling in the project first. Keep only decisions you can explain. Never add an unrelated example to meet a quota.
-4. Compare two arrangements privately. Try removing wrappers, repeated claims and decoration. Make the product-specific material or important decision easy to find. Reuse project type, tokens and controls.
+4. Compare two arrangements privately. Remove repeated claims and decorative lines beside labels. Read each new subtitle as a direct sentence. Check [rendered weights and dividers](outcome-checks.md#type-and-separators) against the project's type roles and controls. Make the important decision easy to find.
 5. Repeat the same task and compare both widths. Check the destination, focus, media, copy and error recovery. Use [local checks](outcome-checks.md). Treat detector output as a prompt to inspect.
 
 ## Report

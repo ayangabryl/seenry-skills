@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.0"
+  version: "10.1.1"
 ---
 
 # Seenry Review
@@ -62,7 +62,7 @@ Report what you can show: a measurement, a screenshot, a failing check, a rule w
    - **Job and hierarchy.** Within 5 seconds, is it clear what this is, for whom, and what to do next? Is the primary action the most prominent control?
    - **Material and anchors.** Real images, icons and data, or placeholders? Does every element align to an edge or center line of another, or do some float? Is there one dominant element and one detail layer?
    - **Layout.** Shared content edges, section rhythm, grouping (2x rule), reading order, phone reflow.
-   - **Type.** Family count, sizes and weights per component and page, display weight and tracking, line length, wrapping.
+   - **Type.** Compare actual weights, sizes and families across matching labels and controls, including changed states. Look at display tracking, line length and wrapping. Inspect [type and separators](../seenry/references/outcome-checks.md#type-and-separators). Flag a redundant distinction only when you can show it. Keep necessary boundaries, state cues and supplied words.
    - **Color and surface.** Accent area and roles, contrast, elevation choices, radius family and concentricity.
    - **Components and states.** Hover, focus, active, disabled, loading, empty, error, overflow. Hover changes colour only and press is a small scale on real controls; a hover lift, scale or new shadow, or a heavy pressed style, is a finding unless the person asked for it ([design practices](../seenry/references/design-practices.md#hover-and-press)).
    - **Content.** Specific or generic copy, realistic data, claims with proof.

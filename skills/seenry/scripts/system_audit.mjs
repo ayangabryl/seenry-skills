@@ -18,8 +18,17 @@ export function collectSystemAudit(options = {}) {
     return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) !== 0;
   };
   const label = el => el.id ? `#${el.id}` : el.tagName.toLowerCase() + ([...el.classList].slice(0, 2).map(c => `.${c}`).join(''));
-  const hasText = el => [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
-  const skip = el => el.closest('svg,script,style,noscript,template,[data-audit-ignore]');
+  const hasText = el => {
+    if (el.matches('details:not([open])') || el.closest('details:not([open]) > :not(summary:first-of-type)')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.right <= 1 || r.left >= innerWidth - 1 || r.bottom <= 1 || (r.width <= 2 && r.height <= 2)) return false;
+    if (el.checkVisibility && !el.checkVisibility({opacityProperty:true,visibilityProperty:true})) return false;
+    if (el.matches('select')) return !!el.selectedOptions.length;
+    if (el.matches('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea')) return !!(el.value || el.placeholder);
+    return [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && /[\p{L}\p{N}]/u.test(n.textContent));
+  };
+  const textWeight = s => s.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/)?.[1] ?? s.fontWeight;
+  const skip = el => el.closest('svg,option,script,style,noscript,template,[data-audit-ignore]');
   const count = () => new Map();
   const add = (map, key, where) => { const e = map.get(key) || {count: 0, examples: []}; e.count++; if (e.examples.length < 3) e.examples.push(where); map.set(key, e); };
   const sorted = map => [...map.entries()].sort((a, b) => b[1].count - a[1].count).map(([value, e]) => ({value, ...e}));
@@ -33,7 +42,7 @@ export function collectSystemAudit(options = {}) {
     const s = getComputedStyle(el), where = label(el);
     if (hasText(el)) {
       add(sizes, `${Math.round(px(s.fontSize) * 10) / 10}px`, where);
-      add(weights, s.fontWeight, where);
+      add(weights, textWeight(s), where);
       add(families, s.fontFamily.split(',')[0].replace(/["']/g, '').trim(), where);
       add(colors, `text ${s.color}`, where);
     }
@@ -208,7 +217,7 @@ export function collectSystemAudit(options = {}) {
     for (const el of [host, ...host.querySelectorAll('*')]) {
       if (skip(el) || !visible(el) || !hasText(el)) continue;
       const cs = getComputedStyle(el);
-      s.add(Math.round(px(cs.fontSize) * 10) / 10); w.add(cs.fontWeight); f.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
+      s.add(Math.round(px(cs.fontSize) * 10) / 10); w.add(textWeight(cs)); f.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
     }
     const name = host.getAttribute('data-component') || label(host);
     const alignment = collectAlignment(host, options.alignment || {});

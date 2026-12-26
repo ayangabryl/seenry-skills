@@ -1,15 +1,15 @@
 # Typography
 
-Type carries most of the perceived quality of an interface and is the quickest tell of a generated page. Two things together: a **voice** that comes from the art direction ([look](../../seenry/references/look.md)), and **restraint** in how it is used: few sizes, 2–3 weights, tuned tracking.
+Start with the project’s typeface and existing tokens. When choosing a new family, test it on the actual content, numerals and languages. Use a small set of sizes and weights consistently.
 
 ## Rules
 
-1. **Voice first, tuned second.** 87.5% of benchmark design studios do **not** use Inter as their primary brand voice ([Studio DNA](../../seenry/references/studio-dna.md)). Pick an intentional self-hostable family (`Hedvig Letters Serif/Sans`, `Funnel Display`, `Instrument Sans/Serif`, `EB Garamond`, `Geist`, `Switzer`, `General Sans`, `Newsreader`, `Geist Mono`) and commit to bimodal optical scale: **3.4×–16×** expressive display (`48–240px`, `-0.025em` to `-0.05em` tracking, `0.95–1.08` leading) OR deliberate **1.0×** Swiss archival monoscale (`12.5–21px`). Never ship the timid `1.5×–2.0×` dead zone or untuned `Inter`/`system-ui` on a brand surface. Product UI stays quiet (`13–15px` UI face, `11–12.5px` tabular mono for real catalog codes, timestamps and telemetry). A serif belongs when the concept is editorial, warm, archival or craft — never as an italic accent word inside a sans headline.
-2. **Per component: ≤3 sizes, ≤3 weights.** Per page: ≤7 sizes. If you need a fourth size inside a component, you need color (text-2, text-3) or space instead.
-3. **Display is tight and medium, not heavy.** Headlines at 500–600 weight (400 is fine for large, clean grotesques like Geist), tracking −0.02 to −0.04em, line height 1.0–1.15. 700+ only for rounded or friendly faces built for it (Nunito, Open Runde, SF Rounded) or a brand that owns a heavy voice.
-4. **Body is 16px, 1.5 line height,** 60–75 characters per line. Product UI is 13–15px with 20px leading.
-5. **Weights are fixed by role.** 400 for reading text and table cells, 500 for labels, nav, buttons and column headers, 600 for page and section titles and the key figure. Display type may drop to 400–500 at large sizes. Never 700+ in product UI; never more than three weights on a page; never bold to fix hierarchy that size, color or space should fix.
-6. **Hierarchy through one variable at a time.** Size OR weight OR color. A 13/500 text-2 label above a 28/600 text-1 value is enough.
+1. **Start with the reading task.** Check the actual phone and desktop layouts. Choose the display size and density for this content. See [typography in context](../../seenry/references/studio-dna.md).
+2. **Reuse roles.** Compare equivalent headings, menu items, captions and controls side by side. Reuse sizes across states. Inspect similar sizes that differ by a pixel or two.
+3. **Fit the typeface.** Check letter pairs and line breaks at display size. Give multi-line headings enough leading for ascenders, descenders and accents. Keep an established brand weight where it carries the identity.
+4. **Test reading size.** Start around 16px for prose with 1.5 line height. Check the measure with real words, scripts, zoom and text enlargement.
+5. **Choose weights by role.** Start with regular and emphasis, for example 400 and 600 if the font supports both. Compare the rendered difference. Introduce another weight only for a role the pair cannot express. Replace near-matches like 540, 545 and 575 with one shared token when they do the same job.
+6. **Use one distinction at a time.** Try size or space before changing weight. Check the [computed values](../../seenry/references/outcome-checks.md#type-and-separators) for text, controls and dialogs at each width.
 
 ## Font choice
 
@@ -28,27 +28,27 @@ Rounded faces (Open Runde, Nunito, SF Rounded) pair with the round radius family
 
 Tune whatever you choose: Inter needs `font-feature-settings: "cv11", "ss01", "ss03"` and tightened display tracking to look deliberate; untuned Inter at default tracking is the generic look, not Inter itself.
 
-Load only the weights you use (usually 400, 500, 600). Use variable fonts where available; `font-display: swap`; preload the one file used above the fold. Open Runde and Inter ship as OFL files you can self-host; SF Pro must come from the system stack on the web, never a downloaded file.
+Load only the weights you use. A variable font can provide two precise choices. Set each once. Check whether `font-variation-settings` overrides the computed `font-weight`. Use `font-display: swap` and preload only a critical face.
 
 ## Scale
 
-A practical scale (px, size/line-height):
+Example roles in pixels. Use the rows relevant to the project. Apply regular and emphasis from the same two tokens throughout.
 
 | Role | Size / leading | Weight | Tracking |
 | --- | --- | --- | --- |
-| Display (hero) | 48–160 (studio mastheads up to 240) / 0.95–1.05 | 400–600 | −0.025 to −0.05em |
-| H1 (page) | 40–48 / 1.1 | 500–600 | −0.025em |
-| H2 (section) | 28–36 / 1.15 | 500–600 | −0.02em |
-| H3 (group) | 20–24 / 1.3 | 500–600 | −0.01em |
-| Title (card, dialog) | 16–18 / 1.4 | 500–600 | −0.01em |
-| Lead | 18–20 / 1.5 | 400 | −0.005em |
-| Body | 16 / 1.5 | 400 | 0 |
-| UI | 14 / 20 | 400–500 | 0 |
-| Small UI | 13 / 20 | 400–500 | 0 |
-| Caption, UI label | 13–14 / 18–20 | 500 | 0 |
-| Archival mono index / colophon | 11–12.5 / 14–16 | 400–500 | 0 to +0.02em (`tabular-nums`) |
+| Display (hero) | 48–160 (studio mastheads up to 240) / 0.95–1.05 | Emphasis | −0.025 to −0.05em |
+| H1 (page) | 40–48 / 1.1 | Emphasis | −0.025em |
+| H2 (section) | 28–36 / 1.15 | Emphasis | −0.02em |
+| H3 (group) | 20–24 / 1.3 | Emphasis | −0.01em |
+| Title (card, dialog) | 16–18 / 1.4 | Emphasis | −0.01em |
+| Lead | 18–20 / 1.5 | Regular | −0.005em |
+| Body | 16 / 1.5 | Regular | 0 |
+| UI | 14 / 20 | Regular | 0 |
+| Small UI | 13 / 20 | Regular | 0 |
+| Caption, UI label | 13–14 / 18–20 | Regular | 0 |
+| Archival mono index / colophon | 11–12.5 / 14–16 | Regular | 0 to +0.02em (`tabular-nums`) |
 
-Phone display is about 55–65% of desktop: 64 → 38–40, 96 → 44–56. Use `clamp()` so display scales with the viewport between the two measured points.
+Choose the phone and desktop display sizes on the actual layout. Use `clamp()` when a fluid value preserves legibility and wrapping between them.
 
 Tracking scales inversely with size. Large text needs negative tracking; text below 13px may need +0.01em. Never track body text negatively below 16px.
 
@@ -100,7 +100,7 @@ Tracking scales inversely with size. Large text needs negative tracking; text be
 | Trend defaults chosen without concept (untuned Inter, Space Grotesk, Clash Display, Playfair, or italic-accent serif gimmicks) | A pairing chosen from the concept, with the reason written down |
 | Italic serif accent word inside a sans headline | Remove; let the display face carry the whole line |
 | Supporting body prose at 11–12px and text-3 grey | ≥ 15px supporting copy, text-2 contrast (reserve `11–12.5px` tabular mono strictly for real archival catalog codes, timestamps and telemetry) |
-| Five weights on one page | 400 + 500 (+ 600 for titles) |
+| Five weights for similar labels | Map the labels to the same project token and check the active state |
 | Decorative pill eyebrows or all-caps labels above every title | Drop eyebrows; keep UI labels sentence case and unboxed archival indices in `11–12.5px` mono only where provenance adds real meaning |
 | Body text at text-3 grey | text-2 minimum for anything people read |
 | Same size for card title and body, differentiated only by bold | step the title up one size or keep size and change color of the body |

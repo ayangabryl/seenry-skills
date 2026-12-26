@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.1.1
+
+- Use consistent type roles across pages, controls and dialogs. Start new work with regular and emphasis. Prefer spacing to decorative lines and direct sentences for new subtitles.
+- Measure the CSS weights used on visible text, including weight-axis overrides and populated controls. Flag short subtitle dashes, strokes beside text and repeated section rules for inspection. Keep content and selectors local. See [type and separators](skills/seenry/references/outcome-checks.md#type-and-separators).
+- Keep visual observations separate from interaction failures and missing evidence. No ratings or new MCP parameters are required.
+
 ## 10.1.0
 
 - Choose references by task, observed content, project conventions and saved preferences. Ratings are optional context.

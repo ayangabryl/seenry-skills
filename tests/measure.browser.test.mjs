@@ -10,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {measureUrl, loadPlaywright, outcomeStatus} from '../skills/seenry/scripts/measure.mjs';
+import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
 if (!playwright) {
@@ -18,6 +19,62 @@ if (!playwright) {
 }
 if (!playwright) { try { playwright = createRequire(join(process.cwd(), 'x.js')).resolve('playwright'); } catch {} }
 const skip = playwright ? false : 'Playwright is not installed';
+
+test('measure actual text weights, subtitle marks and separators without treating controls as decoration', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  const fixture = `<!doctype html><meta charset="utf-8"><style>
+    body { font: 400 16px/1.5 system-ui; }
+    .wrapper { font-weight: 820; }
+    .wrapper > * { font-weight: 400; }
+    h1 { font-weight: 600; }
+    .place, button { display: flex; align-items: center; gap: 8px; }
+    .place::before, button i { content: ""; height: 1px; width: 40px; background: currentColor; }
+    .subtitle::after { content:""; height: 1px; width: 40px; display: none; }
+    select { font-weight: 545; }
+    option { font-weight: 721; }
+    section, details, td, .question { border-top: 1px solid; }
+    .icons { font-weight: 810; }
+    .hidden { opacity: 0; }
+    @media (min-width: 700px) { button { font-variation-settings: "wght" 575; } }
+  </style><div class="wrapper">
+    <p class="place">Baler Bay</p><h1 style="font-weight:600">Morning</h1>
+    <p class="subtitle">One <span>trip</span> &mdash; two islands</p>
+    <button>Book<i aria-hidden="true"></i>₱100</button>
+    <select style="font-weight:545"><option>Morning</option></select>
+    <section>Departure</section><details><summary>Details</summary><span style="font-weight:321">Closed</span></details><hr>
+    <div role="grid"><section>Row</section></div><table><tr><td>Seat</td></tr></table>
+    <div class="question"><button style="font-weight:400" aria-expanded="false" aria-controls="answer">How?</button><p id="answer" hidden>Answer</p></div>
+    <input type="text" placeholder="Name" style="border:1px solid">
+    <p class="subtitle">08:00 &ndash; 10:00 on a one-way service</p>
+    <blockquote><p class="subtitle">Quoted &mdash; as written</p></blockquote>
+    <p class="subtitle"><q>Keep &mdash; this</q></p>
+    <div hidden><p class="subtitle" style="font-weight:385">Missing &mdash; copy</p></div>
+    <div class="hidden"><p class="subtitle" style="font-weight:730">Hidden &mdash; text</p></div>
+    <dialog><h2 style="font-weight:330">Closed</h2></dialog>
+    <div class="icons" style="font-weight:810">+</div>
+    <div style="position:absolute;left:-5000px;font-weight:300">Off screen</div>
+  </div>`;
+  try {
+    await withServer({'/':fixture}, async url => {
+      const renders = await measureUrl({url, widths:[390,1440], themes:['light'], browser, screenshots:false});
+      const page = await browser.newPage();
+      await page.goto(url);
+      for (const {width,typography,surfaces,copy} of renders) {
+        assert.deepEqual(typography.weightsUsed,width===390?[400,545,600]:[400,545,575,600]);
+        assert.equal(typography.distinctWeightsCount,typography.weightsUsed.length);
+        await page.setViewportSize({width,height:800});
+        const audit = await page.evaluate(collectSystemAudit);
+        assert.deepEqual(audit.fontWeights.map(w=>Number(w.value)).sort((a,b)=>a-b),typography.weightsUsed);
+        assert.equal(copy.subtitleDashCount,1);
+        assert.equal(surfaces.textRuleCount,2);
+        assert.equal(surfaces.sectionRuleCount,4);
+      }
+      await page.close();
+    });
+  } finally { await browser.close(); }
+});
 
 async function withServer(routes, fn) {
   const server = createServer((req, res) => {
