@@ -102,7 +102,7 @@ Measured defaults below match what leading product sites ship (see [benchmarks](
 
 - Radius 12, inset 4–6; items 32 tall, radius `12 − inset`, padding-x 8–10, 13–14/400; shortcut hints right-aligned 12/400 text-3 mono or tabular.
 - Level-3 elevation. Origin-aware entrance: scale 0.96→1 + opacity from the trigger side, 150ms ease-out; exit faster (100ms).
-- Separators 1px border-1 with 4px vertical margin. Destructive items in negative color at the end.
+- Group related actions with space. Keep destructive items last and name the consequence. Add a rule only if the groups are still hard to distinguish.
 
 ### Choose the surface
 
@@ -120,6 +120,8 @@ For an inventory, try a count field with step buttons beside the reserved and av
 **Prove the interaction.** Match the search and trigger heights, align their icons optically, and reserve checkmark space. Test the longest option. Use comfortable hit areas around small glyphs. Show selection without moving the next target. Check the following before handing off.
 
 - Open a menu at both viewport edges. It should fit or flip, with its motion origin following the trigger. Test arrows, typeahead where applicable, Escape and outside dismissal.
+- Press the same trigger twice. The second press should close it. Reach the last item on a short screen. When it opens a dialog, the menu should close and the dialog should own focus. Try a global shortcut and Delete in a text field. The page behind it must stay unchanged.
+- Try the next action during the exit. Return focus to the trigger or a useful successor. Keep confirmation and failure feedback in view on a short phone, including when the keyboard is up.
 - Choose whether filters apply immediately or on commit. For drafts, show the resulting count, let people reset, and verify that dismissal leaves the previous results intact. Keep a way to remove active filters on the list.
 - Keep a sheet's actions within reach when its content scrolls. Give a drag handle real behavior, an accessible close alternative and safe-area space. Try a short pull, a flick, an interrupted close and a resize.
 - Use [motion recipes](../../seenry-motion/references/recipes.md) for press feedback, origins and faster exits. Test keyboard, reduced motion and the actual result on both sides of the layout change.
@@ -183,8 +185,8 @@ Render and screenshot these before calling a component done:
 Then the states that only appear in use. Each of these shipped once on a reviewed page and was caught only by eye; the review board now checks the first four:
 
 - **Tooltips at the edges.** Hover the first and last mark of every chart. The tooltip shifts inside its container (never clipped by an `overflow` ancestor) and its pointer stays on the anchor.
-- **Selects.** No select drawn by the browser: same height, radius and border as the fields, and the same chevron as every other dropdown.
-- **Dialogs opening.** Open each dialog with the mouse. Focus lands on the dialog, not a ringed field; rings show on keyboard focus only.
+- **Selects.** Match the closed control to nearby field heights, radii and alignment. Keep the native picker when it works. Check custom menus with a keyboard and touch.
+- **Dialogs opening.** Choose initial focus for the task. Give it one clear indicator, keep Tab inside and let Escape dismiss only the active step. Check both keyboard and pointer entry.
 - **Pinned headers.** Scroll a long table. One rule under the pinned header, not a border plus a shadow, and the rounded panel stays rounded (`overflow: clip` on the panel).
 - **Sort indicators.** Only the sorted column shows its arrow; other headers hint on hover. Changing direction swaps the glyph instantly; a rotating chevron reads as a glitch.
 - **Cards side by side share a height.** Two panels in one row end on the same line; the shorter one spreads its rows evenly (rows grow, content stays tight in each) rather than stopping early or ending in a blank tail.

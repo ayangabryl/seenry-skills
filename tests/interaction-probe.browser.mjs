@@ -52,6 +52,23 @@ try{
  assert.equal(report.status,'passed');
  assert.equal(report.observations.selectionShiftCount,undefined);
  assert.equal(report.observations.layeredFocusCount,undefined);
+ for (const kind of ['shift','stable','other']) {
+   await page.setContent(`<style>
+       label {display:inline-block; width:80px} label input {position:absolute;opacity:0}
+       label:has(:checked) {width:${kind === 'stable' ? 80 : 112}px}
+     </style>
+     <fieldset>
+       <label><input type="radio" name="${kind === 'other' ? 'shelf' : 'stock'}" checked>All</label>
+       <label><input id="low" type="radio" name="stock"><span>Low stock</span></label>
+     </fieldset>`);
+   const checked = expected => ({selector:'#low',property:'checked',expected});
+   const action = kind === 'stable' ? {type:'press',selector:'#low',key:'Space'} : {type:'click',selector:'label span'};
+   report = await probeInteractions(page,{controls:['stock'],cases:[{
+     id:'pick',control:'stock',actions:[action],before:[checked(false)],after:[checked(true)]
+   }]});
+   assert.equal(report.status,'passed');
+   assert.equal(report.observations.selectionShiftCount, kind === 'other' ? undefined : Number(kind === 'shift'),kind);
+ }
  await fixture(false);
  await page.addStyleTag({content:'input {border:0} input:focus {outline:2px solid blue;outline-offset:3px} [data-subtotal] {border:1px solid gray}'});
  report=await probeInteractions(page,spec);

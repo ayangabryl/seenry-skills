@@ -2,13 +2,21 @@
 // group, unchanged selection or replaced page tells us nothing about movement.
 function trackChoice(target) {
   const selector = '[role="tab"][aria-selected], [role="radio"][aria-checked], button[aria-pressed], [role="button"][aria-pressed]';
-  const choice = target.closest(selector);
+  // A native radio is often a tiny visually hidden input inside the real hit target.
+  // Measure the labels, and keep unrelated groups on the same sheet out of the result.
+  const control = target.matches('input') ? target : target.closest('label')?.control;
+  const radio = control?.matches('input[type="radio"]') && control.name ? control : null;
+  const hit = el => el.closest('label') ?? el;
+  const choice = radio ? hit(radio) : target.closest(selector);
   if (!choice) return null;
-  const group = choice.closest('[role="tablist"], [role="radiogroup"], [role="group"]') || choice.parentElement;
+  const group = choice.closest('[role="tablist"], [role="radiogroup"], [role="group"], fieldset') || choice.parentElement;
   if (!group) return null;
-  const state = () => choice.getAttribute('aria-selected') ?? choice.getAttribute('aria-checked') ?? choice.getAttribute('aria-pressed');
+  const state = () => radio ? radio.checked :
+    choice.getAttribute('aria-selected') ?? choice.getAttribute('aria-checked') ?? choice.getAttribute('aria-pressed');
   const initial = state();
-  const peers = [...group.querySelectorAll(selector)].filter(el => el.offsetWidth && el.offsetHeight);
+  const candidates = radio ? [...group.querySelectorAll('input[type="radio"]')]
+    .filter(el => el.name === radio.name && el.form === radio.form).map(hit) : [...group.querySelectorAll(selector)];
+  const peers = candidates.filter(el => el.offsetWidth && el.offsetHeight);
   if (peers.length < 2 || !peers.includes(choice)) return null;
   // Layout offsets ignore scroll, focus outlines and transforms such as a pressed scale.
   const box = el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
