@@ -22,5 +22,40 @@ try{
  const precondition={...spec,cases:[{...spec.cases[0],before:[a('wrong')]}]};report=await probeInteractions(page,precondition);assert.equal(report.cases[0].status,'failed-precondition');assert.equal(report.cases[0].actions.length,0);
  const ambiguous={...spec,cases:[{...spec.cases[0],actions:[{type:'fill',selector:'input',value:'4'}]}]};report=await probeInteractions(page,ambiguous);assert.equal(report.cases[0].status,'failed-action');
  assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],actions:[]}]}));assert.throws(()=>validateProbe({...spec,controls:['subtotal','subtotal']}));assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],after:[{...a('x'),property:'execute'}]}]}));
- console.log('Interaction probe: real empty-data routing regression, independent controls, preconditions, exact results, missing coverage and ambiguous selectors passed.');
+ await page.setContent(`<div role="tablist"><button role="tab" aria-selected="true">One</button>
+   <button role="tab" aria-selected="false" id="next">Two</button></div><output>One</output>`);
+ await page.evaluate(() => {
+   document.querySelector('#next').onclick = event => {
+     const el = event.currentTarget;
+     el.setAttribute('aria-selected','true');
+     el.style.width = '160px';
+     el.previousElementSibling.setAttribute('aria-selected','false');
+     document.querySelector('output').textContent = 'Two';
+   };
+ });
+ const tabs = {controls:['tab'],cases:[{
+   id:'tabs', control:'tab', actions:[{type:'press',selector:'#next',key:'Enter'}],
+   before:[{selector:'output',property:'text',expected:'One'}],
+   after:[{selector:'output',property:'text',expected:'Two'}]
+ }]};
+ report=await probeInteractions(page,tabs);
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.observations,{selectionShiftCount:1,maxOpenDialogs:0});
+ await page.evaluate(() => {
+   document.querySelector('output').textContent='One';
+   document.querySelector('#next').onclick=()=>{
+     document.querySelector('[role=tablist]').remove();
+     document.querySelector('output').textContent='Two';
+   };
+ });
+ report=await probeInteractions(page,tabs);
+ assert.equal(report.status,'passed');
+ assert.equal(report.observations.selectionShiftCount,undefined);
+ assert.equal(report.observations.layeredFocusCount,undefined);
+ await fixture(false);
+ await page.addStyleTag({content:'input {border:0} input:focus {outline:2px solid blue;outline-offset:3px} [data-subtotal] {border:1px solid gray}'});
+ report=await probeInteractions(page,spec);
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.observations,{maxOpenDialogs:0,layeredFocusCount:1});
+ console.log('Interaction probe passed for task results, keyboard selection, layout, focus and missing observations.');
 }finally{await browser.close();}

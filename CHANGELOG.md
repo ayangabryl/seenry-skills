@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.1.2
+
+- Keep Canvas framed on the new page when switching during a pan. Fit the workspace again when entering or leaving comparison mode.
+- Skip browser-blocked local ports when starting a canvas, including after a busy port.
+- Tab through Canvas pages, layers and actions. Use a single focus indicator in the inspector and return to the name after editing.
+- Observe layered field outlines, moving choices and simultaneous dialogs during local interaction checks. Report counts separately from task results. Review focus after cancel and restore safe, shareable filters after reload.
+
 ## 10.1.1
 
 - Use consistent type roles across pages, controls and dialogs. Start new work with regular and emphasis. Prefer spacing to decorative lines and direct sentences for new subtitles.

@@ -44,6 +44,20 @@ Include these measurements from each render in `design_review`. They prompt a vi
 
 These are samples of the rendered DOM. Check any additional states, images, canvases and embedded content directly. A missing count is unknown. Recheck after changes.
 
+## Changes between states
+
+The keyboard pass samples fields reached by Tab. Use `--outcomes` to exercise the same choices at each width. The optional `--probe` also observes the clicks it already makes. These checks add no clicks. Include these counts in `design_review` when available. Keep selectors and values local.
+
+| Observation | What to inspect |
+| --- | --- |
+| `interactivity.selectionShiftCount` | Number of observed selection changes where a tab, radio or pressed button in the group moved or resized. Try a fixed type role and reserve room for a count or checkmark. Keep a clear selected state. |
+| `interactivity.maxOpenDialogs` | Most visible modal dialogs open together after an observed action. If a phone editor covers a detail dialog, try switching the content in one dialog. Cancel and verify the original item, context and focus. |
+| `interactivity.layeredFocusCount` | Focus samples with multiple strokes around a field or its immediate wrapper. Repeated visits can count again. Inspect the normal, focused and invalid states. Give one element the indicator. Tab to any embedded action and check its own focus. Keep deliberate contrast treatments. |
+
+These observations sample layout after input. They miss replaced controls, later asynchronous changes and some custom widgets. The focus check looks for spaced outlines, borders and sharp shadows. It skips forced colors. A missing count means there was no usable observation. Check the actual transition before changing it.
+
+For a view intended to be shareable, reload it and open its link in a fresh tab. Check the results, filter and sort order. Use only public, bounded choices in links. Keep private searches, personal details and drafts local. Use a project test for reload, browser history and persistence.
+
 ## Report
 
 Use `design_review` with measured counts and `task`, `recovery` and `media` for each width. Use `pass` or `fail` only for observed results. Leave missing tests `unchecked`. Use `not_applicable` when a check has no role. Unresolved fragments can be handled by scripts, so follow them before reporting a fault. Verify media crops, videos and background images yourself. Keep the brief, URLs, selectors, fixture values and raw traces local. Share only check results.

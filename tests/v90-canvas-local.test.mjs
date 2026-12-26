@@ -99,6 +99,14 @@ async function startServe(t, dir, {port = 5100 + Math.floor(Math.random() * 500)
   return {child, port: info.port, base: `http://127.0.0.1:${info.port}`};
 }
 
+test('Canvas starts on an HTTP port the browser and health check can use', async t => {
+  const {dir} = makeProject(t);
+  const {base, port} = await startServe(t, dir, {port: 5060});
+  assert.ok(port >= 5062 && port < 5100);
+  assert.equal((await (await fetch(base + '/health')).json()).port, port);
+  assert.equal(JSON.parse(readFileSync(join(dir, '.canvas.json'), 'utf8')).port, port);
+});
+
 function openSse(port, path = '/events') {
   const events = [];
   let req = null;

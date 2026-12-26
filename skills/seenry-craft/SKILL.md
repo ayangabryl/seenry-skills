@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.1"
+  version: "10.1.2"
 ---
 
 # Seenry Craft
@@ -95,7 +95,7 @@ One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only 
 
 - A pressed button scales to `0.97` over 100–160ms with ease-out. A disabled one never scales.
 - Hover styling sits inside `@media (hover: hover)`, or it sticks after a tap on touch.
-- Every control has a visible `:focus-visible` ring with 3:1 contrast.
+- Keep keyboard focus visible at 3:1 contrast. Put one indicator on the field or its wrapper. Replace a redundant border on focus, keep separate controls like password reveal distinct and check the invalid state and forced colors. Never suppress a native indicator without a visible replacement.
 - A hit area is at least 44×44px on touch and 24×24px with a pointer. Grow it with padding or a pseudo-element, never by enlarging the visual.
 - A scrollable dialog, drawer or menu sets `overscroll-behavior: contain`.
 - `transition` names its properties. Never `transition: all`.

@@ -9,7 +9,7 @@ import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
-import {measureUrl, loadPlaywright, outcomeStatus} from '../skills/seenry/scripts/measure.mjs';
+import {measureUrl, loadPlaywright, outcomeStatus, probeKeyboard} from '../skills/seenry/scripts/measure.mjs';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
@@ -511,6 +511,88 @@ test('measureUrl verifies the intended result separately at each width and leave
       assert.equal(r.unresolvedLinks,2);
       assert.doesNotMatch(JSON.stringify([r.task,r.recovery,r.media]),/Monthly|Wrong selection|Missing fixture/);
     }
+  });
+});
+
+test('keyboard distinguishes a single wrapper focus cue from multiple field strokes and static elevation', {skip}, async () => {
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage();
+    const fixture = async css => {
+      await page.setContent(`<style>label {display:inline-flex;padding:8px} input {border:0;outline:none} ${css}</style>
+        <label><input type="email" value="private@invalid.example"></label>`);
+      const report = await probeKeyboard(page);
+      assert.doesNotMatch(JSON.stringify(report), /private@|rgb\(|<input/);
+      return report;
+    };
+    const wrapper = 'label:focus-within {outline:2px solid teal;outline-offset:-2px}';
+    const field = 'input:focus {outline:2px solid teal;outline-offset:3px}';
+    const single = await fixture(wrapper);
+    assert.equal(single.visibleFocusCount, 1);
+    assert.equal(single.layeredFocusCount, 0);
+    assert.equal((await fixture(wrapper + field)).layeredFocusCount, 1);
+    assert.equal((await fixture(field + 'label {border:1px solid gray}')).layeredFocusCount, 1);
+    assert.equal((await fixture(field + 'input {border:1px solid gray}')).layeredFocusCount, 1);
+    assert.equal((await fixture(field + 'input {box-shadow:0 0 0 1px coral}')).layeredFocusCount, 1);
+    assert.equal((await fixture(field + 'input {border:1px solid transparent; box-shadow:0 0 6px 2px coral}')).layeredFocusCount, 0);
+    assert.equal((await fixture('input {box-shadow:0 2px 8px gray}')).visibleFocusCount, 0);
+    await page.emulateMedia({forcedColors:'active'});
+    const forced = await fixture(wrapper);
+    assert.equal(forced.layeredFocusCount, undefined);
+    assert.equal(forced.visibleFocusCount, 1);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a working filter can still move adjacent controls or stack dialogs on a phone', {skip}, async () => {
+  const markup = `<style>
+      @media (max-width: 500px) { [aria-pressed=true] { padding-inline: 30px } }
+      @media (min-width: 501px) { [aria-pressed=true] { transform: scale(.92) } }
+    </style>
+    <div role="group">
+      <button aria-pressed="true">All</button>
+      <button aria-pressed="false" id="low">Low</button>
+    </div>
+    <output>All pieces</output>
+    <dialog id="detail"><button id="edit">Adjust</button></dialog>
+    <dialog id="counter">Edit count<label style="display:inline-flex;border:1px solid gray;padding:8px">
+      <input autofocus style="border:0;outline:none" value="Private input">
+    </label></dialog>
+    <style>
+      label:focus-within {outline:2px solid green;outline-offset:-2px;border-color:transparent!important}
+      @media (max-width:500px) {label:focus-within {outline-offset:2px;border-color:gray!important}}
+    </style>
+    <div hidden role="dialog" aria-modal="true">Hidden</div>
+    <script>
+      low.onclick = () => {
+        low.previousElementSibling.setAttribute('aria-pressed','false');
+        low.setAttribute('aria-pressed','true');
+        document.querySelector('output').textContent='Low stock';
+        detail.showModal();
+      };
+      edit.onclick = () => {
+        if (innerWidth > 500) detail.close();
+        counter.showModal();
+      };
+    </script>`;
+  const label = expected => ({selector:'output', property:'text', expected});
+  const task = {controls:['stock'], cases:[{
+    id:'change stock', control:'stock', before:[label('All pieces')], after:[label('Low stock')],
+    actions:[{type:'click',selector:'#low'},{type:'click',selector:'#edit'}]
+  }]};
+  await withServer({'/inventory':markup}, async base => {
+    const data = await measureUrl({url:base+'/inventory', widths:[390,1440], playwright, screenshots:false, outcomes:{task}});
+    assert.deepEqual(data.map(r=>r.task), ['pass','pass']);
+    assert.deepEqual(data.map(r=>r.interactivity), [
+      {selectionShiftCount:1,maxOpenDialogs:2,layeredFocusCount:1}, {selectionShiftCount:0,maxOpenDialogs:1,layeredFocusCount:0}
+    ]);
+    assert.doesNotMatch(JSON.stringify(data), /Private input/);
+    const [probe] = await measureUrl({url:base+'/inventory', widths:[1440], playwright, screenshots:false, probe:true, archetype:'landing'});
+    assert.equal(probe.interactivity.selectionShiftCount,0);
+    assert.equal(probe.interactivity.maxOpenDialogs,1);
+    assert.equal(probe.task,'unchecked');
   });
 });
 
