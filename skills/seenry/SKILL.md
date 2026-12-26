@@ -28,6 +28,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 ## Practical checks ([UX Science](references/ux-science.md))
 
+- Use consistent SVG icons on web controls. Avoid emoji and typed symbols.
 - Test long labels at larger text sizes. Check contrast, tap areas and persistent labels. Tab into valid and invalid fields. Give the field or its wrapper one clear focus indicator. Test the clear button separately.
 - Follow the content past the first screen. Check missing data, empty results, waiting, errors, recovery and reduced motion where relevant.
 - [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface). Try inline editing before a dialog. Avoid detail-to-edit dialog chains. Compare an anchored menu on desktop with a bottom sheet for grouped phone filters. Check Back, focus, stable targets and reload. Keep private values out of links.

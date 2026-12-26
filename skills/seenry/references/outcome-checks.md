@@ -33,6 +33,8 @@ Add `recovery` in the same format. Each group starts fresh at each width and the
 
 Use the longest actual label, a non-default choice and the real media dimensions in the first arrangement. Inspect the focal point at phone and desktop widths before writing secondary sections. For tools, follow a single record or measurement through a change. Keep its unit, identity and next action readable. A missing close reference is a reason to rely on project material. Use a cross-industry example only for the operation it demonstrates.
 
+Inspect `copy.glyphIconCount` for controls that use a typed symbol or emoji as an icon. Use the project’s SVG family, match the stroke and size of adjacent actions, and give icon buttons an accessible name. Preserve meaningful operators, shortcuts, and user content.
+
 On widths up to 480px, the local measurement also doubles the computed root font size and restores it. `layout.enlargedOverflowPx` counts additional horizontal document overflow. `layout.enlargedClippedCount` counts newly clipped controls and labels with hidden overflow. `layout.enlargedSplitCount` samples for elements that start breaking Latin words across lines. Check the screenshot for intentional breaks and give the text more space before shrinking it. Include observed counts in `design_review`. Check for intentional truncation and test the affected state with device text settings too. Root-relative sizes respond to this test. Fixed pixel text and some custom controls need separate inspection.
 
 ## Type and separators
