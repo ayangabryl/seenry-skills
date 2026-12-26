@@ -76,12 +76,12 @@ async function serveDir(dir) {
   };
 }
 
-test('v10.1.2 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
+test('v10.1.3 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"10\.1\.2"/, `${name}/SKILL.md must be version 10.1.2`);
+    assert.match(md, /version:\s*"10\.1\.3"/, `${name}/SKILL.md must be version 10.1.3`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.1.3
+
+- Keep Canvas menus in view near screen edges and on short windows. Toggle them with the same button, navigate by typing or using the arrow keys and return focus with Escape.
+- Keep Canvas shortcuts inside the active panel. Return focus on close and show both light and dark variable values on narrow screens.
+- Test native radio labels for movement when the selection changes. Check repeated presses, focus transfer, keyboard shortcuts and interrupted exits in the component guide.
+
 ## 10.1.2
 
 - Keep Canvas framed on the new page when switching during a pan. Fit the workspace again when entering or leaving comparison mode.

@@ -4,7 +4,7 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.2"
+  version: "10.1.3"
 ---
 
 # Seenry Motion
