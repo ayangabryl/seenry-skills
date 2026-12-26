@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /** The first call of a design task: prints only what this task needs, short enough to read whole.
  *
- *  node start.mjs "<the brief, or a few keywords>"   the 2–3 style briefs that fit best, the bans, the fast-path steps
+ *  node start.mjs "<the brief, or a few keywords>"   taste, project and checks for this task
  *  node start.mjs .seenry/brief.md                    the same, matched against a brief file
  *  node start.mjs --style <slug>                      that style brief in full, then the bans and the steps
  *  node start.mjs                                     reads .seenry/brief.md when it exists
  *
- *  --no-steps leaves out the steps and the mode; --json prints {matches, bans, steps, mode, taste} for another tool.
+ *  --no-steps leaves out the steps. --json returns the same plan as data.
+ *  --studio includes optional study material (lineages, styles, concepts and examples).
  * The mode says where the pick is built: in the project's own code when this folder holds one (a package.json, a
  * framework, an app), on the canvas as a full page when the folder is empty.
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
@@ -716,6 +717,38 @@ async function main(args) {
   const edit=explicitEdit(brief);
   const visitor=intent(brief,flag('suggested'));
   const archetype=detectArchetype(brief);
+  const action=buildMode(args,brief,mine);
+  const directSteps=[
+    'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task.',
+    'Open only relevant captures. Choose a specific decision from what you see. Preserve project components, approved copy, routes and data.',
+    'Render phone and desktop. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+  ];
+  const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
+  // The default is intentionally useful with no library, saved taste or rated examples.
+  // A visitor task is a reason to test something, never a reason to pick a visual style.
+  if (!slug && !args.includes('--studio')) {
+    const test = {
+      pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
+      dashboard:'Find an exception, filter the actual records and return without losing the selection.',
+      crm:'Edit one record, verify persistence and recover from a failed save.',
+      ecommerce:'Select another variant. Verify its price and availability in the bag.',
+      docs:'Run a verified example in a fixture and compare the result to the instructions.',
+      'mobile-app':'Try large text, interruption and return with the keyboard open.',
+      studio:'Open a real project. Verify that its images, captions and contact path work.',
+      vsl:'Check playback, captions and access to the offer without playback.'
+    }[archetype] || 'Test the main action and explain what the person can do next.';
+    const report = {taste:mine,edit,action,visitor,archetype,check:test,steps:plan,mode:projectMode()};
+    if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
+    const out = [];
+    if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
+    if (!brief) out.push('No brief yet. Use the project or pass a few public terms.');
+    if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
+    if (brief) out.push('Check for this task',test);
+    if (plan.length) out.push(...plan);
+    if (plan.length && action==='options') out.push(...modeLines());
+    console.log(out.join('\n'));
+    return 0;
+  }
   const dials=defaultDialsFor(archetype,brief);
   const studioLineage=resolveStudioLineage(archetype,brief,dials);
   const industryWorld=detectIndustryWorld(brief,archetype);
@@ -723,13 +756,6 @@ async function main(args) {
   const iconic=resolveIconicDirection(archetype,industryWorld,dials.polarity,studioLineage,brief);
   const otherkind=resolveOtherkindDirection(archetype,industryWorld,dials.polarity,studioLineage,brief,dials);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
-  const action=buildMode(args,brief,mine);
-  const directSteps=[
-    'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task.',
-    'Keep approved copy, destinations and field values local. Apply the visual direction separately.',
-    'Render phone and desktop, verify the actual action with local fixtures, run design_review and recheck fixes.'
-  ];
-  const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,...iconic,...otherkind,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];

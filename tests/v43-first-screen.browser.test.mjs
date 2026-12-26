@@ -1,6 +1,5 @@
-// Browser regression tests for v4.3 First-Screen Agency Restraint Law:
-// proves bloated v4.2 sable-vsl and kestrel-customs FAIL with FIRST_SCREEN_WORD_BLOAT / HERO_ELEMENT_CLUTTER / FAKE_TEXT_MEDIA,
-// while a clean minimal agency hero (1 crisp headline + 1 calm line + 1 real visual + 1 primary button) PASSES with 0 blockers.
+// Staged interfaces contribute to density, but their labels are distinct from marketing copy.
+// A fake player remains a defect in the optional style review even inside a staged interface.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -58,7 +57,7 @@ async function probeTelemetry(pagePath, archetype) {
   }
 }
 
-test('v4.2 bloated sable-vsl FAILS measure.mjs, detect.mjs, and review_board.mjs (FIRST_SCREEN_WORD_BLOAT, HERO_ELEMENT_CLUTTER, FAKE_TEXT_MEDIA)', {skip: skipV42}, async () => {
+test('Sable VSL reports a fake player while separating its staged content from headline copy', {skip: skipV42}, async () => {
   const t = await probeTelemetry(v42Sable, 'vsl');
   assert.ok(t.heroWordCount > 75, `expected heroWordCount > 75, got ${t.heroWordCount}`);
   assert.equal(t.heroHasRealMedia, false, 'sable-vsl v4.2 has no real <img>/<video>');
@@ -72,13 +71,18 @@ test('v4.2 bloated sable-vsl FAILS measure.mjs, detect.mjs, and review_board.mjs
 
   const {report, log} = runBoard(v42Sable, ['--archetype', 'vsl']);
   const f = report.widths[1440].findings;
-  assert.ok(report.blockers >= 3, log);
-  assert.ok(f.firstScreenWordBloat.length > 0, `missing firstScreenWordBloat: ${log}`);
-  assert.ok(f.heroElementClutter.length > 0, `missing heroElementClutter: ${log}`);
+  const {firstScreen: screen} = report.widths[1440];
+  assert.equal(screen.staged, true);
+  assert.equal(screen.words, t.heroWordCount);
+  assert.ok(screen.copyWords < screen.words);
+  assert.deepEqual(f.firstScreenWordBloat, [], log);
+  assert.deepEqual(f.heroElementClutter, [], log);
+  assert.equal(screen.nestedDepth, t.heroNestedBorderDepth);
+  assert.ok(screen.copyWords <= 75);
   assert.ok(f.fakeTextMedia.length > 0, `missing fakeTextMedia: ${log}`);
 });
 
-test('v4.2 crammed kestrel-customs FAILS measure.mjs and review_board.mjs (FIRST_SCREEN_WORD_BLOAT, HERO_ELEMENT_CLUTTER)', {skip: skipV42}, async () => {
+test('Kestrel counts the staged widgets and warns about long copy without blocking on the raw totals', {skip: skipV42}, async () => {
   const t = await probeTelemetry(v42Kestrel, 'landing');
   assert.ok(t.heroWordCount > 75, `expected heroWordCount > 75, got ${t.heroWordCount}`);
   assert.ok(t.heroWidgetCount > 3, `expected heroWidgetCount > 3, got ${t.heroWidgetCount}`);
@@ -86,9 +90,15 @@ test('v4.2 crammed kestrel-customs FAILS measure.mjs and review_board.mjs (FIRST
 
   const {report, log} = runBoard(v42Kestrel, ['--archetype', 'landing']);
   const f = report.widths[1440].findings;
-  assert.ok(report.blockers >= 2, log);
-  assert.ok(f.firstScreenWordBloat.length > 0, `missing firstScreenWordBloat: ${log}`);
-  assert.ok(f.heroElementClutter.length > 0, `missing heroElementClutter: ${log}`);
+  const {firstScreen: screen} = report.widths[1440];
+  assert.equal(screen.staged, true);
+  assert.equal(screen.words, t.heroWordCount);
+  assert.ok(screen.copyWords < screen.words);
+  assert.deepEqual(f.firstScreenWordBloat, [], log);
+  assert.deepEqual(f.heroElementClutter, [], log);
+  assert.equal(screen.widgets, t.heroWidgetCount);
+  assert.ok(screen.copyWords > 75 && screen.copyWords <= 110);
+  assert.ok(report.widths[1440].warnings.some(w => w.includes('FIRST_SCREEN_WORD_BLOAT')), log);
 });
 
 test('clean minimal agency hero (1 headline + 1 calm line + 1 real visual + 1 button) PASSES with 0 blockers', {skip}, async (t) => {
@@ -173,7 +183,11 @@ test('clean minimal agency hero (1 headline + 1 calm line + 1 real visual + 1 bu
   assert.equal(det.status, 0, det.stdout + det.stderr);
   assert.equal(JSON.parse(det.stdout).blockers, 0);
 
-  const {report, log} = runBoard(cleanHtml, ['--archetype', 'vsl']);
+  const {report, log} = runBoard(cleanHtml, ['--archetype', 'vsl', '--observations']);
+  assert.equal(report.blockers, 0, log);
+  assert.ok(report.pending.length > 0);
+  assert.deepEqual(report.widths[1440].findings.brandIdentityThin, []);
+  assert.equal(report.widths[1440].telemetry.brand.hasTextWordmark, true);
   const f = report.widths[1440].findings;
   assert.deepEqual(f.firstScreenWordBloat, [], log);
   assert.deepEqual(f.heroElementClutter, [], log);
@@ -213,4 +227,19 @@ test('dashboard (--app) mode skips first-screen marketing restraint blockers', {
   assert.deepEqual(f.firstScreenWordBloat, [], log);
   assert.deepEqual(f.heroElementClutter, [], log);
   assert.deepEqual(f.fakeTextMedia, [], log);
+});
+
+test('observations block a broken image and horizontal overflow, keep styling and unresolved links separate', {skip}, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-observations-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const file = join(dir, 'example.html');
+  writeFileSync(file, '<body><h1 style="width:2000px">Title</h1><a href="#missing">Jump</a><img width="150" height="100" src="missing.png" alt="Harbor">');
+  const {report, log} = runBoard(file, ['--observations','--themes','light,dark']);
+  for (const mode of [report.widths,report.darkWidths]) {
+    const measured = mode[1440].measuredFindings;
+    assert.ok(measured.media && measured.overflow, log);
+    assert.ok(!measured.unresolvedLinks && !measured.timidDisplayTension, log);
+  }
+  assert.ok(report.pending.some(p=>p.includes('unresolved link')), log);
+  assert.ok(report.blockers >= 4);
 });

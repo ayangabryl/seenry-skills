@@ -1,6 +1,6 @@
 # Seenry MCP Studio Routing
 
-Compact workflow map for `https://mcp.seenry.design` (55 tools across 4 stages, plus `?mode=build` for a compact 9-tool build slice; authenticates via OAuth 2.1 or `Authorization: Bearer <key>`). Always read `get_library_guide` and live tool schemas on a connected server; treat [research](research.md) for deep evidence rules and `mcp-tools.json` strictly as an offline schema snapshot.
+Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. Authenticate with OAuth or a private key. Follow live schemas. The [research guide](research.md) covers deeper study. The bundled `mcp-tools.json` is an offline snapshot.
 
 ## 4 Workflow Stages
 
@@ -8,31 +8,31 @@ Compact workflow map for `https://mcp.seenry.design` (55 tools across 4 stages, 
 | Goal | Tool | Notes |
 | --- | --- | --- |
 | Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Returns the person's `taste`, up to a few `references`, and how to begin. Taste leads wherever the brief and project leave a choice open. |
-| Study the references | `get_reference_context` / `get_reference_asset`, or `get_level_bar` for one section | Open up to 3 full size, loved ones first. Add `get_design_kit` only when the project has no tokens and the brief gives none. |
-| Verify the finished render | `design_review` | Send measurements you observed at 390 and 1440px, once. Repair in one pass, then stop. It finds faults; it cannot see taste. |
+| Study a capture | `get_screenshot` for pages, `get_reference_asset` for screens | Follow the exact `inspect` arguments. Check full size, subject, state and missing media. |
+| Verify the render | `design_review` | Report measurements, `task`, `recovery` and `media` per width. Leave unverified results unchecked. [Local checks](outcome-checks.md) |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
 
 ### 2. Research & Craft Synthesis (10 tools)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Pull 3 craft-bar references fast | `get_level_bar` | Pass `section` (e.g. `Hero`) + single-word category query `q`. Prioritizes curated 4–5★ studio work. |
-| Multi-angle studio research for a concrete brief | `research_design_brief` | Pass up to 3 short structural queries (`"editorial portfolio"`, `"pricing table"`, named studio) + constraints. Reuses context cleanly. |
-| Compare good vs bad craft in a domain | `get_craft_contrast` | Surfaces high-craft studio patterns beside recurring low-craft slop flaws to avoid. |
+| Find more examples of a task | `get_level_bar` | Use `element` for the screen and `q` for the subject. `include_opinions` adds optional reviews. Keep fewer if needed. Check the actual screen. |
+| Compare angles | `research_design_brief` | Supply up to three focused public queries. Check coverage and the original captures. |
+| Compare ratings on request | `get_craft_contrast` | Reviewer comments are hypotheses. Inspect each claim on the actual screen. |
 | Generate ready-to-apply W3C/CSS tokens from refs | `get_design_kit` | Pass 1–5 inspected reference IDs (or query + optional `brand_hex`) for calibrated OKLab paper/ink/accent tokens, OFL studio font pairings and scale rules. |
 | Measure shared ranges across 2–8 live pages | `compare_measurements` | Compares H1/body ratio, tracking, radii, padding and surface styles across captured pages. |
 | Deep-inspect one selected reference | `get_reference_context` | Bundles full-size screenshots, surrounding sections/flow steps, motion data and bounded `DESIGN.md` excerpts. |
-| Borrow a cross-category studio move | `borrow_references` | Finds high-craft structural ideas outside the product's own cliché category. |
+| Find the same job in another field | `borrow_references` | Inspect the task, state and recovery before adapting an idea. |
 
 ### 3. Library Inspection (26 tools — Pixels Over Metadata)
-- **Curated studio picks first:** `search_curated_references` (`min_rating: 4`) — human editorial reviews catch expressive/kinetic studios that automated scores miss.
+- **Editorial opinions on request.** Use `search_curated_references` when the person wants rated picks. A missing review tells you nothing about fit.
 - **Websites & sections:** `search_references`, `list_sites`, `search_sections`, then `get_page`, `get_screenshot`, `get_tokens`, `get_design` (use `focus` to avoid huge dumps).
 - **Motion & interaction:** `get_page_motion`, `search_designs(family: "motion")`, `get_design_video` (static screenshots never prove timing or easing).
 - **Mobile apps & flows:** `search_app_flows` → `get_app_flow` (page to completion), `search_app_screens` for specific states (empty, error, paywall).
 - **Visual similarity & discovery:** `discover_references` (broad catalog), `find_similar_references` (visual neighbors), `get_reference_asset` (actual full-resolution PNG/WebP/video pixels).
 
-### 4. Canvas Studio (16 tools, 0 Credits — Options & Live Co-Design)
+### 4. Canvas Studio (Options and live co-design)
 - **Setup & tokens:** `canvas_list` / `canvas_create` → `canvas_set_variables` (Light + Dark semantic tokens, zero detached fills).
-- **Moodboard & import:** `canvas_build_moodboard` (3–8 curated refs on a grid wall) · `canvas_import_url` (Code-to-Design from live URL or localhost HTML).
+- **Moodboard and import.** `canvas_build_moodboard` uses relevant captures. `canvas_import_url` imports a page or localhost HTML.
 - **Author fast:** `canvas_upsert_frame`, `canvas_add_child`, `canvas_patch_node`, `canvas_batch_ops` (up to 60 atomic ops/call, pass `agent_name` + `status`).
 - **Verify & hand off:** ALWAYS run `canvas_audit` + `canvas_screenshot` before showing the user → read human picks via `canvas_get_feedback` / `canvas_resolve_comment` → export code via `canvas_export_code`.
 

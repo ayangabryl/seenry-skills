@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.1.0
+
+- Choose references by task, observed content, project conventions and saved preferences. Ratings are optional context.
+- `start.mjs` keeps visual recipes in explicit `--studio` mode. The ordinary plan describes the decision to check.
+- `measure.mjs --outcomes checks.json` exercises trusted local scenarios per width and theme, flags missing destinations and broken images, and distinguishes failures from missing evidence. See [local checks](skills/seenry/references/outcome-checks.md).
+- Default checks separate measured problems from style suggestions, recognize text wordmarks and leave model critiques opt-in, including unattended runs.
+- Canvas, Identity and Craft preserve the project’s own layout, type and density. The MCP contract is 0.11.1.
+
 ## 10.0.0
 
 ### Otherkind Concept, Soul & Bespoke Artifact Engine (`otherkind-craft.md`, 6 Cultural Concepts, 6 Signature Craft Toys, 6 Closing Grammars & Concept-Aware Telemetry)

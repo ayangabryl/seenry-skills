@@ -224,7 +224,7 @@ test('no model judges by default: verify pairs nothing and asks for no teardown,
   assert.ok(!existsSync(join(root, '.seenry', 'teardown.md')), 'no teardown was written');
   assert.ok(result.issues.some(i => i.kind === 'product'), 'the rule checks still run');
   assert.match(runWith(env, 'verify', '02-home', '--quick', '--dir', dir).stdout, /No model judged these options: the person does/);
-  // Nobody to review: --judge asks the blind judge and still writes no teardown; a recorded unattended round does the same.
+  // --judge is explicit. An unattended round alone never invokes a model.
   const judged = JSON.parse(runWith(env, 'verify', '02-home', '--judge', '--json', '--dir', dir).stdout);
   assert.equal(judged.judged, true);
   assert.ok(judged.issues.some(i => i.kind === 'pair-verdict' && i.severity === 'error'), JSON.stringify(judged.issues));
@@ -232,7 +232,7 @@ test('no model judges by default: verify pairs nothing and asks for no teardown,
   const {dir: later} = optionsProject();
   writeFileSync(join(later, 'refs', 'ref.png'), readFileSync(join(dir, 'refs', 'ref.png')));
   writeFileSync(join(later, 'canvas.json'), JSON.stringify({unattended: {at: new Date().toISOString(), reason: 'a headless run'}}));
-  assert.equal(JSON.parse(runWith(env, 'verify', '02-home', '--json', '--dir', later).stdout).judged, true);
+  assert.equal(JSON.parse(runWith(env, 'verify', '02-home', '--json', '--dir', later).stdout).judged, false);
 });
 
 // What a weaker model skips unless a script holds it: the idea in a line, a real image in the hero of each sketch,

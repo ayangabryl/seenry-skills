@@ -152,12 +152,12 @@ class CheckGate(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertIn('PASS round',result.stdout);self.assertIn('critic.mjs',calls.read_text())
 
-    def test_unattended_run_is_judged_by_the_critic_without_the_flag(self):
+    def test_unattended_run_stays_unapproved_and_calls_no_model(self):
         calls=self.count_model_calls()
         self.canvas_manifest(started='2026-01-01T00:00:00.000Z',unattended={'at':'2026-01-01T00:04:00.000Z','reason':'a headless run'})
         result=self.run_gate(studio=False)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        self.assertIn('critic.mjs',calls.read_text());self.assertIn('PASS round',result.stdout)
+        self.assertFalse(calls.exists());self.assertIn('CHECKS PASS round',result.stdout)
         self.assertIn('Unattended run (a headless run)',result.stdout)
 
     def test_a_pick_is_the_go_ahead_and_the_passing_gate_stamps_the_build_time(self):
@@ -186,7 +186,7 @@ class CheckGate(unittest.TestCase):
 
     def run_native_gate(self, screens='screen.png'):
         env=self.isolated_env()
-        return subprocess.run([NODE,str(self.scripts/'check.mjs'),'--screens',screens,'--video','screen.mov',
+        return subprocess.run([NODE,str(self.scripts/'check.mjs'),'--screens',screens,'--video','screen.mov','--studio',
                                '--brief','brief.md'],cwd=self.project,env=env,text=True,capture_output=True,timeout=30)
 
     def assert_blocked(self, result):

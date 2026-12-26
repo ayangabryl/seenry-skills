@@ -21,7 +21,7 @@ Their license notices are kept in [licenses](../licenses/NOTICE.md) and [seenry-
 
 | What | Measured from | Where it lives |
 | --- | --- | --- |
-| Studio typography, bimodal scale (`3.4×–16×` or `1.0×` monoscale), `0`-shadow restraint & `70.5%` whitespace floor | 36,643 scored Seenry assets + 25 verified 5★ design studios & product leaders (RXK Studio, Aino, The New Company, Bürocratik, Cosmos, Are.na, Midday, Spiral, Vercel, Linear, Pangram Pangram, DAIKUHARA, Rauno Freiberg) | [Studio DNA](studio-dna.md), [look](look.md#typography-studio-voice-and-bimodal-optical-scale), [benchmarks](benchmarks.md) |
+| Captured type, layout, spacing and material | Selected studio and product captures. The sample is descriptive and unsuitable as a quality threshold. | [Studio studies](studio-dna.md), [benchmarks](benchmarks.md) |
 | Transition curves and durations by distance, size and frequency | Real products filmed frame by frame | [production motion](../../seenry-motion/references/production-motion.md), [recipes](../../seenry-motion/references/recipes.md) |
 | Spacing, body size, control height and radius for each new page | The references the agent keeps, through `compare_measurements` on the Seenry library | [research](research.md) |
 | Section composition, header states and patterns for "design it like X" | The named site's captured pages and recordings in Seenry | [named site](named-site.md) |

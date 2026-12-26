@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.0.0"
+  version: "10.1.0"
 ---
 
 # Seenry Craft
@@ -21,15 +21,15 @@ This skill holds the values that make an interface look finished. It applies to 
 
 Where the project has tokens, a component library or a density, use them and match them. A deliberate, consistent project choice is not a fault. The same detail done two ways in one project is.
 
-Values written as one number are exact: `0.97` is not `0.95`. Values written as a range are starting points to judge by eye. Never add a new typeface, color or radius to hit a number here.
+The examples below help when the project has no established values. Check the result with the actual content, density, typeface and input method. Keep accessibility and functional requirements intact.
 
 ## Few sizes, few weights
 
-A screen uses five to nine type sizes and two or three weights. Each size is paired with its line height and weight, so a role is one decision.
+Choose a small set of roles that explain the reading order. Start with the body or main row. Add a size or weight only where it makes a distinction easier to see.
 
 | Role | Size | Line height | Weight | Tracking |
 | --- | --- | --- | --- | --- |
-| Display (marketing / editorial) | 48–160px (`3.4×–12×` body; monumental studio mastheads up to 240px) | 0.94–1.10 | 350–500 | -0.026 to -0.048em |
+| Marketing display | Try a headline on the actual phone and desktop layout | Match the glyphs | Match the face | Check letter pairs |
 | Heading | 24–40px | 1.12–1.28 | 400–500 | -0.015 to -0.026em |
 | Card title / KPI | 16–20px (KPI 24–36px `tabular-nums`) | 1.15–1.35 | 450–500 | -0.012 to -0.025em |
 | Body, long-form | 16–18px | 1.48–1.60 | 400 | -0.006 to -0.010em |
@@ -38,29 +38,29 @@ A screen uses five to nine type sizes and two or three weights. Each size is pai
 | Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | 400–450 | +0.01 to +0.04em |
 
 - Line height is unitless. Text that can wrap to three lines gets 1.4 or more.
-- **Weight-500 ceiling:** `400` carries body, table cells, nav, and metadata; `450–500` carries titles, KPIs, and buttons. `600` is rare max (banned on UI labels/nav/`th`); `700+` is banned unless explicit brutalist/poster brief. Weights under 400 start at 28px.
-- Long-form text is capped at 60–75 characters a line.
+- Compare weights in the loaded typeface. Emphasize the next decision and check small labels for legibility in both themes.
+- Try 60–75 characters for long-form prose. Adjust for language, typeface, text size and reading distance.
 - `text-wrap: balance` on headings, `text-wrap: pretty` on paragraphs.
 - `font-variant-numeric: tabular-nums` on prices, timers, counters and number columns.
 - An input's text is 16px on phones, or iOS zooms the page.
 - Font smoothing is set once on the root.
 
-## Studio grid, asymmetry and negative space
+## Layout follows the task
 
-- **~70% negative space floor** on editorial, portfolio and landing pages (`5/5` studio benchmarks average `70.5%` whitespace and reach `80–87%` on openings). Treat open paper as structural material, not space to plug with badges.
-- **Vary section skeletons:** No two consecutive sections share the same column count, alignment and width. Alternate asymmetric splits, full-bleed plates, ruled indices and offset statements (see [Studio DNA](../seenry/references/studio-dna.md)).
-- **CRM dense-but-warm craft (`warmth` & `density` calibrated):** `36–44px` table rows, `<= 2` soft pastel semantic relation chips/row, `420–480px` slide-over contact drawer, whisper `0.06–0.10α` warm dividers, real photographic avatars + geometric company marks (zero dead gray `#E5E7EB` spreadsheet walls).
-- **Native Mobile tactile craft (`tactile-native-mobile`):** `>= 44×44pt` hit areas (`8pt` target separation), concentric continuous squircles (`R_outer = R_inner + pad`), Dynamic Island `59pt` top / `34pt` bottom safe areas, `49pt` floating capsule tab bar (`3–5` tabs), and thumb-zone primary CTA (`y >= 62%`).
-- **Default to `0` drop shadows** on in-flow surfaces: over half of inspected 5/5 studios declare zero `box-shadow`s, relying on space, warm paper shifts and crisp `1px` hairlines (`<= 2` radii per system).
+- **Editorial and landing pages.** Identify the primary text or image. Check its outline, crop and relation to the next useful fact. Leave enough space to separate ideas while keeping related evidence together.
+- **Repetition.** Keep comparable objects aligned so a person can scan them. Change the layout when the reading order or content changes.
+- **Data and CRM.** Use a realistic row count, long names, missing values and a selected record. Keep headers, identifiers, focus and the current view legible while opening details and returning.
+- **Mobile.** Check platform target sizes and spacing. Try the action one-handed, with the keyboard open and with larger text. Respect actual safe areas.
+- **Elevation.** Use the project’s existing hierarchy. Inspect a popover against light and dark surfaces and keep the boundary clear when shadows disappear.
 
 ## Group with space before lines
 
-- Every space is a multiple of 4px, from one scale.
-- The gap between groups is at least twice the gap inside one: 8px inside means 16px or more between.
+- Reuse the project spacing scale. A 4px step can be a starting point for a new one.
+- Keep gaps within a group smaller than gaps between groups. A label and error should belong to the same field even when the copy wraps.
 - Separate with space first, a surface tone second, a line last. One separation method per level: never a border, a shadow and a tint on the same card.
 - When you do draw a line, it has one job (separate rows, start a section, or bound an object you can act on), runs in one direction per group, is exactly as wide as what it rules, and never meets another line to form a box. Side-by-side columns get a short rule on top of each, not dividers between them. See [lines](references/lines.md).
-- Everything sits on a small set of shared edges. Two edges 1–6px apart are a mistake, not a choice.
-- One primary action per view. More than three secondary actions go behind a menu.
+- Align related content along shared edges. Keep intentional optical corrections for icons, punctuation and irregular image outlines.
+- Give the main task a clear path. Keep frequent alternatives visible and group rare actions where people can find them.
 
 ## Outer radius equals inner radius plus padding
 

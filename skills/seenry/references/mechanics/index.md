@@ -36,7 +36,7 @@ Load **one** matching playbook below **and one matching [Studio Lineage](../stud
 
 ## Fast Detection, Grounding & Verification
 
-1. Run `node scripts/start.mjs "<brief>"` (or `--json`) to auto-detect the archetype, resolved `studioLineage` (1 of 12), calibrated 5 Taste Dials, and matching playbook path.
-2. Call Seenry MCP `design_direction(q, surface, archetype, studioLineage, dials)` and inspect 3 full-size verified anchors via `get_level_bar` / `search_curated_references` / `compare_app_flows` + `get_reference_context`.
-3. Write the resolved contract into `.seenry/studio-brief.md` (zero `data-seenry-*` attributes left in shipped HTML!) and pass `--archetype <id>` to CLI gates.
-4. Before shipping, run `node scripts/detect.mjs <src> --archetype <id>` and `node scripts/measure.mjs <url> --archetype <id> --probe` to verify zero Tier-3/Tier-4 tells and live interactive mechanics.
+1. Run `node scripts/start.mjs` with a short brief for the task and verification plan. Use `--studio` only for optional style study.
+2. Call `design_direction` with a surface and public subject. Inspect relevant examples full size. Keep fewer if coverage is thin.
+3. Apply a decision supported by the actual project, content and task. Preserve existing component behavior.
+4. Run [local checks](../outcome-checks.md). Test the destination, selected values and recovery. Avoid copying the examples or chasing ratings.

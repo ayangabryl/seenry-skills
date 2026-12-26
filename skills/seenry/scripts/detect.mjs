@@ -747,7 +747,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 20. v6.0 Restraint-First BRAND_IDENTITY_THIN (checks geometric SVG brand mark in <header>/<nav>/<aside>, NO icon-count spam floor!)
+  // A source scan can miss inherited headers, CSS backgrounds and plain text identities.
   if (['.html', '.htm', '.astro'].includes(ext) && /<(?:header|nav|aside)\b/i.test(raw) && !['studio'].includes(effArch)) {
     const headerMatch = raw.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
     const brandRegions = [...raw.matchAll(/<(header|nav|aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
@@ -760,8 +760,11 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     });
     const hasColossalWordmarkSvg = [...raw.matchAll(/<svg\b[^>]*data-bezier-wordmark[^>]*>([\s\S]*?)<\/svg>/gi)]
       .some((sm) => (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length >= 2);
-    if (!hasLogoMark && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
-      push('BRAND_IDENTITY_THIN', 'high', 'Thin brand identity: <header>/<nav>/<aside> lacks a geometric SVG logo mark (>=2 primitives).', headerMatch?.index || brandRegions[0]?.index || 0, 'Add a crisp integer-grid SVG brand mark in <header> or <aside> without padding decorative icon counts.');
+    const markedIdentity = brandRegions.some(([, , region]) =>
+      /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
+      || /<img\b(?=[^>]*\balt=["'][^"']*\S["'])(?=[^>]*\b(?:logo|wordmark|brand)\b)/i.test(region));
+    if (!hasLogoMark && !markedIdentity && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
+      push('BRAND_IDENTITY_THIN', 'warn', 'No explicit brand mark detected in the source.', headerMatch?.index || brandRegions[0]?.index || 0, 'Check whether the existing name or mark identifies the product clearly in the render.');
     }
   }
 

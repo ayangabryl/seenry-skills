@@ -34,7 +34,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const startScript = resolve(repoRoot, 'skills/seenry/scripts/start.mjs');
 const detectScript = resolve(repoRoot, 'skills/seenry/scripts/detect.mjs');
 const unlinkedConfig = mkdtempSync(join(tmpdir(), 'seenry-v90-config-'));
-const runStart = (args) => spawnSync(process.execPath, [startScript, ...args], {
+const runStart = (args) => spawnSync(process.execPath, [startScript, '--studio', ...args], {
   encoding: 'utf8',
   env: {...process.env, SEENRY_CONFIG_DIR: unlinkedConfig},
 });
@@ -120,7 +120,7 @@ test('v9.0.0 uniform skill versions, SKILL.md strict budgets, iconic-direction.m
   assert.equal(skillDirs.length, 13);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"(?:9|10)\.0\.0"/, `${name}/SKILL.md must be version 9.0.0 or 10.0.0`);
+    assert.match(md, /version:\s*"(?:9\.0\.0|10\.\d+\.\d+)"/, `${name}/SKILL.md must be version 9.0.0 or 10.x`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');

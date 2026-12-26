@@ -245,3 +245,11 @@ test('detect.mjs v6.0 catches Tier-3 v0/Tailwind/Tremor template tells while pas
   </body></html>`, 'kansei-level3.html');
   assert.equal(swissLevel3.filter(f => f.severity === 'high').length, 0, JSON.stringify(swissLevel3));
 });
+
+test('brand identity is advisory and text wordmarks need no SVG', () => {
+  const scan = mark => scanSource('<html data-seenry-archetype="landing"><header>' + mark + '</header></html>', 'brand.html')
+    .filter(f => f.code === 'BRAND_IDENTITY_THIN');
+  assert.deepEqual(scan('<a data-wordmark href="/">Tandem</a>'), []);
+  assert.deepEqual(scan('<img class="logo" src="mark.svg" alt="Tandem">'), []);
+  assert.deepEqual(scan('<a href="/">Tandem</a>').map(f=>f.severity), ['warn']);
+});

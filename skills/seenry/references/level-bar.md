@@ -1,46 +1,25 @@
 # The level bar
 
-Three references the page is held to. With none, the agent's own default becomes the bar, and the page comes out at the default's level.
-
-## The example
-
-[Waterline](../assets/examples/waterline/README.md) was held to three: a workflow tool whose app sinks into painted grass, an integration platform with a glass dashboard over a photograph, and a hero with a painted mountain under a flat sky. Each gave one principle with a number.
-
-## Where the three come from
-
-| The person | Do |
-| --- | --- |
-| Showed work ("design like this", posts, a site) | Their work is the bar: save it to `.seenry/level/` and follow [level reference](level-reference.md) |
-| Showed nothing | Pull three from the Seenry library, below |
-| Showed nothing, and the Seenry MCP is unreachable (an error, a rejected key) | Capture three leaders' live pages yourself: `node scripts/render_page.mjs <url> .seenry/canvas/refs/<name>.png --full`. Never stop for want of references; say in the report where they came from |
-| Showed nothing, and the library has fewer than three that pass | Keep the library's best two or three anyway for composition, and hold the finish to the [execution bar](execution-bar.md). Never save the Waterline example as a reference: a page composed from it alone is blocked as its reskin. Say so in the report |
+Choose a reference for a specific decision. Start with the person's examples and project. Use up to three useful captures. One can be enough. If nothing fits, continue with the actual material and disclose the gap.
 
 ## Pulling from the library
 
-1. `get_level_bar` when the Seenry MCP lists that tool: pass the section (`Hero`) and the product's category words in `q` (`hotel cabins`, `sleep app`, `bakery`). References in that category come first, then rated ones fill a thin category, one per brand. Off-category ones are a craft floor, never the look.
-2. Otherwise `search_curated_references` for rated picks, then `search_sections` with `element: "Hero"` and one industry word, and `list_sites` with a leader's name.
-3. Open each candidate at full size with its `inspect` or `get_screenshot` call. A thumbnail hides what decides the level.
-4. Keep three that pass all four:
+1. Follow `design_direction` inspection calls. A page opens with `get_screenshot` and a collection screen with `get_reference_asset`. Keep the supplied index, section and theme.
+2. If a decision still needs research, use `get_level_bar` with `element` for the task and `q` for the product. Try `search_reference_assets` for a particular state. Select the right family and use short public terms.
+3. Open the actual image. Verify the screen, content, state and crop. Reject loaders, unrelated sections and missing evidence. A task match in another industry may teach a behavior but gives no reason to copy an identity.
+4. Separate visible observations, measured CSS and inferences. Ratings and AI labels cannot establish quality. A screenshot cannot demonstrate keyboard access, successful completion or conversion.
 
-| Check | Passes when |
-| --- | --- |
-| First read | One thing leads the screen |
-| Material | A real product view or an art-directed image at real size |
-| Finish | Logos are marks, controls are designed, type is tuned |
-| Fit | It does this page's job for a similar audience |
+## Turning observations into decisions
 
-5. Save the three to `.seenry/canvas/refs/` and name them in `.seenry/brief.md` under "Level bar", with where each came from.
+| Question | Evidence to seek | Test on this build |
+| --- | --- | --- |
+| What leads? | Actual words, record, object or image | At phone width, can someone find the main task? |
+| What belongs together? | Alignment, labels, spacing and units | Try the longest real value and missing data. |
+| What happens next? | Related states or a recording | Change a selection and verify the destination and recovery. |
+| What makes it specific? | Real materials, product constraints and voice | Remove decorative layers and check what still identifies the product. |
 
-## Queries that work
+For a named reference, follow [the person's example](level-reference.md). Without MCP, use the project and [available examples](benchmarks.md). For options, record the source and the decision in the brief. Transfer the reasoning, never third-party media.
 
-| Do | Because |
-| --- | --- |
-| One word per query: `fintech`, not `fintech dashboard` | Every word must match; two words often return nothing |
-| Set `family` on `search_reference_assets` | Without it a web query returns app screens |
-| Search by industry and element, never by composition | `illustration` finds illustration vendors; `landscape` finds a settings screen |
-| Read zero results as "shorten the query" | Missing tags are not missing designs |
-| Treat a result marked `relaxed` as a loose match | It matched any word, not every word |
+## The example
 
-## Saying what the bar is
-
-Report one line: "Held to: <three names>, from <the person | the library | the bundled bar>." When the library was thin, add how many candidates were opened and how many passed, and ask the person for one or two references to raise it.
+[Waterline](../assets/examples/waterline/README.md) is a worked example. The same structure or subject may be wrong for another project.
