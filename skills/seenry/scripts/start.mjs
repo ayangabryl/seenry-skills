@@ -722,7 +722,7 @@ async function main(args) {
   const directSteps=[
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
-        : 'Try two arrangements with a real object or record, the longest label and a changed state. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
+        : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
     'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Write direct subtitles without em dashes or decorative lines.',
     'Render phone and desktop. Check wrapping at 320px with larger text. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];

@@ -22,6 +22,36 @@ export async function measureLargeText() {
   };
   const before = overflow();
   const cropped = clipped();
+  // A poster or button can pass the overflow check by breaking a word
+  // halfway through. Sample Latin words in visible text, ignoring ordinary
+  // wrapping and automatic hyphenation. Keep all ranges inside the page.
+  const splitWords = () => {
+    const affected = new Set();
+    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let budget = 1200;
+    for (let i = 0; i < 3000 && budget > 0 && nodes.nextNode(); i++) {
+      const node = nodes.currentNode;
+      const el = node.parentElement;
+      if (!el || !node.length || el.closest('style,script,svg,code,pre,kbd,[hidden]')) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility !== 'visible' || style.hyphens === 'auto' ||
+          (style.overflowWrap === 'normal' && style.wordBreak === 'normal')) continue;
+      if (!el.getClientRects().length) continue;
+      for (const token of node.data.slice(0, 2048).matchAll(/\p{Script=Latin}{5,}/gu)) {
+        if (--budget < 0) break;
+        range.setStart(node, token.index);
+        range.setEnd(node, token.index + token[0].length);
+        const rects = range.getClientRects();
+        if (rects.length > 1 && rects[rects.length - 1].top > rects[0].top + 1) {
+          affected.add(el);
+          break;
+        }
+      }
+    }
+    return affected;
+  };
+  const split = splitWords();
   try {
     root.style.setProperty(prop, scale * 2 + 'px', 'important');
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -30,6 +60,7 @@ export async function measureLargeText() {
     return {
       enlargedOverflowPx: Math.max(0, overflow() - before),
       enlargedClippedCount: newlyClipped,
+      enlargedSplitCount: [...splitWords()].filter(el => !split.has(el)).length,
     };
   } finally {
     if (original) root.style.setProperty(prop, original, priority);
