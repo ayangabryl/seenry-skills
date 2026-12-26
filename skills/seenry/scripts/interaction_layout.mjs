@@ -20,13 +20,35 @@ function trackChoice(target) {
   };
 }
 
-function openDialogs() {
-  const modals = document.querySelectorAll('dialog:modal, :is([role="dialog"], [role="alertdialog"])[aria-modal="true"]');
-  return [...modals].filter(el => {
+// A detail dialog can turn straight into an edit dialog without two ever
+// being open together. Compare the two steps inside the page. Return counts
+// only, even if the title contains private data.
+function trackDialogs(target) {
+  const visible = el => {
     const style = getComputedStyle(el);
     return el.getClientRects().length && style.visibility === 'visible' && style.opacity !== '0'
       && !el.closest('[hidden], [aria-hidden="true"]');
-  }).length;
+  };
+  const dialogs = () => [...document.querySelectorAll('dialog:modal, :is([role="dialog"], [role="alertdialog"])[aria-modal="true"]')].filter(visible);
+  const heading = el => {
+    const id = el.getAttribute('aria-labelledby')?.trim().split(/\s+/)[0];
+    const title = id ? document.getElementById(id) : [...el.querySelectorAll('h1,h2,h3,[role="heading"]')].find(visible);
+    return title?.textContent.trim() || el.getAttribute('aria-label') || '';
+  };
+  const before = dialogs();
+  const from = before.length === 1 && before[0].contains(target) ? before[0] : null;
+  const label = from && heading(from);
+  return () => {
+    const after = dialogs();
+    let replaced = null;
+    if (from && after.length === 1) {
+      const to = after[0], next = heading(to);
+      // Don't count a live counter, validation or a rerender of the same step.
+      replaced = from !== to ? !label || label !== next
+        : !!label && !!next && label !== next && (!target.isConnected || !visible(target));
+    }
+    return {peak: Math.max(before.length, after.length), replaced};
+  };
 }
 
 // Runs in-page after ordinary Tab steps and requested actions. Only return flags.
@@ -75,16 +97,19 @@ export async function observeFieldFocus(page, stats) {
 // invalidate the handle. Never turn a missing observation into a failed action.
 export async function observeInteraction(page, target, stats, perform) {
   const snapshot = await target.evaluateHandle(trackChoice, null, {timeout: 1000}).catch(() => null);
+  const dialogs = await target.evaluateHandle(trackDialogs, null, {timeout: 1000}).catch(() => null);
   try {
     await perform();
     await observeFieldFocus(page, stats);
-    const dialogs = await page.evaluate(openDialogs).catch(() => null);
-    if (dialogs !== null) stats.maxOpenDialogs = Math.max(stats.maxOpenDialogs ?? 0, dialogs);
+    const step = await dialogs?.evaluate(read => read()).catch(() => null);
+    if (step) stats.maxOpenDialogs = Math.max(stats.maxOpenDialogs ?? 0, step.peak);
+    if (typeof step?.replaced === 'boolean') stats.dialogStepCount = (stats.dialogStepCount ?? 0) + Number(step.replaced);
     if (snapshot) {
       const moved = await snapshot.evaluate(check => check?.()).catch(() => null);
       if (typeof moved === 'boolean') stats.selectionShiftCount = (stats.selectionShiftCount ?? 0) + Number(moved);
     }
   } finally {
+    await dialogs?.dispose().catch(() => {});
     await snapshot?.dispose().catch(() => {});
   }
 }

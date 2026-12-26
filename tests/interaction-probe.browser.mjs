@@ -57,5 +57,34 @@ try{
  report=await probeInteractions(page,spec);
  assert.equal(report.status,'passed');
  assert.deepEqual(report.observations,{maxOpenDialogs:0,layeredFocusCount:1});
- console.log('Interaction probe passed for task results, keyboard selection, layout, focus and missing observations.');
+ for (const kind of ['replace', 'retitle', 'update', 'stay', 'close', 'stack']) {
+   await page.setContent(`<output>One</output>
+     <dialog aria-labelledby="item"><h2 id="item">Private identifier</h2>
+       <button id="next">Change</button><h2 hidden id="edit">Edit</h2></dialog>
+     <dialog aria-label="Edit"></dialog>`);
+   await page.evaluate(kind => {
+     const [first, second] = document.querySelectorAll('dialog');
+     first.showModal();
+     const button = document.getElementById('next');
+     button.onclick = () => {
+       if (kind === 'replace' || kind === 'close') first.close();
+       if (kind === 'replace' || kind === 'stack') second.showModal();
+       if (kind === 'retitle') {
+         button.hidden = true;
+         document.getElementById('item').hidden = true;
+         document.getElementById('edit').hidden = false;
+         first.setAttribute('aria-labelledby', 'edit');
+       }
+       if (kind === 'update') document.getElementById('item').textContent += ' 2';
+       document.querySelector('output').textContent = 'Two';
+     };
+   },kind);
+   report=await probeInteractions(page,tabs);
+   assert.equal(report.status,'passed',kind);
+   assert.equal(report.observations.maxOpenDialogs,kind === 'stack' ? 2 : 1,kind);
+   assert.equal(report.observations.dialogStepCount,
+     ['close','stack'].includes(kind) ? undefined : Number(['replace','retitle'].includes(kind)),kind);
+   assert.doesNotMatch(JSON.stringify(report),/Private identifier/);
+ }
+ console.log('Interaction probe passed for task results, keyboard selection, layout, focus, dialog changes and missing observations.');
 }finally{await browser.close();}

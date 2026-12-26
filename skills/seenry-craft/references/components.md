@@ -104,11 +104,31 @@ Measured defaults below match what leading product sites ship (see [benchmarks](
 - Level-3 elevation. Origin-aware entrance: scale 0.96→1 + opacity from the trigger side, 150ms ease-out; exit faster (100ms).
 - Separators 1px border-1 with 4px vertical margin. Destructive items in negative color at the end.
 
+### Choose the surface
+
+Trace one real record from finding it through changing it and going back. Count interruptions, including dialogs that replace each other. Mock the narrow path separately. Pick the simplest path that keeps the decision and the information it needs together.
+
+| Task | Where there is room | When space is tight |
+| --- | --- | --- |
+| Pick one value | A native control or an anchored menu beside its label | Keep a short, legible native choice. Enlarge the target. |
+| Combine filters | Keep frequent choices visible. Put secondary choices in a popover beside the trigger. | Keep search available. Try a labelled Filters button and a bottom sheet with grouped options, a clear selection and a reachable result action. |
+| Inspect and edit a record | Keep the list beside a detail pane. Put a reversible edit beside the value. | Give the record a page with Back when it needs space. Keep the value, edit and validation together. Restore the same row, position, query and filters. |
+| Confirm a consequential action | A single focused dialog naming the object and consequence | Leave room for the keyboard and safe area. Reserve confirmation for genuine risk. |
+
+For an inventory, try a count field with step buttons beside the reserved and available amounts. If a detail dialog leads straight to an edit dialog, remove the extra step. Changing the title inside the same dialog can still interrupt the task. For necessary steps, expose progress, Back and retained input.
+
+**Prove the interaction.** Match the search and trigger heights, align their icons optically, and reserve checkmark space. Test the longest option. Use comfortable hit areas around small glyphs. Show selection without moving the next target. Check the following before handing off.
+
+- Open a menu at both viewport edges. It should fit or flip, with its motion origin following the trigger. Test arrows, typeahead where applicable, Escape and outside dismissal.
+- Choose whether filters apply immediately or on commit. For drafts, show the resulting count, let people reset, and verify that dismissal leaves the previous results intact. Keep a way to remove active filters on the list.
+- Keep a sheet's actions within reach when its content scrolls. Give a drag handle real behavior, an accessible close alternative and safe-area space. Try a short pull, a flick, an interrupted close and a resize.
+- Use [motion recipes](../../seenry-motion/references/recipes.md) for press feedback, origins and faster exits. Test keyboard, reduced motion and the actual result on both sides of the layout change.
+
 ### Dialog and sheet
 
 - Width 400–560 (confirm/form), 720+ (content). Radius 16–24, inset 24. Title 17–20/600, body 14–15/400 text-2, actions row right-aligned (desktop) or stacked full-width (phone), 24 above.
 - Destructive confirm: name the object and consequence in the title ("Delete 'Q3 plan'?"); the destructive button says the verb.
-- Phone: use a bottom sheet with a grabber (36×4, radius full, 8 from top) and safe-area padding.
+- For a draggable phone sheet, pair the grabber with a larger touch area and an explicit way to dismiss. Skip a pretend handle.
 
 ### Table
 

@@ -30,7 +30,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 - Test long labels at larger text sizes. Check contrast, tap areas and persistent labels. Tab into valid and invalid fields. Give the field or its wrapper one clear focus indicator. Test the clear button separately.
 - Follow the content past the first screen. Check missing data, empty results, waiting, errors, recovery and reduced motion where relevant.
-- Keep actions beside what they change. Switch tabs without moving the next target. Edit in one dialog and return focus on cancel. Reload a filtered view and check what survives. Keep private values out of links.
+- [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface). Try inline editing before a dialog. Avoid detail-to-edit dialog chains. Compare an anchored menu on desktop with a bottom sheet for grouped phone filters. Check Back, focus, stable targets and reload. Keep private values out of links.
 - Compare like elements across screens and states. Reuse the project's type roles. For new work, start with regular and emphasis. Give any additional weight a distinct job. Check the weights actually rendered, including controls and dialogs.
 - Read new subtitles aloud. Use a direct sentence. Skip em dashes and lines beside labels. Preserve supplied wording. Hide section dividers and keep only those needed to scan, group or show state. Check [type and separators](references/outcome-checks.md#type-and-separators) before handoff.
 

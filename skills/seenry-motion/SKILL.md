@@ -61,7 +61,7 @@ Reuse project tokens holding these curves; never invent one.
 - **Spring** only for dragged/released gestures: Motion `{ type: "spring", stiffness: 500, damping: 42 }`, or `--spring-snappy` at 400ms in CSS. `linear` only for progress, loops and scroll-linked scrub.
 - **Exit is faster than enter** (~60%) and never staggered.
 - **Composite-only properties:** `translate`, `scale`, `rotate`, `opacity`, `clip-path`, `filter` (`blur <= 4px`). Never animate `width`, `height`, `top`, `left`, `margin`, `padding` (accordion exception), `transition: all`, `ease-in`, or `scale(0)`.
-- **Origin:** anchored surfaces grow from trigger; dialogs from centre; sheets/toasts from their edge.
+- **Origin.** [Choose the surface](../seenry-craft/references/components.md#choose-the-surface) before animating it. Follow the trigger corner when a menu flips. Bring a sheet from its edge and a dialog from its centre. Keep the task inside one surface. Try reversing each transition halfway through.
 - **Studio signatures (one per site, never stacked):** optical blur-to-sharp & typographic `clip-path` mask reveals (`Emil Kowalski`), pointer-intent preview plates on quiet `1px` index rows (`Dennis Snellenberg`), scroll-progressive ink opacity (`Lué Studio`), scrubbable live CSS parameter tokens (`Rauno Freiberg`), native View Transitions (`document.startViewTransition`) — see [choreography](references/choreography.md#studio-motion-signatures).
 - **Product UI stays <= 300ms.** Longer requires a written reason in `MOTION.md`.
 

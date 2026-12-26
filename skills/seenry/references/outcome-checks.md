@@ -51,7 +51,8 @@ The keyboard pass samples fields reached by Tab. Use `--outcomes` to exercise th
 | Observation | What to inspect |
 | --- | --- |
 | `interactivity.selectionShiftCount` | Number of observed selection changes where a tab, radio or pressed button in the group moved or resized. Try a fixed type role and reserve room for a count or checkmark. Keep a clear selected state. |
-| `interactivity.maxOpenDialogs` | Most visible modal dialogs open together after an observed action. If a phone editor covers a detail dialog, try switching the content in one dialog. Cancel and verify the original item, context and focus. |
+| `interactivity.maxOpenDialogs` | Most simultaneous visible modal dialogs sampled before or after an action. Check for a sheet or editor covering another dialog. |
+| `interactivity.dialogStepCount` | An action inside a modal led directly to another modal or replaced the visible step and its heading. Try editing in context. For necessary steps check Back, retained input and focus. A single open dialog can still contain several steps. |
 | `interactivity.layeredFocusCount` | Focus samples with multiple strokes around a field or its immediate wrapper. Repeated visits can count again. Inspect the normal, focused and invalid states. Give one element the indicator. Tab to any embedded action and check its own focus. Keep deliberate contrast treatments. |
 
 These observations sample layout after input. They miss replaced controls, later asynchronous changes and some custom widgets. The focus check looks for spaced outlines, borders and sharp shadows. It skips forced colors. A missing count means there was no usable observation. Check the actual transition before changing it.

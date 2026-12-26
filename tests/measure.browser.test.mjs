@@ -586,7 +586,8 @@ test('a working filter can still move adjacent controls or stack dialogs on a ph
     const data = await measureUrl({url:base+'/inventory', widths:[390,1440], playwright, screenshots:false, outcomes:{task}});
     assert.deepEqual(data.map(r=>r.task), ['pass','pass']);
     assert.deepEqual(data.map(r=>r.interactivity), [
-      {selectionShiftCount:1,maxOpenDialogs:2,layeredFocusCount:1}, {selectionShiftCount:0,maxOpenDialogs:1,layeredFocusCount:0}
+      {selectionShiftCount:1,maxOpenDialogs:2,layeredFocusCount:1},
+      {selectionShiftCount:0,maxOpenDialogs:1,dialogStepCount:1,layeredFocusCount:0}
     ]);
     assert.doesNotMatch(JSON.stringify(data), /Private input/);
     const [probe] = await measureUrl({url:base+'/inventory', widths:[1440], playwright, screenshots:false, probe:true, archetype:'landing'});
