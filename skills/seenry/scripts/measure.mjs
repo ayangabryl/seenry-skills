@@ -14,6 +14,7 @@ import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
 import {measureLargeText} from './text-fit.mjs';
+import {measureScrollbar} from './scrollbar.mjs';
 import {createRequire} from 'node:module';
 import {realpathSync} from 'node:fs';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
@@ -2653,7 +2654,8 @@ export function collectStudioTelemetry(opts = {}) {
     + (isArtLedSurface && monoNonCodeCount >= 8 ? 1 : 0);
   const tier4SpecSheetSlop = !exemptHardwareSwiss && ((isArtLedSurface && (tier4SignalScore >= 2 || coldSpecJargonCount >= 2)) || tier4SignalScore >= 3);
   const syntheticCanvasCrutch = !exemptHardwareSwiss && hasSyntheticCanvasWithoutRealMedia && ['marketing', 'vsl', 'ecommerce'].includes(effArchForTier4);
-  const artDirectionDeficit = ['marketing', 'ecommerce', 'vsl'].includes(effArchForTier4) && mediaPlateCount < 2 && !heroHasCommissionedMedia;
+  // A low image count alone says nothing about an intentional type-led page.
+  const artDirectionDeficit = syntheticCanvasCrutch && mediaPlateCount === 0;
 
   let artDirectionRichness = 0;
   artDirectionRichness += Math.min(4, mediaPlateCount * 1.5 + (heroHasCommissionedMedia ? 1 : 0));
@@ -4123,7 +4125,7 @@ export async function measureUrl({
     const launchOpts = process.env.SEENRY_CHROME_PATH
       ? {executablePath: process.env.SEENRY_CHROME_PATH}
       : (process.env.SEENRY_CHROME ? {channel: 'chrome'} : {});
-    browser = await chromium.launch({headless: true, ...launchOpts});
+    browser = await chromium.launch({headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], ...launchOpts});
     ownBrowser = true;
   }
   if (screenshots) await mkdir(dir, {recursive: true});
@@ -4203,6 +4205,10 @@ export async function measureUrl({
         if (width <= 480 && !page.isClosed() && page.url() === renderedUrl) {
           const fit = await page.evaluate(measureLargeText);
           if (fit) Object.assign(data.layout ??= {}, fit);
+        }
+        if (width >= 1024 && !page.isClosed() && page.url() === renderedUrl) {
+          const shift = await page.evaluate(measureScrollbar);
+          if (shift) Object.assign(data.layout ??= {}, shift);
         }
         renders.push(data);
         renderMeta.push({data, theme, snapshot: _diagnostics.layoutSnapshot || null});

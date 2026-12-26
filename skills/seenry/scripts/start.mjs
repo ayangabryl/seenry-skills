@@ -723,8 +723,8 @@ async function main(args) {
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
         : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
-    'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
-    'Render phone and desktop. Check wrapping at 320px with larger text. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+    'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Compare role colors on real states. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
+    'Render phone and desktop. Check wrapping at 320px with larger text. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.

@@ -4,17 +4,9 @@ This guide decides *what* material a design needs. Sourcing, downloading, genera
 
 Material decides whether a page feels real. Generated gradients and stock illustrations are the fastest route to "AI template".
 
-## Choose the material first (Positive Art-Direction Law)
+## Decide whether to include an image
 
-Every build must commit to one explicit primary visual medium aligned to its archetype and [12 Studio Lineages](studio-lineages.md) — **never** hide behind empty CSS rectangles, flat gradients, or procedural `<canvas>` sine waves where art direction belongs (`SYNTHETIC_CANVAS_CRUTCH` / `ART_DIRECTION_DEFICIT`):
-
-1. **`editorial-photography`** *(Marketing, E-Commerce, VSL, Brand Landing, Editorial)*: Sunlit architectural, lifestyle, human portrait, or macro studio photography with real shadows, natural light direction, and cohesive color grading matching the page's chromatic world (`>= 2` cohesive plates via supplied photography or `image.mjs --batch` with one shared Lighting/Lens/Surface/Color-Grade bible).
-2. **`tactile-3d-object`** *(Marketing, Brand Launch, Native Mobile, Consumer Software)*: Sculptural physical 3D renders (ceramic, anodized aluminum, hand-blown glass, matte resin, woven fabric) staged cleanly on matching matte ground — never generic purple isometric SaaS blobs.
-3. **`bespoke-editorial-illustration`** *(Marketing, Brand, Onboarding, CRM Empty States)*: Hand-crafted editorial line, risograph, or cut-paper illustration strictly graded to the brand palette.
-4. **`staged-live-product-ui`** *(SaaS Landing, CRM, Dashboard, Pricing)*: Working interactive DOM product UI staged dead-flat on the grid with **150ms visual entity anchors** — real photographic human portraits and crisp geometric `<svg>` company marks or studio thumbnails (ban bare two-letter initials circles on primary CRM/dashboard lists!).
-5. **`hairline-data-instrument`** *(Dashboard, Docs, Hardware Metrology ONLY)*: Scrubbable `1–1.5px` `<canvas>`/`<svg>` analytical curves with live cursors and tabular telemetry. **Never** use a procedural `<canvas>` squiggle or oscilloscope as hero art on `marketing`, `vsl`, or `ecommerce`.
-
-For software, combine `staged-live-product-ui` with real human portraits, geometric company marks, or a sculptural brand visual. `scripts/image.mjs` produces renders and photographs at quality on any host; generate three variants and keep the photo check's best. If none of these can be produced at quality on an editorial/docs surface, commit cleanly to type-led monoscale (`sculptural-gallery` / `kinetic-typographic-poster`) — never fake placeholders.
+Compare with a text or working product version. Keep photography that shows the work, a diagram that makes a hidden relationship clear or art that is itself the product or identity. Remove a duplicate rendering or generic decoration. A rating and an image count cannot make this choice. Use [the assets skill](../../seenry-assets/SKILL.md) for sourcing and provenance.
 
 ## Rules
 
@@ -22,7 +14,7 @@ For software, combine `staged-live-product-ui` with real human portraits, geomet
 - Use one visual language across the page: same crop style, same corner radius, same frame, same lighting.
 - Compose every image into the layout with a technique from [image composition](image-composition.md): type on a calm field, a cut-out in front of the type, product UI over the image, an edge blended into the ground. A boxed photo floating in an empty band reads as stock however good the photo is.
 - **The first-screen image looks photographed, not generated.** One subject, close and large (about half the frame or more), in natural, true-to-life light and colour: soft daylight is fine. Never cinematic: no glow, steam, rim light, lens flare, golden haze or perfect styling; that polish is what people read as AI. Never too perfect either: a flawless, symmetrical subject with evenly repeated texture (every hole in the bread the same) reads as generated, so leave a real day's small accidents in. The photograph runs edge to edge behind the whole first screen, and the field for type is the subject's own sky, wall or shadow. `image.mjs` refuses a hero whose main subject is small or far off.
-- The first-screen image carries the page and holds 8 or more in `scripts/photo_check.mjs --page` in place; regenerate it with the prompt it writes, up to three times. Other images keep their floor.
+- Check the chosen image in place at both widths. Remove a weak optional image. Never regenerate just to raise a score.
 - Generate the hero for its composition. When the subject should overlap type, cards or the next section, generate it on a transparent background at the slot's ratio and compose it into the layout, rather than boxing a scene behind the content.
 - Product UI mockups use the real design system, real copy and consistent data (names, dates, amounts that add up).
 - Logos in proof strips: monochrome (text-2 or text-3), equal optical size, official SVGs only. Never recreate a logo by hand.

@@ -46,7 +46,7 @@ When no brand name is supplied, invent **one grounded 1–2 word mark** using on
 
 ## 4. Photography Shot-Framing & Negative-Space Rules
 
-- **Commission `>= 2` cohesive plates** matching the world's single Lighting, Lens, Surface, and Color-Grade recipe (`seenry-assets` / `image.mjs --batch` — never stock grins, CGI gloss, or baked-in text).
+- Keep a visual only if it clarifies the product, subject or identity. No minimum count. Check the crop and the version without it.
 - **Hero plate (`16:9` desktop / `4:5` mobile):** One main physical subject filling `>= 50%` of the frame in natural directional daylight with **`40–45%` clean negative space** (sky, plaster, limestone, tarmac, or calm shadow) reserved for display typography.
 - **Secondary plate (`4:3`):** Unposed human portrait or tactile craft macro shot in the identical color temperature and lens family.
 

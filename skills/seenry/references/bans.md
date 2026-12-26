@@ -6,7 +6,7 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 
 - **`TIER4_SPEC_SHEET_SLOP`**: unprompted `#F5F4F0` stone + `#E8491D` vermilion + `<canvas>` squiggle or `LAT`/`EPOCH`/`Plate 02` copy. Commit to 1 of 12 domain-true [Studio Lineages](studio-lineages.md); vermilion is hardware-only.
 - **`SYNTHETIC_CANVAS_CRUTCH`**: procedural sine-wave or particle `<canvas>` standing in for hero art on marketing, VSL or e-commerce. Stage commissioned photography, tactile 3D, editorial illustration or live product UI.
-- **`ART_DIRECTION_DEFICIT`**: sparse wireframe boxes or empty gradients when `artDirection >= 4` calls for cohesive visual craft. Ship >= 2 art-directed media plates with unified lighting, lens and color grade.
+- **`ART_DIRECTION_DEFICIT`**: a placeholder or decorative graphic displaces the subject. Show the subject or omit the filler.
 - **`CRM_TABLE_SLOP`**: bare static gray table with initials circles, >= 4 chips/row and zero view switcher or contact drawer. Ship warm multi-view kanban/table, slide-over dossier drawer, inline edits and real avatars.
 - **`MOBILE_WEB_SHRINK`**: desktop header, web footer, hamburger primary nav or < 44pt targets shrunk onto a phone frame. Use iOS 26 safe areas, 3–5 bottom tabs, thumb-zone CTAs and spring detented sheets.
 - **DACH / LLM monoculture**: recycled names (`Hendrik Vermeer`, `Lukas Brenner`, `Martin Lindqvist`, `Soren Lindholm`) or font colophons. Use globally diverse human names and authentic brand voice.
@@ -76,7 +76,7 @@ The habits that make a page read as AI-generated, Level-2 Tailwind/v0 template s
 
 ## Empirical UX-Science & Ergonomics Bans
 
-- **`UX_CHOICE_OVERLOAD`**: > 6 top-nav links (> 3 VSL), missing above-fold primary CTA, or >= 2 competing solid hero CTAs. Keep 1 solid primary CTA + <= 1 quiet secondary per viewport.
+- **`UX_CHOICE_OVERLOAD`**: options obscure a decision. Test finding and comparing before regrouping them.
 - **`UX_FORM_NO_LABEL`**: placeholder-only form inputs lacking a visible `<label>` or single-step forms over 8 fields. Use visible top-aligned `<label for>` in a single column.
 - **`UX_TOUCH_TARGET`**: tap targets < 44×44px at <= 480px on any archetype or desktop controls < 24×24px (WCAG 2.2 SC 2.5.8). Size mobile controls >= 44px with >= 8px clearance.
 - **`UX_READABILITY_MEASURE`**: body `<p>` prose wider than 76ch or body line-height outside 1.35–1.95 on multi-line copy. Clamp prose to `max-width: 65ch` at `1.45–1.65` leading.

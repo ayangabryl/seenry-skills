@@ -4,7 +4,7 @@ description: "Finds or generates the images a design needs: photos, hero art, pr
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.0"
+  version: "10.2.1"
 ---
 
 # Seenry Assets
@@ -17,14 +17,15 @@ Real material is the difference between a studio result and a template. A placeh
 | --- | --- | --- |
 | `.seenry/compose.md` or the screen that needs material, and `tokens.css` for the grade | The files and a provenance row for each in `DESIGN.md` | Back to `seenry-canvas` to place them |
 
-## Decide the material first (Positive Art-Direction Law)
+## Decide whether an image helps
 
-Every surface commits to one primary visual medium aligned with its [Studio Lineage](../seenry/references/studio-lineages.md) — **NEVER** hide behind bare CSS rectangles, flat gradients, or procedural `<canvas>` sine waves/oscilloscopes where photography, tactile 3D, or human presence belongs (`SYNTHETIC_CANVAS_CRUTCH` / `ART_DIRECTION_DEFICIT`):
+Name the specific object, process, comparison or brand idea this image would convey. Try the actual page without it first. Keep supplied or requested work. Omit generic illustrations that restate a heading, repeat a photograph or merely balance a column. No surface has an image quota.
 
-- **Marketing / Brand / E-Commerce / VSL:** Ship **`>= 2` cohesive commissioned visual plates** (`editorial-photography`, `tactile-3d-object`, or `bespoke-editorial-illustration`) sharing **one Lighting, Lens, Surface, and Color-Grade prompt bible** so every plate looks shot on the same day by one creative director (Otherkind / Apple / Daylight standard).
-- **CRM & Executive Dashboards:** Ship **150ms visual entity anchors** — natural-light photographic human portraits (`<img>`) + crisp geometric `<svg>` company marks or studio thumbnails. Ban bare grey two-letter initials circles (`<span>MC</span>`) on primary contact lists and drawers.
+- A project page can lead with a single photograph. Add a drawing only if it reveals a relationship the photograph cannot. Verify geometry, labels and crop. A traced silhouette rarely explains a section.
+- For software, show the real product state. For records, prefer reliable identifiers over invented portraits. In an empty state, make the next action clear before considering an image.
+- For an illustration-led identity or an art product, the artwork itself may be essential. Check the actual artwork at output size and thumbnail size. Keep the light, perspective, materials and color treatment consistent across related assets.
 
-Before searching or generating, write one line per asset: its job, subject, crop and aspect, lighting/temperature/surface bible, and where it sits in the layout. "Sunlit travertine interior, 3:2, brushed brass lamp on right third, dappled late-afternoon window light, warm plaster highlights #FAF6EE" beats "a nice image".
+Before sourcing, name each asset’s subject, crop, role and location. If two serve the same purpose, keep the stronger one. See [imagery](../seenry/references/imagery.md).
 
 Then take the first route that can produce it at quality:
 
@@ -62,7 +63,7 @@ Openverse search is literal: use one or two concrete nouns ("vinyl", "portrait",
 - Download 6–12 candidates, open the contact sheet, and crop each to the real aspect and size before choosing. An image that works full-bleed can fail at 48px.
 - Choose for one coherent set: same light direction, color temperature, grain, camera distance and treatment across the page.
 - Reject: watermarks, visible logos or artwork you have no rights to (a public-domain photo of a copyrighted album cover does not clear the cover), recognizable people in contexts that imply endorsement, AI artifacts (hands, text, melted edges), low resolution for the display size, and clichés (handshakes, people pointing at laptops, glowing brains, isometric blobs).
-- Sample the accent color from the chosen image so the palette and material belong together.
+- Try an image-derived accent beside the neutral version. Keep it only if it clarifies the hierarchy and meets contrast requirements on all relevant surfaces.
 
 ## Integrate
 

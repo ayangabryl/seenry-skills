@@ -2,10 +2,31 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {probeInteractions,validateProbe} from '../skills/seenry/scripts/interaction_probe.mjs';
 import {measureLargeText} from '../skills/seenry/scripts/text-fit.mjs';
+import {measureScrollbar} from '../skills/seenry/scripts/scrollbar.mjs';
 const i=process.argv.indexOf('--playwright');if(i<0)throw Error('Pass --playwright module');const{chromium}=await import(pathToFileURL(process.argv[i+1]).href);
-const browser=await chromium.launch();
+const browser=await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']});
 try{
  const page=await browser.newPage();
+ const shell=await browser.newPage();
+ await shell.setContent(`<!doctype html><html style="overflow-y:auto!important">
+   <style>html::-webkit-scrollbar{width:17px}header{text-align:right}</style>
+   <header><a href="/">Private identifier</a></header>`);
+ const checkBar=()=>shell.evaluate(measureScrollbar);
+ assert.deepEqual(await checkBar(),{scrollbarShiftPx:17});
+ assert.equal(await shell.locator('html').getAttribute('style'),'overflow-y:auto!important');
+ // A fixed leading edge is insensitive to a changing right gutter. An
+ // emulated WebKit scrollbar can ignore stable, unlike a native bar.
+ await shell.addStyleTag({content:'header{text-align:left}'});
+ assert.deepEqual(await checkBar(),{scrollbarShiftPx:0});
+ await shell.evaluate(()=>document.documentElement.style.setProperty('overflow-y','scroll','important'));
+ assert.equal(await checkBar(),null);
+ await shell.evaluate(()=>document.documentElement.style.setProperty('overflow-y','auto','important'));
+ await shell.addStyleTag({content:'html{scrollbar-width:none}'});
+ assert.equal(await checkBar(),null);
+ await shell.setContent('<!doctype html><style>html{scrollbar-width:none}</style><header><a href="/">Home</a></header>');
+ assert.equal(await checkBar(),null);
+ assert.equal(await shell.locator('html').getAttribute('style'),null);
+ await shell.close();
  const narrow=await browser.newPage({viewport:{width:320,height:640}});
  await narrow.setContent(`<!doctype html><html style="font-size:16px !important">
    <style>body { margin:0 } main { width:12rem } button { display:block; width:125px; font:1rem monospace; white-space:nowrap; overflow:hidden }</style>

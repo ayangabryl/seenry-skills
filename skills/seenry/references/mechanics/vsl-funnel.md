@@ -23,7 +23,7 @@ Convert a skeptical buyer into one high-conviction action (enroll, purchase, boo
 
 ## 3. Level-4 Production Craft & All 7 Required Studio VSL Beats
 
-> **Fold Calibration (`1440×900`):** Keep marketing thesis crisp (`12–55` words, `4–9` word headline), `h1 >= 52px` (`56–108px` / `3.4×–6.2×` weight `300–500` target), anchored by a **real commissioned `<img>`/`<video>` human cinema frame** (`heroHasCommissionedMedia === true`, `mediaPlateCount >= 2` across the page, `< 15` overlaid words inside the player).
+> **First screen.** Show a clear promise and a real frame from the film. Make playback and the transcript easy to find. An extra still needs a separate purpose.
 
 1. **Zero-Leakage Whisper Strip + Calibrated Promise Hook:** Geometric SVG brand mark + `0–3` calm links (**ZERO floating release/avatar pill above H1**). Promise names exact audience + concrete human outcome in plain spoken English.
 2. **Focal 16:9 / 2.39:1 Human Film Stage + Chapters + Transcript:** Real studio/documentary `<video>`/`<img>` featuring real human presence and natural lighting (NEVER a procedural `<canvas>` sine wave!), bespoke play/pause & sound toggle, **clickable 4–5 chapter markers** with synchronized editorial captions, and a **collapsible full transcript drawer** cleanly below. Zero fake text-inside-SVG posters (`FAKE_TEXT_MEDIA`).
@@ -35,7 +35,7 @@ Convert a skeptical buyer into one high-conviction action (enroll, purchase, boo
 
 ## 4. Numeric Ergonomic Floors
 - **Display Tension (`1440px`):** `>= 52px` (`56–108px` target, `3.0×–6.2×` body; `32–42px` phone), `>= 75%` of text at `300–500`.
-- **Media & Surface:** `heroHasCommissionedMedia === true`, `mediaPlateCount >= 2` (zero procedural `<canvas>` hero crutches!), `<= 2–3` structural radii, `nestedCardDepth <= 1`, `0` resting card drop shadows, `44–68%` outer breathing room, `0px` mobile overflow.
+- **Media and surface.** Check the actual video, poster and captions. Reserve the frame before loading. Verify that controls remain visible on a narrow screen.
 
 ## 5. Anti-Scam (`VSL_SCAM_SLOP`), Tier-3 & Tier-4 Blockers
 - **Anti-Scam (`VSL_SCAM_SLOP`):** Fake looping evergreen countdown timers (`04:59 left!`), flashing urgency banners, `"Only 3 spots left!"` fabricated scarcity, exit-intent hostage modals, fake live-buyer toasts, or inflated `$19,487 VALUE — YOURS FREE` stacks.
