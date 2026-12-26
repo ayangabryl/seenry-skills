@@ -23,9 +23,9 @@ export async function measureLargeText() {
   const before = overflow();
   const cropped = clipped();
   // A poster or button can pass the overflow check by breaking a word
-  // halfway through. Sample Latin words in visible text, ignoring ordinary
+  // halfway through. Sample words and numbers in visible text, ignoring ordinary
   // wrapping and automatic hyphenation. Keep all ranges inside the page.
-  const splitWords = () => {
+  const splitWords = (numbers) => {
     const affected = new Set();
     const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -38,26 +38,47 @@ export async function measureLargeText() {
       if (style.visibility !== 'visible' || style.hyphens === 'auto' ||
           (style.overflowWrap === 'normal' && style.wordBreak === 'normal')) continue;
       if (!el.getClientRects().length) continue;
-      for (const token of node.data.slice(0, 2048).matchAll(/\p{Script=Latin}{5,}/gu)) {
+      for (const token of node.data.slice(0, 2048).matchAll(/\p{Script=Latin}{5,}|\p{Nd}{2,}/gu)) {
         if (--budget < 0) break;
         range.setStart(node, token.index);
         range.setEnd(node, token.index + token[0].length);
         const rects = range.getClientRects();
         if (rects.length > 1 && rects[rects.length - 1].top > rects[0].top + 1) {
           affected.add(el);
-          break;
+          if (/^\p{Nd}/u.test(token[0])) numbers?.add(el);
+          if (!numbers || numbers.has(el)) break;
         }
       }
     }
     return affected;
   };
-  const split = splitWords();
+  // A narrow track can split a time label even at the original text size.
+  // Detect adjacent Previous/Next controls that wrap onto different rows,
+  // excluding column layouts and unrelated buttons. These are review prompts.
+  const numbers = new Set();
+  const split = splitWords(numbers);
+  const name = el => el.getAttribute('aria-label') || el.getAttribute('rel') || el.textContent.trim();
+  const control = 'button, a[href], [role="button"]';
+  const wrapped = new Set();
+  for (const prev of [...document.querySelectorAll(control)].slice(0, 300)) {
+    if (!/^(prev(?:ious)?|earlier|back)\b/i.test(name(prev))) continue;
+    const parent = prev.parentElement;
+    if (!parent || parent.children.length > 5 || !prev.offsetHeight) continue;
+    const style = getComputedStyle(parent);
+    if (!style.display.includes('flex') || !style.flexDirection.startsWith('row') || style.flexWrap === 'nowrap') continue;
+    const next = [...parent.children].find(n => n.matches(control) && /^(next|later|forward)\b/i.test(name(n)));
+    if (!next?.offsetHeight || [prev, next].some(n => getComputedStyle(n).visibility !== 'visible')) continue;
+    const a = prev.getBoundingClientRect(), b = next.getBoundingClientRect();
+    if (a.bottom <= b.top || b.bottom <= a.top) wrapped.add(parent);
+  }
   try {
     root.style.setProperty(prop, scale * 2 + 'px', 'important');
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     if (Math.abs(parseFloat(getComputedStyle(root).fontSize) - scale * 2) > .5) return null;
     const newlyClipped = [...clipped()].filter(node => !cropped.has(node)).length;
     return {
+      splitNumberCount: numbers.size,
+      pairedControlWrapCount: wrapped.size,
       enlargedOverflowPx: Math.max(0, overflow() - before),
       enlargedClippedCount: newlyClipped,
       enlargedSplitCount: [...splitWords()].filter(el => !split.has(el)).length,

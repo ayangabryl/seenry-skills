@@ -33,10 +33,25 @@ try{
    <main><button>Choose date</button><button hidden style="display:none">Secret label</button></main>`);
  await narrow.evaluate(()=>document.body.insertAdjacentHTML('beforeend',
    '<p style="overflow-wrap:anywhere;width:140px;font:1rem monospace">Contemporary dance</p>'));
- assert.deepEqual(await narrow.evaluate(measureLargeText),{enlargedOverflowPx:64,enlargedClippedCount:1,enlargedSplitCount:1});
+ assert.deepEqual(await narrow.evaluate(measureLargeText),{splitNumberCount:0,pairedControlWrapCount:0,enlargedOverflowPx:64,enlargedClippedCount:1,enlargedSplitCount:1});
  assert.deepEqual(await narrow.evaluate(()=>[document.documentElement.style.getPropertyPriority('font-size'),document.documentElement.scrollWidth]),['important',320]);
  await narrow.addStyleTag({content:'main, button, p { width:100% !important; white-space:normal }'});
- assert.deepEqual(await narrow.evaluate(measureLargeText),{enlargedOverflowPx:0,enlargedClippedCount:0,enlargedSplitCount:0});
+ assert.deepEqual(await narrow.evaluate(measureLargeText),{splitNumberCount:0,pairedControlWrapCount:0,enlargedOverflowPx:0,enlargedClippedCount:0,enlargedSplitCount:0});
+ await narrow.setContent(`<!doctype html><style>
+  .axis{display:flex;width:0;overflow-wrap:anywhere}
+  nav{display:flex;flex-wrap:wrap;width:110px}nav>*{box-sizing:border-box;flex:none;width:50px}
+  </style><div class="axis" aria-hidden="true">08</div>
+  <nav><button aria-label="Previous day"></button><span>Tue</span><button aria-label="Next day"></button></nav>`);
+ const split=await narrow.evaluate(measureLargeText);
+ assert.equal(split.splitNumberCount,1);
+ assert.equal(split.pairedControlWrapCount,1);
+ assert.equal(split.enlargedOverflowPx,0);
+ await narrow.addStyleTag({content:'.axis{white-space:nowrap}nav{width:180px}'});
+ const intact=await narrow.evaluate(measureLargeText);
+ assert.equal(intact.splitNumberCount,0);
+ assert.equal(intact.pairedControlWrapCount,0);
+ await narrow.addStyleTag({content:'nav{flex-direction:column}'});
+ assert.equal((await narrow.evaluate(measureLargeText)).pairedControlWrapCount,0);
  await narrow.close();
  const fixture=async broken=>{await page.setContent('<input data-subtotal value="96"><input data-tip value="12"><input data-people value="3"><output data-total="107.52">107.52</output><span data-share="35.84">35.84</span><button>Reset</button>');await page.evaluate(broken=>{
   let state={subtotal:96,tip:12,people:3};const render=()=>{const n=(state.subtotal*(1+state.tip/100)).toFixed(2);document.querySelector('output').textContent=n;document.querySelector('output').dataset.total=n;document.querySelector('[data-share]').dataset.share=(Number(n)/state.people).toFixed(2);};

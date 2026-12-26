@@ -49,6 +49,16 @@ const decisions = {
     'Select the detail a narrow crop must preserve. Keep its caption and the next project reachable in reading order.',
     'Open a project, find the detail that supports the claim, then return to the same place in the work.'
   ],
+  flowers: [
+    'Let someone compare arrangements at the same scale. Pair the actual flowers with the size, price and handoff. If only one size is photographed, label it and use verified dimensions or stem counts for the others.',
+    'Keep the chosen bouquet, size and pickup or delivery window together. Reserve space for the longest name and the bag total at double text size.',
+    'Choose another size and date. Verify the arrangement, fulfillment and total in the bag. Change the size there without losing the date.'
+  ],
+  allocation: [
+    'Show which assignments overlap, the shared resource and the constraint that makes a move possible. Compare the old and proposed time ranges on one scale.',
+    'When a timeline narrows, keep the conflicting pair and the candidate slot comparable. Show both intervals and the limiting constraint together, even in a list.',
+    'Filter to conflicts and resolve the last match in a fixture. Keep the date and active filters. Explain the empty result, offer Undo and return focus to a surviving control. Verify the restored record.'
+  ],
   inventory: [
     'Put the item, SKU, location and available quantity where the stock decision happens. Distinguish on-hand, committed and incoming units when the data supports it.',
     'Keep the item and available quantity visible when columns collapse. Group phone filters in one sheet and edit the count beside the item.',
@@ -79,6 +89,8 @@ function subject(t, surface) {
   if (surface === 'dashboard') {
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
+    if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
+        /\b(schedul\w*|assign\w*|allocat\w*|dispatch\w*|rosters?|overlaps?|double book\w*|conflicts?)\b/.test(t)) return 'allocation';
     if (utilities.test(t)) return 'meter';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
     return;
@@ -89,6 +101,7 @@ function subject(t, surface) {
   if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
   if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
   if (/\b(ceramics?|pottery|stoneware|furniture|homeware|jewell?ery|eyewear|tableware)\b/.test(t)) return 'goods';
+  if (/\b(florists?|flower shops?|bouquets?|floral arrangements?)\b/.test(t)) return 'flowers';
   if (surface === 'ecommerce' && !/\bcoffee shop\b/.test(t)) return;
   if (/\b(architects?|architecture (?:studio|practice|firm|portfolio)|interior designers?|(?:design|creative|branding) studios?|(?:creative|design|marketing|digital) agenc(?:y|ies)|selected work)\b/.test(t)) return 'work';
   if (outing.test(t)) return 'outing';
@@ -107,6 +120,7 @@ const material = {
   dining: 'Which detail of service or preparation explains the experience at this table?',
   timetable: 'What rhythm or sequence in the programme helps people choose?',
   print: 'Which change in process or material is visible in the finished piece?',
+  flowers: 'What distinguishes these arrangements at arm’s length, and how will the same difference survive in a thumbnail?',
   goods: 'What detail in the making changes how this object feels or fits?',
   coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
   work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
@@ -123,11 +137,13 @@ export function websiteIdea(surface, kind) {
 // Resolve aliases before reading the subject. An explicit task or an approved
 // revision always takes precedence at the call site.
 export function firstPass(brief, surface = 'landing', journey) {
-  if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')) return null;
+
   const text = requestedText(brief).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const kind = subject(text, surface);
   if (!kind) return null;
-  if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print'].includes(kind)) {
+  if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
+      && !(journey === 'product' && kind === 'flowers')) return null;
+  if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)) {
     return {kind,
       lead:'Show what is distinctive about the work with an actual piece, material or process. Choose a detail that supports the launch promise.',
       phone:'Keep the identifying detail and its scale clear on the phone. Keep the invitation within reach.',
@@ -141,27 +157,31 @@ export function firstPass(brief, surface = 'landing', journey) {
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
   landing: {
+    layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
     motion: 'Show the promise and action immediately. If a demo changes, update its result with the input. Keep the action still and skip entrance delays.',
     verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. Correct an error without losing valid fields.',
     measure: 'Test one uncertainty at a time. Compare qualified completions per eligible visitor and cancellations. Clicks alone cannot show a lift.'
   },
   video: {
+    layout: 'Let a specific moment from the demonstration shape the opening and the still poster. Keep terms beside the decision. Use an inline or compact review for a short confirmation.',
     choice: 'Can a viewer judge fit without pressing play? Put the written offer, evidence, terms and next step within reach from the start. Never gate them on a timer.',
     motion: 'With real footage, let the viewer start, pause and seek. Keep captions, transcript and controls usable. Without it, use the written route and flag missing media. Follow playback events, stop competing animation and never move the offer on a cue.',
     verify: 'Block playback and use the text route. With media, try captions, seek, pause and resume. Match terms and destination without a wait.',
     measure: 'Compare completed bookings or purchases per eligible visitor with cancellations or refunds. Watch time is diagnostic. Include non-viewers.'
   },
   product: {
+    layout: 'Compare variants at the same scale. Identify which option the image shows when it cannot change. Edit a single choice in place. Use a bag panel when there is a collection to review.',
     choice: 'Can the shopper tell what changes? Show the selected option, matching price and availability together on the phone. Keep image controls clear of the subject.',
     motion: 'Update image, total and availability from one selection. Keep targets fixed. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
     verify: 'Use arrow keys to change the option. Keep one visible focus ring on the selected option. Check the total at the destination, then use browser Back and verify the exact trigger, scroll and choice.',
     measure: 'Compare correct completed orders per eligible shopper. Check corrections, returns and cancellations before interpreting a higher order rate.'
   },
   dashboard: {
+    layout: 'Keep the comparison visible while acting. Anchor short desktop filters to their trigger after scroll lock. Use one content-sized sheet for grouped phone filters. Reserve a side panel for detail read alongside the work.',
     choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
     motion: 'Acknowledge filters immediately. Update related rows and totals together. Ignore stale responses. Keep reading positions stable and skip count-ups and row staggers.',
-    verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Retry without losing the range.',
+    verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Where records can change, remove the last match from the result. Keep active filters, date and a useful focus target when the list empties. Reopen saved views and verify those values.',
     measure: 'Compare correct decisions per attempt, time to a correct answer and recovery errors. Faster wrong answers are a regression.'
   }
 };
@@ -175,11 +195,11 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (journey === 'vsl' || archetype === 'vsl') key = 'video';
   else if (journey === 'product' || archetype === 'ecommerce') key = 'product';
   else if (journey === 'marketing' || archetype === 'marketing') key = 'landing';
-  else if (['goods','coffee','print'].includes(kind)) key = 'product';
+  else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
   return {kind:key, ...paths[key]};
 }
 
 // Keep this common build step in the default path, even with no references.
-export const firstBuild = 'Before styling, trace one choice through the result and Back. Reserve the focus target, action position and media space. Check lettering against light and dark areas of each real crop or give it a solid backing. Let long paths wrap at separators. Move one group only when it clarifies the change. Reverse midway and repeat with keys and reduced motion.';
+export const firstBuild = 'Before styling, trace one choice through the result and Back. Name what changes and what must survive. Pick a detail from the work to shape both the opening and the next state. Across briefs, compare unbranded silhouettes and marks for accidental reuse. Try the longest label at 320px and double text in the open panel. Shrink grid tracks, stack actions and cap sheet height with internal scrolling. Keep short numbers, times and paired navigation intact. Avoid global break-anywhere rules. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';

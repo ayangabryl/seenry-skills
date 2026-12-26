@@ -26,8 +26,8 @@ The bar: the changed screen becomes the best-looking screen in their app.
 - **Groups share one anatomy.** The same container and label layout the app uses elsewhere.
 - **Destructive actions sit in a calm, separate zone,** with a normal-case outlined or destructive button. "DELETE WORKSPACE" becomes "Delete workspace".
 - **Unclear settings get one line of helper text.**
-- **Checkboxes and radios are styled in the brand:** rounded, filled with the accent when selected, check drawn. Never the browser default.
-- **Focus rings appear for keyboard focus only** (`:focus-visible`), never on a control the moment a dialog opens.
+- **Keep the project's checkbox and radio behavior.** Prefer native semantics and `accent-color`. A check or dot shows selection even after focus moves.
+- **Keep keyboard focus visible**, including when a dialog first opens. Use `:focus-visible` and one indicator on the control or its wrapper. Keep pointer entry usable and follow the browser's focus behavior for text fields.
 - **Add the sections that kind of surface normally has, and nothing decorative beyond them.**
 
 Copy is presentation too:

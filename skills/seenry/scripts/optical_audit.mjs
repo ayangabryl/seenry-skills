@@ -134,7 +134,7 @@ export async function collectOpticalAudit(options = {}) {
       for (const svg of svgs) {
         const ink = await glyphInk(svg);
         const text = inks[0];
-        if (!ink || !text || text.lines > 1) continue;
+        if (!ink || !single) continue;
         const gap = Math.min(Math.abs(text.left - ink.right), Math.abs(ink.left - text.right));
         const dy = text.capMid - (ink.top + ink.bottom) / 2;
         if (gap > text.size * 2 || Math.abs(dy) > text.size) continue;
@@ -146,8 +146,12 @@ export async function collectOpticalAudit(options = {}) {
 
   for (const svg of [...scope.querySelectorAll('svg')].filter(v => visible(v) && !v.closest('button,a[href],[role="button"],[role="tab"],summary,label'))) {
     const row = svg.parentElement;
-    const textEl = [...row.querySelectorAll('*'), row].find(n => n !== svg && !n.closest('svg') && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()));
-    if (!textEl || !visible(textEl)) continue;
+    // Suggest a cap-height nudge for a single label only. An illustration
+    // beside a title and caption may be centered on their combined height.
+    const labels = [...row.querySelectorAll('*'), row].filter(n =>
+      !n.closest('svg') && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && visible(n));
+    if (labels.length !== 1) continue;
+    const [textEl] = labels;
     const text = textInk(textEl), ink = await glyphInk(svg);
     if (!text || !ink || text.lines > 1) continue;
     const gap = Math.min(Math.abs(text.left - ink.right), Math.abs(ink.left - text.right));

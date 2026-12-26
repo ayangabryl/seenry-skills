@@ -16,6 +16,7 @@ import {markWorkDir} from './workdir.mjs';
 import {collectChartGeometry, judgeCharts} from './chart_check.mjs';
 import {collectImageLayout, judgeImageLayout} from './image_layout.mjs';
 import {collectExecution, judgeExecution, collectHero, judgeHero} from './execution_bar.mjs';
+import {measureLargeText} from './text-fit.mjs';
 import {collectStudioTelemetry, activateDarkThemeIfDeclared} from './measure.mjs';
 
 const args = process.argv.slice(2);
@@ -690,7 +691,12 @@ catch (e) {
   console.error(`The browser could not start, so nothing was checked: ${String(e.message || e).split('\n')[0].slice(0, 200)}. Set SEENRY_CHROME_PATH to an installed Chrome or Chromium, or run where launching a browser is allowed (a sandbox that blocks it cannot run the gate).`);
   process.exit(2);
 }
-const DEFAULT_VIEWPORTS = [[1440, 900], [1024, 768], [390, 844]];
+const DEFAULT_VIEWPORTS = [[1440, 900], [1024, 768], [390, 844], [320, 844]];
+async function checkTextFit(page, telemetry) {
+  if (!observations) return;
+  const fit = await page.evaluate(measureLargeText);
+  if (fit) Object.assign(telemetry.layout ??= {}, fit);
+}
 const heightFor = w => (w < 768 ? 844 : w <= 1024 ? 768 : 900);
 const requestedWidths = flag('widths', '')
   ? flag('widths', '').split(',').map(Number).filter(Boolean).map(w => [w, heightFor(w)])
@@ -1138,6 +1144,7 @@ for (const [w, h] of requestedWidths) {
     }
     report.stateGaps = gaps;
   }
+  await checkTextFit(page, cleanTelemetry);
   await page.close();
 }
 
@@ -1158,6 +1165,7 @@ if (runDark) {
     };
     report.darkWidths[w] = {telemetry: darkTelemetry, findings: darkFindings};
     if (w === 1440) await darkPage.screenshot({path: join(out, 'dark-1440.png'), fullPage: true});
+    await checkTextFit(darkPage, darkTelemetry);
     await darkPage.close();
   }
 }
@@ -1265,6 +1273,8 @@ const measuredFindings = (telemetry, findings) => {
   })) {
     if (telemetry[key] > 0) problems[key] = [name + ' (' + telemetry[key] + ')'];
   }
+  const extra = telemetry.layout?.enlargedOverflowPx;
+  if (extra > 1) problems.enlargedOverflowPx = [`${extra}px more page overflow at double root text size`];
   if (telemetry.media === 'fail') problems.media = ['a visible image failed to load'];
   if (telemetry.ux?.unlabeledInputsCount > 0) problems.labels = ['inputs without a label (' + telemetry.ux.unlabeledInputsCount + ')'];
   for (const k of ['clippedText', 'chartCollision']) if (findings[k]?.length) problems[k] = findings[k];
@@ -1273,6 +1283,8 @@ const measuredFindings = (telemetry, findings) => {
 function observationItems(r, label) {
   const problems = measuredFindings(r.telemetry, r.findings);
   r.measuredFindings = problems;
+  if (r.telemetry.layout?.splitNumberCount) report.pending.push(label + ' inspect numbers split across lines');
+  if (r.telemetry.layout?.pairedControlWrapCount) report.pending.push(label + ' inspect previous and next controls on separate rows');
   if (r.telemetry.unresolvedLinks) report.pending.push(label + ' verify ' + r.telemetry.unresolvedLinks + ' unresolved link destination(s)');
   for (const [key, list] of Object.entries(problems)) {
     const text = label + ' ' + list[0];

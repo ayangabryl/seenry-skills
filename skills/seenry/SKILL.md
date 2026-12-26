@@ -1,10 +1,10 @@
 ---
 name: seenry
-description: "Builds pages, apps, dashboards and campaigns around real content, saved preferences and verified behavior. Use when the person mentions Seenry or asks for a design, redesign, 'make it look better', 'generic/AI-made', 'like <site>' or 'at <designer>'s level'; routes to Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
+description: "Builds pages, apps, dashboards and campaigns around real content, saved preferences and verified behavior. Use when the person mentions Seenry or asks for a design, redesign, 'make it look better' or 'generic/AI-made' fix, including named site or designer references; routes to Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.3.0"
+  version: "10.4.0"
 ---
 
 # Seenry
@@ -17,9 +17,9 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 1. **Taste first.** Read the brief, components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Apply saved preferences where relevant.
 2. **Inspect before choosing.** Open up to three relevant captures full size, loved ones first. Check subject, task, state, missing media and crop. Keep one useful decision from each. A rating or AI note proves nothing. Skip weak matches, even if none remain. [Reference guide](references/level-bar.md).
-3. **Decide before styling.** Read the task and `interaction` from `design_direction` or `node scripts/start.mjs "<brief>"`. Compare two arrangements with real content. Carry one idea through the opening and next action. Check recognition without the logo.
-4. **Build once.** Preserve project components. Plan the result and return focus first. Keep actions usable during motion. Check color on the real crop. Hide illustrations and keep only useful or distinctive ones.
-5. **Check once.** Render 320px, 390px and 1440px in supported themes. Test keyboard, selection, destination, interruption and recovery. Compare shared navigation across short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Disclose gaps.
+3. **Decide before styling.** Read the task and `interaction` from `design_direction` or `node scripts/start.mjs "<brief>"`. Compare two arrangements with real content. Carry one idea through the opening and next action. Compare unbranded layouts across briefs. Replace recycled motifs.
+4. **Build once.** Preserve project components. Plan what changes, what stays selected and where focus returns. Keep actions usable during motion. Test the longest label in the open panel at twice the text size. Check color on the real crop. Hide illustrations and keep only useful or distinctive ones.
+5. **Check once.** Render 320px, 390px and 1440px in supported themes. Verify fonts in the delivered format. Test keyboard, selection, destination, interruption and recovery. Compare shared navigation across short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Audit portable HTML in Chromium and WebKit with `scripts/audit_page.mjs`. Disclose gaps.
 6. **Repair once.** Fix demonstrated faults, rerun affected checks, disclose gaps. Never rebuild to improve a grade.
 
 **Optional study.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are examples. Use `start.mjs --studio` only when exploring styles. Treat `detect.mjs` findings as prompts to inspect.

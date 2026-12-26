@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.4.0
+
+- Decide what stays visible and selected before the first build. Choose the interaction surface by task, compare unbranded concepts and plan for product scale and conflicting assignments.
+- Align the field and dialog guidance around one keyboard focus indicator. Test the published field CSS in normal and forced colors.
+- Check local files at 320 px, verify font loads and exercise enlarged text. Flag split numbers and wrapped previous and next controls for inspection. The file audit can use Chromium or WebKit.
+- Replay successful phone cases at double root text size. Inspect open modal overflow and let local tests assert retained choices across actions and optional reloads.
+
 ## 10.3.0
 
 - Plan the visitor’s choice, feedback, recovery and success measure before layout. Landing pages, video offers, product choices and operational dashboards share the same guidance in the CLI and hosted direction.

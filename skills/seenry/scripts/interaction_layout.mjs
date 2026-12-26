@@ -55,7 +55,10 @@ function trackDialogs(target) {
       replaced = from !== to ? !label || label !== next
         : !!label && !!next && label !== next && (!target.isConnected || !visible(target));
     }
-    return {peak: Math.max(before.length, after.length), replaced};
+    // A modal can scroll sideways even when the locked document fits.
+    // Measure its boundary, not a deliberately scrollable table inside it.
+    const overflow = after.reduce((n, el) => Math.max(n, el.scrollWidth - el.clientWidth), 0);
+    return {peak: Math.max(before.length, after.length), replaced, overflow};
   };
 }
 
@@ -111,6 +114,7 @@ export async function observeInteraction(page, target, stats, perform) {
     await observeFieldFocus(page, stats);
     const step = await dialogs?.evaluate(read => read()).catch(() => null);
     if (step) stats.maxOpenDialogs = Math.max(stats.maxOpenDialogs ?? 0, step.peak);
+    if (step?.overflow > 1) stats.panelOverflowPx = Math.max(stats.panelOverflowPx ?? 0, step.overflow);
     if (typeof step?.replaced === 'boolean') stats.dialogStepCount = (stats.dialogStepCount ?? 0) + Number(step.replaced);
     if (snapshot) {
       const moved = await snapshot.evaluate(check => check?.()).catch(() => null);

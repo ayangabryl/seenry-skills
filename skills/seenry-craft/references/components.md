@@ -62,9 +62,41 @@ Measured defaults below match what leading product sites ship (see [benchmarks](
 
 - Height 36 (default) or 40–44 (comfortable); padding-x 12; radius md; 1px border-2; 14–16px text (16px on phone to stop iOS zoom).
 - Label above, 13–14/500, 6–8px gap to the field. Help text below 12–13/400 text-2, 6px gap. Error replaces help text, in negative color, with an icon; the border turns negative.
-- Focus: border accent + 3px focus ring (`0 0 0 3px var(--focus)`); no layout shift.
+- Use one focus indicator. Let the field or its wrapper own it. Replace the resting border visually without changing its width. A clear or reveal button keeps its own keyboard stop and indicator.
+- Keep the error message and `aria-invalid` when focused. Try Tab in both directions, including in a newly opened dialog and in forced colors.
 - Field group gap 16–20; section gap 32. Pair short fields (first/last name) side by side only on desktop.
 - Placeholders are examples, never labels.
+
+For a standalone field on a light surface, adapt these colors to the project's tokens. Check that the focus color has at least 3:1 contrast with its surroundings. Keep a visible replacement whenever overriding native focus styles.
+
+```css
+.field-control { border: 1px solid var(--field-edge, #747880); }
+.field-control[aria-invalid="true"] { border-color: var(--error-edge, #a32c25); }
+.field-control:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px solid var(--focus, #2456bd);
+  outline-offset: -1px;
+}
+@media (forced-colors: active) {
+  .field-control:focus-visible { outline-color: Highlight; }
+}
+```
+
+For a label containing one native radio and no other controls, keep the checked dot visible when focus leaves. The row below shows focus even if `:focus-visible` does not follow an arrow key after pointer entry. Try click, arrow key, then Tab in both Chromium and WebKit. Check that one outline moves with focus and disappears when you leave the group.
+
+```css
+.choice-row { display: block; border: 1px solid var(--field-edge, #747880); }
+.choice-row:focus-within {
+  border-color: transparent;
+  outline: 2px solid var(--focus, #2456bd);
+  outline-offset: -1px;
+}
+.choice-row:focus-within input[type="radio"] { outline: none; }
+@media (forced-colors: active) {
+  .choice-row:focus-within { outline-color: Highlight; }
+}
+```
 
 ### Card
 

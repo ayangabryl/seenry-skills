@@ -10,6 +10,15 @@ import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const script = resolve('skills/seenry/scripts/start.mjs');
 
+test('a visitor can save a plan, order a custom item or inspect a work without a subscription', () => {
+  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const lesson=start('A surf school website. Compare two lessons by price and save a plan.');
+  assert.equal(lesson.interaction.kind, 'landing');
+  assert.doesNotMatch(lesson.check, /billing/);
+  assert.equal(start('Store custom printed team shirts').interaction.kind, 'product');
+  assert.match(start('Create a virtual exhibition of Japanese woodblock prints').check, /same work/);
+});
+
 test('a new website connects its subject to two design choices without prescribing a layout', () => {
   const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
   const work=start('residential architects');
@@ -244,4 +253,26 @@ test('first build explains the choice, transition and outcome for the requested 
   assert.equal(start('landing page for SSO software').interaction.kind,'landing');
   assert.equal(start('--options','video sales letter').interaction,undefined);
   assert.ok(start('--no-steps','video sales letter').interaction);
+});
+
+test('first drafts distinguish resource allocation, a short confirmation and product scale', () => {
+  const plan = brief => JSON.parse(run(['--json','--no-taste',brief]).stdout);
+  for (const topic of ['equipment scheduling','port vessel scheduling','crew conflicts','room assignments']) {
+    const result=plan(topic+' dashboard');
+    assert.equal(result.decision.kind,'allocation');
+    assert.match(result.decision.check,/filters.*Undo/);
+    assert.match(result.interaction.layout,/trigger/);
+  }
+  for (const topic of ['flower shop bouquets','florist selling bouquets by size']) {
+    const result=plan(topic);
+    assert.equal(result.decision.kind,'flowers');
+    assert.equal(result.interaction.kind,'product');
+    assert.match(result.decision.lead,/same scale/);
+  }
+  assert.equal(plan('crew scheduling settings dashboard').decision,undefined);
+  assert.equal(plan('social post scheduling dashboard').decision,undefined);
+  assert.equal(plan('software for flower shops').decision.kind,'software');
+  assert.equal(plan('flower shop newsletter signup').decision,undefined);
+  assert.match(plan('workshop video sales letter').interaction.layout,/compact review/);
+  assert.match(plan('guided hiking trips').interaction.layout,/short laptop/);
 });

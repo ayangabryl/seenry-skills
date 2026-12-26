@@ -2,6 +2,25 @@
 
 For a web build, inspect desktop and phone renders, including a narrow width and supported themes. Use the project's tests or the local checker. Check a real result with safe fixture data. Open a changed record again, verify a billing choice at signup, or follow a reader's path to the right section. Try an invalid value and recovery. Never submit a real order.
 
+## Before styling
+
+Use one real item, the longest value and the state after the action. Decide which two details must remain comparable. Sketch the narrow state with those details present. Let tracks shrink with `minmax(0, 1fr)` or `min-inline-size: 0` where needed. Let labels wrap, stack controls before the text collides and keep the action reachable. Measure the inside of the sheet separately. Use a content-sized height capped by the dynamic viewport with a scrollable body and room for safe areas. Hiding horizontal overflow can hide the problem.
+
+Keep the trigger and its anchored control in the same coordinate system. With classic scrollbars and scroll lock, the viewport and the rendered root can differ by one gutter. Measure the trigger and containing block after lock and again on resize. Compare both edges across short and long states.
+
+For separate brands, cover the name. Compare the opening shapes, marks, type rhythm and interaction sequence. Keep a family resemblance within one product. Across unrelated briefs, replace repeated decoration with a decision drawn from the content. A brief confirmation rarely needs the space of a multi-item bag.
+
+## Local files
+
+Open a portable deliverable directly from disk as well as through its server when both are supported. Font preloads that work over HTTP can fail from a file URL. Check the actual typeface, including bold and italic. Prefer a relative local face to a failing preload. Keep valid production preloads.
+
+```sh
+node scripts/audit_page.mjs index.html --json chromium.json
+node scripts/audit_page.mjs index.html --browser webkit --json webkit.json
+```
+
+The audit checks 320, 390 and 1440 px by default. Install the selected Playwright browser or report the missing engine. Each width includes `missingFonts` and `layout` for double root text. A zero error count cannot prove the intended typeface was declared or used. Keep the report local. It contains paths and element details.
+
 ## Local web checks
 
 Run from the installed Seenry skill with Playwright available and your development site running.
@@ -28,6 +47,31 @@ The optional `checks.json` is authored by the project. Use trusted selectors and
 ```
 
 Add `recovery` in the same format. Each group starts fresh at each width and theme. Cases within a group run in order. Check a real change to the same result property before and after. Select a dependent output separate from the control you operate. Allow asynchronous updates to settle in a project test if the fixture cannot do this. A click, animation, selected tab or unchanged assertion alone cannot establish completion. For asynchronous saves, cross-origin sign-in or server changes use your own integration tests. The local outcome probe restricts HTTP requests to same-origin reads.
+
+## Preserving a choice
+
+When an action changes a record inside a filtered view, run the case with the final matching record. Use `keep` to check the same value before and after the action. For a saved view only, add `afterReload` to repeat the retained checks and verify the saved result on a fresh read. Assert the visible filter or resulting view. A closed checkbox can hold a stale value.
+
+```json
+{
+  "task": {
+    "controls": ["resolve"],
+    "cases": [{
+      "id": "last-conflict",
+      "control": "resolve",
+      "before": [{"selector":"#total","property":"text","expected":"1 conflict"}],
+      "actions": [{"type":"click","selector":"#resolve"}],
+      "after": [{"selector":"#total","property":"text","expected":"No conflicts"}],
+      "keep": [{"selector":"#filter","property":"text","expected":"Conflicts only"}],
+      "afterReload": [{"selector":"#total","property":"text","expected":"No conflicts"}]
+    }]
+  }
+}
+```
+
+The local measurement tool replays successful task and recovery fixtures in fresh browser contexts at double root text on phone widths. Use read-only fixtures that can be repeated. `interactivity.enlargedTask` and `interactivity.enlargedRecovery` report pass, fail or unchecked. `interactivity.panelOverflowPx` and `interactivity.enlargedPanelOverflowPx` report observed horizontal spill over one pixel in open modal roots after actions. Missing values do not certify unvisited panels. Inspect intentionally scrolling content separately. Confirm focus after closing a panel, including when the triggering record disappears. Test undo and retry where offered.
+
+Check short numbers, time labels and navigation pairs as groups. A two-digit hour can split into a vertical stack inside a zero-width tick, even with no page overflow. Scope aggressive wrapping to long content. Give labels space or reduce tick density at narrow widths. `layout.splitNumberCount` and `layout.pairedControlWrapCount` prompt inspection of baseline digit runs and wrapping horizontal previous/next controls. The second check recognizes English labels and link relations. Skip deliberate vertical groups.
 
 ## Scrollbar changes
 
@@ -71,7 +115,7 @@ The keyboard pass samples fields reached by Tab. Use `--outcomes` to exercise th
 
 These observations sample layout after input. They miss replaced controls, later asynchronous changes and some custom widgets. The focus check looks for spaced outlines, borders and sharp shadows. It skips forced colors. A missing count means there was no usable observation. Check the actual transition before changing it.
 
-For a view intended to be shareable, reload it and open its link in a fresh tab. Check the results, filter and sort order. Use only public, bounded choices in links. Keep private searches, personal details and drafts local. Use a project test for reload, browser history and persistence.
+For a view intended to be shareable, reload it and open its link in a fresh tab. Check the results, filter and sort order. Use only public, bounded choices in links. Keep private searches, personal details and drafts local. Use a project test for cross-tab behavior, browser history and server persistence.
 
 ## Report
 

@@ -29,7 +29,10 @@ export function assertions(list) {
 export function validateProbe(spec){
  if(!spec||!Array.isArray(spec.controls)||!spec.controls.length||spec.controls.length>24||new Set(spec.controls).size!==spec.controls.length)throw new TypeError('Declare 1–24 distinct decisive control IDs');spec.controls.forEach(x=>string(x,'Control ID'));
  if(!Array.isArray(spec.cases)||!spec.cases.length||spec.cases.length>36)throw new TypeError('Supply 1–36 focused interaction cases');const ids=new Set();
- for(const c of spec.cases){string(c.id,'Case ID');if(ids.has(c.id))throw new TypeError('Case IDs must be distinct');ids.add(c.id);if(!spec.controls.includes(c.control))throw new TypeError('Case control is not declared');actions(c.setup||[]);actions(c.actions);if(!c.actions.length)throw new TypeError('Each case must exercise its control');assertions(c.before);assertions(c.after);}
+ for(const c of spec.cases){string(c.id,'Case ID');if(ids.has(c.id))throw new TypeError('Case IDs must be distinct');ids.add(c.id);if(!spec.controls.includes(c.control))throw new TypeError('Case control is not declared');actions(c.setup||[]);actions(c.actions);if(!c.actions.length)throw new TypeError('Each case must exercise its control');assertions(c.before);assertions(c.after);
+   if (c.keep !== undefined) assertions(c.keep);
+   if (c.afterReload !== undefined) assertions(c.afterReload);
+ }
  return spec;
 }
 async function act(page, action, stats) {
@@ -79,14 +82,32 @@ export async function verify(page, list) {
   }
   return result;
 }
-export async function probeInteractions(page,spec,{onCase, observations = {}}={}){
+export async function probeInteractions(page,spec,{onCase, reload, observations = {}}={}){
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
   try{
    for(const action of c.setup||[]){await act(page,action,observations);record.setup.push({action,executed:true});}
-   record.before=await verify(page,c.before);
-   if(record.before.some(x=>!x.passed)){record.status='failed-precondition';}
-   else{for(const action of c.actions){await act(page,action,observations);record.actions.push({action,executed:true});}record.after=await verify(page,c.after);record.status=record.after.every(x=>x.passed)?'passed':'failed-result';}
+   // Keep is an explicit invariant, never evidence of a changed outcome.
+   const keep = c.keep ?? [];
+   record.before = await verify(page, [...c.before, ...keep]);
+   if (record.before.some(a => !a.passed)) {
+     record.status = 'failed-precondition';
+   } else {
+     for (const action of c.actions) {
+       await act(page, action, observations);
+       record.actions.push({action, executed:true});
+     }
+     record.after = await verify(page, [...c.after, ...keep]);
+     record.status = record.after.every(a => a.passed) ? 'passed' : 'failed-result';
+     if (c.afterReload && record.status === 'passed') {
+       // Only the caller with a read-only local context can authorize a reload.
+       if (!reload || !await reload()) record.status = 'unverified';
+       else {
+         record.reopened = await verify(page, [...c.afterReload, ...keep]);
+         if (record.reopened.some(a => !a.passed)) record.status = 'failed-result';
+       }
+     }
+   }
   }catch(error){record.status='failed-action';record.error=String(error);}
   if(onCase)await onCase(record);cases.push(record);
  }

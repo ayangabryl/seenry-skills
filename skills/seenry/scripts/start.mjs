@@ -15,7 +15,7 @@
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
 import {firstPass,websiteIdea,interactionPlan,firstBuild} from './first-pass.mjs';
-import {intent,buildMode,requestedText,pagePurpose} from './intent.mjs';
+import {intent,buildMode,requestedText,pagePurpose,pricingQuery} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -563,12 +563,14 @@ export function detectArchetype(brief) {
   if (purpose) return purpose;
   if (!t.trim()) return 'landing';
   if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel)\b/.test(t)) return 'vsl';
-  if (/\b(pricing|plans?|tiers?|billing page|subscription plans?|compare plans?|checkout|payment form|order summary)\b/.test(t) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
+  if ((pricingQuery.test(t.trim()) || /\b(checkout|payment form|order summary)\b/.test(t)) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
   if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
   if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
   if (/\b(crm|pipeline|deals|contacts|accounts|relationship(?:s)?(?:\s+intelligence)?|sales workspace|revops|lead tracker|attio|folk|clay|hubspot|salesforce|kanban crm|prospects|outreach)\b/.test(t)) return 'crm';
   if (/\b(dashboard|admin|console|workspace|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
   if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';
+  // Accept the same short "store" surface as design_direction. Ignore storage instructions.
+  if (/^store(?:$|:|\s+(?:for|selling|custom|products?|catalog|with)\b)/.test(t.trim())) return 'ecommerce';
   if (/\b(marketing|campaign|product launch|brand site|brand campaign|brand launch|launch page|editorial brand|otherkind|collins|daylight|storytelling|rebrand|flagship launch)\b/.test(t)) return 'marketing';
   if (/\b(studio|agency|portfolio|selected works?|case stud(?:y|ies)|architect(?:ure)?|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel)\b/.test(t)) return 'studio';
   return 'landing';
@@ -726,7 +728,7 @@ async function main(args) {
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
         : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
     'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Compare role colors on real states. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
-    'Render phone and desktop. Check wrapping at 320px with larger text. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+    'Render phone and desktop. Check wrapping at 320px with larger text. For local HTML, open the delivered file in Chromium and WebKit. Check actual font loads before measuring. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
@@ -750,7 +752,9 @@ async function main(args) {
       ecommerce:'Select another variant. Verify its price and availability in the bag.',
       docs:'Run a verified example in a fixture and compare the result to the instructions.',
       'mobile-app':'Try large text, interruption and return with the keyboard open.',
-      studio:'Open a real project. Verify that its images, captions and contact path work.',
+      studio:/\b(?:virtual|online|digital) (?:exhibition|gallery|collection)\b/.test(subject)
+        ? 'Open one work and inspect a detail. Keep its credit available and return to the same work and position.'
+        : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
     const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction} : {}),check:test,steps:plan,mode:projectMode()};
@@ -761,7 +765,7 @@ async function main(args) {
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     if (decision) out.push(decision.lead, decision.phone);
     if (idea) out.push(idea);
-    if (interaction) out.push(interaction.choice, interaction.motion, interaction.verify, interaction.measure);
+    if (interaction) out.push(interaction.choice, interaction.layout, interaction.motion, interaction.verify, interaction.measure);
     if (brief) out.push('Check for this task',test);
     if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());
