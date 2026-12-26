@@ -13,6 +13,8 @@ How to use rules, dividers and borders. A line is the strongest separator there 
 
 ## A line has one of three jobs
 
+Temporarily hide the lines. Check whether the same items still read as a group and whether controls still look interactive. Leave out lines where spacing already works. Look for strokes drawn beside titles, subtitles and prices as well as `hr` elements. An empty span, a CSS pseudo-element or a long dash can create the same visual interruption. Preserve focus, active states and progress.
+
 | Job | Looks like | Example |
 | --- | --- | --- |
 | Separate siblings in a list | A hairline between rows, as wide as the content | A table, a settings list, an index of projects |

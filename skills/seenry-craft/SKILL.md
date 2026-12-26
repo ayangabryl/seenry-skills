@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.0"
+  version: "10.1.1"
 ---
 
 # Seenry Craft
@@ -25,17 +25,17 @@ The examples below help when the project has no established values. Check the re
 
 ## Few sizes, few weights
 
-Choose a small set of roles that explain the reading order. Start with the body or main row. Add a size or weight only where it makes a distinction easier to see.
+Reuse project type tokens. For new work, start with a regular weight for reading and one for emphasis. Use the same tokens for the same job across states and pages. A third weight needs a distinct role. The ranges below help choose a value once per role. Avoid tuning each label independently.
 
 | Role | Size | Line height | Weight | Tracking |
 | --- | --- | --- | --- | --- |
 | Marketing display | Try a headline on the actual phone and desktop layout | Match the glyphs | Match the face | Check letter pairs |
-| Heading | 24–40px | 1.12–1.28 | 400–500 | -0.015 to -0.026em |
-| Card title / KPI | 16–20px (KPI 24–36px `tabular-nums`) | 1.15–1.35 | 450–500 | -0.012 to -0.025em |
-| Body, long-form | 16–18px | 1.48–1.60 | 400 | -0.006 to -0.010em |
-| Product UI: inputs, menus, rows | 14–15px | 1.42–1.48 | 400–500 | 0 to -0.005em |
-| Caption, table header, meta | 13px (body meta) | 1.40 | 400–450 | 0 to +0.004em |
-| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | 400–450 | +0.01 to +0.04em |
+| Heading | 24–40px | 1.12–1.28 | Emphasis, or regular at display size | -0.015 to -0.026em |
+| Card title / KPI | 16–20px (KPI 24–36px `tabular-nums`) | 1.15–1.35 | Emphasis | -0.012 to -0.025em |
+| Body, long-form | 16–18px | 1.48–1.60 | Regular | -0.006 to -0.010em |
+| Inputs, menus, rows | 14–16px | 1.42–1.48 | Regular, emphasis for selection | 0 to -0.005em |
+| Caption, table header, meta | 13px (body meta) | 1.40 | Regular | 0 to +0.004em |
+| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | Regular | +0.01 to +0.04em |
 
 - Line height is unitless. Text that can wrap to three lines gets 1.4 or more.
 - Compare weights in the loaded typeface. Emphasize the next decision and check small labels for legibility in both themes.
@@ -57,7 +57,7 @@ Choose a small set of roles that explain the reading order. Start with the body 
 
 - Reuse the project spacing scale. A 4px step can be a starting point for a new one.
 - Keep gaps within a group smaller than gaps between groups. A label and error should belong to the same field even when the copy wraps.
-- Separate with space first, a surface tone second, a line last. One separation method per level: never a border, a shadow and a tint on the same card.
+- Hide the dividers and read again. Use space first, a change of surface second, a line last. Keep boundaries that help scanning or show state. Remove decorative lines beside headings, labels and prices, including CSS pseudo-elements. Use plain sentences in new subtitles. Preserve supplied text.
 - When you do draw a line, it has one job (separate rows, start a section, or bound an object you can act on), runs in one direction per group, is exactly as wide as what it rules, and never meets another line to form a box. Side-by-side columns get a short rule on top of each, not dividers between them. See [lines](references/lines.md).
 - Align related content along shared edges. Keep intentional optical corrections for icons, punctuation and irregular image outlines.
 - Give the main task a clear path. Keep frequent alternatives visible and group rare actions where people can find them.
@@ -119,7 +119,7 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | `line-height` in `px` | A unitless value |
 | A padded parent and child with the same radius | Add the padding to the outer radius |
 | A hex or `rgb(` literal in a component where a token exists | The role token |
-| `font-weight: 700` or more on a heading/KPI/button, or `600` on UI labels | `400` body/labels/`th`, `450–500` headings/KPIs/buttons |
+| Near-identical weights on equivalent labels | Choose the same project token and compare rendered controls, dialogs and headings |
 | A timer, price or number column without `tabular-nums` | Add it |
 | `:hover` outside `@media (hover: hover)` | Wrap it |
 | `:active` scale with no `:disabled` exclusion | `:not(:disabled):active` |

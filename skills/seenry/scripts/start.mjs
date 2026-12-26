@@ -720,7 +720,7 @@ async function main(args) {
   const action=buildMode(args,brief,mine);
   const directSteps=[
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task.',
-    'Open only relevant captures. Choose a specific decision from what you see. Preserve project components, approved copy, routes and data.',
+    'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Write direct subtitles without em dashes or decorative lines.',
     'Render phone and desktop. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;

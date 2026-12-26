@@ -753,13 +753,74 @@ export function collectStudioTelemetry(opts = {}) {
   }
   const distinctRadii = [...radiiSet].sort((a, b) => a - b);
 
-  // 5b. Empirical line, divider, decorative-underline & nested-border forensics (from 25 5-star studios)
+  // 5b. Rendered text and separators. Counts prompt inspection, not a grade.
   const hasVisibleSide = (cs, side) => {
     const bw = parseFloat(cs[`border${side}Width`]) || 0;
     return bw >= 0.75 && cs[`border${side}Style`] !== 'none' && toRGBA(cs[`border${side}Color`])[3] >= 0.04;
   };
 
-  // 5c. v4.2 Top-10 Studio & ELEVENLABS_CLASS_SPEC precision telemetry
+  // Count painted words and numbers, not inherited styles on wrappers, icon
+  // glyphs, closed menus or the range of weights declared by a variable font.
+  // aria-hidden duplicates can still be visible (a price or a row number).
+  const weights = new Set();
+  let subtitleDashCount = 0;
+  let textRuleCount = 0;
+  let sectionRuleCount = 0;
+  const subtitleSelector = [
+    '.subtitle,.subhead,.subheading,.kicker,.eyebrow,.dek,.tagline,.lead,.lede,[data-subtitle]',
+    '[class*="-subtitle"],[class*="__subtitle"],[class*="-eyebrow"],[class*="__eyebrow"],[class*="-lede"]',
+    ':is(h1,h2,h3,[role=heading]) + p,p:has(+ h1)',
+  ].join(',');
+  const labelSelector = 'h1,h2,h3,h4,h5,h6,[role=heading],figcaption,caption,legend,label,button,[role=button],a';
+  const structuredRows = 'table,[role=table],[role=grid],[role=row],[role=listbox],[role=menu],[data-seenry-ledger],[data-seenry-grid],[data-hairline-grid]';
+  const sectionSelector = [
+    'main,header,footer,article,section,aside,details,dl,fieldset,[role=region],.section,.divider',
+    'div:has(> :is(h1,h2,h3,[role=heading],button[aria-expanded][aria-controls]))',
+  ].join(',');
+  const isTextRule = (s, width, height) => {
+    if (width < 12 || width > 160 || height > 3 || s.display === 'none' || s.visibility !== 'visible' || Number(s.opacity) === 0) return false;
+    return (height >= 0.5 && toRGBA(s.backgroundColor)[3] >= 0.04) || hasVisibleSide(s, 'Top') || hasVisibleSide(s, 'Bottom');
+  };
+  for (const el of allNodes) {
+    if (el.closest('svg,option,script,style,template,noscript,[data-audit-ignore],details:not([open]) > :not(summary:first-of-type)')) continue;
+    const hasWords = !el.matches('details:not([open])') && /[\p{L}\p{N}]/u.test(ownText(el));
+    const control = el.matches('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea')
+      ? !!(el.value || el.placeholder) : el.matches('select') && !!el.selectedOptions.length;
+    const subtitle = el.matches(subtitleSelector);
+    if (!(hasWords || control || subtitle || el.matches(labelSelector))) continue;
+    if (!isPaintedVis(el) || isVisuallyHidden(el) || isOffscreenOverlay(el)) continue;
+    const cs = getComputedStyle(el);
+    if ((hasWords || control) && parseFloat(cs.fontSize) > 0) {
+      const axis = cs.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/);
+      const weight = Number(axis?.[1] ?? cs.fontWeight);
+      if (Number.isFinite(weight) && weight > 0) weights.add(weight);
+    }
+    if (!(subtitle || el.matches(labelSelector)) || el.closest('blockquote,q,pre,code,samp,kbd') || el.querySelector('q,code,kbd,samp')) continue;
+    const text = el.innerText?.trim();
+    if (!text || text.length > 180) continue;
+    let dash = text.includes('\u2014') && !/^[“«"]/.test(text);
+    let ruled = false;
+    for (const side of ['::before', '::after']) {
+      const s = getComputedStyle(el, side);
+      if (!s.content || s.content === 'none' || s.display === 'none' || s.visibility !== 'visible' || Number(s.opacity) === 0) continue;
+      if (s.content.includes('\u2014')) dash = true;
+      // Ignore underlines, selected-tab indicators and progress tracks.
+      if (s.position === 'absolute' && s.bottom !== 'auto' && parseFloat(s.bottom) <= 2) continue;
+      if (isTextRule(s, parseFloat(s.width) || 0, parseFloat(s.height) || 0)) ruled = true;
+    }
+    if (subtitle && dash && !el.parentElement?.closest(subtitleSelector)) subtitleDashCount++;
+    for (const child of el.children) {
+      if (!child.matches('i,span,b,hr') || child.childElementCount || child.textContent.trim() || child.matches('[role=progressbar]')) continue;
+      const r = child.getBoundingClientRect();
+      if (!isTextRule(getComputedStyle(child), r.width, r.height)) continue;
+      const box = el.getBoundingClientRect();
+      if (r.top > box.top + 2 && r.bottom < box.bottom - 2) ruled = true;
+    }
+    if (ruled) textRuleCount++;
+  }
+  const weightsUsed = [...weights].sort((a,b) => a - b);
+
+  // 5c. Legacy studio metrics
   const MARK_SEL = 'header a[href="/"], [data-wordmark], .logo, .wordmark';
   const FLOATING_SEL = '[role=dialog],[role=menu],[role=listbox],[role=tooltip],[data-floating],[data-popover],dialog';
   const resolveParentBg = (el) => {
@@ -972,6 +1033,7 @@ export function collectStudioTelemetry(opts = {}) {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     if (tag === 'hr') {
+      if (r.width >= 120 && !el.closest(structuredRows) && !isOffscreenOverlay(el)) sectionRuleCount++;
       if (r.width >= vw * 0.6) fullWidthRuleCount++;
       continue;
     }
@@ -980,6 +1042,11 @@ export function collectStudioTelemetry(opts = {}) {
     const leftVis = hasVisibleSide(cs, 'Left');
     const rightVis = hasVisibleSide(cs, 'Right');
     const isFourSidedBox = topVis && botVis && leftVis && rightVis;
+    // Include rules within narrow columns, even on wide screens. Keep table
+    // rows, form outlines and the edges of painted boxes out of this count.
+    if ((topVis || botVis) && !leftVis && !rightVis && r.width >= 120 &&
+        el.matches(sectionSelector) &&
+        !el.closest(structuredRows) && !isOffscreenOverlay(el)) sectionRuleCount += Number(topVis) + Number(botVis);
     const isGridTableRow = cs.display === 'grid' && cs.gridTemplateColumns && cs.gridTemplateColumns.trim().split(/\s+/).length >= 3;
     if (r.width >= vw * 0.6 && (topVis || botVis) && !isFourSidedBox && !isGridTableRow && !el.closest('table,[role=table],[data-seenry-product]')) {
       fullWidthRuleCount++;
@@ -3481,6 +3548,8 @@ export function collectStudioTelemetry(opts = {}) {
       responsiveAdapted: hasResponsiveMediaRules,
     },
     typography: {
+      distinctWeightsCount: weightsUsed.length,
+      weightsUsed: weightsUsed.slice(0, 16),
       h1Size,
       bodySize,
       displayToBodyRatio,
@@ -3525,6 +3594,8 @@ export function collectStudioTelemetry(opts = {}) {
       structuralRadiiValues,
       glassmorphismCount,
       fullWidthRuleCount,
+      sectionRuleCount,
+      textRuleCount,
       sectionDividerShare,
       decorativeUnderlineCount,
       heroSecondaryUnderline,
@@ -3567,6 +3638,7 @@ export function collectStudioTelemetry(opts = {}) {
       viewportHeight,
     },
     copy: {
+      subtitleDashCount,
       buzzwordHits,
       scamHits,
       llmPersonaClicheHits,
