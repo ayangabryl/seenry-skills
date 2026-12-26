@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.3"
+  version: "10.2.0"
 ---
 
 # Seenry
@@ -17,9 +17,9 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 1. **Taste first.** Read the brief, nearby components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Use saved preferences where the request and project leave a choice. Continue if none exist.
 2. **Inspect before choosing.** Open up to three relevant captures full size, loved ones first. Check subject, task, state, missing media and crop. Keep one useful decision from each. A rating or AI note proves nothing. Skip weak matches, even if none remain. [Reference guide](references/level-bar.md).
-3. **Decide before styling.** For a page, find the real object, place or detail that belongs to this product. For a tool, follow a record through a decision. Compare two arrangements privately. Pick the one that makes the content and next step clear at both widths.
+3. **Decide before styling.** Use the returned task or local `node scripts/start.mjs "<brief>"`. Compare two arrangements using the real object or record, longest label and primary action. Choose what stays visible and what reflows on phones. Discard generic filler.
 4. **Build once.** Keep the project's language, components and behaviors. Use real material (`seenry-assets`). Let content set hierarchy, spacing, type and crop. Use motion for feedback or continuity (`seenry-motion`).
-5. **Check once.** Inspect 390px and 1440px renders in supported themes. Try keyboard, a non-default selection and an error. Verify what reaches the destination. Use [local checks](references/outcome-checks.md) and `design_review`. Leave untested outcomes unchecked.
+5. **Check once.** Inspect 320px, 390px and 1440px renders in supported themes. Try keyboard, a non-default selection and an error. Verify what reaches the destination. Use [local checks](references/outcome-checks.md) and `design_review`. Leave untested outcomes unchecked.
 6. **Repair once.** Fix demonstrated faults, rerun affected checks, disclose gaps. Never rebuild to improve a grade.
 
 **Optional study.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are examples. Use `start.mjs --studio` only when exploring styles. Treat `detect.mjs` findings as prompts to inspect.

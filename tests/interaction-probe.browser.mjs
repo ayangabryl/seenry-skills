@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {probeInteractions,validateProbe} from '../skills/seenry/scripts/interaction_probe.mjs';
+import {measureLargeText} from '../skills/seenry/scripts/text-fit.mjs';
 const i=process.argv.indexOf('--playwright');if(i<0)throw Error('Pass --playwright module');const{chromium}=await import(pathToFileURL(process.argv[i+1]).href);
 const browser=await chromium.launch();
 try{
  const page=await browser.newPage();
+ const narrow=await browser.newPage({viewport:{width:320,height:640}});
+ await narrow.setContent(`<!doctype html><html style="font-size:16px !important">
+   <style>body { margin:0 } main { width:12rem } button { display:block; width:125px; font:1rem monospace; white-space:nowrap; overflow:hidden }</style>
+   <main><button>Choose date</button><button hidden style="display:none">Secret label</button></main>`);
+ assert.deepEqual(await narrow.evaluate(measureLargeText),{enlargedOverflowPx:64,enlargedClippedCount:1});
+ assert.deepEqual(await narrow.evaluate(()=>[document.documentElement.style.getPropertyPriority('font-size'),document.documentElement.scrollWidth]),['important',320]);
+ await narrow.addStyleTag({content:'main, button { width:100%; white-space:normal }'});
+ assert.deepEqual(await narrow.evaluate(measureLargeText),{enlargedOverflowPx:0,enlargedClippedCount:0});
+ await narrow.close();
  const fixture=async broken=>{await page.setContent('<input data-subtotal value="96"><input data-tip value="12"><input data-people value="3"><output data-total="107.52">107.52</output><span data-share="35.84">35.84</span><button>Reset</button>');await page.evaluate(broken=>{
   let state={subtotal:96,tip:12,people:3};const render=()=>{const n=(state.subtotal*(1+state.tip/100)).toFixed(2);document.querySelector('output').textContent=n;document.querySelector('output').dataset.total=n;document.querySelector('[data-share]').dataset.share=(Number(n)/state.people).toFixed(2);};
   document.querySelector('button').onclick=()=>{state={subtotal:96,tip:12,people:3};for(const k in state)document.querySelector(`[data-${k}]`).value=state[k];render();};
