@@ -14,7 +14,7 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
-import {firstPass} from './first-pass.mjs';
+import {firstPass,websiteIdea} from './first-pass.mjs';
 import {intent,buildMode} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -731,6 +731,8 @@ async function main(args) {
   // A visitor task is a reason to test something, never a reason to pick a visual style.
   if (!slug && !args.includes('--studio')) {
     const decision = edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+    const idea = !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+      ? websiteIdea(archetype, decision?.kind) : null;
     const test = decision?.check || {
       pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
       dashboard:'Find an exception, filter the actual records and return without losing the selection.',
@@ -741,13 +743,14 @@ async function main(args) {
       studio:'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Check playback, captions and access to the offer without playback.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),check:test,steps:plan,mode:projectMode()};
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),check:test,steps:plan,mode:projectMode()};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
     if (!brief) out.push('No brief yet. Use the project or pass a few public terms.');
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     if (decision) out.push(decision.lead, decision.phone);
+    if (idea) out.push(idea);
     if (brief) out.push('Check for this task',test);
     if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());

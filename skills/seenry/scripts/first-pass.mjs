@@ -96,6 +96,28 @@ function subject(t, surface) {
   if (/\b(festivals?|concerts?|conferences?|workshops?|(?:dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
 }
 
+// A website needs a reason for its form. These are prompts to examine actual
+// source material, never requirements to add an effect or invent a fact.
+const material = {
+  outing: 'What changes along this particular route that the traveller needs to see?',
+  stay: 'Which sightline, ritual or detail of the room clarifies this stay?',
+  visit: 'Which uncertainty about arriving can the service or place itself resolve?',
+  dining: 'Which detail of service or preparation explains the experience at this table?',
+  timetable: 'What rhythm or sequence in the programme helps people choose?',
+  print: 'Which change in process or material is visible in the finished piece?',
+  goods: 'What detail in the making changes how this object feels or fits?',
+  coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
+  work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
+  software: 'What changes in the actual work after one use of this product?'
+};
+
+export function websiteIdea(surface, kind) {
+  if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
+  const question = Object.hasOwn(material, kind) ? material[kind]
+    : 'What could a visitor recognise about this particular offering without the logo?';
+  return question + ' Find the answer in the supplied material. Let it shape two linked choices, such as the crop and how the next page reveals a detail. Hide the name. If a competitor could use the page unchanged, rethink the idea. Add motion only if it explains a change.';
+}
+
 // Resolve aliases before reading the subject. An explicit task or an approved
 // revision always takes precedence at the call site.
 export function firstPass(brief, surface = 'landing', journey) {

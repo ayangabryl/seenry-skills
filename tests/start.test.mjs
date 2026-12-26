@@ -10,6 +10,17 @@ import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const script = resolve('skills/seenry/scripts/start.mjs');
 
+test('a new website connects its subject to two design choices without prescribing a layout', () => {
+  const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
+  const work=start('residential architects');
+  assert.match(work.idea,/constraint shaped this project/);
+  assert.match(work.idea,/competitor/);
+  assert.match(start('roastery').idea,/producer/);
+  assert.match(start('a falconry homepage').idea,/without the logo/);
+  assert.equal(start('inventory dashboard').idea,undefined);
+  assert.equal(start('--options','residential architects').idea,undefined);
+});
+
 test('start gives a concrete decision and a phone constraint before a build, even offline', () => {
   for (const [brief, kind, pattern] of [
     ['tandem kayak trips','outing',/participant|landmark/],
