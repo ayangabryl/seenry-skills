@@ -209,3 +209,39 @@ test('ordinary builds lead with the task and leave studio presets out of both ou
     assert.match(text,/verify its destination/);
   }
 });
+
+test('first build explains the choice, transition and outcome for the requested job', () => {
+  const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
+  for(const [brief,kind,decision,check] of [
+    ['a restaurant landing page','landing',/commitment/,/destination/],
+    ['landing page for analytics software','landing',/promise/,/destination/],
+    ['lighting store selling furniture','product',/price/,/arrow keys/],
+    ['video sales letter for a workshop','video',/without pressing play/,/Block playback/],
+    ['VSL funnel analytics dashboard','dashboard',/exception/,/filter/],
+    ['VSL for an analytics dashboard','video',/pressing play/,/Block playback/],
+    ['landing page for a rooftop solar installer','landing',/promise/,/destination/],
+    ['ceramics brand launch','landing',/promise/,/destination/],
+    ['solar production dashboard','dashboard',/time range/,/filter/],
+    ['workshop registration','landing',/evidence|proof/,/destination/],
+    ['lead magnet for course creators','landing',/promise/,/destination/],
+    ['skip video sales letter, show a bistro menu','landing',/promise/,/destination/],
+  ]){
+    const result=start(brief+' PRIVATE_TOKEN_03');
+    assert.equal(result.interaction.kind,kind,brief);
+    assert.match(result.interaction.choice,decision);
+    assert.match(result.interaction.verify,check);
+    assert.ok(result.interaction.measure && result.interaction.motion);
+    assert.doesNotMatch(JSON.stringify(result.interaction),/PRIVATE_TOKEN/);
+    assert.match(result.steps[0],/Back.*crop.*reduced motion/);
+    assert.ok(run(['--no-taste',brief]).stdout.includes(result.interaction.motion),brief);
+  }
+  for(const brief of ['settings dashboard','API documentation','iOS app','comparison pricing page','sign-in form','reset password','OAuth consent']){
+    assert.equal(start(brief).interaction,undefined,brief);
+  }
+  assert.match(start('account login').check,/account step/);
+  assert.match(start('ceramics brand launch').decision.check,/launch/);
+  assert.equal(start('installer le CLI').visitor.journey,'docs');
+  assert.equal(start('landing page for SSO software').interaction.kind,'landing');
+  assert.equal(start('--options','video sales letter').interaction,undefined);
+  assert.ok(start('--no-steps','video sales letter').interaction);
+});

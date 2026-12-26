@@ -4,7 +4,7 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.1"
+  version: "10.3.0"
 ---
 
 # Seenry Motion
@@ -70,7 +70,7 @@ Reuse project tokens holding these curves; never invent one.
 1. **Gate it** with section 1: write frequency and one-word reason.
 2. **Pick the recipe:** [recipes](references/recipes.md) (surfaces/nav) and [recipes-state](references/recipes-state.md) (feedback, numbers, lists, loading, AI text, stagger, scroll).
 3. **Pick the tool:** Framework projects use maintained libraries via `seenry-libraries` (Base UI, Sonner, Vaul, NumberFlow, Motion); zero-build pages use recipe CSS. Never install a second animation library.
-4. **Coordinate groups:** Read [choreography](references/choreography.md) and write the timeline first. One entrance per container; attached content rides with its panel.
+4. **Coordinate groups.** [Write the timeline first](references/choreography.md#choreograph-a-decision). Keep actions reachable. One entrance per container. Attached content rides with its panel.
 5. **Keep it interruptible:** Transitions or springs for repeatable triggers; keyframes only for one-shot entrances, error shakes and loops. Latest input wins immediately.
 6. **Ship keyboard & reduced motion:** Apply [setup block](references/recipes.md#setup-tokens-keyboard-reduced-motion): key presses resolve in 0ms, `prefers-reduced-motion` drops travel/blur to a 100ms fade, hover motion sits inside `@media (hover: hover) and (pointer: fine)`, at most one idle loop (stopped when work stops).
 7. **Write `MOTION.md`, then pass the stop gate.**

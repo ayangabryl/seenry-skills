@@ -15,6 +15,8 @@ import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {measureScrollbar} from './scrollbar.mjs';
+import {measurePhotoText, validatePhotoText} from './photo-text.mjs';
+import {probeMotion, validateMotion} from './motion-probe.mjs';
 import {createRequire} from 'node:module';
 import {realpathSync} from 'node:fs';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
@@ -303,6 +305,7 @@ export function collectStudioTelemetry(opts = {}) {
 
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
   const contrastIssues = [];
+  let photoTextCandidates = 0;
   for (const el of textNodes) {
     if (isReticleOverlay(el)) continue;
     const text = ownText(el);
@@ -315,7 +318,7 @@ export function collectStudioTelemetry(opts = {}) {
     const minRatio = large ? 3.0 : 4.5;
 
     const {bg, imageBacked, gradientStops} = resolveEffectiveBg(el);
-    if (imageBacked) continue;
+    if (imageBacked) { photoTextCandidates++; continue; }
 
     // Skip transparent-backed text physically layered over a raster photo/video
     const ownBg = toRGBA(cs.backgroundColor);
@@ -323,7 +326,7 @@ export function collectStudioTelemetry(opts = {}) {
       const tr = el.getBoundingClientRect();
       const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
       const onMedia = mediaRects.some(([m, q]) => !el.contains(m) && q.width >= tr.width * 0.8 && q.left <= cx && q.right >= cx && q.top <= cy && q.bottom >= cy);
-      if (onMedia) continue;
+      if (onMedia) { photoTextCandidates++; continue; }
     }
 
     const rawFg = toRGBA(cs.color);
@@ -3593,6 +3596,7 @@ export function collectStudioTelemetry(opts = {}) {
       weightObesityRatio,
     },
     color: {
+      ...(photoTextCandidates ? {photoTextCandidates} : {}),
       distinctSaturatedHues,
       usesDefaultBlue,
       backgroundPolarity,
@@ -4059,7 +4063,7 @@ export function outcomeStatus(report) {
   const changed = report.cases.every(c => c.after.some(after => {
     // A press, focus ring, selected tab or typed input alone says nothing about
     // what reached the result. Assert the dependent output or a saved state.
-    if (c.actions.some(({action}) => action.selector === after.selector)) return false;
+    if (after.property === 'focused' || c.actions.some(({action}) => action.selector === after.selector)) return false;
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
     return c.before.some(before => before.selector === after.selector && before.property === after.property
       && before.name === after.name && !Object.is(before.actual, after.actual));
@@ -4082,7 +4086,25 @@ async function testOutcome(browser, url, options, spec, kind, observations) {
     const response = await page.goto(url.href, {waitUntil:'networkidle'});
     if (!response?.ok() || new URL(page.url()).origin !== url.origin) return 'unchecked';
     if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
+    if (kind === 'motion') {
+      const result = await probeMotion(page, spec);
+      if (blockedAction) return 'unchecked';
+      if (options.reducedMotion === 'reduce') {
+        if (result.spatial !== undefined) observations.reducedTravel = result.spatial;
+      } else if (result.moving !== undefined) observations.reversedWhileMoving = result.moving;
+      return result.status;
+    }
     const report = await probeInteractions(page, spec, {observations});
+    if (!blockedAction) {
+      for (const c of report.cases) {
+        if (!c.actions.some(a => a.action.type === 'back')) continue;
+        for (const a of c.after) {
+          if (a.property === 'focused' && a.expected && !a.error) {
+            observations.focusReturnFailures = (observations.focusReturnFailures ?? 0) + Number(!a.passed);
+          }
+        }
+      }
+    }
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
       const notes = report.cases.map(c => ({id:c.id,status:c.status,after:c.after.filter(a=>!a.passed)}));
@@ -4110,8 +4132,10 @@ export async function measureUrl({
   outcomes = {},
 } = {}) {
   for (const [key,spec] of Object.entries(outcomes)) {
-    if (!['task','recovery'].includes(key)) throw new Error('Expected task or recovery probe.');
-    validateProbe(spec);
+    if (key === 'photoText') validatePhotoText(spec);
+    else if (key === 'motion') validateMotion(spec);
+    else if (['task','recovery'].includes(key)) validateProbe(spec);
+    else throw new Error('Expected task, recovery, motion or photoText probe.');
   }
   const url = new URL(rawUrl);
   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
@@ -4150,6 +4174,7 @@ export async function measureUrl({
         const renderedUrl = page.url();
 
         const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype, lineage});
+        if (outcomes.photoText) Object.assign(raw.color, await measurePhotoText(page,outcomes.photoText));
         const kb = await probeKeyboard(page);
         const {_diagnostics, ...data} = raw;
         data.keyboard = kb.status;
@@ -4198,7 +4223,14 @@ export async function measureUrl({
           await page.screenshot({path: join(dir, `${width}${suffix}.png`), fullPage: true});
         }
         for (const [kind,spec] of Object.entries(outcomes)) {
-          data[kind] = await testOutcome(browser, url, options, spec, kind, data.interactivity ??= {});
+          if (kind === 'photoText') continue;
+          if (kind === 'motion') {
+            const normal = {...options, reducedMotion:'no-preference'};
+            data.motion.reversal = await testOutcome(browser,url,normal,spec,kind,data.motion);
+            data.motion.reducedReversal = await testOutcome(browser,url,options,spec,kind,data.motion);
+          } else {
+            data[kind] = await testOutcome(browser, url, options, spec, kind, data.interactivity ??= {});
+          }
         }
         // Check the original page after the normal screenshot and actions.
         // Do not measure a different destination reached during the probe.

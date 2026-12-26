@@ -1,6 +1,8 @@
 // Choose the decision the screen has to support. Keep these independent of any
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
+import {requestedText} from './intent.mjs';
+
 const decisions = {
   outing: [
     'Show where the trip goes and what the visitor would actually do. Use a route, a view from the activity or a real stop to establish scale. Keep the departure and duration with the next step.',
@@ -69,7 +71,7 @@ const decisions = {
   ]
 };
 
-const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?)\b/;
+const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|analytics software|analytics platform)\b/;
 const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
 const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
 
@@ -122,11 +124,62 @@ export function websiteIdea(surface, kind) {
 // revision always takes precedence at the call site.
 export function firstPass(brief, surface = 'landing', journey) {
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')) return null;
-  const text = String(brief || '').toLowerCase().replace(/é/g, 'e').replace(/[-_]+/g, ' ')
-    .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g, ' ')
-    .replace(/\s+/g, ' ').trim();
+  const text = requestedText(brief).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const kind = subject(text, surface);
   if (!kind) return null;
+  if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print'].includes(kind)) {
+    return {kind,
+      lead:'Show what is distinctive about the work with an actual piece, material or process. Choose a detail that supports the launch promise.',
+      phone:'Keep the identifying detail and its scale clear on the phone. Keep the invitation within reach.',
+      check:'Follow the invitation. Verify the same work, launch details and next step at the destination.'};
+  }
   const [lead, phone, check] = decisions[kind];
   return { kind, lead, phone, check };
 }
+
+// Give the builder a falsifiable expectation before choosing a layout. These
+// are prompts for a local fixture. Never include the raw brief or emit events.
+const paths = {
+  landing: {
+    choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
+    motion: 'Show the promise and action immediately. If a demo changes, update its result with the input. Keep the action still and skip entrance delays.',
+    verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. Correct an error without losing valid fields.',
+    measure: 'Test one uncertainty at a time. Compare qualified completions per eligible visitor and cancellations. Clicks alone cannot show a lift.'
+  },
+  video: {
+    choice: 'Can a viewer judge fit without pressing play? Put the written offer, evidence, terms and next step within reach from the start. Never gate them on a timer.',
+    motion: 'With real footage, let the viewer start, pause and seek. Keep captions, transcript and controls usable. Without it, use the written route and flag missing media. Follow playback events, stop competing animation and never move the offer on a cue.',
+    verify: 'Block playback and use the text route. With media, try captions, seek, pause and resume. Match terms and destination without a wait.',
+    measure: 'Compare completed bookings or purchases per eligible visitor with cancellations or refunds. Watch time is diagnostic. Include non-viewers.'
+  },
+  product: {
+    choice: 'Can the shopper tell what changes? Show the selected option, matching price and availability together on the phone. Keep image controls clear of the subject.',
+    motion: 'Update image, total and availability from one selection. Keep targets fixed. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
+    verify: 'Use arrow keys to change the option. Keep one visible focus ring on the selected option. Check the total at the destination, then use browser Back and verify the exact trigger, scroll and choice.',
+    measure: 'Compare correct completed orders per eligible shopper. Check corrections, returns and cancellations before interpreting a higher order rate.'
+  },
+  dashboard: {
+    choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
+    motion: 'Acknowledge filters immediately. Update related rows and totals together. Ignore stale responses. Keep reading positions stable and skip count-ups and row staggers.',
+    verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Retry without losing the range.',
+    measure: 'Compare correct decisions per attempt, time to a correct answer and recovery errors. Faster wrong answers are a regression.'
+  }
+};
+
+export function interactionPlan({archetype, journey, kind, settings = false}) {
+  if (settings || ['docs','portfolio'].includes(journey)) return null;
+  let key;
+  if (['dashboard','crm'].includes(archetype)) key = 'dashboard';
+  else if (!['landing','marketing','ecommerce','vsl','studio'].includes(archetype)) return null;
+  else if (journey === 'campaign') key = 'landing';
+  else if (journey === 'vsl' || archetype === 'vsl') key = 'video';
+  else if (journey === 'product' || archetype === 'ecommerce') key = 'product';
+  else if (journey === 'marketing' || archetype === 'marketing') key = 'landing';
+  else if (['goods','coffee','print'].includes(kind)) key = 'product';
+  else if (archetype === 'landing' && !journey) key = 'landing';
+  if (!key) return null;
+  return {kind:key, ...paths[key]};
+}
+
+// Keep this common build step in the default path, even with no references.
+export const firstBuild = 'Before styling, trace one choice through the result and Back. Reserve the focus target, action position and media space. Check lettering against light and dark areas of each real crop or give it a solid backing. Let long paths wrap at separators. Move one group only when it clarifies the change. Reverse midway and repeat with keys and reduced motion.';
