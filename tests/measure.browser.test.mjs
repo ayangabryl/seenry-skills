@@ -82,6 +82,27 @@ test('measure actual text weights, subtitle marks and separators without treatin
   } finally { await browser.close(); }
 });
 
+test('type checks distinguish interface families from fallback chains, hidden content and code', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    await withServer({'/':`<style>body{font:16px "Label, Regular", Arial, sans-serif}
+      @media(min-width:700px){p{font-family:serif}}</style>
+      <p>Welcome</p><span style="font-size:11px">3 requests</span>
+      <input value="test" style="font:inherit">
+      <code style="font:10px monospace">snippet</code>
+      <span hidden style="font:10px Helvetica">hidden</span>`},async url=>{
+        const renders=await measureUrl({url,widths:[390,1440],themes:['light'],browser,screenshots:false});
+        assert.equal(renders.length,2);
+        for(const {width,typography} of renders){
+          assert.equal(typography.interfaceFamilyCount,width===390?1:2);
+          assert.equal(typography.smallTextCount,1);
+        }
+      });
+  } finally { await browser.close(); }
+});
+
 async function withServer(routes, fn) {
   const server = createServer((req, res) => {
     const html = routes[req.url] ?? routes['/'];

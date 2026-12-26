@@ -768,7 +768,8 @@ export function collectStudioTelemetry(opts = {}) {
   // Count painted words and numbers, not inherited styles on wrappers, icon
   // glyphs, closed menus or the range of weights declared by a variable font.
   // aria-hidden duplicates can still be visible (a price or a row number).
-  const weights = new Set();
+  const weights = new Set(), interfaceFamilies = new Set();
+  let smallTextCount = 0;
   let subtitleDashCount = 0;
   let glyphIconCount = 0;
   // Inspect action text only. Leave dimensions, keyboard hints, prices,
@@ -815,6 +816,14 @@ export function collectStudioTelemetry(opts = {}) {
       const axis = cs.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/);
       const weight = Number(axis?.[1] ?? cs.fontWeight);
       if (Number.isFinite(weight) && weight > 0) weights.add(weight);
+      // First declared family only. A loaded font may serve a single glyph
+      // or a code sample. No family names are needed in this observation.
+      if (!el.closest('pre,code,kbd,samp')) {
+        const family = cs.fontFamily.match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
+        const name = (family?.[1] || family?.[2] || family?.[3] || '').trim().toLowerCase();
+        if (name) interfaceFamilies.add(name);
+        if (parseFloat(cs.fontSize) < 12) smallTextCount++;
+      }
     }
     if (!(subtitle || el.matches(labelSelector)) || el.closest('blockquote,q,pre,code,samp,kbd') || el.querySelector('q,code,kbd,samp')) continue;
     const text = el.innerText?.trim();
@@ -3570,6 +3579,8 @@ export function collectStudioTelemetry(opts = {}) {
       responsiveAdapted: hasResponsiveMediaRules,
     },
     typography: {
+      interfaceFamilyCount: interfaceFamilies.size,
+      smallTextCount,
       distinctWeightsCount: weightsUsed.length,
       weightsUsed: weightsUsed.slice(0, 16),
       h1Size,

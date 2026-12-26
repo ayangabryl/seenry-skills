@@ -14,7 +14,7 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
-import {firstPass,websiteIdea,interactionPlan,firstBuild} from './first-pass.mjs';
+import {identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,componentStudy} from './first-pass.mjs';
 import {intent,buildMode,requestedText,pagePurpose,pricingQuery} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -477,7 +477,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     palette: dials.polarity === 'dark' ? world.dark : world.light,
     lightPalette: world.light,
     darkPalette: world.dark,
-    fontPairing: isWorkspace ? (world.workspacePairing || 'Geist + Geist Mono') : world.pairing,
+    fontPairing: isWorkspace ? (world.workspacePairing || 'Geist + Geist Mono').split(' + ').slice(0, archetype === 'docs' ? 2 : 1).join(' + ') : world.pairing,
     signatureInteractive: archetype === 'crm' && world.crmInteractive ? world.crmInteractive : world.interactive,
     artDirectionShots: world.shots,
     authenticDomainProof: world.proof,
@@ -727,7 +727,7 @@ async function main(args) {
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
         : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
-    'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Compare role colors on real states. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
+    identityPass + ' Preserve components, approved copy, routes and data. Prefer space to dividers. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
     'Render phone and desktop. Check wrapping at 320px with larger text. For local HTML, open the delivered file in Chromium and WebKit. Check actual font loads before measuring. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
@@ -742,6 +742,7 @@ async function main(args) {
       archetype, journey:visitor.journey, kind:decision?.kind,
       settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
     }) : null;
+    const study = componentStudy(interaction, decision?.kind);
     if (interaction && plan.length) plan[0] += ' ' + firstBuild;
     const idea = !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
@@ -757,7 +758,7 @@ async function main(args) {
         : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction} : {}),check:test,steps:plan,mode:projectMode()};
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode:projectMode()};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
@@ -765,6 +766,7 @@ async function main(args) {
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     if (decision) out.push(decision.lead, decision.phone);
     if (idea) out.push(idea);
+    if (study) out.push(study.content, study.craft, study.refine);
     if (interaction) out.push(interaction.choice, interaction.layout, interaction.motion, interaction.verify, interaction.measure);
     if (brief) out.push('Check for this task',test);
     if (plan.length) out.push(...plan);

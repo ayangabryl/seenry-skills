@@ -46,5 +46,16 @@ try {
   assert.equal(tight.nearMisses.length,0);
   assert.equal(tight.insets.left,16);
   assert.equal(audit.horizontalOverflow,false);
+  await page.setContent(`<style>body{font-family:Arial}</style>
+    <span>Base</span><b style="font-weight:500">Tab</b>
+    <span id="title" style="font-variation-settings:'wght' 520">Title</span>
+    <span style="font-family:serif;font-weight:550">Other family</span>
+    <span hidden style="font-weight:700">Hidden</span>`);
+  const {weightChecks} = await page.evaluate(collectSystemAudit);
+  assert.equal(weightChecks.length,1);
+  assert.deepEqual(weightChecks[0].steps.map(s=>Number(s.value)),[400,500,520]);
+  assert.deepEqual(weightChecks[0].steps[2].examples,['#title']);
+  await page.locator('#title').evaluate(el=>el.style.fontVariationSettings='"wght" 600');
+  assert.deepEqual((await page.evaluate(collectSystemAudit)).weightChecks,[]);
   console.log('system audit: ok');
 } finally { await browser.close(); }

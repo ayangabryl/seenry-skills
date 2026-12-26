@@ -4,10 +4,10 @@ Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. 
 
 ## 4 Workflow Stages
 
-### 1. Director (taste first, one build, one check, one repair)
+### 1. Director (taste, components, full page, verification)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Returns the person's `taste`, up to a few `references`, and how to begin. Taste leads wherever the brief and project leave a choice open. |
+| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Returns the person's `taste`, up to a few `references`, and how to begin. Follow `study` where present. Inspect key components at 2× before assembly. Taste leads wherever the brief and project leave a choice open. |
 | Study a capture | `get_screenshot` for pages, `get_reference_asset` for screens | Follow the exact `inspect` arguments. Check full size, subject, state and missing media. |
 | Verify the render | `design_review` | Report measurements, `task`, `recovery` and `media` per width. Leave unverified results unchecked. [Local checks](outcome-checks.md) |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |

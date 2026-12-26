@@ -276,3 +276,55 @@ test('first drafts distinguish resource allocation, a short confirmation and pro
   assert.match(plan('workshop video sales letter').interaction.layout,/compact review/);
   assert.match(plan('guided hiking trips').interaction.layout,/short laptop/);
 });
+
+test('navigation links do not turn a homepage into a checkout, pricing screen or tutorial', () => {
+  const start = (...args) => JSON.parse(run(['--no-taste', '--json', ...args]).stdout);
+  for (const links of ['quickstart and pricing links', 'links to pricing and docs', 'a checkout link']) {
+    const brief = 'Design a marketing homepage for a toolkit for coding agents. Include ' + links + '.';
+    const plan = start(brief);
+    assert.equal(plan.decision.kind, 'software', brief);
+    assert.equal(plan.interaction.kind, 'landing');
+    assert.match(plan.study.content, /actual input/);
+    assert.ok(run(['--no-taste', brief]).stdout.includes(plan.study.craft));
+  }
+  assert.equal(start('Build a pricing page for a website builder').archetype, 'pricing');
+  assert.equal(start('Quickstart documentation with a homepage link').archetype, 'docs');
+  assert.equal(start('Build the checkout for our website').archetype, 'pricing');
+  assert.equal(start('A landing page for surf school lessons').decision.kind, 'timetable');
+  assert.equal(start('Store custom race bib printing').decision.kind, 'print');
+});
+
+test('study uses only fixed prompts and preserves settings, approvals and options', () => {
+  const start = (...args) => JSON.parse(run(['--no-taste', '--json', ...args]).stdout);
+  for (const kind of ['royalty', 'channel mix', 'revenue by market', 'expense breakdown']) {
+    const result = start(kind + ' dashboard PRIVATE_TITLE');
+    assert.equal(result.decision.kind, 'breakdown');
+    assert.match(result.study.content, /share of the whole/);
+    assert.match(result.study.refine, /up to three/);
+    assert.doesNotMatch(JSON.stringify(result.study), /PRIVATE_TITLE/i);
+  }
+  assert.equal(start('inventory dashboard').decision.kind, 'inventory');
+  assert.equal(start('dashboard without revenue splits').decision, undefined);
+  for (const term of ['royalty dashboard settings', 'sign in', 'API documentation', 'pricing page'])
+    assert.equal(start(term).study, undefined);
+  assert.equal(start('--options', 'dashboard').study, undefined);
+});
+
+
+test('a named workflow editor outranks sample records and their outcomes', () => {
+  const start = brief => JSON.parse(run(['--no-taste', '--json', brief]).stdout);
+  for (const name of ['workflow editor', 'automation builder', 'routing designer']) {
+    const result = start('Build a responsive ' + name + ' for venues. Small groups get a room guide. Try Birch Studio. Deliver a self-contained website.');
+    assert.equal(result.archetype,'dashboard');
+    assert.equal(result.visitor.journey,'app');
+    assert.equal(result.decision.kind,'workflow');
+    assert.match(result.interaction.choice,/rule/);
+    assert.match(result.study.content,/connector/);
+  }
+  for (const [brief, expected] of [
+    ['Landing page for a workflow editor','landing'],
+    ['Workflow editor pricing page','pricing'],
+    ['Quickstart docs for the automation builder','docs'],
+    ['Workflow editor for iOS','mobile-app']
+  ]) assert.equal(start(brief).archetype,expected,brief);
+});

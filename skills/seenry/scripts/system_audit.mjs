@@ -34,6 +34,7 @@ export function collectSystemAudit(options = {}) {
   const sorted = map => [...map.entries()].sort((a, b) => b[1].count - a[1].count).map(([value, e]) => ({value, ...e}));
 
   const sizes = count(), weights = count(), families = count(), radii = count(), shadows = count(), colors = count(), spacing = count();
+  const byFamily = new Map();
   const offGrid = [];
   const onGrid = v => v <= 2 || Math.abs(v / base - Math.round(v / base)) < 0.01;
   const els = [scope, ...scope.querySelectorAll('*')].filter(el => !skip(el) && visible(el));
@@ -42,8 +43,12 @@ export function collectSystemAudit(options = {}) {
     const s = getComputedStyle(el), where = label(el);
     if (hasText(el)) {
       add(sizes, `${Math.round(px(s.fontSize) * 10) / 10}px`, where);
-      add(weights, textWeight(s), where);
-      add(families, s.fontFamily.split(',')[0].replace(/["']/g, '').trim(), where);
+      const family = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+      const weight = textWeight(s);
+      add(weights, weight, where);
+      add(families, family, where);
+      if (!byFamily.has(family)) byFamily.set(family, count());
+      add(byFamily.get(family), weight, where);
       add(colors, `text ${s.color}`, where);
     }
     const bg = s.backgroundColor;
@@ -240,13 +245,21 @@ export function collectSystemAudit(options = {}) {
     if (lines.size > 1 && !isInline && wrappedControls.length < limit) wrappedControls.push({element: label(el), text: el.textContent.trim().slice(0, 60), lines: lines.size});
   }
 
+  // A small step is a reason to compare roles, never grounds to drop a
+  // designed weight. Separating declared families spares mixed type systems.
+  const weightChecks = [];
+  for (const [family, map] of byFamily) {
+    const steps = sorted(map).sort((a, b) => Number(a.value) - Number(b.value));
+    if (steps.length > 3 || (steps.length === 3 && steps.some((s, i) => i && s.value - steps[i-1].value <= 50)))
+      weightChecks.push({family, steps});
+  }
   const docWidth = document.documentElement.scrollWidth;
   return {
     viewport: {width: innerWidth, height: innerHeight},
     horizontalOverflow: docWidth > innerWidth,
     totals: {fontSizes: sizes.size, fontWeights: weights.size, families: families.size, radii: radii.size, shadows: shadows.size, colors: colors.size, spacingValues: spacing.size},
     fontSizes: sorted(sizes), fontWeights: sorted(weights), families: sorted(families), radii: sorted(radii), shadows: sorted(shadows).slice(0, 12),
-    offGrid, nestedRadius: nested, wrappedControls, perComponent,
+    offGrid, nestedRadius: nested, wrappedControls, perComponent, weightChecks,
     guide: {base, targets: 'page ≤6 font sizes, ≤3 weights, ≤2 families, ≤5 radii (incl. pill), ≤4 shadows; component ≤3 sizes and ≤3 weights'},
   };
 }

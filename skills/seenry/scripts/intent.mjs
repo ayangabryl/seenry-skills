@@ -25,13 +25,32 @@ const rules = [
 // signals and the short surface aliases in sync between the CLI and director.
 export const pricingQuery = /^(?:plan|plans)$|\b(?:pricing|tiers?|billing page|(?:subscription|paid|monthly|annual|yearly|saas|membership|upgrade|compare|compare our|choose a|select a|change|upgrade your) plans?|plan (?:comparison|selector|picker|upgrade)|plans and pricing)\b/i;
 
+// Linked destinations are not the requested screen. Limit the exception to
+// explicit sites and named navigation targets, not a pricing page or a guide.
+const targets = String.raw`(?:quick ?start|docs?|documentation|pricing|sign[ -]?in|login|checkout)`;
+const links = new RegExp(String.raw`\b${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\s+links?\b|\blinks? to (?:the )?${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\b`, 'g');
+
 export function requestedText(brief) {
- return String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+ const text = String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
+ return /\b(?:home ?page|marketing site|landing page|website)\b/.test(text) ? text.replace(links,' ') : text;
+}
+
+// A sample record or the document a rule sends can name another type of page.
+// Only prioritize a named editor in the request, never a pitch or help page for one.
+export function workflowEditor(text) {
+ const match = /\b(?:workflow|automation|routing|rule|process|pipeline)[ -](?:builder|designer|editor)\b/.exec(text);
+ if (!match || match.index > 160) return false;
+ const lead = text.slice(0,match.index);
+ const rest = text.slice(match.index + match[0].length).trimStart();
+ return !/\b(?:website|home ?page|landing|marketing (?:page|site)|pricing|vsl|sales page|guide|docs?|documentation|tutorial|case study|blog|portfolio|checkout|help (?:page|center)|how to)\b/.test(lead)
+   && !/^(?:pricing|plans|home ?page|landing|website|marketing (?:page|site)|guide|docs?|documentation|tutorial|case study|blog|sales page|vsl|sign[ -]?in|onboarding)\b/.test(rest)
+   && !/\b(?:ios|android|swiftui|expo|react native|mobile app)\b/.test(text);
 }
 
 // Distinguish the requested deliverable from the thing it describes.
 export function pagePurpose(text) {
+ if (workflowEditor(text)) return 'dashboard';
  // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
  if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;
  if (/\b(?:landing page|marketing (?:site|page)|website|homepage) (?:for|about)\b/.test(text) &&

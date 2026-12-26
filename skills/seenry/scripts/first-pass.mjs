@@ -1,9 +1,19 @@
 // Choose the decision the screen has to support. Keep these independent of any
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
-import {requestedText} from './intent.mjs';
+import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  workflow: [
+    'Trace one real input through the condition to its destination. Show what made the difference. Keep the editable value, unit and active route together.',
+    'At phone width, follow the same decision in reading order. Keep other outcomes discoverable and the selected sample visible while editing.',
+    'Run a sample on each branch. Check just below, at and above a boundary. Reject invalid changes, reload a saved change and restore the previous rule.'
+  ],
+  breakdown: [
+    'Show which records explain the total and which part needs attention. Derive amounts, shares and the visual breakdown from the same records. Label the scope of each figure.',
+    'Keep the identity, amount and exception together. Make the breakdown inspectable without hover. Use the same identifying detail in the summary and the open record.',
+    'Reconcile parts against the whole. Change one record, check every dependent figure and mark, then undo. Test an empty subset and a zero total separately.'
+  ],
   outing: [
     'Show where the trip goes and what the visitor would actually do. Use a route, a view from the activity or a real stop to establish scale. Keep the departure and duration with the next step.',
     'Choose the phone crop around the participant or landmark. Leave the route and departure readable without text over the subject.',
@@ -81,22 +91,25 @@ const decisions = {
   ]
 };
 
-const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|analytics software|analytics platform)\b/;
+const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|coding agents?|design tooling|analytics software|analytics platform)\b/;
 const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
 const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
         /\b(schedul\w*|assign\w*|allocat\w*|dispatch\w*|rosters?|overlaps?|double book\w*|conflicts?)\b/.test(t)) return 'allocation';
     if (utilities.test(t)) return 'meter';
+    if (/\b(royalt(?:y|ies)|revenue shar(?:e|ing)|(?:cost|revenue|expense|spend|payout|traffic|channel|sales) (?:breakdowns?|splits?|mix|by \w+)|channel contributions?)\b/.test(t)) return 'breakdown';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
     return;
   }
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
+  if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t) && !screen.test(t)) return 'print';
   if (screen.test(t)) return surface === 'ecommerce' ? undefined : 'software';
   if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
   if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
@@ -108,7 +121,7 @@ function subject(t, surface) {
   if (/\b(hotels?|guest ?houses?|lodges?|resorts?|cabins?|hostels?|bed and breakfast)\b/.test(t)) return 'stay';
   if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|veterinar(?:y|ians?))\b/.test(t)) return 'visit';
   if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|pizzerias?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
-  if (/\b(festivals?|concerts?|conferences?|workshops?|(?:dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
+  if (/\b(festivals?|concerts?|conferences?|workshops?|(?:surf(?:ing)?|ski|driving|swim) schools?|(?:surf(?:ing)?|tennis|ski|driving|dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
 }
 
 // A website needs a reason for its form. These are prompts to examine actual
@@ -177,6 +190,13 @@ const paths = {
     verify: 'Use arrow keys to change the option. Keep one visible focus ring on the selected option. Check the total at the destination, then use browser Back and verify the exact trigger, scroll and choice.',
     measure: 'Compare correct completed orders per eligible shopper. Check corrections, returns and cancellations before interpreting a higher order rate.'
   },
+  workflow: {
+    layout: 'Follow the path from input through the rule to the result at reading size. Anchor connections to their actual controls as text wraps. Give each action a stable label across the path and its editor.',
+    choice: 'Which rule put this record here? Show the matching condition and the consequence of editing it. Distinguish a preview from a saved or sent result.',
+    motion: 'Update the matching path and outcome together. Interrupt a running preview with a new input. Keep the result legible without motion.',
+    verify: 'Change the rule using the keyboard. Check every route and a failed save. Keep the last valid result intact. Recover focus, then reopen the saved version.',
+    measure: 'Check whether people can predict the destination of an unseen record and correct an unexpected path.'
+  },
   dashboard: {
     layout: 'Keep the comparison visible while acting. Anchor short desktop filters to their trigger after scroll lock. Use one content-sized sheet for grouped phone filters. Reserve a side panel for detail read alongside the work.',
     choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
@@ -198,7 +218,36 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  return {kind:key, ...paths[key]};
+  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow' : key;
+  return {kind:key, ...paths[path]};
+}
+
+// Shared by local start and the MCP director. Keep these choices upstream of
+// layout so a design kit cannot silently add an unnecessary third family.
+export const identityPass = 'Preserve brand tokens. For new work, compare two licensed faces separately on real copy, numbers and the smallest label. Start with one family, regular and emphasis. Use tabular figures. Add a face only for a distinct job. Try quieter controls beside the artwork. Pair a restrained selection tint with a shape or label. Check text on every fill.';
+
+// The component study is local. Only fixed guidance crosses the MCP boundary.
+// A specific job selects what to inspect, never a layout, hue or illustration.
+const studies = {
+  dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
+  workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
+  breakdown: 'Design one contributor, its share of the whole and a changed record together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',
+  landing: 'Show a specific outcome in the opening. Use a different scale to explain the decision behind it, then carry that evidence to the action. Check the full scroll without the logo. Repeated claims and interchangeable bands need stronger material.',
+  software: 'Build a working slice of the product at reading size. Start with an actual input and let a visitor change it. Carry the resulting artifact into the next section as evidence. Recompose that proof for the phone. Connect the demonstration to the setup step.',
+  timetable: 'Compare two real sessions where the choice is difficult. Carry a relevant detail of the activity from its introduction to its time, cost and place. Check whether the person can recognise their choice in the confirmation.',
+  product: 'Study one real variant at two useful scales. Link the detail that distinguishes it to the precise change in fit, price, proof or availability. Keep the choice recognisable in the next step.',
+  video: 'Study the decisive frame, its written equivalent and the next action. Verify the same evidence survives a blocked player, captions and phone controls.'
+};
+
+export function componentStudy(interaction, kind) {
+  if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
+  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow'].includes(kind)) ||
+    (interaction.kind === 'landing' && ['software', 'timetable'].includes(kind)) ? kind : interaction.kind;
+  return {
+    content: studies[key],
+    craft: 'Before assembly, prototype the 3–5 parts carrying the task. Map essential facts, states and recovery. Make one visual explanation from the actual content. Compare 2× crops to a relevant reference, then inspect real size. Check ink alignment, nested edges, contrast, hit areas, focus and whether accessible names include the visible wording.',
+    refine: 'Name up to three visible weaknesses. Patch and retest only those states, up to three focused passes. Stop when the evidence holds. If no reference fits, compare the two arrangements and explain the gap.'
+  };
 }
 
 // Keep this common build step in the default path, even with no references.

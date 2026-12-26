@@ -537,7 +537,7 @@
     {
       "name": "design_review",
       "title": "Check a rendered implementation",
-      "description": "Report measurements and task, recovery and media results at each width. Mark unverified outcomes unchecked. Returns reported faults, missing checks and repairs. Cannot see screenshots or judge taste. Repair once and recheck. Free.",
+      "description": "Report measurements and task, recovery and media results at each width. Mark unverified outcomes unchecked. Returns reported faults, missing checks and repairs. Cannot see screenshots or judge taste. Recheck affected states after each fix. Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

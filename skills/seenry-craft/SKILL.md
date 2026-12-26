@@ -106,9 +106,9 @@ One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only 
 
 Geometric alignment first. Then: a button with an icon takes 2px less padding on the icon side, a play triangle sits 1–2px toward its point, an icon centers on the text's cap height and not its line box, and a 64px headline pulls back about `-0.04em` so its stem meets the body text edge.
 
-## Every component has all its states
+## Check the component in context
 
-Default, hover, focus, pressed, disabled, loading, empty, error, one item and many items. A list built only for five tidy rows is unfinished. Text containers use `min-height` and `max-width`, never a fixed height, so longer words and translations fit. Truncated text has a way to the full value.
+Use the [component pass](../seenry/references/components.md). Compare default, focus, pressed, selected, disabled, loading, empty and error where relevant. Include one item and many. Let long labels wrap and provide a route to any truncated value. Check the component again after assembly.
 
 ## Before you finish
 
