@@ -4057,7 +4057,7 @@ export async function probeArchetype(page, archetype = '') {
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
 export function outcomeStatus(report) {
-  if (report.cases.some(c => c.status === 'failed-result' && c.after.some(a => !a.passed && !a.error))) return 'fail';
+  if (report.cases.some(c => c.status === 'failed-result' && [...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
   const changed = report.cases.every(c => c.after.some(after => {
@@ -4071,7 +4071,7 @@ export function outcomeStatus(report) {
   return changed ? 'pass' : 'unchecked';
 }
 
-async function testOutcome(browser, url, options, spec, kind, observations) {
+async function testOutcome(browser, url, options, spec, kind, observations, enlarged = false) {
   const context = await browser.newContext({...options, serviceWorkers:'block'});
   try {
     // Keep these probes on a local fixture. Never send an order, sign up or contact a service.
@@ -4094,7 +4094,32 @@ async function testOutcome(browser, url, options, spec, kind, observations) {
       } else if (result.moving !== undefined) observations.reversedWhileMoving = result.moving;
       return result.status;
     }
-    const report = await probeInteractions(page, spec, {observations});
+    // A fresh context keeps this run separate from normal text. Reapply the
+    // same scale on document navigations, including explicitly requested reloads.
+    function enlarge() {
+      if (window !== window.top) return;
+      const apply = () => {
+        const root = document.documentElement;
+        const size = parseFloat(getComputedStyle(root).fontSize);
+        if (!(size > 0)) return false;
+        root.style.setProperty('font-size', size * 2 + 'px', 'important');
+        return Math.abs(parseFloat(getComputedStyle(root).fontSize) - size * 2) <= .5;
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, {once:true});
+      else return apply();
+    }
+    if (enlarged) {
+      if (!await page.evaluate(enlarge)) return 'unchecked';
+      await page.addInitScript(enlarge);
+    }
+    const reload = async () => {
+      if (blockedAction || new URL(page.url()).origin !== url.origin) return false;
+      const response = await page.reload({waitUntil:'networkidle',timeout:5000});
+      if (!response?.ok() || blockedAction || new URL(page.url()).origin !== url.origin) return false;
+      if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
+      return true;
+    };
+    const report = await probeInteractions(page, spec, {observations, reload});
     if (!blockedAction) {
       for (const c of report.cases) {
         if (!c.actions.some(a => a.action.type === 'back')) continue;
@@ -4107,7 +4132,7 @@ async function testOutcome(browser, url, options, spec, kind, observations) {
     }
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
-      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:c.after.filter(a=>!a.passed)}));
+      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:[...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
       console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
     }
     return status;
@@ -4119,7 +4144,7 @@ async function testOutcome(browser, url, options, spec, kind, observations) {
 export async function measureUrl({
   url: rawUrl,
   expected = null,
-  widths = [390, 1440],
+  widths = [320, 390, 1440],
   themes = ['light'],
   dir = '.seenry/review',
   playwright = null,
@@ -4229,12 +4254,20 @@ export async function measureUrl({
             data.motion.reversal = await testOutcome(browser,url,normal,spec,kind,data.motion);
             data.motion.reducedReversal = await testOutcome(browser,url,options,spec,kind,data.motion);
           } else {
-            data[kind] = await testOutcome(browser, url, options, spec, kind, data.interactivity ??= {});
+            const stats = data.interactivity ??= {};
+            data[kind] = await testOutcome(browser, url, options, spec, kind, stats);
+            if (width <= 480 && data[kind] === 'pass') {
+              const enlarged = {};
+              const metric = kind === 'task' ? 'enlargedTask' : 'enlargedRecovery';
+              stats[metric] = await testOutcome(browser, url, options, spec, kind, enlarged, true);
+              if (enlarged.panelOverflowPx) stats.enlargedPanelOverflowPx =
+                Math.max(stats.enlargedPanelOverflowPx ?? 0, enlarged.panelOverflowPx);
+            }
           }
         }
         // Check the original page after the normal screenshot and actions.
         // Do not measure a different destination reached during the probe.
-        if (width <= 480 && !page.isClosed() && page.url() === renderedUrl) {
+        if (!page.isClosed() && page.url() === renderedUrl) {
           const fit = await page.evaluate(measureLargeText);
           if (fit) Object.assign(data.layout ??= {}, fit);
         }
@@ -4297,7 +4330,7 @@ if (isMain) {
     process.exit(2);
   }
   const expected = positional[1] ? JSON.parse(await readFile(positional[1], 'utf8')) : null;
-  const widths = flag('widths', '390,1440').split(',').map(Number).filter(Boolean);
+  const widths = flag('widths', '320,390,1440').split(',').map(Number).filter(Boolean);
   const themes = flag('themes', args.includes('--dark') ? 'light,dark' : 'light').split(',').map((s) => s.trim()).filter(Boolean);
   const renders = await measureUrl({
     url: positional[0],

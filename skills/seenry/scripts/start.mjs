@@ -726,7 +726,7 @@ async function main(args) {
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
         : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
     'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Compare role colors on real states. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
-    'Render phone and desktop. Check wrapping at 320px with larger text. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+    'Render phone and desktop. Check wrapping at 320px with larger text. For local HTML, open the delivered file in Chromium and WebKit. Check actual font loads before measuring. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
@@ -761,7 +761,7 @@ async function main(args) {
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     if (decision) out.push(decision.lead, decision.phone);
     if (idea) out.push(idea);
-    if (interaction) out.push(interaction.choice, interaction.motion, interaction.verify, interaction.measure);
+    if (interaction) out.push(interaction.choice, interaction.layout, interaction.motion, interaction.verify, interaction.measure);
     if (brief) out.push('Check for this task',test);
     if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());

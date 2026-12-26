@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
- *  node audit_page.mjs <url | file.html> [--widths 1440,390] [--root body] [--components "[data-component]"]
+ *  node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
  *                      [--json report.json] [--shots dir] [--playwright /path/to/playwright/index.mjs] [--strict]
  *
  *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright; it is found in the
@@ -11,15 +11,16 @@ import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
+import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && args[i - 1] !== '--strict'));
-if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,390] [--json out.json] [--shots dir]'); process.exit(2); }
+if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
-const widths = flag('widths', '1440,390').split(',').map(Number).filter(Boolean);
+const widths = flag('widths', '1440,390,320').split(',').map(Number).filter(Boolean);
 
 async function loadPlaywright() {
   const explicit = flag('playwright', process.env.SEENRY_PLAYWRIGHT);
@@ -32,27 +33,47 @@ async function loadPlaywright() {
   process.exit(2);
 }
 
-const chromium = ((m) => m.chromium || m.default?.chromium)(await loadPlaywright());
-const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+const engine = flag('browser', 'chromium');
+if (!['chromium', 'webkit'].includes(engine)) throw new TypeError('Choose --browser chromium or webkit');
+const pw = await loadPlaywright();
+const browser = await (pw[engine] || pw.default?.[engine]).launch({
+  headless: true,
+  ...(engine === 'chromium' && process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})
+});
 const shots = flag('shots');
 if (shots) mkdirSync(shots, {recursive: true});
-const report = {url, widths: {}};
+const report = {url, engine, widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
     const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : 900}, deviceScaleFactor: 2});
     await page.goto(url, {waitUntil: 'networkidle'});
-    await page.evaluate(() => document.fonts && document.fonts.ready);
+    const missingFonts = await page.evaluate(async () => {
+      if (!document.fonts) return null;
+      await document.fonts.ready;
+      return [...document.fonts].filter(f => f.status === 'error').length;
+    });
     const options = {root: flag('root', 'body'), components: flag('components', '[data-component]')};
     const system = await page.evaluate(collectSystemAudit, {...options, base: 4});
     const optical = await page.evaluate(collectOpticalAudit, {root: options.root});
     if (shots) await page.screenshot({path: join(shots, `page-${width}.png`), fullPage: true});
-    report.widths[width] = {system, optical};
+    // Keep the ordinary capture intact. A font request can fail on file: even
+    // when its HTTP preview looks correct, particularly with cross-origin preloads.
+    const layout = await page.evaluate(measureLargeText);
+    report.widths[width] = {system, optical, missingFonts, layout};
     await page.close();
 
     const t = system.totals, lines = [], seen = new Map();
     lines.push(`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`);
     const issue = text => { if (seen.has(text)) { seen.set(text, seen.get(text) + 1); return; } seen.set(text, 1); problems++; lines.push('  ' + text); };
+    if (system.horizontalOverflow) issue('layout     Horizontal page overflow at the default size');
+    if (missingFonts) issue(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);
+    if (layout?.splitNumberCount) issue(`layout     Check ${layout.splitNumberCount} numbers split across lines`);
+    if (layout?.pairedControlWrapCount) issue(`layout     Check ${layout.pairedControlWrapCount} wrapped previous/next pairs`);
+    if (layout?.enlargedOverflowPx > 1) issue(`layout     ${layout.enlargedOverflowPx}px more overflow at double text size`);
+    if (layout?.enlargedClippedCount) issue(`layout     Check ${layout.enlargedClippedCount} clipped controls at double text size`);
+    if (layout?.enlargedSplitCount) issue(`layout     Inspect ${layout.enlargedSplitCount} split words at double text size`);
+    if (!layout || missingFonts === null) lines.push('  unchecked  Font loading or enlarged text could not be measured.');
     for (const o of system.offGrid.slice(0, 12)) issue(`off-grid   ${o.element} ${o.property} ${o.value}`);
     for (const n of system.nestedRadius) issue(`radius     ${n.child} r${n.childRadius} inside ${n.parent} r${n.parentRadius} (inset ${n.inset}) → r${n.expected}`);
     for (const w of system.wrappedControls) issue(`wrap       "${w.text}" wraps onto ${w.lines} lines`);

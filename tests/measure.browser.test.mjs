@@ -520,6 +520,62 @@ test('measureUrl verifies the intended result separately at each width and leave
   });
 });
 
+function componentCSS(selector) {
+  const guide = readFileSync(new URL('../skills/seenry-craft/references/components.md', import.meta.url), 'utf8');
+  const css = [...guide.matchAll(/```css\s+([\s\S]*?)```/g)].map(m => m[1]).find(s => s.includes(selector));
+  assert.ok(css, 'Missing example for ' + selector);
+  return css;
+}
+
+test('published choice rows move one focus cue with the arrow keys and retain the checked state', {skip}, async () => {
+  const css = componentCSS('.choice-row');
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage();
+    for (const forcedColors of ['none', 'active']) {
+      await page.emulateMedia({forcedColors});
+      await page.setContent(`<style>input:focus-visible {outline:2px solid red} ${css}</style>
+        <label class="choice-row"><input type="radio" name="size" checked>Small</label>
+        <label class="choice-row"><input type="radio" name="size">Large</label><button>Continue</button>`);
+      const outlines = () => page.locator('label, input').evaluateAll(nodes =>
+        nodes.map(el => getComputedStyle(el).outlineStyle !== 'none'));
+      const rows = page.locator('input');
+      await rows.first().click();
+      assert.deepEqual(await outlines(), [true, false, false, false]);
+      await page.keyboard.press('ArrowRight');
+      assert.deepEqual(await outlines(), [false, false, true, false]);
+      await page.keyboard.press('Tab');
+      assert.deepEqual(await outlines(), [false, false, false, false]);
+      assert.equal(await rows.last().isChecked(), true);
+    }
+  } finally { await browser.close(); }
+});
+
+test('published field CSS keeps one stable focus cue on invalid fields and in forced colors', {skip}, async () => {
+  const css = componentCSS('.field-control:focus-visible');
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage();
+    for (const forcedColors of ['none', 'active']) {
+      await page.emulateMedia({forcedColors});
+      await page.setContent(`<style>input {box-shadow:0 0 0 1px gray} ${css}</style>
+        <label>Email <input class="field-control" type="email" aria-invalid="true" aria-describedby="error"></label>
+        <span id="error">Enter your email address</span>`);
+      const field = page.locator('input');
+      const before = await field.boundingBox();
+      await page.keyboard.press('Tab');
+      assert.equal(await field.evaluate(el => el.matches(':focus-visible')), true);
+      assert.deepEqual(await field.boundingBox(), before);
+      await page.keyboard.press('Shift+Tab');
+      const report = await probeKeyboard(page);
+      assert.equal(report.visibleFocusCount, 1);
+      if (forcedColors === 'none') assert.equal(report.layeredFocusCount, 0);
+    }
+  } finally { await browser.close(); }
+});
+
 test('keyboard distinguishes a single wrapper focus cue from multiple field strokes and static elevation', {skip}, async () => {
   const {chromium} = await loadPlaywright(playwright);
   const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
@@ -592,7 +648,7 @@ test('a working filter can still move adjacent controls or stack dialogs on a ph
     const data = await measureUrl({url:base+'/inventory', widths:[390,1440], playwright, screenshots:false, outcomes:{task}});
     assert.deepEqual(data.map(r=>r.task), ['pass','pass']);
     assert.deepEqual(data.map(r=>r.interactivity), [
-      {selectionShiftCount:1,maxOpenDialogs:2,layeredFocusCount:1},
+      {selectionShiftCount:1,maxOpenDialogs:2,layeredFocusCount:1,enlargedTask:"pass"},
       {selectionShiftCount:0,maxOpenDialogs:1,dialogStepCount:1,layeredFocusCount:0}
     ]);
     assert.doesNotMatch(JSON.stringify(data), /Private input/);
@@ -690,4 +746,73 @@ test('sample contrast under lettering on static imagery and leave unsupported cr
     assert.doesNotMatch(JSON.stringify(r.color),/Read the scope|Mixed|#first|#last/);
     await assert.rejects(measureUrl({url:base,playwright,outcomes:{photoText:['p','p']}}),/distinct/);
   });
+});
+
+test('retained state is checked after a decision and after optional local reload', {skip}, async () => {
+  const markup = `<!doctype html><button>Resolve</button><output></output><span id="scope"></span>
+    <script>
+    const show = moved => {
+      document.querySelector('output').textContent = moved ? 'Empty' : 'Conflict';
+      document.querySelector('span').textContent = moved && (location.pathname === '/lost' ||
+        location.pathname === '/late' && sessionStorage.saved) ? 'All' : 'private-setting';
+    };
+    show(sessionStorage.saved);
+    document.querySelector('button').onclick = () => { show(true); sessionStorage.saved = '1'; };
+    </script>`;
+  const text = expected => ({selector:'output',property:'text',expected});
+  const item = {id:'move',control:'berth',before:[text('Conflict')],after:[text('Empty')],
+    actions:[{type:'click',selector:'button'}],afterReload:[text('Empty')],
+    keep:[{selector:'#scope',property:'text',expected:'private-setting'}]};
+  const task = {controls:['berth'],cases:[item]};
+  await withServer({'/good':markup,'/lost':markup,'/late':markup}, async base => {
+    for (const route of ['/good','/lost','/late']) {
+      const [r]=await measureUrl({url:base+route,widths:[320],playwright,screenshots:false,outcomes:{task}});
+      assert.equal(r.task,route==='/good'?'pass':'fail',route);
+      if(route==='/good')assert.equal(r.interactivity.enlargedTask,'pass');
+      assert.doesNotMatch(JSON.stringify(r),/private-setting/);
+    }
+    for (const key of ['keep','afterReload']) {
+      const bad={...task,cases:[{...item,[key]:[{selector:'output',property:'run',expected:'x'}]}]};
+      await assert.rejects(measureUrl({url:base,playwright,outcomes:{task:bad}}),/Unsupported assertion/);
+    }
+  });
+});
+
+test('a fitting page can have an overflowing sheet or an outcome that fails only with larger text', {skip}, async () => {
+  const page=`<!doctype html><style>
+    dialog {width:240px;padding:0;border:0}
+    div {width:10rem}
+    </style><button onclick="document.querySelector('dialog').showModal();
+      document.querySelector('output').textContent=location.pathname==='/wrong'&&parseFloat(getComputedStyle(document.documentElement).fontSize)>20?'Lost':'Ready'">Open</button>
+    <output>Waiting</output><dialog><div>Choice</div></dialog>`;
+  const text=expected=>({selector:'output',property:'text',expected});
+  const task={controls:['choose'],cases:[{control:'choose',id:'sheet',actions:[{type:'click',selector:'button'}],
+    before:[text('Waiting')],after:[text('Ready')]}]};
+  await withServer({'/panel':page,'/wrong':page}, async base=>{
+    for(const route of ['/panel','/wrong']){
+      const [r]=await measureUrl({url:base+route,widths:[320],playwright,screenshots:false,outcomes:{task}});
+      assert.equal(r.task,'pass');
+      assert.equal(r.interactivity.enlargedTask,route==='/wrong'?'fail':'pass');
+      assert.equal(r.interactivity.enlargedPanelOverflowPx,80);
+      assert.equal(r.layout.enlargedOverflowPx,0);
+      assert.equal(r.interactivity.panelOverflowPx,undefined);
+    }
+  });
+});
+
+test('file audit checks 320px, font requests and text growth separately from ordinary geometry', {skip}, () => {
+  const dir=mkdtempSync(join(tmpdir(),'seenry-file-'));
+  const file=join(dir,'index.html'),json=join(dir,'audit.json');
+  const audit=(...args)=>spawnSync(process.execPath,[resolve('skills/seenry/scripts/audit_page.mjs'),file,'--json',json,'--strict','--playwright',playwright,...args],{encoding:'utf8',timeout:30000});
+  writeFileSync(file,`<!doctype html><style>@font-face{font-family:Absent;src:url(missing.woff2)}
+    body{margin:0;font-family:Absent}p{width:11rem}</style><p>Pick a date</p>`);
+  const result=audit();
+  assert.equal(result.status,1,result.stderr);
+  const report=JSON.parse(readFileSync(json));
+  assert.equal(report.engine,'chromium');
+  assert.equal(report.widths[320].missingFonts,1);
+  assert.equal(report.widths[320].system.horizontalOverflow,false);
+  assert.equal(report.widths[320].layout.enlargedOverflowPx,32);
+  assert.equal(report.widths[390].layout.enlargedOverflowPx,0);
+  assert.notEqual(audit('--browser','unknown').status,0);
 });

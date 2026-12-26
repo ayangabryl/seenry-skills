@@ -28,6 +28,7 @@ try {
   <a class="pill" id="centered" href="#">Save changes</a>
   <a class="pill" id="low" href="#">Save changes</a>
   <div class="row" id="rowbad">${dot}<span>Status online</span></div>
+  <div class="row ok" id="stack">${dot}<div><div>Camera</div><div>Kit 01</div></div></div>
   <div class="row ok" id="rowok">${dot}<span>Status online</span></div>
   <div><h1 id="head">Hello there</h1><p>Body text below the headline</p></div>`);
   const r=await page.evaluate(collectOpticalAudit,{});
@@ -40,6 +41,7 @@ try {
   assert.ok(!r.controlText.some(x=>x.element==='#centered'&&x.issue.startsWith('label not centered')));
   assert.ok(r.iconText.some(x=>x.element==='#rowbad'));
   assert.ok(!r.iconText.some(x=>x.element==='#rowok'));
+  assert.ok(!r.iconText.some(x=>x.element==='#stack'),'do not align a two-line group to its first cap height');
   assert.ok(r.sideBearing.some(x=>x.element==='#head'&&x.inkOffset>1));
   console.log('Optical audit: triangle centering, label centering, icon-to-text and headline side bearing passed.');
 } finally { await browser.close(); }

@@ -245,3 +245,25 @@ test('first build explains the choice, transition and outcome for the requested 
   assert.equal(start('--options','video sales letter').interaction,undefined);
   assert.ok(start('--no-steps','video sales letter').interaction);
 });
+
+test('first drafts distinguish resource allocation, a short confirmation and product scale', () => {
+  const plan = brief => JSON.parse(run(['--json','--no-taste',brief]).stdout);
+  for (const topic of ['equipment scheduling','port vessel scheduling','crew conflicts','room assignments']) {
+    const result=plan(topic+' dashboard');
+    assert.equal(result.decision.kind,'allocation');
+    assert.match(result.decision.check,/filters.*Undo/);
+    assert.match(result.interaction.layout,/trigger/);
+  }
+  for (const topic of ['flower shop bouquets','florist selling bouquets by size']) {
+    const result=plan(topic);
+    assert.equal(result.decision.kind,'flowers');
+    assert.equal(result.interaction.kind,'product');
+    assert.match(result.decision.lead,/same scale/);
+  }
+  assert.equal(plan('crew scheduling settings dashboard').decision,undefined);
+  assert.equal(plan('social post scheduling dashboard').decision,undefined);
+  assert.equal(plan('software for flower shops').decision.kind,'software');
+  assert.equal(plan('flower shop newsletter signup').decision,undefined);
+  assert.match(plan('workshop video sales letter').interaction.layout,/compact review/);
+  assert.match(plan('guided hiking trips').interaction.layout,/short laptop/);
+});
