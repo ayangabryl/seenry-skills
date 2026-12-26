@@ -10,6 +10,15 @@ import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const script = resolve('skills/seenry/scripts/start.mjs');
 
+test('a visitor can save a plan, order a custom item or inspect a work without a subscription', () => {
+  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const lesson=start('A surf school website. Compare two lessons by price and save a plan.');
+  assert.equal(lesson.interaction.kind, 'landing');
+  assert.doesNotMatch(lesson.check, /billing/);
+  assert.equal(start('Store custom printed team shirts').interaction.kind, 'product');
+  assert.match(start('Create a virtual exhibition of Japanese woodblock prints').check, /same work/);
+});
+
 test('a new website connects its subject to two design choices without prescribing a layout', () => {
   const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
   const work=start('residential architects');

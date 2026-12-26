@@ -21,6 +21,10 @@ const rules = [
  ['app','operation',/\b(filter|sort|review|search|update|mark\w*|assign\w*|triage|record|retry|attribuer|marcar)\b.{0,75}\b(records?|status|assigned|owner|assign\w*|table|seated|tasks?|stock|submissions?|orders?|tickets?|save|retry|reviewer|envios|requests?|returns?|loans?)\b/]
 ];
 
+// A saved trip or lesson plan is not a subscription. Keep explicit billing
+// signals and the short surface aliases in sync between the CLI and director.
+export const pricingQuery = /^(?:plan|plans)$|\b(?:pricing|tiers?|billing page|(?:subscription|paid|monthly|annual|yearly|saas|membership|upgrade|compare|compare our|choose a|select a|change|upgrade your) plans?|plan (?:comparison|selector|picker|upgrade)|plans and pricing)\b/i;
+
 export function requestedText(brief) {
  return String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
