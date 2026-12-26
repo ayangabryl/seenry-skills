@@ -1,65 +1,35 @@
-# Empirical UX Science & First-Shot Consistency Handbook
+# Design decisions you can test
 
-Studio craft and cognitive usability are multiplicative, not interchangeable. Processing fluency ([Reber et al., 2004]) and rapid aesthetic impressions (**17–50 ms**, [Lindgaard et al., 2006; Tuch et al., 2012]) establish trust immediately, while the Aesthetic-Usability boundary ([Kurosu & Kashimura, 1995; Moran / NN/g, 2017]) proves one broken control, placeholder-only form, tiny mobile tap target, or unreadable wall of text shatters that halo on Shot 1.
+Start with the visitor’s goal and the uncertainty that could stop them. Name what you expect to help, compare it with a simpler version, then try the task. A browser can measure a moving button. It cannot tell you that people trust a brand. Report what you observed and leave untested behavioral claims open.
 
-Apply these empirical invariants on **Shot 1** before writing layout CSS or HTML.
+## Finding the same control again
 
-## 1. Fitts's Law & Mobile Thumb-Zone Ergonomics (`UX_TOUCH_TARGET`)
+People using magnification often rely on page edges and familiar landmarks. [W3C on consistent navigation](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html) concerns relative order. Use position as an additional product check.
 
-- **Empirical basis:** Fitts (1954) & MacKenzie (1992) Shannon law (`MT = a + b log2(D/W + 1)`); MIT Touch Lab adult fingertip pad (**8–10 mm**, ~44–48 CSS px); Steven Hoober (>1,300 observed users: **49%** one-handed, **~75%** thumb-driven); Apple HIG (`44×44pt`), Material (`48×48dp`), WCAG 2.2 SC 2.5.8 (`24×24px` AA) & SC 2.5.5 (`44×44px` AAA).
-- **Every `<= 480px` viewport (ALL archetypes — not just `mobile-app`):** Size interactive buttons, links, inputs, selects, and tabs to **`>= 44×44px`** hit boxes with **`>= 8px`** separation; place primary mobile action in lower thumb reach (`y >= 62%`) or sticky bottom chrome above safe-area insets.
-- **Desktop (`>= 1024px`):** Primary conversion CTA **`>= 44px`** tall; every standalone interactive control **`>= 24×24px`** (or 24px spacing clearance per WCAG 2.2 SC 2.5.8). Inline prose `<a>` inside `<p>` is exempt.
+- At the same viewport, navigate from a short page to a long one and Back. Compare the logo, navigation, page margins and next action after fonts load. Switch tabs, change the longest label, filter to zero results, open a sheet and dismiss it. Check focus and scroll restoration.
+- Test with a classic scrollbar and an overlay scrollbar. Put `scrollbar-gutter: stable` on the actual scroller, usually `html`. Keep the browser’s input, keyboard and forced-color behavior. If the project styles scrollbars, use a visible thumb on a contrasting track. Retest any scroll lock that also adds padding. Avoid a second offset.
+- If a browser ignores the gutter with a custom scrollbar, test `overflow-y: scroll` on a dedicated page scroller. Do not apply this blindly to an app shell, a body lock or every nested region. [MDN explains when space is reserved](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-gutter).
+- `UX_MOTION_CLS_SAFETY` covers layout stability and motion. Reserve dimensions for late content and check reduced motion. A clean load metric cannot detect a jump between two separate documents.
 
-## 2. Hick–Hyman Law, Von Restorff & Choice Overload (`UX_CHOICE_OVERLOAD`)
+## Choosing without losing context
 
-- **Empirical basis:** Hick (1952) & Hyman (1953) decision latency (`RT = a + b log2(n + 1)`); Iyengar & Lepper (2000, 6 vs 24 choices: **30%** vs **3%** conversion); Chernev, Böckenholt & Goodman (2015, 99-study meta-analysis); von Restorff (1933) isolation effect.
-- **Header navigation:** Cap top-level `<header>`/`<nav>` links at **`<= 6`** (`<= 3` on VSL, `3–5` mobile bottom tabs). Move secondary links to footer or disclosure. On phones (`<= 640px`), fold `>= 3` desktop nav links into a clean `Menu` button/drawer (`<= 3` items in mobile top bar) and keep `0` numbered `01 · / 01 /` eyebrows above headings.
-- **Hero CTA isolation:** Exactly **`1`** high-contrast solid primary CTA visible above the fold + max **`1`** quiet secondary action (ghost/hairline/text link). Never place 3+ competing solid buttons in Viewport 1.
-- **Pricing & cards:** Cap pricing at **`<= 3`** primary tiers (flat architectural ledger, subtle structural anchor — never carnival `Most popular` ribbons). Cap card/tile payload at **`3–5`** distinct data points (**Cowan, 2001**, `4 ± 1` working-memory chunks) with explicit outcome scent (**Pirolli & Card, 1999** — e.g. *"Compare Plans"*, never vague *"Explore"*).
+[Research on choice overload](https://myscp.onlinelibrary.wiley.com/doi/10.1016/j.jcps.2014.08.002) found that complexity, decision difficulty, uncertainty and the person’s goal affect the outcome. A count of links or tiers cannot establish overload.
 
-## 3. NN/g Eye-Tracking, 5-Second Clarity, Jakob's Law & Peak-End
+- For `UX_CHOICE_OVERLOAD`, try finding a known item and comparing unfamiliar options. Keep meaningful differences side by side. Group or disclose secondary choices only if doing so makes the task easier. Preserve selected values and an obvious route back.
+- For `UX_GESTALT_PROXIMITY`, hide the dividers. Check whether people could associate each price, unit and error with its item by spacing and alignment. Restore a boundary where grouping becomes ambiguous.
+- For `UX_FORM_NO_LABEL`, type a value, submit invalid data and recover. Keep the label, entered values, correction and focus visible. Error color alone cannot explain how to fix a field.
 
-- **5-Second Above-the-Fold Clarity (Fessenden / NN/g, 2018):** Visitors spend **57%** of viewing time above the fold and **74%** in the first two screenfuls. Viewport 1 must answer *(a) what this is, (b) who it serves, and (c) the single next action* without scrolling or buzzwords.
-- **Layer-Cake Scanning (NN/g, 2017/2019):** Write concrete, noun-led headings and 2–4 line paragraphs so eyes jump heading-to-heading instead of regressing into an F-shaped skim.
-- **Banner Blindness (Benway, 1998; NN/g):** Boxed promo strips and floating pills above `<h1>` are blind-spotted while adding clutter (`TIER3_ANNOUNCEMENT_PILL`).
-- **Faces, Numerals & Directional Cues (NN/g; Friesen & Kingstone, 1998; CXL):** Real portraits and authentic product photos earn fixation (decorative stock models are ignored); digits (`18 ms`, `312 teams`) halt scanning and boost factual credibility; gaze and layout vectors steer fixation toward the primary CTA.
-- **Jakob's Law (Nielsen, 2000) & Peak-End Rule (Kahneman et al., 1993):** Innovate in typography, color, media, and composition — never break native scroll, top-left home links, `<button>`/`<a>` semantics, or keyboard Escape/Tab/Enter. Deliver **one unmistakable craft peak** and **one dignified closing band** with clear confirmation states.
+## Deciding what deserves attention
 
-## 4. Baymard Form Usability (`UX_FORM_NO_LABEL`)
+[Research on irrelevant details in learning materials](https://eric.ed.gov/?id=EJ1263249) gives a reason to test distraction in explanatory content. Its findings do not predict a website’s conversion rate. Hide the illustration and name what the reader lost. Keep it if it clarifies structure, expresses the brief’s identity or shows something the visitor needs to judge. Drop a second rendering that merely repeats a photograph or paragraph. Check order, crop and legibility again after removal.
 
-- **Empirical basis:** Baymard Institute longitudinal benchmarks (**~70.19%** cart abandonment; 39–48% unexpected costs, 17–22% form friction); Matteo Penzo (2006) eye-tracking; Katie Sherwin / NN/g (2014) *"Placeholders in Form Fields Are Harmful"*.
-- **Visible top-aligned `<label for>` always:** Never ship placeholder-only `<input>`/`<textarea>`/`<select>` fields (exempt `type="search"` only when paired with `aria-label`). Top-aligned labels minimize eye saccades and prevent working-memory loss while typing.
-- **Single-column, `<= 7–8` visible fields:** Keep forms single-column (only coupled micro-pairs like `MM/YY + CVC` or `City / State / ZIP` share a row). Compress flows to `<= 8` visible fields per step (`1–4` for lead capture); mark optional/required consistently.
-- **Validation & risk reversal:** Validate on-blur (clear live while correcting) with `aria-invalid` + `aria-describedby`. Surface upfront pricing, billing cadence, and plain-spoken risk reversal (*"Cancel anytime · No credit card required"*) directly adjacent to the primary CTA.
+[Color research has important contextual and measurement limits](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2015.00368/full). Avoid universal claims about trust, urgency or taste based on hue. Compare a quiet palette with one derived from a material in the work. Use the same content, scale, lighting and states. Choose the version in which the intended subject and action are easiest to find. Record that as design judgment unless a user study tested it.
 
-## 5. Bringhurst Typography, Grids & APCA / WCAG 2.2 (`UX_READABILITY_MEASURE`)
+Check the real background and supported themes. Disable color mentally or inspect grayscale. Can selection, error, success and chart series still be told apart? Use text, shape, position or marking as needed. [W3C guidance on color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
 
-- **Reading measure & leading (Bringhurst, 1992; Dyson, 2004):** Clamp running body `<p>` prose to **`max-width: 65ch`** (`45–75ch`, warn `> 76ch`, fail `> 90ch`) and body `line-height: 1.45–1.65` (fail `< 1.25` on multi-line prose; display `>= 40px` sits tight at `0.92–1.10`).
-- **Optical tracking & numerics:** Tighten display (`>= 40px`) by `-0.02em` to `-0.045em`; open micro uppercase (`<= 13px`) by `+0.04em` to `+0.08em`; set `font-variant-numeric: tabular-nums` on prices, KPIs, and tables.
-- **Grid order (Müller-Brockmann, 1981):** Anchor asymmetry (`5/7`, `4/8`, `3/6/3`) onto shared 12-col desktop / 4-col mobile rails so scan entropy stays low while rhythm stays editorial.
-- **APCA polarity & WCAG 2.2 technical floors:** On dark matte obsidian (`#09090b–#121212`), temper body ink (`#e8e8ec–#f4f4f6`) to avoid optical halation while meeting WCAG 2.2 AA (`4.5:1` body, `3:1` large) and comfortable APCA `|Lc| >= 75`. Give **interactive control rims** (inputs, toggles, focus rings) `>= 3:1` non-text contrast (SC 1.4.11) and unobstructed `:focus-visible` outlines (SC 2.4.7 / 2.4.11).
+## Using the result
 
-## 6. Gestalt Proximity & Common Region (`UX_GESTALT_PROXIMITY`)
+- For `UX_TOUCH_TARGET`, operate the smallest control and its closest neighbor by touch and keyboard. Check the active area, spacing and real reach. Use the platform’s sizing guidance. WCAG has [minimum target size and exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+- For `UX_READABILITY_MEASURE`, read the longest real paragraph and a translated label at narrow widths and enlarged text. Check wrapping, contrast and whether the eye can find the next line. Adjust the column before shrinking type.
 
-- **Empirical basis:** Max Wertheimer (1923); Stephen Palmer (1992) Law of Common Region; Reber et al. (2004) Processing Fluency.
-- **Mathematical proximity rule:** Maintain `innerPadding < itemGap < groupGap`, with **outer section separation `>= 2×` inner card padding** (`proximityRatio >= 1.35`, blocker `< 1.0` on expressive desktop; alternating full-bleed color bands count inner section vertical padding). Keep label-to-input gap (`4–8px`) `<= 0.4×` inter-field gap (`16–24px`).
-- **Common Region restraint:** Cap boxed nesting at `0–1` depth; separate sibling regions with space or a tonal shift before adding borders.
-
-## 7. Doherty Threshold & Core Web Vitals (`UX_MOTION_CLS_SAFETY`)
-
-- **Empirical basis:** Doherty & Thadani (1982, `< 400 ms` flow loop); Nielsen (1993, `0.1s` instant / `1s` uninterrupted / `10s` attention ceiling); Core Web Vitals (**INP `<= 200 ms`**, **CLS `<= 0.1`**); WCAG 2.2 SC 2.3.3.
-- **Composite-only motion:** Animate only `transform`, `opacity`, and `clip-path` — never layout-thrashing `width`, `height`, `top`, `left`, `margin`, or `padding`.
-- **Tactile & vestibular safety:** Keep `:active` press (`scale(0.97)`) `<= 100ms`, declare `@media (prefers-reduced-motion: reduce)` across the project stylesheet union, and set explicit `width`/`height` attributes or `aspect-ratio` / fixed `inset: 0` cover frames on every `<img>`/`<video>` so **CLS ≈ 0**.
-
-## 8. Enforcement Map (Zero False Positives)
-
-| Gate Code | Static (`detect.mjs`) | Live DOM (`measure.mjs` + `review_board.mjs` + `design_review`) |
-| --- | --- | --- |
-| **`UX_CHOICE_OVERLOAD`** | — | `layout.navLinkCount > 6` (`> 3` VSL), `ux.mobileCrowdedNav` (`<= 480px`), `layout.aboveFoldPrimaryCtaVisible === false`, `ux.heroCompetingPrimaryCtas >= 2` (`>= 3` blocker) |
-| **`UX_FORM_NO_LABEL`** | Placeholder-only `<input>` without `<label for>` / wrapping `<label>` (exempt search w/ `aria-label`) | `ux.unlabeledInputsCount >= 1` (blocker), `ux.formMaxVisibleFields > 8` (warn) |
-| **`UX_TOUCH_TARGET`** | Mobile-app `< 44px` button check | **Every `width <= 480` render (all archetypes):** `mobile.touchTargetFailures >= 3` or `< 36px` (blocker; `1–2` warn, exempt inline `<p> <a>`); desktop `ux.desktopUndersizedControls >= 3` (warn) |
-| **`UX_READABILITY_MEASURE`** | — | `typography.bodyMeasureCh > 76` (`> 90` blocker), `typography.bodyLineHeight < 1.35` or `> 1.95` on multi-line `<p>` `>= 60` chars (`< 1.25` blocker) |
-| **`UX_MOTION_CLS_SAFETY`** | Project-wide `prefers-reduced-motion` union across CSS/HTML/JSX/TSX | `motion.layoutPropertyAnimations >= 1` or `!motion.respectsReducedMotion` (blocker), `ux.unsizedImagesCount >= 2` (warn, exempt `aspect-ratio` / `inset: 0` covers) |
-| **`UX_GESTALT_PROXIMITY`** | — | Expressive desktop `ux.proximityRatio < 1.35` (warn), `< 1.0` (blocker; measures section padding on touching color bands) |
-
-See [bans](bans.md) for the complete ban catalog and [design practices](design-practices.md) for visual craft rules.
+Treat the codes as inspection prompts. Give priority to an observed error, inaccessible state or failed task. Record the affected width, state and result. Never force extra images, colors or steps to improve a score.

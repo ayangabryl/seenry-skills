@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.2.1
+
+- Check the position of shared controls as a desktop scrollbar appears and disappears. Skip unsupported measurements and keep element details local.
+- Let the task justify each image. Compare a simpler version first and choose color by role using the real content. Remove minimum image counts from the marketing guidance.
+- Separate research findings from design preferences. Verify actual navigation, comparison and recovery before claiming an improvement.
+
 ## 10.2.0
 
 - Use consistent web icons and flag emoji and typed icon substitutes in controls for inspection. Keep content and mathematical notation intact.

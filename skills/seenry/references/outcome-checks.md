@@ -29,6 +29,12 @@ The optional `checks.json` is authored by the project. Use trusted selectors and
 
 Add `recovery` in the same format. Each group starts fresh at each width and theme. Cases within a group run in order. Check a real change to the same result property before and after. Select a dependent output separate from the control you operate. Allow asynchronous updates to settle in a project test if the fixture cannot do this. A click, animation, selected tab or unchanged assertion alone cannot establish completion. For asynchronous saves, cross-origin sign-in or server changes use your own integration tests. The local outcome probe restricts HTTP requests to same-origin reads.
 
+## Scrollbar changes
+
+At desktop widths of at least 1024px the local checker briefly switches the root between locked and scrollable after capture. It restores the inline style. `layout.scrollbarShiftPx` is the largest horizontal movement of a visible header or navigation control or main heading center, in CSS pixels. It contains no selectors or page content. A missing value means the case was unmeasured, for example with overlay scrollbars, an already locked or always scrolling root or no comparable anchors.
+
+Use this as a prompt to reproduce the issue. At one fixed viewport, compare the same controls on real short and long routes and Back, including empty results. Test scroll lock and release separately. Exercise classic scrollbars and overlay scrollbars. Keep the same page inset and focus. Check nested panels directly. A single local render cannot verify navigation. [Implementation and research](ux-science.md#finding-the-same-control-again).
+
 ## Before committing to a layout
 
 Use the longest actual label, a non-default choice and the real media dimensions in the first arrangement. Inspect the focal point at phone and desktop widths before writing secondary sections. For tools, follow a single record or measurement through a change. Keep its unit, identity and next action readable. A missing close reference is a reason to rely on project material. Use a cross-industry example only for the operation it demonstrates.

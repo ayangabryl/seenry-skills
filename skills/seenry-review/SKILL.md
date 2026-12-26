@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.0"
+  version: "10.2.1"
 ---
 
 # Seenry Review
@@ -64,6 +64,8 @@ Report what you can show: a measurement, a screenshot, a failing check, a rule w
    - **Material and anchors.** Real images, icons and data, or placeholders? Does every element align to an edge or center line of another, or do some float? Is there one dominant element and one detail layer?
    - **Layout.** Shared content edges, section rhythm, grouping (2x rule), reading order, phone reflow.
    - **Type.** Compare actual weights, sizes and families across matching labels and controls, including changed states. Look at display tracking, line length and wrapping. Inspect [type and separators](../seenry/references/outcome-checks.md#type-and-separators). Flag a redundant distinction only when you can show it. Keep necessary boundaries, state cues and supplied words.
+   - **Continuity.** Check [scrollbar changes](../seenry/references/outcome-checks.md#scrollbar-changes) between unequal page heights, during filtering and when locking scroll. Compare the same controls at the same width.
+   - **Attention.** Remove each optional illustration in a local comparison. State what it helped the visitor see or do. Keep an image that carries the identity or clarifies the decision. Cut filler even if a score prefers it.
    - **Color and surface.** Accent area and roles, contrast, elevation choices, radius family and concentricity.
    - **Components and states.** Hover, focus, active, disabled, loading, empty, error, overflow. Hover changes colour only and press is a small scale on real controls; a hover lift, scale or new shadow, or a heavy pressed style, is a finding unless the person asked for it ([design practices](../seenry/references/design-practices.md#hover-and-press)).
    - **Content.** Specific or generic copy, realistic data, claims with proof.

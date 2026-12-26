@@ -1,19 +1,19 @@
 # Otherkind Concept, Soul & Bespoke Artifact Playbook (Seenry v10.0 / v11.0 Engine)
 
-Breaks the repetitive single-spine agency brochure (`Hero + 2 CTAs → Obsidian interactive widget → About → 2-col Contact Form → Obsidian giant colophon`) by giving every brand, landing, and editorial build **1 of 6 radically distinct Cultural Concepts**, **>= 1 genuine interactive Signature Craft Toy**, **1 of 6 varied Closing Grammars**, and **0→1 human founder copy** — modeled directly on *Otherkind* (`otherkind.design` + Cloudflare Workers case study), *Teenage Engineering*, *Stripe Press*, *Cargo*, and *Pentagram*.
+Use this collection when exploring a brand or editorial idea. Each composition, tool and closing example is optional. Keep the brief and existing product in charge. Remove anything that competes with the work or delays the next action.
 
 ## 1. Archetype Scope Law (Zero Collateral Damage to Product UI)
 
 | Surface Class | Archetypes | Rule |
 | --- | --- | --- |
-| **Brand, Landing & Editorial Surfaces** | `landing`, `marketing`, `studio`, `ecommerce`, `vsl` | Commit to **1 of 6 `CULTURAL_CONCEPTS`**, ship **`>= 1` genuine interactive `SIGNATURE_CRAFT_TOYS`**, end with **1 of 6 `CLOSING_GRAMMARS`**, and obey `COPY_VOICE_PROTOCOL`. |
+| **Brand, Landing & Editorial Surfaces** | `landing`, `marketing`, `studio`, `ecommerce`, `vsl` | Compare `CULTURAL_CONCEPTS` and `CLOSING_GRAMMARS` only when helpful. Use `SIGNATURE_CRAFT_TOYS` if they help someone inspect or change the subject. Respect supplied copy and `COPY_VOICE_PROTOCOL`. |
 | **Exempt Product UI & Native Mobile** | `crm`, `dashboard`, `docs`, `mobile-app`, `pricing`, `component` | **EXEMPT (`null`).** Keep Linear / Attio / ElevenLabs / iOS 26 HIG workspace ergonomics (`18–28px` headers, calm density, `0` resting card shadows). Never force editorial concepts, custom reticle cursors, or brochure checks onto software tools. |
 
 ## 2. The 6 Radically Distinct Cultural Concept Architectures (`CULTURAL_CONCEPTS`)
 
 These sit cleanly above the 5 [Iconic Hero Blueprints](iconic-direction.md) so no two unrelated briefs collapse into the same 5-section brochure template.
 
-| # | Concept ID (`CULTURAL_CONCEPT_IDS`) | `hero.conceptMode` | Cultural Reference | Core Architectural Anatomy | Required Craft Toy (`>= 1`) | Default Closing Grammars |
+| # | Concept ID (`CULTURAL_CONCEPT_IDS`) | `hero.conceptMode` | Cultural Reference | Core Architectural Anatomy | Optional interaction | Possible closing |
 | :-: | --- | --- | --- | --- | --- | --- |
 | 1 | **`quiet-monograph-column`** | `'quiet-monograph'` | Otherkind homepage / archival studio | Centered `452–540px` single column on quiet paper (`#f7f7f7`/`#f5f4f0`); **0 top navbar**, **0 hero CTA buttons**, **0 dark bands**, **0 contact form**, **0 giant colophon**; deliberate `1.0×–1.4×` monoscale (`14px`, `500` vs `400`, `#262626` vs `#737373`) + 1 colossal interactive inline SVG wordmark; dotted-underline inline links; `20px` shadowless cards; `50–120` total body words; fixed `48px` bottom utility/clock dock. | `bezier-wordmark-inspector`, `live-timezone-dock` *(opt. `dithered-portrait-grid`, `coordinate-reticle-cursor`)* | `fixed-bottom-timezone-dock`, `direct-mailto-whisper` |
 | 2 | **`radiant-pigment-showcase`** | `'radiant-pigment'` | Otherkind Cloudflare Workers / Stripe Press / Daybreak | Single committed radiant brand pigment stage (`OKLCH C >= 0.08`, `L 0.22–0.80`; burnt signal orange `#f05a1a`, Klein blue `#0038d1`, botanical emerald `#0e6b4e`, deep amaranth `#8f1d41` — never `#f5f4f0` warm-stone spec-sheet); live 60fps interactive Canvas2D 4×4 Bayer-halftone 3D object or atmospheric field; shadowless tactile frame; 1-line founder statements (`<= 12w`); single-action dispatch strip. | `procedural-halftone-canvas` *(opt. `coordinate-reticle-cursor`)* | `single-command-dispatch-strip`, `minimal-colophon-line` |
@@ -60,7 +60,7 @@ On `ICONIC_SURFACE_ARCHETYPES`, route by explicit cue → zero-photo fallback �
 
 ## 3. All 6 Copy-Pasteable Signature Craft Toys (`SIGNATURE_CRAFT_TOYS`)
 
-Every brand/landing/editorial build MUST ship **`>= 1` genuine interactive craft toy**. Zero decorative dead shells: every toy mutates real DOM/canvas state, animates strictly GPU-composited properties (`transform`, `opacity`, `clip-path`), obeys `prefers-reduced-motion`, and degrades cleanly on `390px` touch viewports.
+An interaction earns its place when a visitor can learn or do something useful with it. Try the version without it. Do not attach an inspector, clock, cursor effect or decorative drawing to meet a quota. For a relevant interaction, support keyboard, touch and `prefers-reduced-motion` and verify the resulting state.
 
 ### Toy 1: `bezier-wordmark-inspector`
 Colossal inline SVG wordmark (`>= 140×36px`) exposing Illustrator/Figma Bezier anchor squares, tangent handles, and live `X:XXX Y:YYY` readout on hover, focus, or tap.

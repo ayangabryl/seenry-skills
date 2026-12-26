@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.0"
+  version: "10.2.1"
 ---
 
 # Seenry Identity
@@ -49,6 +49,7 @@ When building directly in code, keep this decision proportional to the change. A
 2. **Test the type.** Use the project’s loaded fonts first. For a new identity, use the [type catalog](references/type.md) for options. Verify licensing, weights, glyph coverage, fallback widths and numerals. One family can serve several roles.
 3. **Set the hierarchy in context.** On a landing page, compare the actual headline against its supporting image and action. In an app, make the selected record easy to scan. Adjust line length, leading, weight and tracking at narrow widths and increased text size.
 4. **Check color on real material.** Derive roles from existing tokens or a specific source. Compare active, focused, disabled, error and selected states side by side in every supported theme. Preserve non-color cues and measure contrast on the actual background.
+5. **Test the choice.** Hold layout and content fixed. Compare the existing or neutral ground against one palette grounded in the work. Check what gets attention first at phone size. If the subject already supplies strong color, try quieter controls. Give the accent one recognizable job. Never infer trust or urgency from a hue alone. [Research and limits](../seenry/references/ux-science.md).
 
 ## Workflow (Canvas options & full brand studies)
 

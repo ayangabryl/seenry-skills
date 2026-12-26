@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.0"
+  version: "10.2.1"
 ---
 
 # Seenry Craft
@@ -80,7 +80,7 @@ A card of radius 16 with 8px padding holds a child of radius 8. The same radius 
 ## Color is roles, not swatches
 
 - Components use role tokens (`--color-text-secondary`, `--color-bg-surface`), never a raw value or a hue name.
-- Neutrals share one hue. Three text levels, two or three surface steps, one rule color.
+- Use the fewest text and surface roles that make the intended differences legible. Derive new colors from the work. Do not force a tinted background.
 - One accent, used only for the primary action, selection and focus. One color carries one meaning across the product.
 - Exactly one filled action per view. The color goes on the background, not the label.
 - Body text measures 4.5:1 on the surface it renders on; large text and control edges 3:1. Measure it; never estimate.
@@ -98,6 +98,7 @@ One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only 
 - Keep keyboard focus visible at 3:1 contrast. Put one indicator on the field or its wrapper. Replace a redundant border on focus, keep separate controls like password reveal distinct and check the invalid state and forced colors. Never suppress a native indicator without a visible replacement.
 - A hit area is at least 44×44px on touch and 24×24px with a pointer. Grow it with padding or a pseudo-element, never by enlarging the visual.
 - A scrollable dialog, drawer or menu sets `overscroll-behavior: contain`.
+- Compare the same anchors on a short route, a long route, Back, empty results and a scroll lock. Use `scrollbar-gutter: stable` on the actual scroller. Test classic and overlay scrollbars. Keep one compensation method. [Check positions](../seenry/references/outcome-checks.md#scrollbar-changes).
 - `transition` names its properties. Never `transition: all`.
 - Motion decisions, curves and durations belong to `seenry-motion`.
 
