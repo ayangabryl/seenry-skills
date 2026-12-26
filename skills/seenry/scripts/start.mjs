@@ -14,8 +14,8 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
-import {firstPass,websiteIdea} from './first-pass.mjs';
-import {intent,buildMode} from './intent.mjs';
+import {firstPass,websiteIdea,interactionPlan,firstBuild} from './first-pass.mjs';
+import {intent,buildMode,requestedText,pagePurpose} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -558,9 +558,11 @@ export function resolveStudioLineage(archetype = 'landing', brief = '', dials = 
 
 /** Detect one of Seenry v7.0's 10 first-class archetypes deterministically from brief text. */
 export function detectArchetype(brief) {
-  const t = String(brief || '').toLowerCase();
+  const t = requestedText(brief);
+  const purpose = pagePurpose(t);
+  if (purpose) return purpose;
   if (!t.trim()) return 'landing';
-  if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel|lead magnet)\b/.test(t)) return 'vsl';
+  if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel)\b/.test(t)) return 'vsl';
   if (/\b(pricing|plans?|tiers?|billing page|subscription plans?|compare plans?|checkout|payment form|order summary)\b/.test(t) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
   if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
   if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
@@ -730,10 +732,18 @@ async function main(args) {
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
   if (!slug && !args.includes('--studio')) {
-    const decision = edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
-    const idea = !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+    const subject = requestedText(brief);
+    const account = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
+      && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
+    const decision = account || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+    const interaction = !account && !edit && action === 'build' && brief ? interactionPlan({
+      archetype, journey:visitor.journey, kind:decision?.kind,
+      settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
+    }) : null;
+    if (interaction && plan.length) plan[0] += ' ' + firstBuild;
+    const idea = !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
-    const test = decision?.check || {
+    const test = account ? 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.' : decision?.check || {
       pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
       dashboard:'Find an exception, filter the actual records and return without losing the selection.',
       crm:'Edit one record, verify persistence and recover from a failed save.',
@@ -741,9 +751,9 @@ async function main(args) {
       docs:'Run a verified example in a fixture and compare the result to the instructions.',
       'mobile-app':'Try large text, interruption and return with the keyboard open.',
       studio:'Open a real project. Verify that its images, captions and contact path work.',
-      vsl:'Check playback, captions and access to the offer without playback.'
+      vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),check:test,steps:plan,mode:projectMode()};
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction} : {}),check:test,steps:plan,mode:projectMode()};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
@@ -751,6 +761,7 @@ async function main(args) {
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     if (decision) out.push(decision.lead, decision.phone);
     if (idea) out.push(idea);
+    if (interaction) out.push(interaction.choice, interaction.motion, interaction.verify, interaction.measure);
     if (brief) out.push('Check for this task',test);
     if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());

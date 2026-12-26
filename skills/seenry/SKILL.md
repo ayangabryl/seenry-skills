@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.2.1"
+  version: "10.3.0"
 ---
 
 # Seenry
@@ -15,11 +15,11 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 ## The loop: taste, idea, one build, one check, one repair
 
-1. **Taste first.** Read the brief, nearby components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Use saved preferences where the request and project leave a choice. Continue if none exist.
+1. **Taste first.** Read the brief, components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Apply saved preferences where relevant.
 2. **Inspect before choosing.** Open up to three relevant captures full size, loved ones first. Check subject, task, state, missing media and crop. Keep one useful decision from each. A rating or AI note proves nothing. Skip weak matches, even if none remain. [Reference guide](references/level-bar.md).
-3. **Decide before styling.** Use the returned task or `node scripts/start.mjs "<brief>"`. Compare two arrangements with real content and the longest label. On websites, carry one specific idea through the opening and next action. Check recognition without the logo.
-4. **Build once.** Preserve project components. Compare role colors on real content. Hide illustrations and keep only those that explain something or define the identity. Never add art for a quota.
-5. **Check once.** Render 320px, 390px and 1440px in supported themes. Check keyboard, selection, recovery and destination. Compare shared navigation across short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Disclose gaps.
+3. **Decide before styling.** Read the task and `interaction` from `design_direction` or `node scripts/start.mjs "<brief>"`. Compare two arrangements with real content. Carry one idea through the opening and next action. Check recognition without the logo.
+4. **Build once.** Preserve project components. Plan the result and return focus first. Keep actions usable during motion. Check color on the real crop. Hide illustrations and keep only useful or distinctive ones.
+5. **Check once.** Render 320px, 390px and 1440px in supported themes. Test keyboard, selection, destination, interruption and recovery. Compare shared navigation across short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Disclose gaps.
 6. **Repair once.** Fix demonstrated faults, rerun affected checks, disclose gaps. Never rebuild to improve a grade.
 
 **Optional study.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are examples. Use `start.mjs --studio` only when exploring styles. Treat `detect.mjs` findings as prompts to inspect.
@@ -29,8 +29,8 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 ## Practical checks ([UX Science](references/ux-science.md))
 
 - Use consistent SVG icons on web controls. Avoid emoji and typed symbols.
-- Test long labels at larger text sizes. Check contrast, tap areas and persistent labels. Tab into valid and invalid fields. Give the field or its wrapper one clear focus indicator. Test the clear button separately.
-- Check empty, loading, error and reduced-motion states. Use research to identify a decision to test. Avoid universal color claims.
+- Enlarge long labels. Check contrast, hit areas and persistent labels. Tab through fields and errors. Keep one focus indicator, including after arrow keys. Test clear separately.
+- Check empty, loading, error and reduced-motion states. [Test the decision](references/ux-science.md#test-the-decision-before-styling). Never infer conversion from a mockup.
 - [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface). Try inline editing before a dialog. Avoid detail-to-edit dialog chains. Compare an anchored menu on desktop with a bottom sheet for grouped phone filters. Check Back, focus, stable targets and reload. Keep private values out of links.
 - Compare rendered type roles across screens, controls and dialogs. Reuse project styles. Start new work with regular and emphasis.
 - Read new subtitles aloud. Use a direct sentence. Skip em dashes and lines beside labels. Preserve supplied wording. Hide section dividers and keep only those needed to scan, group or show state. Check [type and separators](references/outcome-checks.md#type-and-separators) before handoff.

@@ -3,8 +3,9 @@
 > **Primary [Studio Lineages](../studio-lineages.md):** `spatial-craft-product` (default: B2B/consumer SaaS, payments, AI software) · `precision-obsidian-tool` (dark devtools, APIs, CLI, security) · `editorial-brand-craft` (warm consumer/creative apps) · `swiss-architectural-grid` (**ONLY** explicit industrial hardware/metrology/audio instruments!) · `kinetic-typographic-poster` (creative launches, type tools).
 > **Routing Note:** Pure brand campaigns, physical lifestyle launches, and emotional storytelling sites route to [marketing.md](marketing.md) (`marketing` archetype).
 
-## 1. Job & Mental Model
-Orient a skeptical buyer in 3 seconds on *what this product does, who it serves, and why it works better* using **one unforgettable, domain-locked interactive product artifact or commissioned visual** and varied editorial pacing — NEVER the Level-2 v0/Tailwind conveyor belt (hero pill → timid 44px H1 → macOS `•••` window → tinted icon-square bento → `Most popular` pricing cards) and NEVER Tier-4 warm-stone `#F5F4F0` + vermilion `#E8491D` + procedural `<canvas>` oscilloscope cosplay!
+## 1. Start with the decision
+
+What did visitors come to resolve? Use their entry point to choose a specific claim, the material that supports it and a next action with an accurate label. Keep the action usable on first paint. Compare the real phone crop, the no-image state and the destination. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success. The following design examples are optional. Adapt them to the project.
 
 ## 2. Taste Dial Calibration (`Var 3 · Warm 3 · Art 3 · Den 3 · Mot 2`)
 

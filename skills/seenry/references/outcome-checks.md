@@ -76,3 +76,37 @@ For a view intended to be shareable, reload it and open its link in a fresh tab.
 ## Report
 
 Use `design_review` with measured counts and `task`, `recovery` and `media` for each width. Use `pass` or `fail` only for observed results. Leave missing tests `unchecked`. Use `not_applicable` when a check has no role. Unresolved fragments can be handled by scripts, so follow them before reporting a fault. Verify media crops, videos and background images yourself. Keep the brief, URLs, selectors, fixture values and raw traces local. Share only check results.
+
+## Before the first implementation
+
+Choose the expected destination and what must survive Back. Plan for the photographed subject, the longest complete word, a real selection and a failed request. Place manual line-break opportunities in machine paths at separators, for example `/hooks/<wbr>warehouse`. Keep visible words in a control's [accessible name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html). Give keyboard focus one clear indicator including after an arrow changes a radio option. A wrapper using `:focus-within` can own it. Verify in WebKit as well as Chromium. Preserve a visible indicator in forced colors.
+
+Compare actual pointer targets and spacing. [WCAG 2.2 target size minimum](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) uses 24 CSS pixels with exceptions, including spacing. The [enhanced target](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) uses 44 CSS pixels with its own exceptions. Prefer generous hit areas for touch.
+
+## Optional checks on a local fixture
+
+Add these groups alongside `task` and `recovery` in the local `--outcomes` file. Omit groups that do not apply. The following example assumes a reversible details toggle inside a persistent container, and a static headline over a photograph.
+
+```json
+{
+  "photoText": ["#cover h1"],
+  "motion": {
+    "trigger": "#details",
+    "scope": "#offer",
+    "reverse": "repeat",
+    "before": [{"selector":"#details","property":"attribute","name":"aria-expanded","expected":"false"}],
+    "after": [{"selector":"#details","property":"attribute","name":"aria-expanded","expected":"true"}],
+    "restored": [{"selector":"#details","property":"attribute","name":"aria-expanded","expected":"false"}]
+  }
+}
+```
+
+**Motion.** Choose a safe reversible control. Never point a repeat at payment, submission or deletion. Use `Escape` instead of `repeat` for a dismissible surface. Assert one property that changes and returns. Include dependent content and expected focus as needed. The probe checks the opening state after a frame, reverses without waiting for the animation and checks the return after finite animations settle. It runs on fresh local pages with normal and reduced motion. Scope the animation to one persistent container. Avoid unrelated loops and transitions.
+
+`motion.reversal` and `motion.reducedReversal` are pass, fail or unchecked. `motion.reversedWhileMoving` reports whether a finite transition was active at the reversing input. False can be appropriate for an instant control. A pass without motion does not demonstrate interruption. `motion.reducedTravel` flags sampled transform or filter changes for inspection. These checks cannot cover canvas motion, all races or every custom gesture. Try multiple speeds and keyboard input. Confirm the task independently.
+
+**Back.** In the actions of a task or recovery case, follow a URL-changing local navigation with `{"type":"back"}`. In its after list add `{"selector":"#add","property":"focused","expected":true}` alongside the expected changed result. Check a single invoking control or useful successor. `interactivity.focusReturnFailures` counts missed affirmative focus assertions. Focus alone cannot prove the business result.
+
+**Photo contrast.** Plain CSS colors cannot resolve every image. Inspect `color.photoTextCandidates` when present. Provide up to eight unique selectors for visible, stationary, opaque text with a single color and no nested elements other than line breaks. The checker temporarily changes glyph fill, samples the background under the lettering and restores inline styling. It uses [4.5 to 1 for normal text or 3 to 1 for large text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Check each actual crop and theme. `color.photoTextFailures` counts targets with sampled low contrast. `color.photoTextUnchecked` counts unavailable or unstable samples. Inspect those manually, including text on video. A passing sample covers only those selectors in the measured state.
+
+Send only numeric counts, booleans and status values to `design_review`. Keep the local file, selectors, private values, pixels and failure details local.

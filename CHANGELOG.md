@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.3.0
+
+- Plan the visitor’s choice, feedback, recovery and success measure before layout. Landing pages, video offers, product choices and operational dashboards share the same guidance in the CLI and hosted direction.
+- Add optional local checks for text over images, returning focus after browser Back and reversing a control in normal and reduced motion. Unsupported or untested states stay explicit.
+- Separate testable UX hypotheses from evidence of conversion. Make the written offer available without video and verify the same terms at the destination.
+
 ## 10.2.1
 
 - Check the position of shared controls as a desktop scrollbar appears and disappears. Skip unsupported measurements and keep element details local.

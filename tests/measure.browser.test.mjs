@@ -613,3 +613,81 @@ test('self-changes and unchanged assertions cannot prove an outcome',()=>{
   assert.equal(outcomeStatus(scenario('#total','text',undefined,'year')),'unchecked');
   assert.equal(outcomeStatus(scenario('#continue','attribute','href','month')),'pass');
 });
+
+test('test the reverse input during normal motion and the same state in reduced motion', {skip}, async () => {
+  const expanded = expected => ({selector:'button',property:'attribute',name:'aria-expanded',expected});
+  const motion = {scope:'main',trigger:'button',reverse:'repeat',before:[expanded('false')],
+    after:[expanded('true')],restored:[expanded('false')]};
+  const fixture = `<!doctype html><main>
+    <button aria-expanded="false">Details</button><div>Service terms</div></main>
+    <style>div{transition:transform .75s linear} [aria-expanded=true]+div{transform:translateY(10px)}
+      @media(prefers-reduced-motion:reduce){div{transition:none}}</style>
+    <script>
+      const b=document.querySelector('button');
+      b.onclick=()=>{
+        if(location.pathname==='/stuck' && b.ariaExpanded==='true' && matchMedia('(prefers-reduced-motion:no-preference)').matches)return;
+        b.ariaExpanded=String(b.ariaExpanded!=='true');
+      }
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){ b.ariaExpanded='false'; b.focus() }
+      });
+    </script>`;
+  await withServer({'/toggle':fixture,'/stuck':fixture},async base=>{
+    const run=async (route,change={})=>(await measureUrl({url:base+route,widths:[390],playwright,screenshots:false,outcomes:{motion:{...motion,...change}}}))[0];
+    const good=await run('/toggle');
+    assert.equal(good.motion.reversal,'pass');
+    assert.equal(good.motion.reducedReversal,'pass');
+    assert.equal(good.motion.reducedTravel,false);
+    assert.equal(good.motion.reversedWhileMoving,true);
+    assert.equal(good.task,'unchecked');
+    const broken=await run('/stuck');
+    assert.equal(broken.motion.reversal,'fail');
+    assert.equal(broken.motion.reducedReversal,'pass');
+    const dismissed=await run('/toggle',{reverse:'Escape',restored:[expanded('false'),
+      {selector:'button',property:'focused',expected:true}]});
+    assert.equal(dismissed.motion.reversal,'pass');
+    assert.equal(dismissed.motion.reducedReversal,'pass');
+    const absent=await run('/toggle',{scope:'#missing'});
+    assert.equal(absent.motion.reversal,'unchecked');
+    await assert.rejects(run('/toggle',{after:motion.before}),/changes and returns/);
+  });
+});
+
+test('a real history entry must restore its trigger as well as the selected value', {skip}, async () => {
+  const count = expected => ({selector:'output', property:'text', expected});
+  const markup=`<!doctype html><button id="go">Choose</button><output>0</output><h1 tabindex="-1">Bag</h1>
+    <script>
+      const trigger = document.querySelector('button');
+      trigger.onclick = () => {
+        document.querySelector('output').textContent='1';
+        location.hash='bag';
+        document.querySelector('h1').focus();
+      };
+      window.addEventListener('hashchange',()=>{ if(!location.hash && location.pathname==='/good')trigger.focus() });
+    </script>`;
+  const task={controls:['join'],cases:[{control:'join',id:'select',actions:[{type:'click',selector:'#go'},{type:'back'}],
+    before:[count('0')],after:[count('1'),{selector:'#go',property:'focused',expected:true}]}]};
+  await withServer({'/good':markup,'/bad':markup},async base=>{
+    for(const route of ['/good','/bad']){
+      const [r]=await measureUrl({url:base+route,widths:[390],playwright,screenshots:false,outcomes:{task}});
+      assert.equal(r.interactivity.focusReturnFailures,route==='/bad'?1:0);
+      assert.equal(r.task,route==='/bad'?'fail':'pass');
+    }
+  });
+  const focus=actual=>({selector:'button',property:'focused',actual});
+  assert.equal(outcomeStatus({status:'passed',cases:[{actions:[{action:{type:'back'}}],before:[focus(false)],after:[focus(true)]}]}),'unchecked');
+});
+
+test('sample contrast under lettering on static imagery and leave unsupported crops unchecked', {skip}, async () => {
+  const markup=`<!doctype html><style>
+  body{margin:0;background:#fff} main{background-image:linear-gradient(#000,#fff);color:white}
+  p{margin:0;font:24px/2 Arial} #last{padding-top:150px}
+  </style><main><p id="first">Read the scope</p><p id="last">Read the scope</p><b><span>Mixed</span> type</b></main>`;
+  await withServer({'/':markup},async base=>{
+    const [r]=await measureUrl({url:base,widths:[390],playwright,screenshots:false,outcomes:{photoText:['#first','#last','b','#missing']}});
+    assert.equal(r.color.photoTextFailures,1);
+    assert.equal(r.color.photoTextUnchecked,2);
+    assert.doesNotMatch(JSON.stringify(r.color),/Read the scope|Mixed|#first|#last/);
+    await assert.rejects(measureUrl({url:base,playwright,outcomes:{photoText:['p','p']}}),/distinct/);
+  });
+});

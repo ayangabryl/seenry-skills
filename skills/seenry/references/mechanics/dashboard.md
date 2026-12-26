@@ -2,8 +2,9 @@
 
 > **Primary [Studio Lineages](../studio-lineages.md):** `sculptural-gallery` (calm light fintech, treasury, AI workspaces — ElevenLabs / Mercury / Family lineage) · `precision-obsidian-tool` (dark ops, devtools, SRE, issue trackers — Linear / Midday) · `swiss-architectural-grid` (industrial telemetry, scientific, customs ledgers).
 
-## 1. Job & Mental Model
-Help a signed-in operator inspect live state, spot exceptions immediately, slice records at `0ms`, and authorize high-stakes actions with zero visual fatigue. Open on a **unified monolithic workspace sheet (`36–52%` whitespace)** — NEVER a marketing hero and NEVER a Shadcn/Tremor card-soup template (4-up tinted icon-in-square KPI cards + fat lilac ECharts bars + 4-color Tremor donut + card-inside-card approval boxes with bright green `✓ Approve` slabs).
+## 1. Start with the decision
+
+What decision changes if this value is wrong? Keep the unit, selected range, comparison and source together. Preserve the selected row through detail and Back. Never animate the data into view on every filter. Ignore older replies and update related summaries and rows together. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success. The following design examples are optional. Adapt them to the project.
 
 ## 2. Simplicity ↔ Richness Dial Calibration
 

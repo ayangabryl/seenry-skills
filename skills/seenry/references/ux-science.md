@@ -33,3 +33,21 @@ Check the real background and supported themes. Disable color mentally or inspec
 - For `UX_READABILITY_MEASURE`, read the longest real paragraph and a translated label at narrow widths and enlarged text. Check wrapping, contrast and whether the eye can find the next line. Adjust the column before shrinking type.
 
 Treat the codes as inspection prompts. Give priority to an observed error, inaccessible state or failed task. Record the affected width, state and result. Never force extra images, colors or steps to improve a score.
+
+## Test the decision before styling
+
+Read the `interaction` plan in `design_direction` or `start.mjs`. Identify the visitor, the choice they can make, the unknown that could change it and the observable result. Use evidence the project actually has. If a term is missing, name the gap. Never invent a price, guarantee, testimonial, countdown or demand signal.
+
+| Surface | Uncertainty to remove | First small test | Result to check |
+| --- | --- | --- | --- |
+| Landing page | “Does this do what I came for, and what am I agreeing to?” | Keep the entry promise, relevant evidence and actual cost or time together. Try a specific action such as “See available dates” when it opens a calendar. | Ask someone to predict where the action leads. Follow it. Check the selected item, total, terms and a recovery path. |
+| Video sales letter | “Do I need to watch to learn the terms?” | Give the demonstration and written summary equal access to the offer. Start on user input. Keep a transcript, captions and a stable route to terms. | Try blocked playback, seeking, muted playback, pause, resume and a return visit. Reach the same offer and complete the same local handoff from either route. |
+| Dashboard | “What changed, compared with what, and what can I do?” | Give one exception its baseline, units, time window and source. Keep the comparison visible during inspection. | Ask for a decision on a real record. Reverse a filter before its response arrives. Check the range, rows, total, focus and recovery from empty or stale data. |
+
+These are hypotheses. [Information scent](https://www.nngroup.com/articles/information-scent/) explains why the words and nearby evidence matter for predicting a destination. [GOV.UK start pages](https://design-system.service.gov.uk/patterns/start-using-a-service/) show how to put likely prerequisites, time and cost before commitment. [Research on spatial contiguity](https://eric.ed.gov/?id=EJ1186641) concerns learning from related words and diagrams. It motivates a test of adjacent labels but does not establish a conversion rate. Use [accessible media guidance](https://www.w3.org/WAI/media/av/) for the player and [dashboard testing guidance](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-testing-dashboards-for-design-and-accessibility/) for the analysis task.
+
+### Define success before comparing versions
+
+Use the project's real definition of a qualified result and a fixed observation window. For example, compare completed bookings per eligible visitor and check cancellations. Include people who never played the video. Selecting only viewers can change which people you compare. For a dashboard, compare correct decisions per attempt, then time to a correct answer and recovery errors. A faster mistake is a regression.
+
+Before making a causal claim, define one change, the assignment unit, an eligible population, the main outcome and what must not get worse. Use a suitably powered randomized comparison and check data quality and uncertainty. See [Microsoft's experiment planning guidance](https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-pre-experiment-stage/). Keep analytics changes separate from design work unless requested. Browser passes, star ratings, click counts and watch time cannot prove a lift.

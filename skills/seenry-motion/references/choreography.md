@@ -161,3 +161,21 @@ Write it before coding, then check it against the budget (product UI groups fini
 | Background | Static | n/a | n/a | none | n/a |
 
 Then list two to five things you deliberately kept still, with the reason, and name the frame to scrub on a recording: a wave and a queue feel the same in your head and look different frame by frame. Imagine the fiftieth use of the day; if you would skip it, cut it.
+
+## Choreograph a decision
+
+Sketch the state change before choosing durations. An optional effect can disappear entirely while the task still works. Use project timing tokens. These are examples to test, with no minimum animation requirement.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+| --- | --- | --- | --- | --- | --- |
+| Landing page action and terms | Static | First paint | 0 ms | Still | Remain usable as fonts and media arrive |
+| Product selection | Lead | Input | 0 ms | Update selected state | Price and availability change together |
+| Product detail | Support | When the selected image is ready | Up to 120 ms | Optional opacity change | Ignore late arrivals for older choices |
+| Sales video | Lead | User starts playback | User controlled | Film only | Captions track playback, pause stops independent sequences |
+| Written offer | Static | First paint | 0 ms | Still | Accessible even if the film fails |
+| Dashboard filter | Lead | Input | 0 ms | Immediate selection | Keep the active period and previous result labelled during loading |
+| Updated record | Support | Latest response | Up to 120 ms | Optional tint | Redraw totals and rows together without counting up or moving targets |
+
+**What stays still.** Keep the primary action reachable, terms readable, chart scales comparable, repeated rows together and keyboard focus visible. A sheet carries its controls in one movement. Never queue the controls behind the panel. With reduced motion retain state, timing of acknowledgements and focus without travel. [W3C guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) covers nonessential animation triggered by interactions.
+
+**Feel check.** Reverse at the start, middle and end. At slow speed watch the frame where the second input arrives. Check for a flash, disappearing control, older response or moving pointer target. Repeat at normal speed with keyboard and touch. Try the [local reversal probe](../../seenry/references/outcome-checks.md#optional-checks-on-a-local-fixture) on a safe fixture. State what was actually exercised.

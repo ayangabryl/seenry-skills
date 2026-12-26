@@ -3,7 +3,7 @@
 const rules = [
  ['vsl','funnel',/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|opt[- ]in funnel|apply now funnel)\b/],
  ['campaign','release',/\b(?:music|album|record|single) release (?:campaign|landing page)\b/],
- ['campaign','acquisition',/\b(waitlist|lead capture|lead magnet|single offer|campaign landing|event registration|webinar signup|newsletter signup|landing page for (?:a |an )?(?:webinar|workshop))\b/],
+ ['campaign','acquisition',/\b(waitlist|lead capture|lead magnet|workshop registration|single offer|campaign landing|event registration|webinar signup|newsletter signup|landing page for (?:a |an )?(?:webinar|workshop))\b/],
  ['campaign','conversion',/\b(sign ?ups?|join|enrol\w*|register|reserv\w*|book|claim|inscription|inscrib\w*)\b.{0,70}\b(event|webinar|session|lesson|workshop|seminar|class|waitlist|free|atelier|taller|clase)\b/],
  ['campaign','resource',/\b(download\w*|get|claim|descarga\w*)\b.{0,54}\b(ebook|e-book|report|pdf|whitepaper|checklist|map|guide|kit)\b/],
  ['marketing','discovery',/\b(separate paths|marketing (?:site|homepage)|company homepage|service overview|explore (?:our |the )?services|discover (?:our |the )?services)\b/],
@@ -21,10 +21,31 @@ const rules = [
  ['app','operation',/\b(filter|sort|review|search|update|mark\w*|assign\w*|triage|record|retry|attribuer|marcar)\b.{0,75}\b(records?|status|assigned|owner|assign\w*|table|seated|tasks?|stock|submissions?|orders?|tickets?|save|retry|reviewer|envios|requests?|returns?|loans?)\b/]
 ];
 
-export function intent(brief,suggested){
- const text=String(brief||'').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+export function requestedText(brief) {
+ return String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
- const hits=rules.filter(([, ,re])=>re.test(text));
+}
+
+// Distinguish the requested deliverable from the thing it describes.
+export function pagePurpose(text) {
+ // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
+ if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;
+ if (/\b(?:landing page|marketing (?:site|page)|website|homepage) (?:for|about)\b/.test(text) &&
+     /\b(?:analytics|dashboard|monitoring|reporting)\b/.test(text) &&
+     !/\b(?:vsl|video sales|checkout|pricing|newsletter)\b/.test(text)) return 'landing';
+ if (/\bdashboard\b/.test(text) && /\b(?:vsl|video sales|funnel|webinar)\b/.test(text) &&
+     /\b(?:metrics|performance|conversion|analytics|reporting|tracking)\b/.test(text) &&
+     !/\b(?:landing page|sales page|marketing site)\b/.test(text)) return 'dashboard';
+}
+
+export function intent(brief,suggested){
+ const text=requestedText(brief);
+ if(pagePurpose(text)==='dashboard')return {journey:'app',signals:['app.operation'],ambiguous:false};
+ // A trade or service can include the words "installer" or "installation".
+ // Preserve explicit documentation requests and instructions in other languages.
+ const site = /\b(landing page|website|homepage|marketing site|service page)\b/.test(text);
+ const hits=rules.filter(([,id,re])=>re.test(site && id==='instructions'
+   ?text.replace(/\b(?:installers?|installation)\b/g,' '):text));
  const kinds=new Set(hits.map(([k])=>k));
  const known=rules.some(([k])=>k===suggested);
  let journey=known?suggested:null;

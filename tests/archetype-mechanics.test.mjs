@@ -71,7 +71,10 @@ test('all 10 mechanics playbooks + vsl-funnel style + dials-and-verbs exist with
   assert.match(dashText, /\|\s*25\s*\|/);
   const vslText = readFileSync(join(mechanicsDir, 'vsl-funnel.md'), 'utf8');
   assert.match(vslText, /VSL_SCAM_SLOP/);
-  assert.match(vslText, /7 Required Studio VSL Beats/i);
+  assert.equal(vslText.match(/^[1-7]\. \*\*/gm).length,7);
+  assert.match(vslText,/written offer from first paint/);
+  assert.match(vslText,/captions, a transcript/);
+  assert.match(vslText,/Block video/);
   const dialsText = readFileSync(resolve('skills/seenry/references/dials-and-verbs.md'), 'utf8');
   for (const verb of ['direct', 'options', 'bolder', 'quieter', 'distill', 'unslop', 'typeset', 'arrange', 'colorize', 'clarify', 'animate', 'critique', 'harden', 'polish']) {
     assert.ok(dialsText.includes(`**\`${verb}\`**`), `missing verb ${verb}`);
