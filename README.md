@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.3.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.4.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
