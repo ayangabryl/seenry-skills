@@ -1,0 +1,132 @@
+// Choose the decision the screen has to support. Keep these independent of any
+// brand, layout, visual style, reference availability or review score. Return
+// fixed descriptions only. The caller keeps the original brief private.
+const decisions = {
+  outing: [
+    'Show where the trip goes and what the visitor would actually do. Use a route, a view from the activity or a real stop to establish scale. Keep the departure and duration with the next step.',
+    'Choose the phone crop around the participant or landmark. Leave the route and departure readable without text over the subject.',
+    'Follow a departure through to the itinerary. Check the time, duration and group size wherever they appear.'
+  ],
+  stay: [
+    'Let the visitor judge one actual stay. Pair a specific room or view with its occupancy, location and the terms that distinguish it.',
+    'Keep the room identity, dates and full stay cost together when the image narrows.',
+    'Change dates or guests where supported. Check that the selected room and total survive the next step.'
+  ],
+  visit: [
+    'Help someone decide which service fits and where to go. Start with a real service, the people or place offering it and a verified way to arrange a visit.',
+    'Keep location, hours and the contact route readable before secondary services. Preserve names and qualifications.',
+    'Follow the contact or scheduling route. Check that it reaches the right service and location without sending a request.'
+  ],
+  dining: [
+    'Use one real dish, menu or view of the room to explain the occasion. Give people the service hours and a way to see the menu or arrange a visit.',
+    'Keep names beside prices, let long dishes wrap and preserve the way back to hours or reservations.',
+    'Find a dish, its price and the right service time. Follow the visit route without making a reservation.'
+  ],
+  timetable: [
+    'Make the choice between sessions legible. Keep each time with its activity, place and any capacity or level that affects the choice.',
+    'Compare two sessions without horizontal scrolling. Keep the day visible when changing a filter or opening details.',
+    'Choose a later session and return. Verify the date, location, availability and previous selection.'
+  ],
+  print: [
+    'Let the actual artwork set the proportions. Show a complete sheet and one detail that reveals ink, texture or scale. Pair the format with its dimensions.',
+    'Keep the affected part of the print visible while choosing a size or finish. Label colours in words.',
+    'Try a second size or ink where available. Check the preview and the resulting file, quote or order against the same choice.'
+  ],
+  goods: [
+    'Show one actual object in use and a detail that establishes its material or scale. Keep the decision about size, finish or capacity with the object.',
+    'Retain the product identity and selected variant when the gallery stacks. Show what changes before the next action.',
+    'Check a different variant where available. Compare the image, dimensions, availability and destination.'
+  ],
+  coffee: [
+    'Ground the offer in a real roast, producer or batch. Let the bag, process or beans carry the image. Keep origin and flavour beside the choice of quantity.',
+    'Preserve the label and roast identity in the crop. Keep the chosen grind, weight and price together when offered.',
+    'Follow one roast to its details or order. Check its name, pack size and price through the next step.'
+  ],
+  work: [
+    'Let a completed project speak first. Pair a specific constraint with an image or artifact that shows the resulting decision. Credit the work.',
+    'Select the detail a narrow crop must preserve. Keep its caption and the next project reachable in reading order.',
+    'Open a project, find the detail that supports the claim, then return to the same place in the work.'
+  ],
+  inventory: [
+    'Put the item, SKU, location and available quantity where the stock decision happens. Distinguish on-hand, committed and incoming units when the data supports it.',
+    'Keep the item and available quantity visible when columns collapse. Group phone filters in one sheet and edit the count beside the item.',
+    'Find a low-stock SKU, change a filter, inspect the location and return. Verify quantities, units and the retained filter on a phone.'
+  ],
+  meter: [
+    'Start from one measured interval. Distinguish a rate from an accumulated total and label the unit, time range and source. Let the readings determine the scale.',
+    'Reserve room outside the plot for axis labels. Keep the selected reading visible at both edges and accessible without hover.',
+    'Inspect a different interval and reconcile the total with the readings. Distinguish missing data from zero and test recovery.'
+  ],
+  series: [
+    'Choose one change that matters. Show its period, unit and comparison beside the values that explain it. Base the scale on actual observations.',
+    'Protect the first and last labels. Let people inspect a value without hovering or covering the trend.',
+    'Change the range and check the summary against its underlying values, including an empty interval.'
+  ],
+  software: [
+    'Demonstrate one real operation in the product with its input and resulting state. Use the smallest working excerpt that proves the claim.',
+    'Frame the relevant control and its result at reading size instead of shrinking a whole desktop screen.',
+    'Follow the example through the primary action. Check that the promised feature and destination agree.'
+  ]
+};
+
+const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?)\b/;
+const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
+const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
+
+function subject(t, surface) {
+  if (surface === 'dashboard') {
+    if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
+    if (utilities.test(t)) return 'meter';
+    if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
+    return;
+  }
+  if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
+  if (screen.test(t)) return surface === 'ecommerce' ? undefined : 'software';
+  if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
+  if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
+  if (/\b(ceramics?|pottery|stoneware|furniture|homeware|jewell?ery|eyewear|tableware)\b/.test(t)) return 'goods';
+  if (surface === 'ecommerce' && !/\bcoffee shop\b/.test(t)) return;
+  if (/\b(architects?|architecture (?:studio|practice|firm|portfolio)|interior designers?|(?:design|creative|branding) studios?|(?:creative|design|marketing|digital) agenc(?:y|ies)|selected work)\b/.test(t)) return 'work';
+  if (outing.test(t)) return 'outing';
+  if (/\b(hotels?|guest ?houses?|lodges?|resorts?|cabins?|hostels?|bed and breakfast)\b/.test(t)) return 'stay';
+  if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|veterinar(?:y|ians?))\b/.test(t)) return 'visit';
+  if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|pizzerias?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
+  if (/\b(festivals?|concerts?|conferences?|workshops?|(?:dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
+}
+
+// A website needs a reason for its form. These are prompts to examine actual
+// source material, never requirements to add an effect or invent a fact.
+const material = {
+  outing: 'What changes along this particular route that the traveller needs to see?',
+  stay: 'Which sightline, ritual or detail of the room clarifies this stay?',
+  visit: 'Which uncertainty about arriving can the service or place itself resolve?',
+  dining: 'Which detail of service or preparation explains the experience at this table?',
+  timetable: 'What rhythm or sequence in the programme helps people choose?',
+  print: 'Which change in process or material is visible in the finished piece?',
+  goods: 'What detail in the making changes how this object feels or fits?',
+  coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
+  work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
+  software: 'What changes in the actual work after one use of this product?'
+};
+
+export function websiteIdea(surface, kind) {
+  if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
+  const question = Object.hasOwn(material, kind) ? material[kind]
+    : 'What could a visitor recognise about this particular offering without the logo?';
+  return question + ' Find the answer in the supplied material. Let it shape two linked choices, such as the crop and how the next page reveals a detail. Hide the name. If a competitor could use the page unchanged, rethink the idea. Add motion only if it explains a change.';
+}
+
+// Resolve aliases before reading the subject. An explicit task or an approved
+// revision always takes precedence at the call site.
+export function firstPass(brief, surface = 'landing', journey) {
+  if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')) return null;
+  const text = String(brief || '').toLowerCase().replace(/é/g, 'e').replace(/[-_]+/g, ' ')
+    .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const kind = subject(text, surface);
+  if (!kind) return null;
+  const [lead, phone, check] = decisions[kind];
+  return { kind, lead, phone, check };
+}

@@ -36,6 +36,7 @@ test('measure actual text weights, subtitle marks and separators without treatin
     option { font-weight: 721; }
     section, details, td, .question { border-top: 1px solid; }
     .icons { font-weight: 810; }
+    .down::after { content:"↓"; }
     .hidden { opacity: 0; }
     @media (min-width: 700px) { button { font-variation-settings: "wght" 575; } }
   </style><div class="wrapper">
@@ -54,6 +55,10 @@ test('measure actual text weights, subtitle marks and separators without treatin
     <div class="hidden"><p class="subtitle" style="font-weight:730">Hidden &mdash; text</p></div>
     <dialog><h2 style="font-weight:330">Closed</h2></dialog>
     <div class="icons" style="font-weight:810">+</div>
+    <button aria-label="Add">+</button><button aria-label="Close">×</button>
+    <a href="#next">Read more ↗</a><button>🔍 Search</button><button>❤️ Save</button><button class="down">Save</button>
+    <button>210 × 297 mm</button><button>Plans + pricing</button><button hidden style="display:none">✕</button>
+    <button aria-label="Forward"><svg width="16" height="16"><path d="M1 8h14"/></svg></button>
     <div style="position:absolute;left:-5000px;font-weight:300">Off screen</div>
   </div>`;
   try {
@@ -68,6 +73,7 @@ test('measure actual text weights, subtitle marks and separators without treatin
         const audit = await page.evaluate(collectSystemAudit);
         assert.deepEqual(audit.fontWeights.map(w=>Number(w.value)).sort((a,b)=>a-b),typography.weightsUsed);
         assert.equal(copy.subtitleDashCount,1);
+        assert.equal(copy.glyphIconCount,6);
         assert.equal(surfaces.textRuleCount,2);
         assert.equal(surfaces.sectionRuleCount,4);
       }

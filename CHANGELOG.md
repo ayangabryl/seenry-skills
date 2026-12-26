@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.2.0
+
+- Use consistent web icons and flag emoji and typed icon substitutes in controls for inspection. Keep content and mathematical notation intact.
+- Start common briefs with a concrete decision, a phone constraint and an outcome to verify. Keep explicit edits and existing project decisions in charge. Use the same decisions offline and in Seenry’s hosted direction tool.
+- Exercise narrow renders at twice the root font size. Report new document overflow and newly clipped actions separately from the normal screenshot. Only counts leave the local check when supplied for review.
+
 ## 10.1.3
 
 - Keep Canvas menus in view near screen edges and on short windows. Toggle them with the same button, navigate by typing or using the arrow keys and return focus with Escape.

@@ -6,8 +6,49 @@ import {mkdtempSync, mkdirSync, writeFileSync, readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {matchStyles, bans, steps, loadIndex, projectMode} from '../skills/seenry/scripts/start.mjs';
+import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const script = resolve('skills/seenry/scripts/start.mjs');
+
+test('a new website connects its subject to two design choices without prescribing a layout', () => {
+  const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
+  const work=start('residential architects');
+  assert.match(work.idea,/constraint shaped this project/);
+  assert.match(work.idea,/competitor/);
+  assert.match(start('roastery').idea,/producer/);
+  assert.match(start('a falconry homepage').idea,/without the logo/);
+  assert.equal(start('inventory dashboard').idea,undefined);
+  assert.equal(start('--options','residential architects').idea,undefined);
+});
+
+test('start gives a concrete decision and a phone constraint before a build, even offline', () => {
+  for (const [brief, kind, pattern] of [
+    ['tandem kayak trips','outing',/participant|landmark/],
+    ['solar production dashboard','meter',/axis labels/],
+    ['risograph print shop','print',/colours/],
+    ['guest house','stay',/room/],
+    ['coffee roaster','coffee',/roast/],
+    ['contemporary dance classes','timetable',/day/],
+    ['orthodontic clinic','visit',/location/]
+  ]) {
+    const report=JSON.parse(run(['--no-taste','--json',brief]).stdout);
+    assert.equal(report.decision?.kind, kind, brief);
+    assert.match(report.decision.phone,pattern);
+    assert.equal(report.check,report.decision.check);
+    assert.doesNotMatch(JSON.stringify(report.decision),/tandem|orthodontic|risograph|solar production/i);
+  }
+  assert.equal(firstPass('guest house','docs'),null);
+  assert.equal(firstPass('solar billing','dashboard'),null);
+  assert.equal(firstPass('inventory of solar panels','dashboard').kind,'inventory');
+  assert.equal(firstPass('inventory settings','dashboard'),null);
+  assert.equal(firstPass('hotel search API','landing').kind,'software');
+  assert.equal(firstPass('newsletter for falconers','landing'),null);
+  assert.equal(firstPass('café opening hours','landing').kind,'dining');
+  assert.equal(firstPass('kayak tours newsletter signup','landing','campaign'),null);
+  assert.equal(firstPass('a clinic, without a hotel','landing').kind,'visit');
+  assert.equal(firstPass('skip hotel offers, show the clinic','landing').kind,'visit');
+  assert.equal(firstPass('warehouse inventory','dashboard','app').kind,'inventory');
+});
 // An empty config folder, so a developer's own Seenry link never leaks their taste into these runs.
 const unlinked = mkdtempSync(join(tmpdir(), 'seenry-start-config-'));
 const run = (args, cwd = process.cwd(), env = {}) => spawnSync(process.execPath, [script, ...args], {encoding: 'utf8', cwd, env: {...process.env, SEENRY_CONFIG_DIR: unlinked, ...env}});

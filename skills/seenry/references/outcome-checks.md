@@ -7,7 +7,7 @@ For a web build, inspect desktop and phone renders, including a narrow width and
 Run from the installed Seenry skill with Playwright available and your development site running.
 
 ```sh
-node scripts/measure.mjs http://localhost:3000 --widths 390,1440 --outcomes checks.json --json
+node scripts/measure.mjs http://localhost:3000 --widths 320,390,1440 --outcomes checks.json --json
 ```
 
 The optional `checks.json` is authored by the project. Use trusted selectors and a local fixture. This example changes billing and checks the next destination. Replace all selectors and expected values with the project's actual contract.
@@ -28,6 +28,14 @@ The optional `checks.json` is authored by the project. Use trusted selectors and
 ```
 
 Add `recovery` in the same format. Each group starts fresh at each width and theme. Cases within a group run in order. Check a real change to the same result property before and after. Select a dependent output separate from the control you operate. Allow asynchronous updates to settle in a project test if the fixture cannot do this. A click, animation, selected tab or unchanged assertion alone cannot establish completion. For asynchronous saves, cross-origin sign-in or server changes use your own integration tests. The local outcome probe restricts HTTP requests to same-origin reads.
+
+## Before committing to a layout
+
+Use the longest actual label, a non-default choice and the real media dimensions in the first arrangement. Inspect the focal point at phone and desktop widths before writing secondary sections. For tools, follow a single record or measurement through a change. Keep its unit, identity and next action readable. A missing close reference is a reason to rely on project material. Use a cross-industry example only for the operation it demonstrates.
+
+Inspect `copy.glyphIconCount` for controls that use a typed symbol or emoji as an icon. Use the project’s SVG family, match the stroke and size of adjacent actions, and give icon buttons an accessible name. Preserve meaningful operators, shortcuts, and user content.
+
+On widths up to 480px, the local measurement also doubles the computed root font size and restores it. `layout.enlargedOverflowPx` counts additional horizontal document overflow. `layout.enlargedClippedCount` counts newly clipped controls and labels with hidden overflow. `layout.enlargedSplitCount` samples for elements that start breaking Latin words across lines. Check the screenshot for intentional breaks and give the text more space before shrinking it. Include observed counts in `design_review`. Check for intentional truncation and test the affected state with device text settings too. Root-relative sizes respond to this test. Fixed pixel text and some custom controls need separate inspection.
 
 ## Type and separators
 

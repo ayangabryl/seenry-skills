@@ -13,6 +13,7 @@ import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
+import {measureLargeText} from './text-fit.mjs';
 import {createRequire} from 'node:module';
 import {realpathSync} from 'node:fs';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
@@ -765,6 +766,12 @@ export function collectStudioTelemetry(opts = {}) {
   // aria-hidden duplicates can still be visible (a price or a row number).
   const weights = new Set();
   let subtitleDashCount = 0;
+  let glyphIconCount = 0;
+  // Inspect action text only. Leave dimensions, keyboard hints, prices,
+  // supplied prose, and ordinary mathematical operators inside labels alone.
+  const glyph = /^(?:[+\-−＋×✕✖✓✔‹›«»▶◀▸▾▲▼☰⋮⋯]|[\u2190-\u21ff]|\p{Emoji_Presentation}|\p{Extended_Pictographic}\ufe0f)\ufe0f?$/u;
+  const symbolIcon = text => glyph.test(text) ||
+    /(?:^|\s)(?:[＋↗↙←↑→↓↘↖×✕✓✔▾›‹☰]|\p{Emoji_Presentation}|\p{Extended_Pictographic}\ufe0f)\ufe0f?(?:\s|$)/u.test(text);
   let textRuleCount = 0;
   let sectionRuleCount = 0;
   const subtitleSelector = [
@@ -791,6 +798,15 @@ export function collectStudioTelemetry(opts = {}) {
     if (!(hasWords || control || subtitle || el.matches(labelSelector))) continue;
     if (!isPaintedVis(el) || isVisuallyHidden(el) || isOffscreenOverlay(el)) continue;
     const cs = getComputedStyle(el);
+    if (el.matches('button,a[href],[role=button]') && !el.querySelector('kbd,code,pre')) {
+      const label = el.innerText?.trim() || '';
+      if (label.length <= 100 && (symbolIcon(label) && !/\d\s*×\s*\d/.test(label) ||
+          ['::before','::after'].some(side => {
+            const s = getComputedStyle(el, side);
+            return s.display !== 'none' && s.visibility === 'visible' && Number(s.opacity) > 0 &&
+              glyph.test(s.content.replace(/^["']|["']$/g, '').trim());
+          }))) glyphIconCount++;
+    }
     if ((hasWords || control) && parseFloat(cs.fontSize) > 0) {
       const axis = cs.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/);
       const weight = Number(axis?.[1] ?? cs.fontWeight);
@@ -3640,6 +3656,7 @@ export function collectStudioTelemetry(opts = {}) {
     },
     copy: {
       subtitleDashCount,
+      glyphIconCount,
       buzzwordHits,
       scamHits,
       llmPersonaClicheHits,
@@ -4128,6 +4145,7 @@ export async function measureUrl({
         }
         await page.evaluate(() => document.fonts && document.fonts.ready);
         if (darkScheme) await activateDarkThemeIfDeclared(page);
+        const renderedUrl = page.url();
 
         const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype, lineage});
         const kb = await probeKeyboard(page);
@@ -4179,6 +4197,12 @@ export async function measureUrl({
         }
         for (const [kind,spec] of Object.entries(outcomes)) {
           data[kind] = await testOutcome(browser, url, options, spec, kind, data.interactivity ??= {});
+        }
+        // Check the original page after the normal screenshot and actions.
+        // Do not measure a different destination reached during the probe.
+        if (width <= 480 && !page.isClosed() && page.url() === renderedUrl) {
+          const fit = await page.evaluate(measureLargeText);
+          if (fit) Object.assign(data.layout ??= {}, fit);
         }
         renders.push(data);
         renderMeta.push({data, theme, snapshot: _diagnostics.layoutSnapshot || null});
