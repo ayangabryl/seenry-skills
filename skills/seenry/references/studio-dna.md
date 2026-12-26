@@ -1,36 +1,29 @@
-# Real Design Studio DNA
+# Study a design in context
 
-Measured craft laws extracted from Seenry's live archive (**36,643 calibrated craft scores**, **213,629 visual metrics**, **12,144 analyzed motion videos**) and direct inspection of **25 benchmark 5★ design studios and product teams**. Use this file to calibrate composition, typography, negative space, surface restraint and motion before writing a single line of CSS.
+Pick a decision before opening a reference. Inspect the actual state, name the material that makes the choice work and check what would change in your product. A studio portfolio and a support queue need different densities even if they share a typeface.
 
-> **Curation warning:** Automated visual craft scores reward quiet minimalism and can under-rate bold kinetic or maximalist studios (`ang-studio.com`, `memphis.it`, `neithernor.studio`, `lue.studio`, `linear.app`, `are.na`). Always prioritize human 4–5★ editorial reviews and direct pixel inspection alongside automated craft scores.
+## What a capture can tell you
 
-## Empirical Proof: 5/5 Studio Craft vs 1–2/5 AI Slop
+- A screenshot records one viewport and moment. A measured ratio describes that page. Neither tells us how the person completed a task.
+- The catalog includes editorial picks and AI critiques from a selected subset. Differences in whitespace, shadows or contrast between rating groups can reflect the jobs and content in each group. Never set a target from them.
+- When the capture is partial, borrow only from the visible portion. Check hidden states, motion, focus and loading behavior in the local project.
 
-| Tier | Assets (`n`) | Avg Whitespace | Avg Edge Clutter | `% Dense` | `% Light` Mode |
-| --- | ---: | :---: | :---: | :---: | :---: |
-| **5/5 Studio Benchmark** | 3,055 | **70.5%** | **0.097** | **10.9%** | **71.8%** |
-| **4/5 Strong** | 21,450 | 66.6% | 0.107 | 14.7% | 76.4% |
-| **3/5 Average** | 11,687 | 62.0% | 0.118 | 21.5% | 64.3% |
-| **1–2/5 Slop** | 451 | **59.5%** | **0.127–0.139** | **24–28%** | 68–73% |
+## What to inspect
 
-Top measured defects in 1–2/5 pages: promo/eyebrow badge clutter, low-contrast gray body text, generic gradient slop, dense text walls, cramped card padding, misaligned icon baselines, flat typographic hierarchy, and competing primary CTAs.
+| Decision | In the reference | In your project |
+| --- | --- | --- |
+| First impression | Which object, phrase or control leads, and what does it tell you? | Remove the logo temporarily. Is the purpose still clear? |
+| Type | Compare the actual lines, numerals, weights, wrap and reading distance. | Try long headings, translated labels and prices with different digit counts. Verify the intended font loaded. |
+| Rhythm | Follow the eye between related facts. Where does the structure repeat or change? | Preserve repetition for comparison. Group by meaning before varying the grid. |
+| Space | Check how much of a task stays visible and what the margins protect. | Compare a dense and sparse state. Keep the next useful fact discoverable at phone width. |
+| Depth and color | Identify the surface that owns focus. Check what changes on selection. | Compare both themes and focus states. Avoid relying on hue alone. |
+| Media | Find the subject at the narrowest crop. Look at the next section in context. | Verify the project’s actual material. Never substitute an unrelated image to meet a quota. |
+| Navigation | Follow the visible choices and how the next step is explained. | Try the frequent task with a keyboard and touch. Preserve established routes and a way back. |
+| Motion | Identify precisely what changed and where the object went. | Try interruption, reversal and reduced motion. Keep the final state usable without animation. |
 
-## The 10 Studio Craft Laws
+For a real build, follow the [reference guide](level-bar.md) and [outcome checks](outcome-checks.md). The [studio examples](top10-studios.md), [lineages](studio-lineages.md) and [mechanics](mechanics/index.md) are optional studies.
 
-1. **Refuse default `Inter` on brand surfaces.** 21 of 24 measured studio sites do **not** use Inter as their primary voice. When Inter appears in a top product (`Linear`), it is paired with a sharp monospace (`Berkeley Mono`) and tuned optical weights/tracking.
-2. **Bimodal typographic scale — never the `1.5×–2.0×` dead zone.** Either commit to expressive display contrast (**3.4×–16.2×** H1:body: `Spiral 3.43×`, `DAIKUHARA 4.38×`, `Vercel 4.57×`, `Cosmos 4.63×`, `Mobbin 5.00×`, `Metalab 5.50×`, `RXK 7.50×`, `Pangram Pangram 10.36×`, `Dennis Snellenberg 12.50×`, `Bürocratik 16.17×`) with `-0.025em` to `-0.045em` tracking and `0.95–1.08` leading, OR commit to **1.0× Swiss archival monoscale** (`The New Company 13px`, `Are.na 12.5/19.2px`, `Fey 21px`) where grid position, hairlines and ink weight carry hierarchy.
-3. **Vary section skeletons — kill the SaaS template conveyor belt.** No two adjacent sections share identical width, alignment and column count. Study **Aino** (2-up → large left + offset small right with huge open void → panoramic → 3-up strip), **The Bones Co.** (colossal bottom-left mark counterbalancing narrow right serif manifesto), and **DAIKUHARA** (`1px` left spine + indented right column + unequal photographic plates).
-4. **Treat negative space as structure (~70% floor).** Benchmark studio work averages `70.5%` whitespace and reaches `80–87%` on editorial openings (`RXK Studio`, `The Bones Co.`, `Fey`, `Curated Supply`). Never fill calm paper with decorative chips, sub-captions or floating badges.
-5. **Separate by space and tone FIRST — ration `1px` hairlines and zero default shadows.** 19 of 25 (**76%**) inspected 5★ studios use **0 section divider lines**, and 13 of 24 declare **zero (`0`) `box-shadow`s**. Step down the separation ladder: **Whitespace (`80–144px`) → Scale/Alignment → Borderless Tonal Surface Shift (`1–4%` lightness) → Earned `1px` Hairline** (at most `2–4` structural seams on expressive pages OR one explicit `data-seenry-ledger` index — never wireframe borders around every section and row, and **0/25** studios put permanent underlines on standalone hero CTAs or buttons). Keep `<= 2` radius values per system.
-6. **Rotate across 12 living chromatic worlds — zero cream+terracotta OR bone+vermilion monoculture.** `0/25` real 5★ studios pair warm cream with terracotta/rust, and `#F5F4F0 + #E8491D` bone+vermilion is now Tier-4 AI slop unless building explicit industrial hardware (`swiss-architectural-grid`, 1 of 12 [Studio Lineages](studio-lineages.md)). Match the project's material world across Sunlit Plaster & Lacquered Forest, Butter & Espresso, Warm Cream & Oxblood, Crisp Alabaster & Cobalt, Celadon-Moss (`#929482`), Matte Obsidian & Mint/Ice, Warm Limestone & Bronze, or Gallery White where commissioned photography owns 100% of chroma.
-7. **Stage real work flat and large.** Show art-directed photographic plates without tinted card wrappers (`Cosmos`, `Aino`, `Ang Studio`, `Pangram Pangram`) or flat, razor-sharp live software UI (`Linear`, `Midday`, `Vercel`, `Spiral`, `Rauno`). Never tilt screenshots at perspective angles or float icons inside pastel circles.
-8. **Minimalist navigation (3–6 links max).** `The Bones Co.` (3 links), `Spiral` (3 + CTA), `Ang Studio` (4), `Cosmos` (4 + search), `Mobbin` (floating pill with `MCP`), `Metalab` (`Menu | Wordmark | LDN 1:34 PM`). Or move chrome out of the top edge via floating bottom docks (`Bürocratik`) and exposed inline typographic filter matrices (`The New Company`).
-9. **Use authentic archival metadata — never decorative pill eyebrows.** Real studios pair monumental type with quiet `11–12.5px` tabular monospace provenance: `A002 SANDISK` (`Aino`), `01 · IST 22:09` (`Lué Studio`), `episode_1c88a4 · t+3.4s` (`Spiral`), `7.435 days` (`Bürocratik`), `Organic & Early Modernism` (`Mosby's Files`). These carry real catalog/time/measurement facts with no pill boxes.
-10. **Light archival default; matte obsidian dark mode.** 71.8% of 5/5 studio benchmarks are light mode. Dark studio work (`Midday`, `Aino`, `Are.na`, `Metalab`, `Linear`, `Mosby's Files`) commits to matte `#121212`–`#181818` charcoal, crisp `1px` low-alpha hairlines, ivory ink, and **zero radial purple/cyan glow blobs**.
-11. **Weight-500 ceiling & whisper-stroke restraint (v4.2).** Live CSS across the 12 top global studios ([Top 10 Studios](top10-studios.md)) and ElevenLabs UI (`ELEVENLABS_CLASS_SPEC` in [dashboard mechanics](mechanics/dashboard.md)) puts `≥ 80%` of declarations at `300–500` (`400` body/cells, `500` titles/KPIs/buttons, `0` muddy card drop shadows, `1px rgba(0,0,0,0.06–0.08)` / `rgba(255,255,255,0.07–0.09)` hairlines).
-12. **Otherkind Human Studio Taste & 10-Archetype Coverage (v7.0).** Pair **12 diverse human studio worlds** ([studio-lineages.md](studio-lineages.md)) with **5 Explicit Taste Dials** (`Variance · Warmth · ArtDirection · Density · Motion`) across **10 first-class archetypes** (`landing`, `marketing`, `crm`, `dashboard`, `vsl`, `pricing`, `ecommerce`, `studio`, `docs`, `mobile-app`) — enforcing Positive Art Direction (commissioned photography/3D/editorial art or 150ms visual entity anchors in software; zero procedural `<canvas>` crutches).
-
-## 5 Studio Archetype Blueprints (Verified Seenry Canon)
+## Examples by task
 
 | Archetype | Reference Anchors (Seenry ID) | Signature Compositional Moves |
 | --- | --- | --- |
@@ -40,9 +33,9 @@ Top measured defects in 1–2/5 pages: promo/eyebrow badge clutter, low-contrast
 | **4. Product / Commerce / Type-Led** | **Pangram Pangram** (`page:5a00dc0fd9d8438bb63315ad67e6b23b`), **PP Neue Montreal** (`design:2bb8b5488c074fbcae4b73860b95c8d9`), **DAIKUHARA** (`page:97012fcd5ced4f66b8877e8da84ca0da`), **Bang & Olufsen** (`page:cd130d3ce79141bdac3cbb3db10e0e90`), **Memphis Milano** (`page:c8012a9f01134eb7bbb7d3d9756185b9`), **Fey** (`page:3d5f9b4ab2ea4109a6bd656cd7f91751`) | Full-bleed specimen-as-hero (`10×–11×` display), warm stone/ivory/celadon ground OR flat grid-locked postmodern pigments (`0` gradients), single `52ch` letter column with margin scroll ruler. |
 | **5. Expressive Motion & Interaction** | **Dennis Snellenberg** (`page:b22631d0fd2e42479f3a6f485713cee9`), **Mosby's Files** (`design:0adb973f45fc4551b347901e250585a2`), **The Obsidian Assembly** (`design:2071a76a2c974da9aa81cf1e8c9fae3f`), **Rauno Freiberg** (`design:55ccd30567286d84b610c2c791a04fdc`), **Studio Dumbar** (`design:c0d9f82f2ba94002fb686b3b58dcb534`), **Emil Kowalski** (`design:f721505e9bb2160e1d60a289cb39b16e`) | Pointer-intent row previews, tactile physical archive tabs, scrubbable inline CSS parameter pills, blur-to-sharp staggered reveals, scroll-progressive ink opacity — zero hover card lifts. |
 
-## 12 Proven OFL / Self-Hostable Studio Type Voices (Rotate — Never Monoculture)
+## Type combinations to try on real copy
 
-Zero single-italic-serif-word-in-sans-headline tropes (`0/25` real studios). Do not repeat `Instrument Serif` / `Fraunces` / `Geist Mono` across unrelated prompts.
+Use existing type where appropriate. A new face has to earn its place through readability, language coverage and the character of the text. Check licensing and file availability. Values here are starting points for specimens.
 
 | Voice | Pairing | Domain Fit |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ Study three to six reference films that do the same job as yours (a launch, an e
 
 With Seenry MCP connected:
 
-1. `search_curated_references(family="motion", min_rating=4)` for human-reviewed picks. An empty result means no current review, not no good film.
+1. Search by the product action and the motion you need to study. Play the matching segment and verify the transition and timing. Use `search_curated_references` only for a request about editorial picks.
 2. `search_designs(family="motion", category="Launch videos", q="<product type or topic>")`. Search matches creator captions and tags, not pictures, so keep queries short and structural ("agents", "devtools", "payments", "mobile"). Without `q`, sort by `newest` or `top_rated` and filter by length in the results' `metadata.duration`.
 3. `get_design_video(id)` for each candidate: attribution, duration, size and a short-lived video link. Download it promptly; signed links expire within minutes and must not be published.
 4. For real product behavior, use website recordings: `search_references(motion=true, site=...)` then `get_page_motion(id)`. These show how a product actually moves, which is often better material than a stylized reference.

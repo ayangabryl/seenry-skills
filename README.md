@@ -1,13 +1,13 @@
 # Seenry skills
 
-Studio-caliber design skills for AI coding agents (**v4.0.0**). Build directly in your real project stack (React, Next.js, Astro, Vite, Tailwind, SwiftUI, Expo) from studied independent-studio references, measured CSS evidence, and rendered visual verification — zero generic AI slop. Ask for options when you want side-by-side directions on the Seenry Canvas before building.
+Design skills for coding agents (**v10.1.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
-| [seenry](skills/seenry/SKILL.md) | Start here for any design task. The 5-stage Studio Creative Direction Loop from studied pixels to verified code, plus routing to every specialist skill |
-| [seenry-identity](skills/seenry-identity/SKILL.md) | Type and color before any screen: cliché-kill, intentional OFL/Fontshare/foundry studio pairings (`Instrument Sans`, `Newsreader`, `Hedvig Letters Serif`, `Geist`, `Plus Jakarta Sans`, `Geist Mono`), bimodal optical scale, OKLCH palettes, direct-build fast path or canvas specimens, and self-hosted font licenses |
-| [seenry-canvas](skills/seenry-canvas/SKILL.md) | Live collaborative design canvas for AI agents: Canvas v2 MCP (`canvas_*` tools, 0 credits) primary for co-design, moodboards, variables, `canvas_audit` and feedback, plus a zero-dependency local Node HTML canvas fallback (`canvas.mjs`) |
-| [seenry-craft](skills/seenry-craft/SKILL.md) | Exact values for type, spacing, asymmetric studio grids, negative-space ratios, concentric radius, `1px` architectural hairlines, tonal elevation, contrast, icons, hit areas and component states |
+| [seenry](skills/seenry/SKILL.md) | Start here. Connect the brief, existing design, references and verification. |
+| [seenry-identity](skills/seenry-identity/SKILL.md) | Establish typography, color and accessible states with real copy. |
+| [seenry-canvas](skills/seenry-canvas/SKILL.md) | Compare options, review a direction and build the selected design in code. |
+| [seenry-craft](skills/seenry-craft/SKILL.md) | Tune hierarchy, spacing, alignment, controls and states in context. |
 | [seenry-motion](skills/seenry-motion/SKILL.md) | Whether something should move, then how: frequency gate, measured curves, studio motion signatures (page-load sequencing, optical clip/blur reveals, pointer-intent previews, View Transitions), recipes, choreography, gestures, `MOTION.md` and scoring |
 | [seenry-review](skills/seenry-review/SKILL.md) | Design critique, UI diff review, accessibility check and motion audit — treats generic AI-slop templates as a High-on-sight blocker while honoring real studio idioms |
 | [seenry-break](skills/seenry-break/SKILL.md) | Stress-testing a component or screen with realistic worst-case data behind a Demo / Worst case toggle, with a fix for every break |
@@ -18,21 +18,21 @@ Studio-caliber design skills for AI coding agents (**v4.0.0**). Build directly i
 | [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows (SwiftUI, UIKit, React Native, Expo, Flutter), Reanimated motion and modern Swift |
 | [seenry-video](skills/seenry-video/SKILL.md) | Product films as code, from studied references to a mastered MP4 |
 
-## The 5-Stage Studio Creative Direction Loop
+## How a build works
 
-Grounded in empirical measurements across **36,643 scored Seenry assets** and **25 verified 5★ independent studios and product leaders** (RXK Studio, Aino, The New Company, Bürocratik, Metalab, Lué Studio, Cosmos, Are.na, Midday, Spiral, Vercel, Linear, Bang & Olufsen, Memphis Milano, Fey, Rauno Freiberg, Studio Dumbar, Emil Kowalski — codified in [Studio DNA](skills/seenry/references/studio-dna.md)):
+1. **Read the project.** Check nearby screens, styles and constraints. Apply saved preferences where there is still a choice.
+2. **Inspect the evidence.** Open relevant references at full size. Match the actual subject, task and state. Drop mismatches, partial frames that hide the decision and broken media. Ratings are optional opinions.
+3. **Choose an approach.** Use the project's material. Explain what the first screen needs to show and why this arrangement works for the task.
+4. **Build in place.** Reuse working components and the existing visual language. Handle narrow layouts, keyboard input, empty results and recovery.
+5. **Verify the result.** Inspect the rendered states and try a meaningful action. [Local outcome checks](skills/seenry/references/outcome-checks.md) can verify the destination or saved value in a fixture. Report failures and anything still unchecked.
 
-1. **Study real studio pixels.** Open three full-size references via Seenry MCP (`design_direction`, `search_curated_references`, `get_level_bar`, `get_reference_context`, `get_tokens`): two in-category plus one independent studio or cultural craft anchor. Write a 20-line `.seenry/studio-brief.md` naming **The Cliché to Kill**, **Measured DNA**, **Singular Creative Concept**, **Palette Origin**, and **Type Pairing**.
-2. **Design system first.** Self-host intentional OFL or foundry typography (never untuned `Inter` default), commit to bimodal optical scale (`3.4×–12×` expressive display OR explicit `1.0×` Swiss monoscale — never timid `1.5×–2.0×`), enforce `1 paper + 1 ink + 0–1 razor accent` in OKLCH, and default to `0` drop shadows (`1px` hairlines and tonal steps).
-3. **Architectural composition in real code.** Build directly in the project's framework with varied section skeletons (no two adjacent sections share a grid, alignment or column count), ~70% breathing room, space and `1px` hairlines before boxed cards, full-bleed or clean-inset media plates, and authentic domain copy free of AI buzzwords or invented metrics.
-4. **Purposeful motion and complete states.** Pass every movement through the `seenry-motion` frequency gate, earn one signature studio moment, honor `prefers-reduced-motion`, and ship every interactive, focus, loading, empty and error state.
-5. **Visual, DOM and anti-slop loop.** Render at `1440×900`, `1024×768` and `390×844` (light and dark), inspect screenshots visually beside studied studio references, run `measure.mjs` / `check.mjs` + MCP `design_review`, and eliminate every slop tell across up to three rounds.
+The default checks run without a model critic, even unattended. Use `--studio` for an explicit style study. Prior scores cannot certify this build.
 
 ### When you request options (Canvas)
 
 Ask for options ("show options", "mock up directions", "canvas") or enable them in your preferences to explore 2–3 distinct structural hero directions side by side before building the pick in code:
 
-- **Cloud Canvas v2 (primary, 0 credits):** `seenry-canvas` drives the live collaborative canvas directly over Seenry MCP (`canvas_create`, `canvas_set_variables`, `canvas_build_moodboard`, `canvas_batch_ops`, `canvas_audit`, `canvas_screenshot`, `canvas_get_feedback`, `canvas_export_code`).
+- **Cloud Canvas v2:** `seenry-canvas` drives the live collaborative canvas directly over Seenry MCP (`canvas_create`, `canvas_set_variables`, `canvas_build_moodboard`, `canvas_batch_ops`, `canvas_audit`, `canvas_screenshot`, `canvas_get_feedback`, `canvas_export_code`).
 - **Offline local canvas (fallback):** `node skills/seenry-canvas/scripts/canvas.mjs open` serves a zero-dependency pan-and-zoom HTML canvas on `127.0.0.1` with live `tokens.css` foundations, `render`, `verify`, `pair`, and `compare`.
 
 ## Measured results
@@ -101,10 +101,10 @@ The Seenry MCP server at `https://mcp.seenry.design` exposes **55 tools across 4
 
 - **Director (3):** `design_direction`, `design_review`, `design_feedback`
 - **Research & Craft (10):** `get_level_bar`, `research_design_brief`, `get_craft_contrast`, `get_design_kit`, `compare_measurements`, `get_reference_context`, `borrow_references`, and related craft tools
-- **Library (26):** curated 4–5★ studio references, full-page captures, sections, measured CSS tokens, motion recordings, and iOS app screens & flows
-- **Canvas Studio (16, 0 credits):** live collaborative boards, semantic variables, moodboards, batch frame authoring, `canvas_audit`, `canvas_screenshot`, human feedback, and code export
+- **Library (26):** task-specific references, full-page captures, sections, measured CSS tokens, motion recordings, and iOS app screens & flows
+- **Canvas Studio (16):** live collaborative boards, semantic variables, moodboards, batch frame authoring, `canvas_audit`, `canvas_screenshot`, human feedback, and code export
 
-Connect via `?mode=build` for a compact 9-tool build slice when minimizing tool schema overhead. The server supports **OAuth 2.1** sign-in in OAuth-capable MCP clients as well as API keys (`Authorization: Bearer <key>`, Free: 50 library credits once; Pro: 2,000/month; Canvas tools cost 0 credits). [.mcp.json](.mcp.json) reads `SEENRY_PRO_KEY` when using Bearer auth. Without MCP, the skills fall back cleanly to [Studio DNA](skills/seenry/references/studio-dna.md), [benchmarks](skills/seenry/references/benchmarks.md), and local captures via `render_page.mjs`.
+Connect via `?mode=build` for a compact 10-tool build slice when minimizing tool schema overhead. The server supports **OAuth 2.1** sign-in in OAuth-capable MCP clients as well as API keys (`Authorization: Bearer <key>`, Free: 50 library credits once; Pro: 2,000/month; Canvas tools cost 0 credits). [.mcp.json](.mcp.json) reads `SEENRY_PRO_KEY` when using Bearer auth. Without MCP, the skills fall back cleanly to [Studio DNA](skills/seenry/references/studio-dna.md), [benchmarks](skills/seenry/references/benchmarks.md), and local captures via `render_page.mjs`.
 
 Scripted offline research uses the same endpoint with `SEENRY_PRO_KEY`:
 
@@ -122,6 +122,6 @@ node --test tests/canvas.test.mjs
 node tests/system-audit.browser.mjs --playwright /path/to/node_modules/playwright/index.mjs
 ```
 
-Automated checks validate package structure, anchor hygiene, uniform versions and deterministic anti-slop gates. They never replace looking at rendered screenshots at `1440×900`, `1024×768` and `390×844` beside real studio work.
+Automated checks validate package structure, anchor hygiene, uniform versions and reported outcomes and rendered states. They never replace looking at rendered screenshots at `1440×900`, `1024×768` and `390×844` beside real studio work.
 
 Seenry is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md), including Conventional Commits. Adapted guidance retains its authors' notices in [skill licenses](skills/seenry/licenses/NOTICE.md). External references remain research sources; use their code and media only under their own terms.

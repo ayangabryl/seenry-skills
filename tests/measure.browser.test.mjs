@@ -9,7 +9,7 @@ import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
-import {measureUrl, loadPlaywright} from '../skills/seenry/scripts/measure.mjs';
+import {measureUrl, loadPlaywright, outcomeStatus} from '../skills/seenry/scripts/measure.mjs';
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
 if (!playwright) {
@@ -436,4 +436,34 @@ test('v4.2 quiet-luxury checks catch heavy 700/800 UI, 2px #141517 borders, 0.20
   for (const code of ['HEAVY_BOLD_SLOP', 'HARSH_BORDER_SLOP', 'DROP_SHADOW_SLOP', 'BORDERED_ACTION_SPAM', 'ROW_WASH_SLOP']) {
     assert.ok(!boardClean.antiSlopCodes.includes(code), `clean ElevenLabs fixture must NOT flag ${code}, got ${JSON.stringify(boardClean.antiSlopCodes)}`);
   }
+});
+
+test('measureUrl verifies the intended result separately at each width and leaves gaps explicit', {skip}, async () => {
+  const markup = '<a href="#ok">Read</a><a href="#lost">More</a><a href="#">Go</a><a href="#top">Top</a><a hidden href="#hidden">Hidden</a><div id="ok"></div>'+
+    '<img src="/broken.png" width="100" height="70" alt="Cover">'+
+    '<button onclick="document.querySelector(\'output\').textContent=innerWidth<500?\'Wrong selection\':\'Monthly plan\'">Monthly</button><output>Annual plan</output>';
+  const label = expected => ({selector:'output', property:'text', expected});
+  const task = {controls:['plan'], cases:[{id:'billing', control:'plan', actions:[{type:'click', selector:'button'}], before:[label('Annual plan')], after:[label('Monthly plan')]}]};
+  const recovery = {...task,cases:[{...task.cases[0],before:[label('Missing fixture')]}]};
+  await withServer({'/billing':markup}, async base => {
+    const data = await measureUrl({url:base+'/billing', widths:[390,1440], playwright, screenshots:false, outcomes:{task,recovery}});
+    assert.deepEqual(data.map(r=>r.task),['fail','pass']);
+    for(const r of data){
+      assert.equal(r.recovery,'unchecked');
+      assert.equal(r.media,'fail');
+      assert.equal(r.unresolvedLinks,2);
+      assert.doesNotMatch(JSON.stringify([r.task,r.recovery,r.media]),/Monthly|Wrong selection|Missing fixture/);
+    }
+  });
+});
+
+test('self-changes and unchanged assertions cannot prove an outcome',()=>{
+  const scenario=(selector,property,name,actual)=>{
+    const reading={selector,property,name,actual,passed:true};
+    return {status:'passed',cases:[{status:'passed',actions:[{action:{type:'click',selector:'#monthly'}}],before:[{...reading,actual:'year'}],after:[reading]}]};
+  };
+  assert.equal(outcomeStatus(scenario('#monthly','text',undefined,'month')),'unchecked');
+  assert.equal(outcomeStatus(scenario('#tab','attribute','aria-pressed','month')),'unchecked');
+  assert.equal(outcomeStatus(scenario('#total','text',undefined,'year')),'unchecked');
+  assert.equal(outcomeStatus(scenario('#continue','attribute','href','month')),'pass');
 });

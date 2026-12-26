@@ -1,11 +1,11 @@
 {
-  "version": "0.11.0",
+  "version": "0.11.1",
   "endpoint": "https://mcp.seenry.design",
   "tools": [
     {
       "name": "design_direction",
-      "title": "Plan a UI implementation",
-      "description": "Start here for any UI/redesign (10 archetypes, 12 lineages, 18 worlds, 6 cultural concepts, 6 craft toys, 5 blueprints, 5 dials, brief expansion). Builds studioDna from 4–5★ reviews, visual-DNA, CSS, motion, anti-patterns & Taste Profile. 1 credit.",
+      "title": "Start a design from saved taste",
+      "description": "Read the project first. Get taste, up to three references matched to the product and task, inspection calls and a verification plan. Open the captures before using them. No rating requirement. 1 credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -536,8 +536,8 @@
     },
     {
       "name": "design_review",
-      "title": "Check the rendered implementation",
-      "description": "Submit renders + optional telemetry (typography, color, surfaces, layout, motion, copy, brand, sections, richness, hero, tier3, tier4, crm, mobile, ux) and directionRefIds/benchmarkTargets. Runs v11.0 anti-slop, Tier-3/4, UX-science, iconicAuthority, CRM & mobile critics (0–100). Free.",
+      "title": "Check a rendered implementation",
+      "description": "Report measurements and task, recovery and media results at each width. Mark unverified outcomes unchecked. Returns reported faults, missing checks and repairs. Cannot see screenshots or judge taste. Repair once and recheck. Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -655,6 +655,36 @@
             "items": {
               "type": "object",
               "properties": {
+                "task": {
+                  "description": "Primary action reached its intended outcome with the chosen data. Use unchecked if you did not try it.",
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unchecked",
+                    "not_applicable"
+                  ]
+                },
+                "recovery": {
+                  "description": "Verified correction or recovery after an error, where applicable.",
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unchecked",
+                    "not_applicable"
+                  ]
+                },
+                "media": {
+                  "description": "Required images, video and other media loaded in the rendered state.",
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unchecked",
+                    "not_applicable"
+                  ]
+                },
                 "width": {
                   "type": "integer",
                   "minimum": 240,
@@ -698,6 +728,12 @@
                   "maximum": 10000
                 },
                 "inertActions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "unresolvedLinks": {
+                  "description": "Visible empty or unresolved fragments. Verify scripted destinations manually.",
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 10000
@@ -1016,7 +1052,7 @@
     {
       "name": "research_design_brief",
       "title": "Research a design brief",
-      "description": "Compare up to three short query angles, survey up to eight shortlisted candidates (one per product, with thumbnails), measure the surveyed website captures together (shared headline, body, radius and padding ranges, brand colors and fonts) and deep-read the two strongest with pixels, context, source evidence and a decision rubric tied to the supplied brief. Hard filters constrain website site/page_type, section site/element or app app_id/flow; unsupported combinations fail. App research uses exploratory matches with explicit unsupported terms. The agent supplies structural/source queries and judges visual fit; this is bounded lexical research, not an autonomous taste model. Costs 10 credits total, including internal reads.",
+      "description": "Compare up to three search angles and survey up to eight products. Deep reads prioritize complete matches, coverage and distinct products. Check disclosed gaps. Inspect pixels and compare measured website styles. Filters constrain site, page_type, element, app_id or flow where supported. Costs 10 credits including internal reads.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1295,8 +1331,8 @@
     },
     {
       "name": "get_craft_contrast",
-      "title": "Compare good vs bad design craft",
-      "description": "Compare benchmark-craft references (score 4-5 or human-curated) side by side with weak/anti-pattern references (score 1-2) for any UI, section, or flow query (e.g. \"onboarding\", \"paywall\", \"hero\", \"pricing\", \"settings\", \"edit profile\", \"dashboard\"). Returns inline images for both sets, calibrated craft sub-scores (hierarchy, typography, spacing, polish), concrete strengths and anti-pattern flaws, and a factual whitespace/density/flaw contrast summary so you know both what bar to meet and what traps to avoid. Costs 3 credits.",
+      "title": "Compare subjective ratings",
+      "description": "Only for a requested rating comparison. Shows images with higher and lower ratings and reviewer notes. Scores are opinions. Check each observation against the image and task before applying it. Costs 3 credits.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1311,7 +1347,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 160,
-            "description": "Screen, section, or flow to study good vs bad craft for, e.g. \"paywall\", \"onboarding\", \"hero\", \"pricing\", \"edit profile\"."
+            "description": "Screen, section or flow for a rating comparison, e.g. \"paywall\", \"onboarding\", \"hero\", \"pricing\", \"edit profile\"."
           },
           "family": {
             "type": "string",
@@ -1378,7 +1414,7 @@
             ]
           },
           "min_craft": {
-            "description": "Optional minimum visual craft score (1-5).",
+            "description": "Only if requested, a subjective rating threshold (1–5).",
             "type": "integer",
             "minimum": 1,
             "maximum": 5
@@ -1493,7 +1529,7 @@
     {
       "name": "compare_app_flows",
       "title": "Compare mobile app flows across products",
-      "description": "Study how 2 to 5 diverse real apps design any mobile flow or sub-flow in one call—such as \"onboarding\", \"settings\", \"edit profile\", \"delete account\", \"notifications\", \"paywall\", \"checkout\", or \"fintech onboarding\". Matches observed flow labels, AI-inferred flow steps/screens, UI OCR copy, and app categories. Prioritizes high-craft and curated apps; supports min_craft to filter out weak apps. Returns each app’s complete ordered flowOutline, inline start/middle/end key screens (with craft scores/flaws, AI tags, visual metrics, and OCR excerpts), recurring cross-app UI components/patterns/principles, and direct get_app_flow handoffs. Costs 5 credits.",
+      "description": "Study how 2 to 5 diverse real apps design any mobile flow or sub-flow in one call—such as \"onboarding\", \"settings\", \"edit profile\", \"delete account\", \"notifications\", \"paywall\", \"checkout\", or \"fintech onboarding\". Matches observed flow labels, AI-inferred flow steps/screens, UI OCR copy, and app categories. Ranks by relevance to the requested task. Use min_craft only when a rating cutoff is requested. Returns each app’s complete ordered flowOutline, inline start/middle/end key screens (with craft scores/flaws, AI tags, visual metrics, and OCR excerpts), recurring cross-app UI components/patterns/principles, and direct get_app_flow handoffs. Costs 5 credits.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1807,7 +1843,7 @@
     {
       "name": "borrow_references",
       "title": "Borrow from other industries",
-      "description": "Find screens from unrelated industries that do the same communicative job as your idea (for a habit tracker that forgives missed days: scoreboards, almanacs, transit timetables). Matches AI-tagged purpose, patterns and principles by words; excludes sites in the named category; prioritizes high-craft screens and skips weak craft (score <= 2) by default; one result per product, at most two per industry. Costs 3 credits.",
+      "description": "Find screens serving the same purpose in other industries, using inferred purpose, patterns and principles. One per product, at most two per industry. Verify the actual screen. Costs 3 credits.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1844,7 +1880,7 @@
             }
           },
           "min_craft": {
-            "description": "Optional minimum visual craft score (1-5).",
+            "description": "Only if requested, a subjective rating threshold (1–5).",
             "type": "integer",
             "minimum": 1,
             "maximum": 5
@@ -1865,8 +1901,8 @@
     },
     {
       "name": "get_level_bar",
-      "title": "Get the level to reach",
-      "description": "Return a short, varied shortlist that sets the quality bar for a section or screen type (default hero): references that match q first, then human-rated ones to fill a thin category, one per brand, spread across what owns the first screen (image and product together, image-led, product-led, type-led). Pass q with the product’s category words (“hotel cabins”, “sleep app”); it ranks, never filters, so a thin category still returns a strong bar. Each item carries its inferred techniques, why it works and an inspect call, plus the study steps to run before composing. Use it at the start of any new page, and whenever the person has shown no reference of their own. Costs 3 credits.",
+      "title": "Compare screens for one task",
+      "description": "Find examples for a section or screen. Pass the product in q. Prefers direct matches and distinct brands, with no rating cutoff. Inspect full size and verify how the decision works on your own build. Costs 3 credits.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1877,6 +1913,10 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "include_opinions": {
+            "description": "Include subjective human and AI reviews as context only. No effect on ranking.",
+            "type": "boolean"
+          },
           "element": {
             "default": "hero",
             "description": "Section or screen type in plain words, e.g. \"hero\", \"pricing\", \"dashboard\".",
@@ -1885,7 +1925,7 @@
             "maxLength": 40
           },
           "q": {
-            "description": "Industry or product words used as a boost, e.g. \"finance forecasting\".",
+            "description": "Industry or product to match, e.g. \"finance forecasting\".",
             "type": "string",
             "maxLength": 300
           },
@@ -2857,7 +2897,7 @@
             ]
           },
           "min_craft": {
-            "description": "Optional minimum visual craft score (1-5).",
+            "description": "Only if requested, a subjective rating threshold (1–5).",
             "type": "integer",
             "minimum": 1,
             "maximum": 5
@@ -3934,7 +3974,7 @@
     {
       "name": "canvas_build_moodboard",
       "title": "Build a competitor research wall on a canvas",
-      "description": "Search Seenry for 3 to 8 high-craft references across diverse products, arrange them into a labeled CSS Grid Competitor Research Wall page directly on a Seenry Canvas v2 with craft scores and why-it-works notes, and optionally apply extracted palette/type variables to the canvas. Costs 3 credits.",
+      "description": "Arrange up to 8 relevant screens from distinct products on a Seenry canvas. Check the images and inferred notes before adapting any palette or type variables. Costs 3 credits.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
@@ -4168,7 +4208,7 @@
     {
       "name": "canvas_audit",
       "title": "Audit canvas accessibility, tokens, and layout",
-      "description": "Run a fast deterministic design quality audit across Light and/or Dark mode on any frame or page: checks WCAG 2.1 contrast ratios, detached hardcoded colors, tiny tap targets (<36px), placeholder copy, text clipping/overflow risks, and missing Auto Layout/CSS Grid. Returns a 0-100 score, grade, and exact per-node fix list. Free (0 credits).",
+      "description": "Check frame data for contrast, token bindings, tap areas, placeholders and overflow risks. Returns errors and warnings by node. Inspect the rendered result. An empty page is unchecked. Free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

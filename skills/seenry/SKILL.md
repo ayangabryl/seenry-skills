@@ -1,10 +1,10 @@
 ---
 name: seenry
-description: "Designs and builds studio-grade pages, sites, CRMs, dashboards and campaigns from brief to checked build, held to studio references with zero AI slop. Use when the person mentions Seenry or asks for a design, redesign, 'make it look better', 'generic/AI-made', 'like <site>' or 'at <designer>'s level'; routes to Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
+description: "Builds pages, apps, dashboards and campaigns around real content, saved preferences and verified behavior. Use when the person mentions Seenry or asks for a design, redesign, 'make it look better', 'generic/AI-made', 'like <site>' or 'at <designer>'s level'; routes to Seenry skills. Not for native mobile (seenry-apps), product films (seenry-video) or review only (seenry-review)."
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.0.0"
+  version: "10.1.0"
 ---
 
 # Seenry
@@ -15,25 +15,22 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 ## The loop: taste, idea, one build, one check, one repair
 
-1. **Taste first.** Read the project. Call `design_direction` once ([routing](references/mcp-routing.md)). Its `taste` block is what this person chose, loves, corrected and never wants. It leads wherever the brief and project leave a choice open. None saved? Do not guess it.
-2. **Open up to 3 references full size.** Loved ones first. Take one decision from each and name it. Skip any whose pixels do not fit. Without MCP, use [benchmarks](references/benchmarks.md) and live captures.
-3. **One idea only this product could have.** Before layout, write one sentence: what can it show that a competitor could not? A real object, place, record, person, number or line of copy. Build the first screen around it; let it decide type, colour and composition. **Swap test:** put a competitor's name on the page. If it still works, fix the idea, not the decoration.
-4. **Build once.** One direction, real copy, real media (`seenry-assets`), every state working. Motion only where it earns its place (`seenry-motion`).
-5. **Check once.** Render at 390 and 1440px (light and dark if supported). Look at the screenshots beside the references. Run `node scripts/detect.mjs <src>` and `design_review`.
-6. **Repair once, then stop.** Fix real faults in one pass, look again, deliver, list what is left. Never rebuild for a score: checks cannot see taste.
+1. **Taste first.** Read the brief, nearby components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Use saved preferences where the request and project leave a choice. Continue if none exist.
+2. **Inspect before choosing.** Open up to three relevant captures full size, loved ones first. Check subject, task, state, missing media and crop. Keep one useful decision from each. A rating or AI note proves nothing. Skip weak matches, even if none remain. [Reference guide](references/level-bar.md).
+3. **Decide before styling.** For a page, find the real object, place or detail that belongs to this product. For a tool, follow a record through a decision. Compare two arrangements privately. Pick the one that makes the content and next step clear at both widths.
+4. **Build once.** Keep the project's language, components and behaviors. Use real material (`seenry-assets`). Let content set hierarchy, spacing, type and crop. Use motion for feedback or continuity (`seenry-motion`).
+5. **Check once.** Inspect 390px and 1440px renders in supported themes. Try keyboard, a non-default selection and an error. Verify what reaches the destination. Use [local checks](references/outcome-checks.md) and `design_review`. Leave untested outcomes unchecked.
+6. **Repair once.** Fix demonstrated faults, rerun affected checks, disclose gaps. Never rebuild to improve a grade.
 
-**Your default look** is a cream page, a high-contrast serif headline with one word in coloured italics, tiny uppercase or mono labels, and a thin-ruled row of facts. Use these only when asked.
+**Optional study.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are examples. Use `start.mjs --studio` only when exploring styles. Treat `detect.mjs` findings as prompts to inspect.
 
-**No recipes.** [Lineages](references/studio-lineages.md), [concepts and toys](references/otherkind-craft.md), [Iconic Direction](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are optional study, never a menu to pick from. Ignore check findings that only say a lineage, concept, craft toy or closing grammar is missing.
+**Thin brief?** State useful assumptions. Label provisional copy and [avoid invented brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`). Never fabricate proof or claims.
 
-**Thin brief?** Do not interview. Assume a specific audience, place and offer, say what you assumed, and avoid stock names (`AI_SLOP_BRAND_NAME`). Ideas: [Brief Expansion](references/brief-expansion.md).
+## Practical checks ([UX Science](references/ux-science.md))
 
-## Shot-1 UX-Science Laws ([UX Science](references/ux-science.md))
-
-- **Hick & Von Restorff:** `<=6` nav links (`<=3` VSL, `3–5` mobile tabs); `1` solid primary CTA + `<=1` quiet secondary above fold; `<=3` pricing tiers; `3–5` points/card. On phones (`<=640px`), fold `>=3` nav links into `Menu` drawer (`<=3` top-bar items); `0` numbered `01 · / 01 /` eyebrows.
-- **Fitts & WCAG 2.2:** `>=44×44px` mobile targets (`>=8px` gap) at `<=480px` on all archetypes; desktop CTA `>=44px`, controls `>=24×24px`; `3:1` rims & `:focus-visible`.
-- **Baymard Forms:** Top-aligned `<label for>` per input (never placeholder-only), single-column, `<=8` fields, on-blur errors, upfront pricing & risk-reversal near CTA.
-- **Bringhurst, Gestalt & Doherty:** `<p>` `max-width: 65ch`, `1.45–1.65` leading; section gap `>=2×` card padding; explicit `<img>` size/`aspect-ratio` (CLS≈0); composite motion + `prefers-reduced-motion`.
+- Read the longest real label at narrow widths and larger text. Check visible focus, contrast, tap areas and persistent form labels.
+- Follow the content past the first screen. Check missing data, empty results, waiting, errors, recovery and reduced motion where relevant.
+- Compare similar elements across screens. Reuse the nearest working pattern. Preserve deliberate differences.
 
 ## Route & 14 Surgical Steering Verbs
 
@@ -54,7 +51,7 @@ First sketches are on the canvas within 5 minutes; no step loops more than twice
 | # | Do | Run | Leaves |
 | --- | --- | --- | --- |
 | 1 | **Brief.** Audience, job, content, constraints, fictional flag | `<canvas> init` | `.seenry/brief.md` |
-| 2 | **References.** 3 studio refs full size ([level bar](references/level-bar.md)) | Seenry MCP `get_level_bar` | `.seenry/canvas/refs/` |
+| 2 | **References.** Up to 3 relevant captures ([level bar](references/level-bar.md)) | Seenry MCP `get_level_bar` | `.seenry/canvas/refs/` |
 | 3 | **Ideas.** 1 distinct `seenry-idea` per direction | (write them) | `seenry-idea` meta |
 | 4 | **Images.** Supplied media or art-directed batch | `<image> --batch .seenry/canvas/img/jobs.json --background` | `.seenry/canvas/img/` |
 | 5 | **Sketches.** 2–3 distinct first screens, real type & copy | `<canvas> verify` | `02-home.options/*.html` |
@@ -63,19 +60,19 @@ First sketches are on the canvas within 5 minutes; no step loops more than twice
 | 8 | **Build.** Match pick in [stack](references/stack.md); write `MOTION.md` | `<canvas> compare <sketch> <url>` | Page, `MOTION.md` |
 | 9 | **Check.** Fix blockers, recheck once | `node scripts/check.mjs <page> --brief .seenry/brief.md` | Check output |
 
-Pass `--studio` on `verify`/`check.mjs` for teardown, pair judge & critic ([execution bar](references/execution-bar.md)). Unattended: `verify --judge`, `round --unattended`.
+Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teardown, pair judge & critic ([execution bar](references/execution-bar.md)). Unattended: `verify`, `round --unattended`.
 
 ## Hard rules
 
 1. **Order of say.** Current request, accessibility and the existing project; then this person's taste; then references.
-2. **One idea, hero to footer.**
-3. **References set the level; the product gives the design.** Copy a layout only when asked.
+2. **Carry the same hierarchy and visual decisions through all states.**
+3. **The product determines the design.** Copy a layout only when asked.
 4. **Show the real thing.** Media that belongs to this product, never filler canvas, fake OS chrome or icon boxes.
 5. **Restraint.** Shallow nesting, few radii, shadows only when something floats, zero `data-seenry-*`.
 6. **Human voice, true proof.** No buzzwords, fake scarcity, invented customers or decorative coordinates. Mark fiction.
 7. **Everything works.** Wire or delete every control, link and state.
 8. **Patch, never regenerate** approved screens.
-9. **Never ship the [bans](references/bans.md)** unless the person asked for that look.
+9. Check [common mistakes](references/bans.md) against the brief and project.
 10. **Trust pixels, never self-score.**
 11. **Learn only when told.** Save a correction with `design_feedback` only if the person said it and `allowFeedback` is true.
 
@@ -95,7 +92,7 @@ Companions: [companions](references/companions.md).
 ## Report
 
 ```
-Idea:        the one sentence only this product could claim
+Idea:        the task and the decision that shaped the result
 Taste used:  which saved choices or loves led, or "none saved"
 Held to:     references opened + the decision taken from each
 Checked:     what was rendered and run

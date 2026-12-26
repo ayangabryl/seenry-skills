@@ -1,28 +1,22 @@
-# Iconic Art Direction Playbook (Seenry v10.0 / Top-5 Studio & Otherkind Engine)
+# Composition studies
 
-> **v10.0 Otherkind Extension:** The 5 Hero Blueprints below pair with the **6 Cultural Concepts** (`CULTURAL_CONCEPTS`), **6 Signature Craft Toys** (`SIGNATURE_CRAFT_TOYS`), **6 Closing Grammars** (`CLOSING_GRAMMARS`), and 0→1 founder voice in **[Otherkind Craft](otherkind-craft.md)** — eliminating the repetitive 5-section agency brochure spine across brand, landing, and editorial surfaces.
+A screen should make a clear promise with material the project actually has. Use these studies only if they serve that purpose. The [concept examples](otherkind-craft.md) give other starting points.
 
-Empirical craft formulas bridging **8/10 Clean Swiss Boutique** to **9.5+/10 Iconic Top-5 Design Studio** (*Otherkind, Pentagram, Collins, Basic/Dept, Teenage Engineering, Apple, Stripe, Linear*) — grounded in Seenry's live production 5★ catalog (`103` human-curated 5★ editorial reviews, `22` R2-measured 5★ sites, `524` 5★ Heroes, `6,634` craft-scored assets, and `12,144` `video_motion_analysis` records).
+## 1. Decide what needs emphasis
 
-## 1. Archetype Scope Law (Zero Collateral Damage to Product UI)
+- On a brand or editorial page, identify the object, story or line of copy a person should notice. Keep enough context to recognize the offer and the next step.
+- **Exempt Product UI** from hero recipes. A workspace, form or native flow usually starts with a task, current state or record. A pricing decision needs the cost, constraints and consequences.
 
-Every blueprint, scale-tension threshold, and tonal-inversion rule in this file is **strictly scoped by surface archetype**:
+## 2. Compare the actual alternatives
 
-| Surface Class | Archetypes | Rule |
+| Material available | Possible arrangement | Verify before choosing |
 | --- | --- | --- |
-| **Iconic Brand & Editorial Surfaces** | `landing`, `marketing`, `studio`, `ecommerce`, `vsl` | Apply **1 of 5 Iconic Hero Blueprints** (or Zero-Photo Poster fallback), `>= 5.0×` monumental scale tension (`>= 4.5×` floor; or `1.0×` Swiss monoscale), `>= 2` high-contrast tonal chapters, bespoke wordmark/monogram, and `2–3` GPU-only `measured` motion beats. |
-| **Exempt Product UI & Native Mobile** | `crm`, `dashboard`, `docs`, `mobile-app`, `pricing` | **EXEMPT.** Keep Linear / Attio / ElevenLabs / iOS 26 HIG restraint (`18–28px` CRM/dashboard headers, `28–34pt` iOS Large Titles, calm monolithic workspace density, `0` resting card shadows). Never force monumental landing heroes or dark/light chapter flips on workspace tools. |
+| Photography with a clear subject | A single large image with nearby text | Subject remains visible, text is legible at different crops, file loads quickly |
+| A working product | Put a real state next to the decision it supports | The detail is readable on a phone, and controls work in the implementation |
+| A strong headline or number | Try a type-led composition with no photograph | The real line breaks, language and emphasis carry the message without overstatement |
+| Several linked stories | Use a leading story with a quieter index | Reading order and continuation are clear even without pointer hover |
 
-## 2. Live 5★ Catalog Benchmarks (The 8/10 → 9.5/10 Gap)
-
-| Dimension | Polite 8/10 Trap | Live Seenry 5★ Catalog Benchmark | 9.5+/10 Target |
-| --- | --- | --- | --- |
-| **Display Scale Tension** | `56–68px` (`3.5×–4.1×`), timid corporate middle | Median **`5.61×`**, p75 **`6.45×`** (`12/22` 5★ sites `>= 5.0×`, `96–371px`, `lh: 0.77–1.05`) | **`96–136px`** (`>= 5.0×` body, `lh: 0.86–0.96`, tracking `-0.04em..-0.055em`) or deliberate `1.0×` monoscale |
-| **Hero Stage & Seams** | Opaque white `<header>` + rounded `16:9` photo boxed inside `1240px` container (`79%` width) | Median **`100svh`**; `full-bleed` beats `card-framed` **`4.64×`** (`37.2%` vs `8.0%`); **`95.5%`** sharp `0–2px` media; **`81.8%`** `0` drop shadows | **`100svh`** edge-bleed (`heroBleedRatio >= 0.98`) or flush-edge split (`>= 0.85`), **`0px`** plate seams, `0` plate drop shadows |
-| **Tonal Chapter Rhythm** | 4–6 consecutive pale gray/cream bands (`tonalInversionCount = 1`, dark exiled to footer) | **`63.6%`** combine high-contrast Dark + Light polarity; **`81.8%`** deploy dark/light inversions or flat architectural pigment | **`>= 2` high-contrast full-width tonal bands** (`ΔL >= 0.30`, target `>= 0.60`), razor-sharp `0px` chapter cuts |
-| **Zero-Photo Mastery** | Collapses into empty gradient boxes or broken stock hotlinks when photos are absent | **`52.3%`** (`274/524`) of 5★ Heroes use **zero photography**; top 35 pure-type posters average **`92.7%` whitespace** & `0.0634` edge density | Pivot straight to `monumental-poster-zero-photo` (`>= 5.5×` scale + exposed `1px` grid + bespoke SVG/live artifact) |
-| **Header Silhouette** | Cloned 3-zone SaaS bar `[24px icon+text] · [4 links] · [CTA box]` on every brand | Flagship 5★ studios drop boxed header CTAs and rotate floating rails, integrated column mastheads, and hairline edition bars | Rotate across the **5 Header Silhouettes** below; mobile `<= 640px` collapses `>= 3` links into `Menu` drawer (`<= 3` top-bar items) |
-| **Motion Cadence** | Static cardboard OR noisy spring loops / `translateY(-6px)` hover lifts | **`81.8%`** carry motion; **`86.4%`** use **`measured`** cadence (`cubic-bezier(0.16, 1, 0.3, 1)`) | **`2–3` GPU-only `measured` motion moments** (`transform`, `opacity`, `clip-path`) + full `prefers-reduced-motion` |
+Treat the following dimensions, effects and durations as local examples. Try a different structure if none fit. Preserve the project’s identity across the rest of the page.
 
 ## 3. The 5 CSS-Explicit Iconic Hero Blueprints
 
@@ -57,7 +51,7 @@ Every blueprint, scale-tension threshold, and tonal-inversion rule in this file 
 ```
 - **Targets:** `heroBleedRatio >= 0.85` (flush-edge `0px` seam), `displayBodyRatio >= 4.8`.
 
-### Blueprint 3: `monumental-poster-zero-photo` (**Zero-Photo 9.5/10 Mastery**)
+### Blueprint 3: `monumental-poster-zero-photo` (**Zero-Photo Example**)
 - **Breaks:** Empty gradient placeholder boxes, broken stock hotlinks, and procedural `<canvas>` wave crutches when no photography exists.
 - **Worlds:** Any zero-photo brief, `kinetic-typographic-poster`, type foundries, design manifestos, cultural agencies.
 - **Header Silhouette (`hairline-poster-masthead`):** Full-width 3-track `1px` Swiss rule bar (`wordmark | location/issue mono | quiet text nav` — `0` boxed CTA buttons).
@@ -117,7 +111,7 @@ Every blueprint, scale-tension threshold, and tonal-inversion rule in this file 
   3. **Solid Architectural Monogram SVG:** `2–3` crisp filled geometric primitives on a `24×24` or `32×20` integer `viewBox` (`fill="currentColor"`).
 - **Monumental Colophon Footer Wordmark:** Repeat the brand wordmark across the bottom edge of the footer at `clamp(4rem, 13.5vw, 14rem)` (`line-height: 0.80; letter-spacing: -0.055em`) for an unmistakable closing signature.
 
-## 5. Three GPU-Only `measured` Motion Recipes (`motion.motionSignatureCount >= 2`)
+## 5. Three GPU-Only `measured` Motion Recipes
 
 Strictly GPU-composited (`transform`, `opacity`, `clip-path`), weighted with `cubic-bezier(0.16, 1, 0.3, 1)` (`86.4%` of 5★ sites), **zero** negative `translateY` hover lifts, and mandatory reduced-motion bypass:
 

@@ -3979,10 +3979,10 @@ const readPairs = () => { try { return JSON.parse(readFileSync(pairLog(), 'utf8'
 async function verify(names) {
   const state = readState(), frames = pickFrames(state, names), issues = [], byClass = {};
   // The person is the judge. Model judges (the pair judge, the reskin check) and the written teardown run only when
-  // asked for with --studio (or "speed": "studio" in canvas.json), or when nobody can review (--judge, or a recorded
-  // unattended round). Three rounds of testing: they added minutes and never raised a page's level.
+  // asked for with --studio (or "speed": "studio" in canvas.json), or explicitly with --judge.
+  // Recording an unattended run never opts someone into a model request.
   const manifest = readManifest(), studio = argv.includes('--studio') || state.speed === 'studio';
-  const judged = !argv.includes('--no-judge') && (studio || argv.includes('--judge') || !!manifest.unattended);
+  const judged = !argv.includes('--no-judge') && (studio || argv.includes('--judge'));
   activity('check', `Checking ${frames.length === 1 ? frames[0].name : frames.length + ' screens'}`, frames.length === 1 ? frames[0].id : '');
   const known = new Set(state.sections.flatMap(s => s.frames.map(f => f.src)));
   const find = id => { for (const s of state.sections) for (const f of s.frames) if (f.id === id) return {section: s, frame: f}; return null; };

@@ -43,4 +43,4 @@ node ../seenry/scripts/image.mjs --batch .seenry/canvas/img/jobs.json --backgrou
 - `round "<pick and note>"` archives losing options with reasons and logs the round; `archive <section>/<screen> --reason "..."` cleans superseded options.
 - `link` syncs local canvases to a verified Seenry account; `library` installs always-on Seenry instructions across local agents; `update` refreshes skills and restarts the canvas.
 - Optional pick memory lives in `.seenry/canvas/.preferences.json` only when turned on by the owner; deleting it clears local pick history.
-- Unattended fallback: `verify --judge` runs a blind judge against `.seenry/level/` or refs, then `round "<choice>" --unattended "<why>"` records an unapproved selection transparently.
+- Use `verify` for local checks during an unattended run. Then `round "<choice>" --unattended "<why>"` records an unapproved selection transparently.

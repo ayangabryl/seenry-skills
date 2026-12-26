@@ -73,8 +73,8 @@ test('the mode says where the pick is built: in the project\'s framework, or on 
   assert.equal(projectMode(site).project, true);
 });
 
-test('the command prints matches, bans and steps, short', () => {
-  const r = run(['A landing page for a developer CLI and API, dark']);
+test('explicit --studio prints matches, bans and steps, short', () => {
+  const r = run(['--studio','A landing page for a developer CLI and API, dark']);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^Styles that fit/);
   assert.match(r.stdout, /dark-technical/);
@@ -100,9 +100,9 @@ test('with no words it reads .seenry/brief.md, and says so when there is none', 
   assert.match(run([], dir).stdout, /No brief yet/);
   mkdirSync(join(dir, '.seenry'));
   writeFileSync(join(dir, '.seenry', 'brief.md'), 'A studio portfolio for an architecture practice.');
-  assert.match(run([], dir).stdout, /studio-portfolio/);
+  assert.match(run(['--studio'], dir).stdout, /studio-portfolio/);
   const json = JSON.parse(run(['--json', 'restaurant booking'], dir).stdout);
-  assert.equal(json.matches[0].slug, 'place-photographic');
+  assert.ok(json.check && !json.matches);
   assert.equal(json.action, 'build');
   assert.equal(json.steps.length, 3);
   assert.equal(JSON.parse(run(['--json','--options','restaurant booking'],dir).stdout).steps.length,9);
@@ -123,7 +123,7 @@ test('on a linked computer the first call prints the person\'s taste, and never 
     assert.equal(linked.status, 0);
     assert.equal(asked, `/api/account/taste.md Bearer ${token}`);
     assert.match(linked.out, /Their taste, from their Seenry account[\s\S]*Light pages[\s\S]*Carousels that move on their own[\s\S]*linear\.app/);
-    assert.ok(linked.out.indexOf('Their taste') > linked.out.indexOf('Never (references/bans.md)'), 'after the bans, before the steps');
+    assert.equal(linked.out.indexOf('Their taste'),0);
     assert.ok(!linked.out.includes(token));
     assert.equal(JSON.parse((await start(['pricing page', '--json'])).out).taste, file.trim());
     assert.ok(!(await start(['pricing page', '--no-taste'])).out.includes('Their taste'));
@@ -132,7 +132,7 @@ test('on a linked computer the first call prints the person\'s taste, and never 
   const away = await start(['pricing page for a saas product']);
   assert.equal(away.status, 0);
   assert.ok(!away.out.includes('Their taste'));
-  assert.match(away.out, /Never \(references\/bans\.md\)/);
+  assert.match(away.out, /Build in code by default/);
 });
 
 test('a place brief gets the place style, and the words every brief uses never pull in software styles', () => {
@@ -153,4 +153,16 @@ test('short JSON respects direct builds, opt-in and explicit scope',()=>{
  assert.equal(JSON.parse(run([...args,'--options']).stdout).action,'options');
  assert.equal(JSON.parse(run([...args,'--options','--direct']).stdout).action,'build');
  assert.deepEqual(JSON.parse(run([...args,'--no-steps']).stdout).steps,[]);
+});
+
+test('ordinary builds lead with the task and leave studio presets out of both output formats', () => {
+  for (const brief of ['A landing page for a dental practice','A cabin retreat','An editing app pricing page','CRM pipeline dashboard']) {
+    const args = ['--no-taste',brief];
+    const text = run(args).stdout;
+    const report = JSON.parse(run(['--json',...args]).stdout);
+    assert.ok(report.check && text.includes(report.check));
+    assert.doesNotMatch(text+' '+JSON.stringify(report),/signatureCraftToy|Lineage|Dials|heroBlueprint|culturalConcept|closingGrammar|palette|bans.md/i);
+    assert.equal(report.steps.length,3);
+    assert.match(text,/verify its destination/);
+  }
 });

@@ -3,11 +3,12 @@
  *  Local project only. No uploads.
  *
  *  node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark]
- *                   [--out .seenry/review] [--playwright /path/to/playwright/index.mjs] [--json]
+ *                   [--outcomes checks.json] [--out .seenry/review] [--playwright /path/to/playwright/index.mjs] [--json]
  *
  *  Computes real WCAG 2.1 contrast ratios (with ancestor alpha compositing), keyboard Tab
  *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
  *  Telemetry compatible with Seenry MCP `design_review`. */
+import {probeInteractions, validateProbe} from './interaction_probe.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
@@ -282,6 +283,19 @@ export function collectStudioTelemetry(opts = {}) {
   }
   const inertActions = [...document.querySelectorAll('.cta,.btn,[role=button]')]
     .filter((el) => el.getClientRects().length && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0).length;
+  // A script may handle a fragment. Report the missing static target as a question, never
+  // assume a broken control or mark an action as working from the markup alone.
+  const unresolvedLinks = [...document.querySelectorAll('a[href]')].filter((a) => {
+    if (!isVis(a) || a.closest('[inert]') || a.hasAttribute('download')) return false;
+    const href = a.getAttribute('href').trim();
+    if (!href || href === '#') return true;
+    if (!href.startsWith('#') || /^#(?:top$|[!/]|:~:text=)/i.test(href)) return false;
+    let id;
+    try { id = decodeURIComponent(href.slice(1)); } catch { return true; }
+    return !document.getElementById(id) && ![...document.getElementsByName(id)].some(el => el.tagName === 'A');
+  }).length;
+  const brokenImage = [...document.images].some(i => isVis(i) && i.complete && i.naturalWidth === 0 &&
+    (i.currentSrc || i.getAttribute('src') || i.getAttribute('srcset')));
   const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - vw));
 
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
@@ -3096,6 +3110,10 @@ export function collectStudioTelemetry(opts = {}) {
     if (el.getBoundingClientRect().top >= foldBottom) continue;
     wordmarkCandidates.push(el);
   }
+  const hasTextWordmark = wordmarkCandidates.some(el =>
+    el.matches('[data-wordmark], .wordmark, .poster-mark, .logo, .brand') && !!el.innerText?.trim());
+  const hasImageMark = [...document.querySelectorAll('header img, nav img, aside img')].some(img =>
+    isVis(img) && img.naturalWidth > 0 && !!img.alt.trim() && (img.closest('.logo,.brand,.wordmark,[data-wordmark]') || /logo|wordmark/i.test(img.alt + ' ' + img.src)));
   const hasBespokeTypographicWordmark = wordmarkCandidates.some((el) => {
     const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
     if (txt.length < 2 || txt.length > 36) return false;
@@ -3386,6 +3404,12 @@ export function collectStudioTelemetry(opts = {}) {
     clipped,
     overlaps,
     inertActions,
+    unresolvedLinks,
+    // A visible failed image is an observation. A successful image fetch says nothing
+    // about required video, backgrounds, font choices or whether the crop is useful.
+    media: brokenImage ? 'fail' : 'unchecked',
+    task: 'unchecked',
+    recovery: 'unchecked',
     missingFonts,
     contrastFailures: contrastIssues.length,
     hierarchy,
@@ -3400,6 +3424,8 @@ export function collectStudioTelemetry(opts = {}) {
     brand: {
       hasSvgLogoMark,
       hasCustomWordmark,
+      hasTextWordmark,
+      hasImageMark,
       logoPrimitiveCount,
       iconCount,
       iconStrokeVariance,
@@ -3921,6 +3947,50 @@ export async function probeArchetype(page, archetype = '') {
 }
 
 /** Measure a local URL across viewports & themes. */
+// Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
+// class, incidental animation or successful click from --probe is insufficient evidence.
+export function outcomeStatus(report) {
+  if (report.cases.some(c => c.status === 'failed-result' && c.after.some(a => !a.passed && !a.error))) return 'fail';
+  if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
+  // A constant assertion can verify preservation, but it cannot demonstrate a transition.
+  const changed = report.cases.every(c => c.after.some(after => {
+    // A press, focus ring, selected tab or typed input alone says nothing about
+    // what reached the result. Assert the dependent output or a saved state.
+    if (c.actions.some(({action}) => action.selector === after.selector)) return false;
+    if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
+    return c.before.some(before => before.selector === after.selector && before.property === after.property
+      && before.name === after.name && !Object.is(before.actual, after.actual));
+  }));
+  return changed ? 'pass' : 'unchecked';
+}
+
+async function testOutcome(browser, url, options, spec, kind) {
+  const context = await browser.newContext({...options, serviceWorkers:'block'});
+  try {
+    // Keep these probes on a local fixture. Never send an order, sign up or contact a service.
+    let blockedAction = false;
+    await context.route('**/*', route => {
+      const req = route.request();
+      if (new URL(req.url()).origin === url.origin && ['GET','HEAD'].includes(req.method())) return route.continue();
+      if (req.isNavigationRequest() || !['GET','HEAD'].includes(req.method())) blockedAction = true;
+      return route.abort();
+    });
+    const page = await context.newPage();
+    const response = await page.goto(url.href, {waitUntil:'networkidle'});
+    if (!response?.ok() || new URL(page.url()).origin !== url.origin) return 'unchecked';
+    if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
+    const report = await probeInteractions(page, spec);
+    const status = blockedAction ? 'unchecked' : outcomeStatus(report);
+    if (status !== 'pass') {
+      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:c.after.filter(a=>!a.passed)}));
+      console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
+    }
+    return status;
+  } finally {
+    await context.close();
+  }
+}
+
 export async function measureUrl({
   url: rawUrl,
   expected = null,
@@ -3934,7 +4004,12 @@ export async function measureUrl({
   archetype = '',
   lineage = '',
   probe = false,
+  outcomes = {},
 } = {}) {
+  for (const [key,spec] of Object.entries(outcomes)) {
+    if (!['task','recovery'].includes(key)) throw new Error('Expected task or recovery probe.');
+    validateProbe(spec);
+  }
   const url = new URL(rawUrl);
   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
     throw new Error('Use your local development URL.');
@@ -3959,11 +4034,8 @@ export async function measureUrl({
       const darkScheme = theme === 'dark';
       for (const width of widths) {
         const height = width < 768 ? 844 : width <= 1024 ? 768 : 900;
-        const context = await browser.newContext({
-          viewport: {width, height},
-          colorScheme: darkScheme ? 'dark' : 'light',
-          reducedMotion: 'reduce',
-        });
+        const options = {viewport:{width,height}, colorScheme:darkScheme ? 'dark' : 'light', reducedMotion:'reduce'};
+        const context = await browser.newContext(options);
         const page = await context.newPage();
         const response = await page.goto(url.href, {waitUntil: 'networkidle'});
         if (!response || !response.ok() || new URL(page.url()).origin !== url.origin) {
@@ -4017,6 +4089,9 @@ export async function measureUrl({
           const suffix = themes.length > 1 ? `-${theme}` : '';
           await page.screenshot({path: join(dir, `${width}${suffix}.png`), fullPage: true});
         }
+        for (const [kind,spec] of Object.entries(outcomes)) {
+          data[kind] = await testOutcome(browser, url, options, spec, kind);
+        }
         renders.push(data);
         renderMeta.push({data, theme, snapshot: _diagnostics.layoutSnapshot || null});
         await context.close();
@@ -4065,7 +4140,7 @@ const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(
 if (isMain) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-  const valued = new Set(['--widths', '--themes', '--out', '--playwright', '--archetype', '--lineage']);
+  const valued = new Set(['--outcomes', '--widths', '--themes', '--out', '--playwright', '--archetype', '--lineage']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!positional[0]) {
     console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--lineage id] [--probe] [--out dir] [--playwright path]');
@@ -4085,6 +4160,7 @@ if (isMain) {
     archetype: flag('archetype', ''),
     lineage: flag('lineage', ''),
     probe: args.includes('--probe'),
+    outcomes: flag('outcomes') ? JSON.parse(await readFile(flag('outcomes'), 'utf8')) : {},
   });
   if (args.includes('--json')) {
     console.log(JSON.stringify({renders}, null, 2));

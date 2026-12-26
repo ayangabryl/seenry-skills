@@ -5,10 +5,10 @@
  *  node check.mjs --screens home.png,detail.png,sheet.png --video rec.mov --brief BRIEF.md   (native apps: SwiftUI,
  *    UIKit, React Native, Flutter; simulator screenshots in flow order and a screen recording of the interactions)
  *
- *  1. Renders the page with review_board.mjs. Any slop or craft blocker fails the round. It prints the five blockers that
+ *  1. Renders the page with review_board.mjs. Default checks use measured defects. It prints the five blockers that
  *     matter most, ranked (blockers.mjs); --all prints every check in full. The full list is kept in review/blockers.txt.
- *  2. With zero blockers the default run ends: CHECKS PASS, no model score, the person is the judge. With --studio, or
- *     when the canvas records an unattended run, critic.mjs runs: a fresh model scores the page against the references.
+ *  2. Default checks use no model, including unattended runs. --studio opts into additional
+ *     style heuristics and a model critique. Native screenshot bundles alone cannot prove behavior.
  *  3. Prints PASS when the critic's overall reaches --target (default 9: a local heuristic, not evidence of outperforming another product)
  *     and impact and execution are 8 or more, else FAIL with the fixes to apply.
  *  Rounds are numbered; every critic result is kept as <dir>/review/critic-N.json and summarized in check.json. */
@@ -190,7 +190,8 @@ const refUrl = existsSync(patternFile) ? (readFileSync(patternFile, 'utf8').matc
 const allowFrom = text => ((text.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').trim();
 const allowed = [existsSync(patternFile) ? allowFrom(readFileSync(patternFile, 'utf8')) : '', allowFrom(levelText)].filter(Boolean).join(',');
 const widthsFlag = flag('widths'), themesFlag = flag('themes', args.includes('--dark') ? 'light,dark' : ''), archetypeFlag = flag('archetype');
-const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, '--studio', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(widthsFlag ? ['--widths', widthsFlag] : []), ...(themesFlag ? ['--themes', themesFlag] : []), ...(archetypeFlag ? ['--archetype', archetypeFlag] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
+const studio = args.includes('--studio');
+const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, studio ? '--studio' : '--observations', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(widthsFlag ? ['--widths', widthsFlag] : []), ...(themesFlag ? ['--themes', themesFlag] : []), ...(archetypeFlag ? ['--archetype', archetypeFlag] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
 // Native apps have no DOM to inspect: their screenshots are laid out as the board and the critic and motion judge do the review.
 const board = native
   ? spawnSync('node', [join(here, 'screens.mjs'), '--screens', native, '--out', review, ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])], {encoding: 'utf8'})
@@ -237,10 +238,6 @@ const approvedScreens = Object.values(canvasReview.frames || {}).filter(f => f &
 const unattended = canvasManifest.unattended?.reason || '';
 // The person said to skip the canvas ("just build it"): the brief records it, and no pick is asked for.
 const skipped = briefFile ? ((readFileSync(briefFile, 'utf8').match(/^[ \t>*_-]*Canvas:[ \t*_]*skipped\b[ \t:,.-]*(.*)$/mi) || [])[1] ?? null) : null;
-// The person is the judge. Model judges (the blind critic, the detail, choreography, motion and photo judges, the pair
-// verdicts) and the written teardown run only with --studio, or when nobody can review: an unattended run recorded on
-// the canvas. Native screens have no DOM for the board to check, so they are always judged.
-const studio = !!native || args.includes('--studio') || !!unattended;
 const picked = !!canvasManifest.picked;
 const canvasScript = join(here, '..', '..', 'seenry-canvas', 'scripts', 'canvas.mjs');
 // Verdicts canvas.mjs verify recorded when it put each option beside a reference; screens archived since are ignored.
@@ -275,14 +272,14 @@ const stackFile = native ? null : [join(project, 'DESIGN.md'), join(process.cwd(
 const stack = native ? {block: '', warn: ''} : stackProblems(stackFile ? readFileSync(stackFile, 'utf8') : '', {emptyProject: ![project, process.cwd()].some(d => existsSync(join(d, 'package.json')))});
 const missing = [
   !briefFile && `brief: write ${join(dir, 'brief.md')} (who it is for, the one job of each screen, the content that exists, what is fixed) and pass it with --brief`,
-  studied < 2 && `references: save the three reference screens the page is held to in ${join(canvasDir, 'refs')}/ (the gate needs at least 2)`,
+  studio && studied < 2 && `references: save the three reference screens the page is held to in ${join(canvasDir, 'refs')}/ (the gate needs at least 2)`,
   studio && teardownGaps.length && `teardown: ${teardownFile} ${teardownGaps.join('; ')}. Open every reference at full size, crop its product UI and its second section, and write the counts and measurements (references/execution-bar.md)`,
   studio && studied >= 2 && !composed && `composition: write ${join(dir, 'compose.md')} naming, for each option and section, two or three references, the principle and numbers taken from each, and the product's own idea`,
   !native && !tokensFound && `tokens: no tokens.css in ${canvasDir} or the project; set the type and color system (seenry-identity) before building`,
   !native && existsSync(canvasDir) && !approvedScreens && !picked && !unattended && skipped === null && `approval: no option is picked and no screen is approved on the canvas. Show the options to the person (canvas.mjs open, then wait), or for a run with nobody to review record it: node ${canvasScript} round "<what you chose and why>" --unattended "<why nobody can review>"; when the person said to skip the canvas, write the line Canvas: skipped "<their words>" in the brief`,
   native && !video && 'motion recording: record the interactions (xcrun simctl io booted recordVideo rec.mov, or adb shell screenrecord) and pass --video rec.mov',
   ...pairVerdicts.map(m => `pair: ${m}`),
-  ...motionGaps(),
+  ...(studio ? motionGaps() : []),
   stack.block && `stack: ${relative(process.cwd(), stackFile || join(project, 'DESIGN.md')) || 'DESIGN.md'}${stackFile ? '' : ' does not exist;'} ${stack.block}. Choose with references/stack.md before building`,
   levelImages.length && levelText.length < 400 && `level reference: write ${levelFile} from the work in ${levelDir} following references/level-reference.md (its positive moves measured as floors, its register, and an Allow: line for the bans it uses)`,
 ].filter(Boolean);
@@ -377,7 +374,13 @@ if (!studio) {
   writeFileSync(join(review, 'check.json'), JSON.stringify(history, null, 2));
   const times = stampBuilt();
   if (skippedLine) console.log(skippedLine);
-  console.log(`\nCHECKS PASS round ${round}: 0 blockers. No model scored this page: the person who picked the direction is the judge. Show it to them and report "checks pass, not scored".${times} For a blind critic's score, run check.mjs again with --studio.`);
+  if (unattended) console.log('Unattended run (' + unattended + '). Screens are not approved.');
+  for (const pending of boardReport.pending || []) console.log('Unchecked • ' + pending);
+  if (native) {
+    console.log('Native captures collected. Behavior, accessibility and motion are unchecked. Verify them on device.');
+    process.exit(0);
+  }
+  console.log(`\nCHECKS PASS round ${round}: 0 blockers. No model scored this page. Report only the checks performed.${times}`);
   process.exit(0);
 }
 

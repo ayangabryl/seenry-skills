@@ -19,7 +19,7 @@ import {scanSource, AI_SLOP_BRAND_NAME_RE} from '../skills/seenry/scripts/detect
 const startScript = resolve('skills/seenry/scripts/start.mjs');
 const detectScript = resolve('skills/seenry/scripts/detect.mjs');
 const unlinked = mkdtempSync(join(tmpdir(), 'seenry-v80-config-'));
-const runStart = (args) => spawnSync(process.execPath, [startScript, ...args], {
+const runStart = (args) => spawnSync(process.execPath, [startScript, '--studio', ...args], {
   encoding: 'utf8',
   env: {...process.env, SEENRY_CONFIG_DIR: unlinked},
 });
@@ -113,7 +113,7 @@ test('start.mjs aligns all 12 STUDIO_LINEAGES 1:1 with MCP mcp-tools.json and el
   }
 });
 
-test('start.mjs routes all 6 lazy prompts cleanly: zero ai-prompt hijack, 6 distinct worlds & lineages, <= 65 lines', () => {
+test('start.mjs --studio routes all 6 lazy prompts cleanly: zero ai-prompt hijack, 6 distinct worlds & lineages, <= 65 lines', () => {
   const mcp = JSON.parse(readFileSync(resolve('skills/seenry/references/mcp-tools.json'), 'utf8'));
   const canonicalLineages = new Set(mcp.tools.find((t) => t.name === 'design_direction').inputSchema.properties.studioLineage.enum);
   const seenWorlds = new Set();
