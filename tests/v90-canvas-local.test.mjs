@@ -99,6 +99,14 @@ async function startServe(t, dir, {port = 5100 + Math.floor(Math.random() * 500)
   return {child, port: info.port, base: `http://127.0.0.1:${info.port}`};
 }
 
+test('Canvas starts on an HTTP port the browser and health check can use', async t => {
+  const {dir} = makeProject(t);
+  const {base, port} = await startServe(t, dir, {port: 5060});
+  assert.ok(port >= 5062 && port < 5100);
+  assert.equal((await (await fetch(base + '/health')).json()).port, port);
+  assert.equal(JSON.parse(readFileSync(join(dir, '.canvas.json'), 'utf8')).port, port);
+});
+
 function openSse(port, path = '/events') {
   const events = [];
   let req = null;
@@ -407,7 +415,7 @@ test('P0-3b: EADDRINUSE port retries do not leak duplicate fs.watch listeners, S
   const {dir} = makeProject(t, 'seenry-eaddr-');
 
   // Block 3 consecutive ports so serve() must step over all 3 via EADDRINUSE before binding port+3
-  const basePort = 5650 + Math.floor(Math.random() * 150);
+  const basePort = 7100 + Math.floor(Math.random() * 500);
   const blockers = [];
   for (let i = 0; i < 3; i++) {
     const s = createTcpServer();
@@ -444,18 +452,40 @@ test('P0-3b: EADDRINUSE port retries do not leak duplicate fs.watch listeners, S
   assert.equal(existsSync(join(dir, '.canvas.json')), false, '.canvas.json cleaned up on SIGTERM');
 
   // Stale/recycled PID recovery: write our own live PID with an unbound port -> `canvas.mjs open` detects unhealthy server and spawns a fresh one
-  const deadPort = basePort + 25;
-  writeFileSync(join(dir, '.canvas.json'), JSON.stringify({pid: process.pid, port: deadPort}));
-  const freshPort = basePort + 30;
-  const openRes = await runAsync(['open', dir, '--no-browser', '--port', String(freshPort)], {
-    env: {CI: '', T3CODE_THREAD_ID: '', CODEX_THREAD_ID: '', CURSOR_AGENT: '', CLAUDE_CODE_ENTRYPOINT: '', CLAUDE_CODE_REMOTE: '', SEENRY_NO_BROWSER: '1', SEENRY_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'seenry-nolink-'))},
-  });
-  t.after(async () => { await runAsync(['stop', dir]); });
-  assert.equal(openRes.status, 0, openRes.stderr + openRes.stdout);
-  const newInfo = JSON.parse(readFileSync(join(dir, '.canvas.json'), 'utf8'));
-  assert.notEqual(newInfo.pid, process.pid, 'stale PID was replaced with newly spawned server PID');
-  const freshHealth = await rawHttp(newInfo.port, '/health');
-  assert.equal(freshHealth.status, 200);
+  await checkFreshPreview(dir, {pid: process.pid, port});
+});
+
+async function checkFreshPreview(dir, stale) {
+  const pidPath = join(dir, '.canvas.json');
+  const env = {SEENRY_NO_BROWSER: '1', SEENRY_CONFIG_DIR: join(dirname(dir), 'no-link'), CONDUCTOR_IS_LOCAL: '1', CLAUDE_CODE_REMOTE: ''};
+  writeFileSync(pidPath, JSON.stringify(stale));
+  try {
+    const result = await runAsync(['open', dir, '--no-browser'], {env});
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    const info = JSON.parse(readFileSync(pidPath, 'utf8'));
+    assert.notEqual(info.pid, stale.pid, 'stale PID was replaced with newly spawned server PID');
+    const health = await rawHttp(info.port, '/health');
+    assert.equal(health.status, 200);
+    assert.equal(JSON.parse(health.body).pid, info.pid);
+  } finally {
+    // Stop before makeProject removes the PID file. Never signal the stale PID.
+    if (existsSync(pidPath) && JSON.parse(readFileSync(pidPath, 'utf8')).pid !== stale.pid) {
+      await runAsync(['stop', dir], {env});
+      assert.equal(existsSync(pidPath), false);
+    }
+  }
+}
+
+test('open rejects a different canvas on a recycled port and a copied preview record', async t => {
+  const other = makeProject(t);
+  const {port, child} = await startServe(t, other.dir);
+  const {dir} = makeProject(t);
+  await checkFreshPreview(dir, {pid: process.pid, port});
+  const copied = JSON.parse(readFileSync(join(other.dir, '.canvas.json'), 'utf8'));
+  await checkFreshPreview(dir, copied);
+  writeFileSync(join(dir, '.canvas.json'), JSON.stringify(copied));
+  assert.equal((await runAsync(['stop', dir])).status, 0);
+  assert.equal(JSON.parse((await rawHttp(port, '/health')).body).pid, child.pid);
 });
 
 test('P1-4c: local POST /share mints guest /shared/<token> link via /api/canvas/sync/share with fallback for legacy servers', async t => {

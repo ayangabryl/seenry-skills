@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.1"
+  version: "10.1.2"
 ---
 
 # Seenry Review
@@ -58,6 +58,7 @@ Report what you can show: a measurement, a screenshot, a failing check, a rule w
    - **Review the complete flow before its motion.** State the component's purpose, how people enter, each meaningful action and its visible outcome. Check discoverability, appropriate Back/Cancel/dismissal behavior, focus return, relevant empty/error/disabled states, repeated or interrupted actions, and phone fit. Mark a state not applicable only with a reason; untested states remain unverified.
    - **Use flow-appropriate dismissal.** A confirmation dialog can use Cancel and Escape with native modal behavior; a navigation flow can use Back. Do not require an extra Close or X button on every dialog. A source-point return control is a spatial criterion for a directly expanding card or toggle flow, not a universal dialog requirement. Existing controls still need clear names, usable targets, visible focus and correct outcomes.
 2. **Measure.** Run `node ../seenry/scripts/audit_page.mjs <url or file> --widths 1440,390,320 --shots <dir>` ([page audit](../seenry/scripts/audit_page.mjs)); it combines the [system audit](../seenry/scripts/system_audit.mjs) and the [optical audit](../seenry/scripts/optical_audit.mjs) and works on any project. Record totals: font sizes, weights, families, radii, shadows, off-grid values, nested radius violations, components over limit, horizontal overflow, and per component the alignment anchors, near-miss edges and optical insets ([alignment](../seenry-craft/references/alignment.md)). Toggle the [grid overlay](../seenry/assets/layout-guides/README.md) to check shared edges.
+   - **Trace every surface.** Open filters, change a value and return at both widths. Look for a second dialog even when the first closes. Check the [control choice](../seenry-craft/references/components.md#choose-the-surface), dismissal, focus, scroll position and the result after reload.
 3. **Look in this order**, because earlier failures make later ones moot:
    - **Job and hierarchy.** Within 5 seconds, is it clear what this is, for whom, and what to do next? Is the primary action the most prominent control?
    - **Material and anchors.** Real images, icons and data, or placeholders? Does every element align to an edge or center line of another, or do some float? Is there one dominant element and one detail layer?

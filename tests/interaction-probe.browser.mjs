@@ -22,5 +22,69 @@ try{
  const precondition={...spec,cases:[{...spec.cases[0],before:[a('wrong')]}]};report=await probeInteractions(page,precondition);assert.equal(report.cases[0].status,'failed-precondition');assert.equal(report.cases[0].actions.length,0);
  const ambiguous={...spec,cases:[{...spec.cases[0],actions:[{type:'fill',selector:'input',value:'4'}]}]};report=await probeInteractions(page,ambiguous);assert.equal(report.cases[0].status,'failed-action');
  assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],actions:[]}]}));assert.throws(()=>validateProbe({...spec,controls:['subtotal','subtotal']}));assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],after:[{...a('x'),property:'execute'}]}]}));
- console.log('Interaction probe: real empty-data routing regression, independent controls, preconditions, exact results, missing coverage and ambiguous selectors passed.');
+ await page.setContent(`<div role="tablist"><button role="tab" aria-selected="true">One</button>
+   <button role="tab" aria-selected="false" id="next">Two</button></div><output>One</output>`);
+ await page.evaluate(() => {
+   document.querySelector('#next').onclick = event => {
+     const el = event.currentTarget;
+     el.setAttribute('aria-selected','true');
+     el.style.width = '160px';
+     el.previousElementSibling.setAttribute('aria-selected','false');
+     document.querySelector('output').textContent = 'Two';
+   };
+ });
+ const tabs = {controls:['tab'],cases:[{
+   id:'tabs', control:'tab', actions:[{type:'press',selector:'#next',key:'Enter'}],
+   before:[{selector:'output',property:'text',expected:'One'}],
+   after:[{selector:'output',property:'text',expected:'Two'}]
+ }]};
+ report=await probeInteractions(page,tabs);
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.observations,{selectionShiftCount:1,maxOpenDialogs:0});
+ await page.evaluate(() => {
+   document.querySelector('output').textContent='One';
+   document.querySelector('#next').onclick=()=>{
+     document.querySelector('[role=tablist]').remove();
+     document.querySelector('output').textContent='Two';
+   };
+ });
+ report=await probeInteractions(page,tabs);
+ assert.equal(report.status,'passed');
+ assert.equal(report.observations.selectionShiftCount,undefined);
+ assert.equal(report.observations.layeredFocusCount,undefined);
+ await fixture(false);
+ await page.addStyleTag({content:'input {border:0} input:focus {outline:2px solid blue;outline-offset:3px} [data-subtotal] {border:1px solid gray}'});
+ report=await probeInteractions(page,spec);
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.observations,{maxOpenDialogs:0,layeredFocusCount:1});
+ for (const kind of ['replace', 'retitle', 'update', 'stay', 'close', 'stack']) {
+   await page.setContent(`<output>One</output>
+     <dialog aria-labelledby="item"><h2 id="item">Private identifier</h2>
+       <button id="next">Change</button><h2 hidden id="edit">Edit</h2></dialog>
+     <dialog aria-label="Edit"></dialog>`);
+   await page.evaluate(kind => {
+     const [first, second] = document.querySelectorAll('dialog');
+     first.showModal();
+     const button = document.getElementById('next');
+     button.onclick = () => {
+       if (kind === 'replace' || kind === 'close') first.close();
+       if (kind === 'replace' || kind === 'stack') second.showModal();
+       if (kind === 'retitle') {
+         button.hidden = true;
+         document.getElementById('item').hidden = true;
+         document.getElementById('edit').hidden = false;
+         first.setAttribute('aria-labelledby', 'edit');
+       }
+       if (kind === 'update') document.getElementById('item').textContent += ' 2';
+       document.querySelector('output').textContent = 'Two';
+     };
+   },kind);
+   report=await probeInteractions(page,tabs);
+   assert.equal(report.status,'passed',kind);
+   assert.equal(report.observations.maxOpenDialogs,kind === 'stack' ? 2 : 1,kind);
+   assert.equal(report.observations.dialogStepCount,
+     ['close','stack'].includes(kind) ? undefined : Number(['replace','retitle'].includes(kind)),kind);
+   assert.doesNotMatch(JSON.stringify(report),/Private identifier/);
+ }
+ console.log('Interaction probe passed for task results, keyboard selection, layout, focus, dialog changes and missing observations.');
 }finally{await browser.close();}

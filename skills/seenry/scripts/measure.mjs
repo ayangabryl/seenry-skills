@@ -9,6 +9,7 @@
  *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
  *  Telemetry compatible with Seenry MCP `design_review`. */
 import {probeInteractions, validateProbe} from './interaction_probe.mjs';
+import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
@@ -3772,8 +3773,11 @@ export async function probeKeyboard(page) {
     // Snapshot unfocused border/shadow/bg for interactive elements to detect focus style changes.
     interactive.slice(0, 20).forEach((el, idx) => {
       const cs = getComputedStyle(el);
+      const wrapper = el.parentElement && getComputedStyle(el.parentElement);
       el.dataset.seenryTabIdx = String(idx);
       window.__seenryFocusLog[idx] = {
+        wrapperOutline: wrapper?.outline,
+        wrapperShadow: wrapper?.boxShadow,
         bg: cs.backgroundColor,
         border: cs.borderColor,
         shadow: cs.boxShadow,
@@ -3796,6 +3800,7 @@ export async function probeKeyboard(page) {
 
   const maxTabs = Math.min(prep.interactiveCount + 1, 10);
   const seen = new Set();
+  const observations = {};
   let visibleFocusCount = 0;
   let lastKey = null, streak = 0, trapped = false;
   const issues = [];
@@ -3811,9 +3816,10 @@ export async function probeKeyboard(page) {
       const idx = el.dataset.seenryTabIdx;
       const prev = idx !== undefined ? window.__seenryFocusLog?.[Number(idx)] : null;
       const styleChanged = prev && (cs.boxShadow !== prev.shadow || cs.borderColor !== prev.border || cs.backgroundColor !== prev.bg || cs.textDecorationLine !== prev.textDec);
-      const hasShadowRing = cs.boxShadow && cs.boxShadow !== 'none';
+      const wrapper = el.parentElement && getComputedStyle(el.parentElement);
+      const wrapperChanged = prev && (prev.wrapperOutline !== wrapper?.outline || prev.wrapperShadow !== wrapper?.boxShadow);
       const key = `${el.tagName}:${idx ?? ''}:${(el.textContent || '').trim().slice(0, 24)}`;
-      return {key, visible, hasFocusIndicator: outlineVisible || hasShadowRing || !!styleChanged};
+      return {key, visible, wrapperChanged, hasFocusIndicator: outlineVisible || !!styleChanged};
     });
     if (!step) continue;
     if (step.key === lastKey) {
@@ -3825,7 +3831,8 @@ export async function probeKeyboard(page) {
     }
     if (step.visible && !seen.has(step.key)) {
       seen.add(step.key);
-      if (step.hasFocusIndicator) visibleFocusCount++;
+      const focus = await observeFieldFocus(page, observations);
+      if (step.hasFocusIndicator || (step.wrapperChanged && focus?.wrapperIndicator)) visibleFocusCount++;
     }
   }
 
@@ -3848,6 +3855,7 @@ export async function probeKeyboard(page) {
     interactiveCount: prep.interactiveCount,
     reachableCount: seen.size,
     visibleFocusCount,
+    ...observations,
     trapped,
     issues,
   };
@@ -3900,6 +3908,7 @@ export async function probeArchetype(page, archetype = '') {
   });
 
   const checks = [];
+  const observations = {};
   const tryClick = async (name, selectors) => {
     const before = await snapshotDom();
     let clicked = false;
@@ -3914,9 +3923,11 @@ export async function probeArchetype(page, archetype = '') {
         const already = await el.evaluate((n) => n.getAttribute('aria-selected') === 'true' || n.getAttribute('aria-pressed') === 'true' || n.classList.contains('active')).catch(() => false);
         if (!already) { picked = el; break; }
       }
-      await picked.click({timeout: 1500}).catch(() => {});
-      await page.waitForTimeout(120);
-      clicked = true;
+      await observeInteraction(page, picked, observations, async () => {
+        await picked.click({timeout: 1500});
+        await page.waitForTimeout(120);
+        clicked = true;
+      }).catch(() => {});
       break;
     }
     if (!clicked) return {name, tested: false, changed: false};
@@ -4015,6 +4026,7 @@ export async function probeArchetype(page, archetype = '') {
     passedCount: passed.length,
     passRate,
     checks,
+    ...observations,
   };
 }
 
@@ -4036,7 +4048,7 @@ export function outcomeStatus(report) {
   return changed ? 'pass' : 'unchecked';
 }
 
-async function testOutcome(browser, url, options, spec, kind) {
+async function testOutcome(browser, url, options, spec, kind, observations) {
   const context = await browser.newContext({...options, serviceWorkers:'block'});
   try {
     // Keep these probes on a local fixture. Never send an order, sign up or contact a service.
@@ -4051,7 +4063,7 @@ async function testOutcome(browser, url, options, spec, kind) {
     const response = await page.goto(url.href, {waitUntil:'networkidle'});
     if (!response?.ok() || new URL(page.url()).origin !== url.origin) return 'unchecked';
     if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
-    const report = await probeInteractions(page, spec);
+    const report = await probeInteractions(page, spec, {observations});
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
       const notes = report.cases.map(c => ({id:c.id,status:c.status,after:c.after.filter(a=>!a.passed)}));
@@ -4131,6 +4143,10 @@ export async function measureUrl({
             data.richness.interactiveStateVerified = data.inertActions === 0 && data.interactivity.passedCount > 0;
           }
         }
+        if (kb.layeredFocusCount !== undefined) {
+          const stats = data.interactivity ??= {};
+          stats.layeredFocusCount = (stats.layeredFocusCount ?? 0) + kb.layeredFocusCount;
+        }
         if (themes.length > 1) data.theme = theme;
 
         if (_diagnostics.contrastIssues.length) {
@@ -4162,7 +4178,7 @@ export async function measureUrl({
           await page.screenshot({path: join(dir, `${width}${suffix}.png`), fullPage: true});
         }
         for (const [kind,spec] of Object.entries(outcomes)) {
-          data[kind] = await testOutcome(browser, url, options, spec, kind);
+          data[kind] = await testOutcome(browser, url, options, spec, kind, data.interactivity ??= {});
         }
         renders.push(data);
         renderMeta.push({data, theme, snapshot: _diagnostics.layoutSnapshot || null});

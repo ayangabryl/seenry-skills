@@ -228,7 +228,7 @@ ul, ol { padding: 0; list-style: none; }
   /* 5. Effects */
   --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.06), 0 1px 1px oklch(0 0 0 / 0.04);
   --shadow-overlay: 0 12px 32px oklch(0 0 0 / 0.12), 0 2px 6px oklch(0 0 0 / 0.08);
-  --ring-focus: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+  --ring-focus: 0 0 0 2px var(--color-focus);
 
   /* 6. Layout grids: mobile first */
   --grid-columns: 4; --grid-gutter: 16px; --grid-margin: 16px; --grid-max: 100%;
@@ -439,6 +439,15 @@ function stablePort() {
   return 4600 + h % 900;
 }
 
+// Local HTTP must work in both fetch('/health') and a browser. Skip ports
+// blocked by Fetch in the project range and on retries (including Windows).
+// https://fetch.spec.whatwg.org/#port-blocking
+const blockedPreviewPorts = new Set([5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+function previewPort(candidate) {
+  while (blockedPreviewPorts.has(candidate)) candidate++;
+  return candidate;
+}
+
 /** The Claude app's Browser pane starts servers from .claude/launch.json: keep a canvas entry there on this port. */
 function writeLaunch(port) {
   const root = basename(dirname(dir)) === '.seenry' ? dirname(dirname(dir)) : process.cwd(), path = join(root, '.claude', 'launch.json');
@@ -497,12 +506,15 @@ function spawnAsync(cmd, args, {timeout = 60000} = {}) {
     child.on('close', status => { if (finished) return; finished = true; if (timer) clearTimeout(timer); done({status, stdout, stderr}); });
   });
 }
+function projectKey() {
+  return createHash('sha256').update('seenry-canvas:' + realpathSync(dir)).digest('hex');
+}
 /** Mints (or reuses) a guest /shared/<token> link on Seenry; pushes once when the canvas is not online yet, and falls back to the owner URL on older servers without /api/canvas/sync/share. */
 async function onlineShare(access = 'anyone') {
   const config = syncConfig(); if (!config) return null;
   const server = String(config.server).replace(/\/+$/, '');
   const headers = {authorization: `Bearer ${config.token}`};
-  const key = createHash('sha256').update('seenry-canvas:' + realpathSync(dir)).digest('hex');
+  const key = projectKey();
   const find = async () => {
     const response = await fetch(server + '/api/canvas/sync/status', {headers, signal: AbortSignal.timeout(8000)});
     const data = await response.json().catch(() => null);
@@ -925,6 +937,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--canvas
 button, textarea, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#filter:focus, #general:focus, #pane-note textarea:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
 svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .spin { color: var(--blue); animation: spin 1.6s linear infinite; }
 /* Status indicator, as T3 Code draws a thread's: 12 px icon, 2 px stroke, one 12 px word, 4 px apart, no spin. */
@@ -1097,7 +1110,7 @@ body[data-side="closed"] { --side: 0px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; flex: none; padding: 0 4px 0 10px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font: 500 13px/1 var(--font); white-space: nowrap; }
 .chip svg { width: 13px; height: 13px; }
 .chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; }
-#general { flex: 1; min-width: 80px; height: 40px; padding: 3px 0 0; border: 0; background: none; resize: none; outline: none; color: var(--ink); font-size: 15px; line-height: 20px; }
+#general { flex: 1; min-width: 80px; height: 40px; padding: 3px 8px; border: 0; border-radius: 6px; background: none; resize: none; color: var(--ink); font-size: 15px; line-height: 20px; }
 #general::placeholder { color: var(--faint); }
 #composer { height: auto; padding: 6px; border-radius: 999px; }
 #composer .txt { display: none; }
@@ -1130,7 +1143,7 @@ body[data-side="closed"] { --side: 0px; }
 #menu, #history { position: fixed; z-index: 20; min-width: 236px; padding: 6px; border-radius: 12px; font-size: 13px; }
 #menu[hidden], #history[hidden] { display: none; }
 #menu button { width: 100%; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: start; }
-#menu button:focus-visible { background: var(--surface); outline: none; }
+#menu button:focus-visible { background: var(--surface); outline-offset: -2px; }
 #menu button .k { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
 #menu button .c { width: 16px; display: grid; place-items: center; color: var(--ink); }
 #menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line); }
@@ -1148,6 +1161,9 @@ body[data-narrow="true"] :is(#viewport, #side, #side-pill, #top, #zoom, #inspect
 #pane-head { flex: none; display: flex; align-items: stretch; gap: 4px; height: 44px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 #proj { position: relative; display: inline-flex; align-items: center; gap: 6px; align-self: center; min-width: 0; height: 30px; padding: 0 6px; border-radius: 6px; color: var(--ink); font-size: 13px; white-space: nowrap; }
 #proj:focus-within { outline: 2px solid var(--ink); outline-offset: 0; }
+@media (forced-colors: active) {
+  #filter:focus, #general:focus, #pane-note textarea:focus, #proj:focus-within { outline-color: Highlight; }
+}
 #proj .mk { width: 18px; height: 18px; flex: none; }
 #proj b { font-weight: 500; }
 #proj small { overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
@@ -1186,7 +1202,7 @@ body[data-overview="true"] #stage { margin-top: 16px; overflow-y: auto; }
 .p-pin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: oklch(0.145 0 0); color: oklch(1 0 0); box-shadow: 0 0 0 2px oklch(1 0 0), 0 2px 6px rgb(0 0 0 / .2); font: 600 12px/22px var(--font); text-align: center; font-variant-numeric: tabular-nums; }
 #pane-note { position: fixed; z-index: 30; width: min(300px, calc(100% - 16px)); display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--float); }
 #pane-note small { color: var(--muted); font-size: 12px; }
-#pane-note textarea { min-height: 44px; padding: 0; border: 0; outline: 0; background: none; resize: none; font-size: 14px; line-height: 1.4; }
+#pane-note textarea { min-height: 44px; padding: 6px 8px; border: 0; border-radius: 6px; background: var(--surface); resize: none; font-size: 14px; line-height: 1.4; }
 #pane-note .row { display: flex; justify-content: flex-end; gap: 6px; }
 #stage .ghosts div { border-width: 1.5px; font-size: 13px; }
 #stage .cursor { transform: none; }
@@ -2981,7 +2997,7 @@ function serve(initialPort, attempts = 20) {
   const listeners = new Set(), changed = new Set();
   let pushTimer = 0, watcher = null, heartbeat = null, watchActive = false, componentsDirty = false;
   let lastSelfStudioHash = '', suppressStudioDocUntil = 0;
-  let currentPort = initialPort, remaining = attempts, cleaned = false;
+  let currentPort = previewPort(initialPort), remaining = attempts, cleaned = false;
 
   const push = () => {
     const files = [...changed].slice(0, 50);
@@ -3222,14 +3238,14 @@ function serve(initialPort, attempts = 20) {
   server.on('error', error => {
     if (error.code === 'EADDRINUSE' && remaining > 0) {
       remaining--;
-      currentPort += 1;
+      currentPort = previewPort(currentPort + 1);
       server.listen(currentPort, '127.0.0.1');
       return;
     }
     // Windows reserves whole port ranges (Hyper-V, WinNAT) and answers EACCES inside them: step past the range.
     if (error.code === 'EACCES' && process.platform === 'win32' && remaining > 0) {
       remaining--;
-      currentPort += 101;
+      currentPort = previewPort(currentPort + 101);
       server.listen(currentPort, '127.0.0.1');
       return;
     }
@@ -3265,7 +3281,7 @@ function serve(initialPort, attempts = 20) {
     const onSignal = () => { cleanup(); process.exit(0); };
     process.once('SIGINT', onSignal);
     process.once('SIGTERM', onSignal);
-    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port: currentPort}));
+    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port: currentPort, project: projectKey()}));
     console.log(`Seenry canvas: http://127.0.0.1:${currentPort}/`);
   });
 
@@ -3322,7 +3338,13 @@ async function problems(names) {
 }
 
 function running() {
-  try { const info = JSON.parse(readFileSync(pidFile, 'utf8')); process.kill(info.pid, 0); return info; } catch { return null; }
+  try {
+    const info = JSON.parse(readFileSync(pidFile, 'utf8'));
+    if (!Number.isSafeInteger(info.pid) || info.pid <= 0 || !Number.isInteger(info.port) || info.port < 1 || info.port > 65535) return null;
+    if (info.project !== undefined && info.project !== projectKey()) return null;
+    process.kill(info.pid, 0);
+    return info;
+  } catch { return null; }
 }
 
 function printList(state) {
@@ -3636,7 +3658,7 @@ async function update() {
   if (existsSync(newSync)) { const said = spawnSync(process.execPath, [newSync, 'instructions'], {encoding: 'utf8'}); process.stdout.write(`${said.stdout || ''}`); }
 
   // The running canvas is old code in memory: restart it on the installed script, on the same port, once the old one is gone.
-  const info = running(), script = canvasDir && existsSync(join(canvasDir, 'scripts', 'canvas.mjs')) ? join(canvasDir, 'scripts', 'canvas.mjs') : fileURLToPath(import.meta.url);
+  const info = await activeServer(), script = canvasDir && existsSync(join(canvasDir, 'scripts', 'canvas.mjs')) ? join(canvasDir, 'scripts', 'canvas.mjs') : fileURLToPath(import.meta.url);
   const stale = info && (changed.some(l => l.startsWith('seenry-canvas')) || mtime(script) > mtime(pidFile));
   if (!info) console.log(`No canvas is running in ${dir}, so nothing needed a restart.`);
   else if (!stale) console.log(`The canvas at http://127.0.0.1:${info.port}/ already runs the current code.`);
@@ -3650,47 +3672,53 @@ async function update() {
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [script, 'serve', dir, '--port', String(info.port)], {detached: true, stdio: ['ignore', log, log]}).unref();
     closeSync(log);
-    let now = null;
-    for (let i = 0; i < 80 && !((now = running()) && await serverHealthy(now)); i++) await new Promise(r => setTimeout(r, 50));
-    if (watching) startSync(join(dirname(script), 'sync.mjs'));
+    const now = await waitForServer();
     if (!now) { console.error(`The canvas did not come back. See ${join(dir, '.canvas.log')}, then run "canvas.mjs open".`); return 1; }
+    if (watching) startSync(join(dirname(script), 'sync.mjs'));
     console.log(`Restarted the canvas on the new code: http://127.0.0.1:${now.port}/${now.port === info.port ? '' : ' (a new port: reload the pane at this address)'}. Your screens and feedback are as they were.${watching ? ' Sync to Seenry restarted too.' : ''}`);
   }
   if (changed.length) console.log('Start a new agent session to load the new skill instructions.');
   return 0;
 }
 
-async function serverHealthy(info) {
-  if (!info || !info.port) return false;
+async function activeServer() {
+  const info = running();
+  if (!info) return null;
+  const get = path => fetch(`http://127.0.0.1:${info.port}/${path}`, {redirect: 'error', signal: AbortSignal.timeout(600)});
   try {
-    const res = await fetch(`http://127.0.0.1:${info.port}/health`, {signal: AbortSignal.timeout(600)});
-    if (res.ok) return true;
-    // Fallback for an older running server process that predates /health.
-    if (res.status === 404) {
-      const st = await fetch(`http://127.0.0.1:${info.port}/state`, {signal: AbortSignal.timeout(600)});
-      return st.ok;
+    const res = await get('health');
+    if (res.ok) {
+      const health = await res.json();
+      return health?.ok === true && health.pid === info.pid && health.port === info.port ? info : null;
     }
-    return false;
-  } catch { return false; }
+    // Fallback for an older running server process that predates /health.
+    if (res.status === 404 && !info.project) {
+      const response = await get('state');
+      const state = response.ok && await response.json();
+      if (typeof state?.title === 'string' && Array.isArray(state.sections) && typeof state.rev === 'string') return info;
+    }
+  } catch {}
+  return null;
+}
+
+async function waitForServer() {
+  for (let i = 0; i < 80; i++) {
+    const info = await activeServer();
+    if (info) return info;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  return null;
 }
 
 async function startServer() {
   if (!existsSync(dir)) init();
-  let info = running();
-  if (info && !(await serverHealthy(info))) {
-    // Recycled OS PID or dead listener: clear stale record and launch a fresh canvas server.
-    try { rmSync(pidFile, {force: true}); } catch {}
-    info = null;
-  }
+  let info = await activeServer();
   if (!info) {
+    rmSync(pidFile, {force: true});
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', dir, '--port', String(port)], {detached: true, stdio: ['ignore', log, log]}).unref();
     closeSync(log);
-    for (let i = 0; i < 80; i++) {
-      const candidate = running();
-      if (candidate && await serverHealthy(candidate)) { info = candidate; break; }
-      await new Promise(r => setTimeout(r, 50));
-    }
+    info = await waitForServer();
     if (info) info.started = true;
   }
   return info;
@@ -4382,7 +4410,7 @@ if (command === 'init') {
 } else if (command === 'round') {
   round(positional[0], flag('unattended'));
 } else if (command === 'stop') {
-  const info = running();
+  const info = await activeServer();
   if (info) { try { process.kill(info.pid); } catch {} }
   rmSync(pidFile, {force: true});
   const synced = stopSync();
@@ -4425,7 +4453,7 @@ if (command === 'init') {
   const deadline = Date.now() + seconds * 1000;
   let keep = false;
   if (command === 'wait') {
-    if (!running()) console.log('The canvas is not running; start it with "canvas.mjs open".');
+    if (!(await activeServer())) console.log('The canvas is not running; start it with "canvas.mjs open".');
     writeFileSync(waitFile, JSON.stringify({pid: process.pid}));
     const clear = () => { if (keep) return; try { if (JSON.parse(readFileSync(waitFile, 'utf8')).pid === process.pid) rmSync(waitFile, {force: true}); } catch {} };
     process.on('exit', clear); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));

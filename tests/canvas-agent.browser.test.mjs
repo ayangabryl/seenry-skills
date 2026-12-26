@@ -68,10 +68,14 @@ test('verify fails on contrast, overflow and broken links', {skip}, () => {
 
 test('diff reports what changed since the last render', {skip}, () => {
   const {dir} = project();
-  assert.match(run('diff', '01-flow/01-good', '--dir', dir).stdout, /baseline/);
+  const baseline = run('diff', '01-flow/01-good', '--dir', dir);
+  assert.equal(baseline.status, 0, baseline.stderr);
+  assert.match(baseline.stdout, /baseline/);
   const file = join(dir, '01-flow', '01-good.phone.html');
   writeFileSync(file, readFileSync(file, 'utf8').replace('Count weeks', 'Count every single week'));
-  const [r] = JSON.parse(run('diff', '01-flow/01-good', '--json', '--dir', dir).stdout);
+  const comparison = run('diff', '01-flow/01-good', '--json', '--dir', dir);
+  assert.equal(comparison.status, 0, comparison.stderr);
+  const [r] = JSON.parse(comparison.stdout);
   assert.ok(r.changed > 0 && existsSync(r.file));
 });
 

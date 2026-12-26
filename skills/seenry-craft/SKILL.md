@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.1.1"
+  version: "10.1.2"
 ---
 
 # Seenry Craft
@@ -50,7 +50,7 @@ Reuse project type tokens. For new work, start with a regular weight for reading
 - **Editorial and landing pages.** Identify the primary text or image. Check its outline, crop and relation to the next useful fact. Leave enough space to separate ideas while keeping related evidence together.
 - **Repetition.** Keep comparable objects aligned so a person can scan them. Change the layout when the reading order or content changes.
 - **Data and CRM.** Use a realistic row count, long names, missing values and a selected record. Keep headers, identifiers, focus and the current view legible while opening details and returning.
-- **Mobile.** Check platform target sizes and spacing. Try the action one-handed, with the keyboard open and with larger text. Respect actual safe areas.
+- **Mobile.** [Choose the surface](references/components.md#choose-the-surface) again at phone width. Try the action one-handed, with the keyboard open and with larger text. Respect actual safe areas.
 - **Elevation.** Use the project’s existing hierarchy. Inspect a popover against light and dark surfaces and keep the boundary clear when shadows disappear.
 
 ## Group with space before lines
@@ -93,9 +93,9 @@ One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only 
 
 ## Controls respond on press
 
-- A pressed button scales to `0.97` over 100–160ms with ease-out. A disabled one never scales.
-- Hover styling sits inside `@media (hover: hover)`, or it sticks after a tap on touch.
-- Every control has a visible `:focus-visible` ring with 3:1 contrast.
+- Give a pointer press immediate feedback. Try a subtle scale on compact buttons or a tint on wide rows. Keep text entry, keyboard actions and disabled controls still. Respect reduced motion.
+- Gate hover styling with `@media (hover: hover) and (pointer: fine)` to avoid a sticky state after touch.
+- Keep keyboard focus visible at 3:1 contrast. Put one indicator on the field or its wrapper. Replace a redundant border on focus, keep separate controls like password reveal distinct and check the invalid state and forced colors. Never suppress a native indicator without a visible replacement.
 - A hit area is at least 44×44px on touch and 24×24px with a pointer. Grow it with padding or a pseudo-element, never by enlarging the visual.
 - A scrollable dialog, drawer or menu sets `overscroll-behavior: contain`.
 - `transition` names its properties. Never `transition: all`.

@@ -1,0 +1,115 @@
+// Run in the browser. Keep the elements and their geometry here. A detached
+// group, unchanged selection or replaced page tells us nothing about movement.
+function trackChoice(target) {
+  const selector = '[role="tab"][aria-selected], [role="radio"][aria-checked], button[aria-pressed], [role="button"][aria-pressed]';
+  const choice = target.closest(selector);
+  if (!choice) return null;
+  const group = choice.closest('[role="tablist"], [role="radiogroup"], [role="group"]') || choice.parentElement;
+  if (!group) return null;
+  const state = () => choice.getAttribute('aria-selected') ?? choice.getAttribute('aria-checked') ?? choice.getAttribute('aria-pressed');
+  const initial = state();
+  const peers = [...group.querySelectorAll(selector)].filter(el => el.offsetWidth && el.offsetHeight);
+  if (peers.length < 2 || !peers.includes(choice)) return null;
+  // Layout offsets ignore scroll, focus outlines and transforms such as a pressed scale.
+  const box = el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+  const before = peers.map(box);
+  return () => {
+    if (state() === initial || state() === null) return null;
+    if (peers.some(el => !el.isConnected || !group.contains(el) || !el.offsetWidth || !el.offsetHeight)) return null;
+    return peers.some((el, i) => box(el).some((v, k) => v !== before[i][k]));
+  };
+}
+
+// A detail dialog can turn straight into an edit dialog without two ever
+// being open together. Compare the two steps inside the page. Return counts
+// only, even if the title contains private data.
+function trackDialogs(target) {
+  const visible = el => {
+    const style = getComputedStyle(el);
+    return el.getClientRects().length && style.visibility === 'visible' && style.opacity !== '0'
+      && !el.closest('[hidden], [aria-hidden="true"]');
+  };
+  const dialogs = () => [...document.querySelectorAll('dialog:modal, :is([role="dialog"], [role="alertdialog"])[aria-modal="true"]')].filter(visible);
+  const heading = el => {
+    const id = el.getAttribute('aria-labelledby')?.trim().split(/\s+/)[0];
+    const title = id ? document.getElementById(id) : [...el.querySelectorAll('h1,h2,h3,[role="heading"]')].find(visible);
+    return title?.textContent.trim() || el.getAttribute('aria-label') || '';
+  };
+  const before = dialogs();
+  const from = before.length === 1 && before[0].contains(target) ? before[0] : null;
+  const label = from && heading(from);
+  return () => {
+    const after = dialogs();
+    let replaced = null;
+    if (from && after.length === 1) {
+      const to = after[0], next = heading(to);
+      // Don't count a live counter, validation or a rerender of the same step.
+      replaced = from !== to ? !label || label !== next
+        : !!label && !!next && label !== next && (!target.isConnected || !visible(target));
+    }
+    return {peak: Math.max(before.length, after.length), replaced};
+  };
+}
+
+// Runs in-page after ordinary Tab steps and requested actions. Only return flags.
+// A visible gap between strokes matters. Ignore depth shadows, coincident edges,
+// browser-supplied outlines and the user's high contrast overrides.
+function fieldFocus() {
+  const field = document.activeElement;
+  if (!field?.matches('input,textarea,select,[role="textbox"],[contenteditable="true"],[contenteditable=""]')) return null;
+  if (field.localName === 'input' && !/^(text|search|password|email|tel|url|number|date|time|datetime-local|month|week)$/.test(field.type)) return null;
+  const box = field.getBoundingClientRect(), style = getComputedStyle(field);
+  if (!box.width || !box.height || style.visibility !== 'visible' || Number(style.opacity) < .1) return null;
+  const visible = value => !/transparent|rgba\([^)]*,\s*0\)|\/\s*0%?\)/.test(value);
+  const edges = css => {
+    const outline = !['none', 'auto'].includes(css.outlineStyle) && parseFloat(css.outlineWidth) > 0 && visible(css.outlineColor);
+    const border = ['Top','Right','Bottom','Left'].every(side =>
+      parseFloat(css['border'+side+'Width']) > 0 && visible(css['border'+side+'Color']));
+    const spread = Math.max(0, ...css.boxShadow.split(/,(?![^(]*\))/).map(layer =>
+      visible(layer) ? Number(layer.match(/(?:^|\s)0px 0px 0px (\d+(?:\.\d+)?)px\b/)?.[1] || 0) : 0));
+    const gap = parseFloat(css.outlineOffset);
+    return {outline, border, shadow: spread >= 1, layered: outline && gap - spread >= 1 && (border || spread >= 1)};
+  };
+  const inner = edges(style);
+  let layered = inner.layered, wrapperIndicator = false;
+  const parent = field.parentElement;
+  const outer = parent?.getBoundingClientRect();
+  if (outer && !parent.matches('body,html,dialog,[role="dialog"]') && outer.width >= box.width && outer.height >= box.height
+      && outer.width - box.width <= 128 && outer.height - box.height <= 40) {
+    const edge = edges(getComputedStyle(parent));
+    const separated = outer.width - box.width >= 4 || outer.height - box.height >= 4;
+    wrapperIndicator = edge.outline || edge.shadow;
+    layered ||= edge.layered || (separated && (
+      ((inner.outline || inner.shadow) && (wrapperIndicator || edge.border)) ||
+      (wrapperIndicator && inner.border)
+    ));
+  }
+  return {layered: matchMedia('(forced-colors: active)').matches ? null : layered, wrapperIndicator};
+}
+
+export async function observeFieldFocus(page, stats) {
+  const result = await page.evaluate(fieldFocus).catch(() => null);
+  if (typeof result?.layered === 'boolean') stats.layeredFocusCount = (stats.layeredFocusCount ?? 0) + Number(result.layered);
+  return result;
+}
+
+// Observe only actions the caller was already going to perform. A navigation can
+// invalidate the handle. Never turn a missing observation into a failed action.
+export async function observeInteraction(page, target, stats, perform) {
+  const snapshot = await target.evaluateHandle(trackChoice, null, {timeout: 1000}).catch(() => null);
+  const dialogs = await target.evaluateHandle(trackDialogs, null, {timeout: 1000}).catch(() => null);
+  try {
+    await perform();
+    await observeFieldFocus(page, stats);
+    const step = await dialogs?.evaluate(read => read()).catch(() => null);
+    if (step) stats.maxOpenDialogs = Math.max(stats.maxOpenDialogs ?? 0, step.peak);
+    if (typeof step?.replaced === 'boolean') stats.dialogStepCount = (stats.dialogStepCount ?? 0) + Number(step.replaced);
+    if (snapshot) {
+      const moved = await snapshot.evaluate(check => check?.()).catch(() => null);
+      if (typeof moved === 'boolean') stats.selectionShiftCount = (stats.selectionShiftCount ?? 0) + Number(moved);
+    }
+  } finally {
+    await dialogs?.dispose().catch(() => {});
+    await snapshot?.dispose().catch(() => {});
+  }
+}
