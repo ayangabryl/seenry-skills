@@ -506,12 +506,15 @@ function spawnAsync(cmd, args, {timeout = 60000} = {}) {
     child.on('close', status => { if (finished) return; finished = true; if (timer) clearTimeout(timer); done({status, stdout, stderr}); });
   });
 }
+function projectKey() {
+  return createHash('sha256').update('seenry-canvas:' + realpathSync(dir)).digest('hex');
+}
 /** Mints (or reuses) a guest /shared/<token> link on Seenry; pushes once when the canvas is not online yet, and falls back to the owner URL on older servers without /api/canvas/sync/share. */
 async function onlineShare(access = 'anyone') {
   const config = syncConfig(); if (!config) return null;
   const server = String(config.server).replace(/\/+$/, '');
   const headers = {authorization: `Bearer ${config.token}`};
-  const key = createHash('sha256').update('seenry-canvas:' + realpathSync(dir)).digest('hex');
+  const key = projectKey();
   const find = async () => {
     const response = await fetch(server + '/api/canvas/sync/status', {headers, signal: AbortSignal.timeout(8000)});
     const data = await response.json().catch(() => null);
@@ -3278,7 +3281,7 @@ function serve(initialPort, attempts = 20) {
     const onSignal = () => { cleanup(); process.exit(0); };
     process.once('SIGINT', onSignal);
     process.once('SIGTERM', onSignal);
-    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port: currentPort}));
+    writeFileSync(pidFile, JSON.stringify({pid: process.pid, port: currentPort, project: projectKey()}));
     console.log(`Seenry canvas: http://127.0.0.1:${currentPort}/`);
   });
 
@@ -3335,7 +3338,13 @@ async function problems(names) {
 }
 
 function running() {
-  try { const info = JSON.parse(readFileSync(pidFile, 'utf8')); process.kill(info.pid, 0); return info; } catch { return null; }
+  try {
+    const info = JSON.parse(readFileSync(pidFile, 'utf8'));
+    if (!Number.isSafeInteger(info.pid) || info.pid <= 0 || !Number.isInteger(info.port) || info.port < 1 || info.port > 65535) return null;
+    if (info.project !== undefined && info.project !== projectKey()) return null;
+    process.kill(info.pid, 0);
+    return info;
+  } catch { return null; }
 }
 
 function printList(state) {
@@ -3649,7 +3658,7 @@ async function update() {
   if (existsSync(newSync)) { const said = spawnSync(process.execPath, [newSync, 'instructions'], {encoding: 'utf8'}); process.stdout.write(`${said.stdout || ''}`); }
 
   // The running canvas is old code in memory: restart it on the installed script, on the same port, once the old one is gone.
-  const info = running(), script = canvasDir && existsSync(join(canvasDir, 'scripts', 'canvas.mjs')) ? join(canvasDir, 'scripts', 'canvas.mjs') : fileURLToPath(import.meta.url);
+  const info = await activeServer(), script = canvasDir && existsSync(join(canvasDir, 'scripts', 'canvas.mjs')) ? join(canvasDir, 'scripts', 'canvas.mjs') : fileURLToPath(import.meta.url);
   const stale = info && (changed.some(l => l.startsWith('seenry-canvas')) || mtime(script) > mtime(pidFile));
   if (!info) console.log(`No canvas is running in ${dir}, so nothing needed a restart.`);
   else if (!stale) console.log(`The canvas at http://127.0.0.1:${info.port}/ already runs the current code.`);
@@ -3663,47 +3672,53 @@ async function update() {
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [script, 'serve', dir, '--port', String(info.port)], {detached: true, stdio: ['ignore', log, log]}).unref();
     closeSync(log);
-    let now = null;
-    for (let i = 0; i < 80 && !((now = running()) && await serverHealthy(now)); i++) await new Promise(r => setTimeout(r, 50));
-    if (watching) startSync(join(dirname(script), 'sync.mjs'));
+    const now = await waitForServer();
     if (!now) { console.error(`The canvas did not come back. See ${join(dir, '.canvas.log')}, then run "canvas.mjs open".`); return 1; }
+    if (watching) startSync(join(dirname(script), 'sync.mjs'));
     console.log(`Restarted the canvas on the new code: http://127.0.0.1:${now.port}/${now.port === info.port ? '' : ' (a new port: reload the pane at this address)'}. Your screens and feedback are as they were.${watching ? ' Sync to Seenry restarted too.' : ''}`);
   }
   if (changed.length) console.log('Start a new agent session to load the new skill instructions.');
   return 0;
 }
 
-async function serverHealthy(info) {
-  if (!info || !info.port) return false;
+async function activeServer() {
+  const info = running();
+  if (!info) return null;
+  const get = path => fetch(`http://127.0.0.1:${info.port}/${path}`, {redirect: 'error', signal: AbortSignal.timeout(600)});
   try {
-    const res = await fetch(`http://127.0.0.1:${info.port}/health`, {signal: AbortSignal.timeout(600)});
-    if (res.ok) return true;
-    // Fallback for an older running server process that predates /health.
-    if (res.status === 404) {
-      const st = await fetch(`http://127.0.0.1:${info.port}/state`, {signal: AbortSignal.timeout(600)});
-      return st.ok;
+    const res = await get('health');
+    if (res.ok) {
+      const health = await res.json();
+      return health?.ok === true && health.pid === info.pid && health.port === info.port ? info : null;
     }
-    return false;
-  } catch { return false; }
+    // Fallback for an older running server process that predates /health.
+    if (res.status === 404 && !info.project) {
+      const response = await get('state');
+      const state = response.ok && await response.json();
+      if (typeof state?.title === 'string' && Array.isArray(state.sections) && typeof state.rev === 'string') return info;
+    }
+  } catch {}
+  return null;
+}
+
+async function waitForServer() {
+  for (let i = 0; i < 80; i++) {
+    const info = await activeServer();
+    if (info) return info;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  return null;
 }
 
 async function startServer() {
   if (!existsSync(dir)) init();
-  let info = running();
-  if (info && !(await serverHealthy(info))) {
-    // Recycled OS PID or dead listener: clear stale record and launch a fresh canvas server.
-    try { rmSync(pidFile, {force: true}); } catch {}
-    info = null;
-  }
+  let info = await activeServer();
   if (!info) {
+    rmSync(pidFile, {force: true});
     const log = openSync(join(dir, '.canvas.log'), 'a');
     spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', dir, '--port', String(port)], {detached: true, stdio: ['ignore', log, log]}).unref();
     closeSync(log);
-    for (let i = 0; i < 80; i++) {
-      const candidate = running();
-      if (candidate && await serverHealthy(candidate)) { info = candidate; break; }
-      await new Promise(r => setTimeout(r, 50));
-    }
+    info = await waitForServer();
     if (info) info.started = true;
   }
   return info;
@@ -4395,7 +4410,7 @@ if (command === 'init') {
 } else if (command === 'round') {
   round(positional[0], flag('unattended'));
 } else if (command === 'stop') {
-  const info = running();
+  const info = await activeServer();
   if (info) { try { process.kill(info.pid); } catch {} }
   rmSync(pidFile, {force: true});
   const synced = stopSync();
@@ -4438,7 +4453,7 @@ if (command === 'init') {
   const deadline = Date.now() + seconds * 1000;
   let keep = false;
   if (command === 'wait') {
-    if (!running()) console.log('The canvas is not running; start it with "canvas.mjs open".');
+    if (!(await activeServer())) console.log('The canvas is not running; start it with "canvas.mjs open".');
     writeFileSync(waitFile, JSON.stringify({pid: process.pid}));
     const clear = () => { if (keep) return; try { if (JSON.parse(readFileSync(waitFile, 'utf8')).pid === process.pid) rmSync(waitFile, {force: true}); } catch {} };
     process.on('exit', clear); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));
