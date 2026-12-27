@@ -14,7 +14,7 @@ Open two or three real ones at full size. Then hold yours against this list.
 
 | Look at | In finished screens | In first drafts |
 | --- | --- | --- |
-| **Frame** | The whole product: working navigation, an account, a view title, one main action | One panel on an empty page |
+| **Frame** | The whole product: its name, a view title, one main action, and working navigation when there is more than one view | One panel on an empty page |
 | **Loudest thing** | One of them: a large figure, the plan, the chosen card in inverted colours | Nothing, or four equal cards |
 | **Numbers** | A large figure, a small quiet unit, a comparison with a direction | Label and value at the same size |
 | **Quantity** | Bars and meters show their track, so a part reads against its whole | A line with no scale |

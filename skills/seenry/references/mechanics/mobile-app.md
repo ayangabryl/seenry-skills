@@ -1,6 +1,6 @@
 # Phone apps (`mobile-app`)
 
-One hand, a minute, often outdoors. For SwiftUI, UIKit, React Native, Expo or Flutter, and for captures from a simulator, hand off to [seenry-apps](../../../seenry-apps/SKILL.md).
+One hand, a minute, often outdoors. No stack named? Build it for the web at phone size with `node scripts/base.mjs --mode phone`, which [the base](../base.md#3-frame) explains. For SwiftUI, UIKit, React Native, Expo or Flutter, and for captures from a simulator, hand off to [seenry-apps](../../../seenry-apps/SKILL.md).
 
 ## 1. Start with the decision
 
@@ -33,7 +33,7 @@ Then choose [the moment](../moments.md): the thing they own grows from its row, 
 
 ## 4. Floors
 
-- Check 393×852 and 390×844, light and dark. Keep 59pt clear at the top and 34pt at the bottom. The tab bar is 49pt.
+- On the web check 320, 390 and 1440 wide, light and dark. The kit keeps the status bar and the home bar clear. In a native app check the smallest and the largest phone you support, with 59pt clear at the top, 34pt at the bottom and a 49pt tab bar.
 - Targets are 44pt with 8pt between them, 48dp on Android. The main action sits in the lower third.
 - Nested corners share a centre: the outer radius is the inner one plus the gap.
 - Finished setup, sign-in and payment replace the screen, so Back never repeats them.
@@ -45,4 +45,4 @@ Then choose [the moment](../moments.md): the thing they own grows from its row, 
 - **Objects and touch:** Amie `design:06f71ddbca094296de02253bb17662a4` · Opal `design:78de10da3c5768f9ae8a9b6fb4e1016f` · Wise `design:a7f7452008a5584e72d421a155dfd011`
 - **Calm and exact:** Copilot `design:633696e9412f692fa40f7297e1c05881` · Atoms `design:26d99337e4f60e77c3586ea8339a0836`
 - **First run and paying:** Airbnb `design:2c0a67a4f0d950e40fa7cb62bc244acc` · Duolingo `design:9ce04fee21a9629eb401302a56797a06` · Headspace `design:2656cbf3527f88f5e0a9669650918068`
-- **Check:** `node ../seenry-apps/scripts/app_preflight.mjs <src>` for native code, `node scripts/measure.mjs <url> --archetype mobile-app --widths 390 --themes light,dark --probe` for a web build
+- **Check:** `node ../seenry-apps/scripts/app_preflight.mjs <src>` for native code, `node scripts/measure.mjs <url> --archetype mobile-app --widths 320,390 --themes light,dark --probe` for a web build

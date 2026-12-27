@@ -35,7 +35,7 @@ Measure a reference you trust with `node scripts/type_probe.mjs <url>` instead o
 
 - **Planes first, then hairlines, then shadows.** A two to four percent step in lightness separates most things. A hairline at 6 to 9 percent marks an edge that matters. Shadows belong to what floats.
 - **Nested corners share a centre.** The inner radius is the outer one minus the gap. Three or four radii serve a whole product.
-- **One loud thing per screen.** Invert it, enlarge it or colour it, then keep the rest quiet so it stays loud.
+- **One loud thing per screen.** Invert it, enlarge it or colour it, then keep the rest quiet so it stays loud. When the items are equal, the exception is the loud one: the late job, the missing name.
 - **Space groups.** The gap around a group is at least twice the gap inside it.
 
 ## Pictures
@@ -43,6 +43,11 @@ Measure a reference you trust with `node scripts/type_probe.mjs <url>` instead o
 Show the product working, or photographs made for it in one light with one crop. See [imagery](imagery.md) and [image composition](image-composition.md).
 
 A drawing is right when the subject or real data decides its lines: a bicycle from its real frame sizes, a tide from the tide table, a floor from the plan. A drawing that could sit on any other page is filler.
+
+- **Small, inside the interface:** one ink line of even weight in true proportions, the measurement beside it, at most one pale tone. Light the part that matters and leave the rest grey.
+- **Large, as the page's picture:** one light source, real depth, few colours, all from the material. Gradients follow the light.
+- **Never flat filled shapes** that stand for things: a hull, a hill, a cup, a face. They read as a children's book.
+- **In a chart, one series is strong** and the rest is grey. Colour each series only when all of them are the answer.
 
 ## Compare
 
