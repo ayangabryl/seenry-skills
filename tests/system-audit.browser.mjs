@@ -30,7 +30,7 @@ try {
   assert.ok(audit.nestedRadius.some(x=>x.parent==='section.card'&&x.childRadius===24&&x.expected===16));
   assert.ok(!audit.nestedRadius.some(x=>x.parent==='div.good'));
   assert.ok(audit.radii.some(x=>x.value==='24px'));
-  assert.ok(audit.wrappedControls.some(x=>x.text==='Sign in now'&&x.lines>1));
+  assert.ok(audit.wrappedControls.some(x=>x.text==='Sign in now'&&x.lines>1&&!x.content));
   await page.setContent(`<style>body{margin:0;font:15px/20px Arial}
     .c{margin:24px;width:360px;padding:16px;border-radius:24px;background:#eee;display:grid;grid-template-columns:96px 1fr;gap:16px}
     .m{width:96px;height:96px;border-radius:8px;background:linear-gradient(#999,#777)}.bar{grid-column:1/-1;height:4px;background:#333;margin-left:4px}

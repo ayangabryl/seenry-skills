@@ -1,16 +1,11 @@
 #!/usr/bin/env node
 /** Measure how leaders set type: family, headline size, weight, tracking and line height, body, and how many sizes
  *  the page renders. node type_probe.mjs <url> [url …] [--playwright path] */
-import {resolve, join} from 'node:path';
-import {pathToFileURL} from 'node:url';
-import {createRequire} from 'node:module';
+import {loadPlaywright, openBrowser} from './browser.mjs';
 const pwFlag = process.argv.indexOf('--playwright');
-const pwPath = pwFlag > 0 ? process.argv[pwFlag + 1] : process.env.SEENRY_PLAYWRIGHT;
+const pwPath = pwFlag > 0 ? process.argv[pwFlag + 1] : undefined;
 const urls = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--playwright');
-let chromium;
-try { (chromium = ((m) => m.chromium || m.default?.chromium)(pwPath ? await import(pathToFileURL(resolve(pwPath)).href) : await import(pathToFileURL(createRequire(join(process.cwd(), 'noop.js')).resolve('playwright')).href))); }
-catch { try { (chromium = ((m) => m.chromium || m.default?.chromium)(await import('playwright'))); } catch { console.error('Playwright not found (npm i -D playwright, or pass --playwright).'); process.exit(2); } }
-const b = await chromium.launch(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {}); const out = [];
+const b = await loadPlaywright(pwPath).then(pw => openBrowser(pw)).catch(e => { console.error(e.message); process.exit(2); }), out = [];
 await Promise.all(urls.map(async url => {
   const p = await b.newPage({viewport: {width: 1440, height: 900}});
   try {

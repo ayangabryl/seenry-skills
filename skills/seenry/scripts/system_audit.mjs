@@ -43,7 +43,7 @@ export function collectSystemAudit(options = {}) {
   const onGrid = v => v <= (base <= 2 ? 5 : 2) || Math.abs(v / base - Math.round(v / base)) < 0.01;
   const els = [scope, ...scope.querySelectorAll('*')].filter(el => !skip(el) && visible(el));
   // A product shown inside a page has its own scale. Judge each against itself, unless the product is the whole page.
-  const shown = [...scope.querySelectorAll('.frame, .phone, [data-scale]')], within = el => shown.some(z => z.contains(el)), mixed = shown.length > 0 && els.some(el => hasText(el) && !within(el));
+  const shown = [...scope.querySelectorAll('.frame, .piece, .phone, [data-scale]')], within = el => shown.some(z => z.contains(el)), mixed = shown.length > 0 && els.some(el => hasText(el) && !within(el));
 
   for (const el of els) {
     const s = getComputedStyle(el), where = label(el), into = mixed && within(el) ? inner : {sizes, surfaces, controls};
@@ -274,7 +274,7 @@ export function collectSystemAudit(options = {}) {
     }
     const lines = {size: Math.max(0, ...[...blocks.values()].map(rows => rows.length))};
     const isInline = el.tagName === 'A' && !el.matches('[class*="btn"],[class*="button"],[role="button"]') && getComputedStyle(el).display === 'inline';
-    if (lines.size > 1 && !isInline && wrappedControls.length < limit) wrappedControls.push({element: label(el), text: el.textContent.trim().slice(0, 60), lines: lines.size});
+    if (lines.size > 1 && !isInline && wrappedControls.length < limit) wrappedControls.push({element: label(el), text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60), lines: lines.size, content: blocks.size > 1});
   }
 
   // A small step is a reason to compare roles, never grounds to drop a

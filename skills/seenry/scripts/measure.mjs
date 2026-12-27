@@ -17,7 +17,7 @@ import {measureLargeText} from './text-fit.mjs';
 import {measureScrollbar} from './scrollbar.mjs';
 import {measurePhotoText, validatePhotoText} from './photo-text.mjs';
 import {probeMotion, validateMotion} from './motion-probe.mjs';
-import {createRequire} from 'node:module';
+import {loadPlaywright, openBrowser} from './browser.mjs';
 import {existsSync, realpathSync} from 'node:fs';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
 import {dirname, join, relative, resolve, sep} from 'node:path';
@@ -40,18 +40,7 @@ export const BUZZWORD_LIST = [
 
 export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4f46e5', '#1d4ed8'];
 
-export async function loadPlaywright(explicitPath) {
-  const explicit = explicitPath || process.env.SEENRY_PLAYWRIGHT;
-  if (explicit) return import(pathToFileURL(resolve(explicit)).href);
-  for (const base of [process.cwd(), resolve(process.cwd(), '..')]) {
-    try {
-      const req = createRequire(join(base, 'package.json'));
-      return import(pathToFileURL(req.resolve('playwright')).href);
-    } catch {}
-  }
-  try { return await import('playwright'); } catch {}
-  throw new Error('Playwright not found. Install it in the project or pass --playwright / SEENRY_PLAYWRIGHT.');
-}
+export {loadPlaywright};
 
 /** Runs inside the browser via page.evaluate(collectStudioTelemetry, opts). Must stay 100% self-contained. */
 export function collectStudioTelemetry(opts = {}) {
@@ -4215,12 +4204,7 @@ export async function measureUrl({
   let browser = sharedBrowser;
   let ownBrowser = false;
   if (!browser) {
-    const mod = await loadPlaywright(playwright);
-    const chromium = mod.chromium || mod.default?.chromium;
-    const launchOpts = process.env.SEENRY_CHROME_PATH
-      ? {executablePath: process.env.SEENRY_CHROME_PATH}
-      : (process.env.SEENRY_CHROME ? {channel: 'chrome'} : {});
-    browser = await chromium.launch({headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], ...launchOpts});
+    browser = await openBrowser(await loadPlaywright(playwright), 'chromium', {ignoreDefaultArgs: ['--hide-scrollbars'], ...(process.env.SEENRY_CHROME ? {channel: 'chrome'} : {})});
     ownBrowser = true;
   }
   if (screenshots) await mkdir(dir, {recursive: true});

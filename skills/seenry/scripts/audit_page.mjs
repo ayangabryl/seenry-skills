@@ -2,17 +2,18 @@
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
  *  node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
- *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright /path/to/playwright/index.mjs] [--strict]
+ *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright <folder or index.mjs>] [--strict]
  *
- *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright; it is found in the
- *  current project, via --playwright, or via SEENRY_PLAYWRIGHT. Faults come first, then values that drifted off one
- *  scale with the value each should join, then small alignment candidates to confirm on a 2x screenshot (--all lists
- *  every one). Spacing is checked on a 2px grid; pass --grid 4 for a project that keeps to 4.
+ *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright: from the project, a
+ *  global install, or --playwright <its folder>. It uses the Chrome on this computer when Playwright has no browser of
+ *  its own. Faults come first, then values that drifted off one scale with the value each should join, then small
+ *  alignment candidates to confirm on a 2x screenshot (--all lists every one). Spacing is checked on a 2px grid; pass
+ *  --grid 4 for a project that keeps to 4.
  *  --strict exits 1 when any candidate remains, for CI in the user's project. */
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {createRequire} from 'node:module';
+import {loadPlaywright, openBrowser} from './browser.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
@@ -89,24 +90,9 @@ async function capture(page, width, state, list) {
   return images;
 }
 
-async function loadPlaywright() {
-  const explicit = flag('playwright', process.env.SEENRY_PLAYWRIGHT);
-  if (explicit) return import(pathToFileURL(resolve(explicit)).href);
-  for (const base of [process.cwd(), resolve(process.cwd(), '..')]) {
-    try { return import(pathToFileURL(createRequire(join(base, 'noop.js')).resolve('playwright')).href); } catch {}
-  }
-  try { return await import('playwright'); } catch {}
-  console.error('Playwright not found. Install it in the project (npm i -D playwright && npx playwright install chromium) or pass --playwright.');
-  process.exit(2);
-}
-
 const engine = flag('browser', 'chromium');
 if (!['chromium', 'webkit'].includes(engine)) throw new TypeError('Choose --browser chromium or webkit');
-const pw = await loadPlaywright();
-const browser = await (pw[engine] || pw.default?.[engine]).launch({
-  headless: true,
-  ...(engine === 'chromium' && process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})
-});
+const browser = await loadPlaywright(flag('playwright')).then(pw => openBrowser(pw, engine)).catch(error => { console.error(error.message); process.exit(2); });
 if (shots) mkdirSync(shots, {recursive: true});
 const report = {url, engine, widths: {}};
 let problems = 0;
@@ -158,7 +144,8 @@ try {
     if (layout?.enlargedClippedCount) fault(`layout     Check ${layout.enlargedClippedCount} clipped controls at double text size`);
     if (layout?.enlargedSplitCount) fault(`layout     Inspect ${layout.enlargedSplitCount} split words at double text size`);
     if (!layout || missingFonts === null) unchecked.push('Font loading or enlarged text could not be measured.');
-    for (const w of system.wrappedControls) fault(`wrap       "${w.text}" wraps onto ${w.lines} lines`);
+    // A label that breaks is a fault. A long name in a row of several facts may need its second line.
+    for (const w of system.wrappedControls) if (w.content) look(`wrap       "${w.text}" has a text on ${w.lines} lines. Keep it when the whole name has to show.`); else fault(`wrap       "${w.text}" wraps onto ${w.lines} lines`);
     const unit = v => (typeof v === 'number' ? `${v}px` : v);
     for (const c of system.scaleChecks) {
       const joins = c.merges.slice(0, 8).map(m => `${unit(m.from)} → ${unit(m.into)} (${m.example}${m.count > 1 ? `, ${m.count} uses` : ''})`);
