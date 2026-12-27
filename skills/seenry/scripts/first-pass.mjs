@@ -84,6 +84,31 @@ const decisions = {
     'Protect the first and last labels. Let people inspect a value without hovering or covering the trend.',
     'Change the range and check the summary against its underlying values, including an empty interval.'
   ],
+  queue: [
+    'Show what is waiting, what is being worked on and what is late, with the oldest risk first. Each item says whose it is, how long it has waited and the one thing it needs next.',
+    'Show one stage at a time and keep the counts of the others in reach. The item, its deadline and its next step stay on one card.',
+    'Move one item forward and back. Check both counts, the order and the late mark. Try an empty stage, one with twenty items and a very long name.'
+  ],
+  calendar: [
+    'Open on today with the current time marked. Let length show as size, so a long visit looks long and a gap looks free. Put the next arrival and any clash where they are seen first.',
+    'Show one day as a list with its real gaps. Keep the person, time and place together. Moving between days keeps the filter and the position.',
+    'Move one booking to a free gap and then into a clash. Check both days, the totals and what the clash message offers. Undo it and reload.'
+  ],
+  money: [
+    'Answer one question first: what is left, or what changed. Show that figure large with its period, then the few entries that explain it, each with a name people recognise.',
+    'Keep the figure, its period and the latest entries on the first screen. Amounts line up on the right with the same decimals.',
+    'Move one entry to another category. Check the category, the total and the chart together, then undo. Try a refund, a second currency and a month with nothing in it.'
+  ],
+  conversation: [
+    'Give the thread most of the room and keep the list narrow. Show who wrote, when, and what still needs an answer. Let a reply carry its result, such as a table, a file or a change that can be undone.',
+    'Show the list or the thread, never both. The message field stays above the keyboard and Back returns to the same place in the list.',
+    'Send, edit and stop a message. Try a long paste, a failed send and a very long thread. A draft survives switching threads.'
+  ],
+  media: [
+    'Let the artwork or picture set the page. One thing is open or playing, its progress is the strongest control and what comes next is visible.',
+    'Keep the current item, its progress and the main control under the thumb. The list stays one swipe away and keeps its place.',
+    'Change the item midway and scrub quickly. Check the title, artwork, time and queue together. Try a missing picture and a very long title.'
+  ],
   software: [
     'Demonstrate one real operation in the product with its input and resulting state. Show it inside the product’s own frame, large enough to read and to use.',
     'Use the product’s own phone layout, or frame the control and its result at reading size. Never shrink a whole desktop screen.',
@@ -95,18 +120,29 @@ const screen = /\b(apps?|saas|software|platform|booking engine|management system
 const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
 const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
 
+// The jobs most product screens do, read in the order that settles a mixed request.
+const everyday = t => {
+  if (/\b(analytics|metrics|kpis?|reporting|statistics|insights|settings?)\b/.test(t)) return;
+  if (/\b(calendars?|appointments?|reservations?|rotas?|rosters?|timesheets?|shift planner|(?:table|room|class|court) bookings?|(?:staff|shift|crew) schedules?|agenda)\b/.test(t)) return 'calendar';
+  if (/\b(chats?|messages?|messaging|messenger|inbox|(?:e-?)?mail (?:client|app)|conversations?|assistant|copilot)\b/.test(t)) return 'conversation';
+  if (/\b(expenses?|budget\w*|spending|(?:personal )?finances?|savings?|net worth|banking|cash ?flow|transactions?|wallets?|split\w*(?: the| a)? bills?)\b/.test(t)) return 'money';
+  if (/\b(music|podcasts?|audio ?books?|songs?|playlists?|(?:video|media) player|photo (?:library|gallery|app)|radio)\b/.test(t)) return 'media';
+  if (/\b(jobs?|work orders?|tickets?|kanban|tasks?|to[- ]?dos?|orders?|requests?|repairs?|queue|triage|picking|dispatch|maintenance|submissions?|approvals?|issues?|backlog|deliver(?:y|ies)|shipments?|claims?|cases?)\b/.test(t)) return 'queue';
+};
+
 function subject(t, surface) {
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
-    if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
         /\b(schedul\w*|assign\w*|allocat\w*|dispatch\w*|rosters?|overlaps?|double book\w*|conflicts?)\b/.test(t)) return 'allocation';
     if (utilities.test(t)) return 'meter';
     if (/\b(royalt(?:y|ies)|revenue shar(?:e|ing)|(?:cost|revenue|expense|spend|payout|traffic|channel|sales) (?:breakdowns?|splits?|mix|by \w+)|channel contributions?)\b/.test(t)) return 'breakdown';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
-    return;
+    return everyday(t);
   }
+  if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t) && !screen.test(t)) return 'print';
@@ -119,8 +155,8 @@ function subject(t, surface) {
   if (/\b(architects?|architecture (?:studio|practice|firm|portfolio)|interior designers?|(?:design|creative|branding) studios?|(?:creative|design|marketing|digital) agenc(?:y|ies)|selected work)\b/.test(t)) return 'work';
   if (outing.test(t)) return 'outing';
   if (/\b(hotels?|guest ?houses?|lodges?|resorts?|cabins?|hostels?|bed and breakfast)\b/.test(t)) return 'stay';
-  if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|veterinar(?:y|ians?))\b/.test(t)) return 'visit';
-  if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|pizzerias?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
+  if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|vets?|veterinar(?:y|ians?)|(?:bike|bicycle|car|auto|phone|shoe|watch|boat|repair) (?:repairs?|workshops?|garages?|mechanics?)|repair (?:shop|service)s?|barbers?(?: ?shops?)?|(?:hair|nail|beauty) salons?|hairdressers?|tailors?|opticians?|locksmiths?|plumbers?|electricians?|law firms?|lawyers?|solicitors?|notar(?:y|ies)|accountants?)\b/.test(t)) return 'visit';
+  if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|cocktail bars?|pubs?|pizzerias?|(?:ramen|sushi|noodle|oyster) bars?|baker(?:y|ies)|patisseries?|delis?|tea ?rooms?|food trucks?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
   if (/\b(festivals?|concerts?|conferences?|workshops?|(?:surf(?:ing)?|ski|driving|swim) schools?|(?:surf(?:ing)?|tennis|ski|driving|dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
 }
 
@@ -157,6 +193,12 @@ const moments = {
   inventory: ['The object travels', 'Moving stock empties one shelf and fills the other. Both levels, the total and the reorder flag follow the amount that moved.', 'Offer the order or the transfer note on the same row.', 'travel, count, toast'],
   meter: ['The number follows the hand', 'Dragging across the readings selects a stretch of time. Usage, cost and the comparison follow while the hand still moves.', 'Offer to compare that stretch or set an alert there.', 'chart, count, swap'],
   series: ['The number follows the hand', 'Moving along the line changes the value, the comparison and the records behind that point. A new range moves the same line into its new shape.', 'Offer to pin the point and write down why it happened.', 'chart, swap'],
+  queue: ['The object travels', 'Moving a job carries its card to the next stage. The gap it leaves closes, both counts follow and whoever takes it shows up on the card.', 'Offer the next waiting job, or a message to its owner, in the same spot.', 'drag, travel, reflow, count'],
+  calendar: ['The object travels', 'Moving a booking carries the block itself to the free gap. Its length stays, the clash clears and both days follow.', 'Ask who needs to know, right where it landed.', 'drag, travel, reflow, unfold'],
+  money: ['Change spreads from the touch', 'Moving an entry to another category shrinks one part and grows the other, then what is left follows.', 'Offer to do the same for this shop from now on.', 'travel, count, chart'],
+  conversation: ['The button opens into its next step', 'A suggested step in the reply opens in place, can be changed there and leaves its result in the thread.', 'Offer the next likely step beside that result.', 'unfold, swap, toast'],
+  media: ['The page is the stage', 'Choosing another item carries its cover into the player, and the page takes its colour from it.', 'Offer to keep it or queue it where the cover landed.', 'morph, travel, swap'],
+  'mobile-app': ['The object travels', 'Finishing the main thing of the moment marks it under the thumb. The day’s progress follows and the next thing moves into its place.', 'Offer the next one and Undo in the same spot.', 'hold, travel, reflow, count'],
   dashboard: ['The object travels', 'Dealing with the item that needs a person sends it to the place it now belongs. The queue closes the gap and the total follows.', 'Show the result, the next item and Undo in one place.', 'hold, travel, reflow, count'],
   crm: ['The object travels', 'Moving a deal carries its card to the next stage. Both totals change and its next step opens on the card.', 'Offer to write the follow-up or set the date right there.', 'drag, travel, count, unfold'],
   outing: ['The page is the stage', 'Choosing a departure moves along the drawn route. The stop, the conditions and the time back change together.', 'Offer the places left and what to bring for that departure.', 'radiate, swap'],
@@ -188,8 +230,7 @@ export function momentPlan({archetype, kind, settings = false}) {
 // Finished ordinary parts for a project that has none. The answers to the open
 // settings belong to the product, so they stay blanks here.
 export function basePlan(archetype) {
-  const app = ['dashboard','crm','docs'].includes(archetype);
-  if (archetype === 'mobile-app') return null;
+  const app = ['dashboard','crm','docs','mobile-app'].includes(archetype);
   return `node scripts/base.mjs --out base --mode ${app ? 'app' : 'site'} --theme <dark, light or both> --accent "<colour from the product>" --tone <…> --radius <…> --surface <…> --density <…>`;
 }
 
@@ -302,6 +343,7 @@ export const firstBuild = 'Trace one choice through its result and Back, and dec
 // What separates a finished first draft from a wireframe. Things to count, not taste.
 const finish = {
   app: 'Give the product its whole frame: working navigation, an account, a view title and one main action. Give each screen one loudest thing, such as a large figure with a small unit or one card in inverted colour. Fill it like an ordinary Tuesday: 8 to 14 uneven rows, one long name, one missing value, one exception, and totals that agree.',
+  phone: 'Design it for one hand first: the main action within reach of the thumb, safe areas kept, and a bottom bar only when there are three or more places to go. Give each screen one loudest thing, such as a large figure with a small unit. Fill it like an ordinary Tuesday: uneven rows, one long name, one missing value, one exception, and totals that agree. In a wide window put the list and the detail side by side. Never draw a phone around it.',
   site: 'Open with one claim only this offer can make and the thing itself at real size. Show software working in a frame, never drawn. Give each section one new question and one loudest thing, and change the arrangement when the content changes. Use real names, prices, times and terms.'
 };
-export const finishPass = archetype => (['dashboard','crm','mobile-app'].includes(archetype) ? finish.app : finish.site) + ' Write it as if it had shipped and list what you invented in your report.';
+export const finishPass = archetype => (archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site) + ' Write it as if it had shipped and list what you invented in your report.';

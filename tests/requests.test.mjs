@@ -1,0 +1,50 @@
+// Ordinary requests, the way people type them. Each lists the kinds of page that would be a fair reading. Getting this
+// wrong sends every later step after the wrong screen, so the list only grows.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {detectArchetype} from '../skills/seenry/scripts/start.mjs';
+import {basePlan, firstPass, momentPlan} from '../skills/seenry/scripts/first-pass.mjs';
+import {intent} from '../skills/seenry/scripts/intent.mjs';
+
+const requests = JSON.parse(readFileSync(new URL('./fixtures/requests.json', import.meta.url), 'utf8'));
+const read = ask => {
+  const page = detectArchetype(ask), decision = firstPass(ask, page, intent(ask).journey);
+  return {page, kind: decision?.kind, decision};
+};
+
+test('an ordinary request is read as the page it asks for', () => {
+  const wrong = [];
+  for (const {ask, page, never = []} of requests) {
+    const got = read(ask);
+    if (!page.includes(got.page) || never.includes(got.kind)) wrong.push(`${ask} → ${got.page}/${got.kind}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('the noun someone asks for wins over the words that describe who it is for', () => {
+  for (const [ask, page] of [
+    ['dashboard for a landing page agency', 'dashboard'], ['landing page for a dashboard', 'landing'], ['website for a folk museum', 'landing'],
+    ['CRM for a pottery studio', 'crm'], ['studio booking calendar', 'dashboard'], ['app to split bills with friends', 'mobile-app'],
+    ['web app to split bills for an office', 'dashboard'], ['pricing page for an iOS app', 'mobile-app'], ['pricing page for a web app', 'pricing'],
+    ['point of sale for a wine shop', 'dashboard'], ['to-do list for a wedding', 'dashboard']
+  ]) assert.equal(read(ask).page, page, ask);
+});
+
+test('a repair workshop is not an events programme, and each everyday product gets its own decision', () => {
+  assert.equal(read('landing page for a bike repair workshop').kind, 'visit');
+  assert.equal(read('landing page for weekend pottery workshops').page, 'landing');
+  assert.equal(read('website for a writing conference with workshops').kind, 'timetable');
+  for (const [ask, kind] of [
+    ['job board for a bike repair workshop', 'queue'], ['appointments screen for a dentist', 'calendar'], ['expense tracker web app', 'money'],
+    ['chat interface for an AI assistant', 'conversation'], ['music player', 'media'], ['podcast app', 'media'], ['warehouse stock levels tool', 'inventory']
+  ]) {
+    const {page, decision} = read(ask);
+    assert.equal(decision?.kind, kind, ask);
+    assert.ok(decision.lead && decision.phone && decision.check, ask);
+    assert.match(momentPlan({archetype: page, kind}).moves, /\w/);
+    assert.match(basePlan(page), /--mode app/);
+  }
+  // Settings, sign-in and numbers about a thing are not the thing itself.
+  for (const ask of ['inbox settings screen', 'analytics dashboard for orders', 'login page for a chat app']) assert.equal(read(ask).decision, null, ask);
+});

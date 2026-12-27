@@ -15,7 +15,7 @@
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
 import {identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
-import {intent,buildMode,requestedText,pagePurpose,pricingQuery} from './intent.mjs';
+import {intent,buildMode,requestedText,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -562,10 +562,13 @@ export function detectArchetype(brief) {
   const purpose = pagePurpose(t);
   if (purpose) return purpose;
   if (!t.trim()) return 'landing';
+  // The noun a person asks for decides. The words after it only describe who it is for.
+  const named = /\b(vsl|video sales|sales (?:letter|page)|(?:offer|webinar|launch|opt[- ]in|apply now) funnel|direct response)\b/.test(t) ? null : namedScreen(t);
+  if (named) return {product:'dashboard', crm:'crm', phone:'mobile-app', docs:'docs', shop:'ecommerce', pricing:'pricing', site:siteKind(t)}[named];
   if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel)\b/.test(t)) return 'vsl';
   if ((pricingQuery.test(t.trim()) || /\b(checkout|payment form|order summary)\b/.test(t)) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
   if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
-  if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
+  if (/\b(ecommerce|e-commerce|pdp|product (?:detail|page)|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
   if (/\b(crm|pipeline|deals|contacts|accounts|relationship(?:s)?(?:\s+intelligence)?|sales workspace|revops|lead tracker|attio|folk|clay|hubspot|salesforce|kanban crm|prospects|outreach)\b/.test(t)) return 'crm';
   if (/\b(dashboard|admin|console|workspace|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
   if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';

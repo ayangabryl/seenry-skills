@@ -48,6 +48,47 @@ export function workflowEditor(text) {
    && !/\b(?:ios|android|swiftui|expo|react native|mobile app)\b/.test(text);
 }
 
+// People name the thing they want before they say who it is for: "a dashboard for a coffee shop", "a landing page for
+// booking software". Read that noun. Whatever follows "for" is the subject, never the screen.
+const nouns = [
+ ['site',/\b(?:landing(?: ?pages?)?|web ?sites?|home ?pages?|marketing (?:site|page)s?|launch page|one[- ]pager|micro ?site|coming soon(?: page)?|sites?)\b/g],
+ ['docs',/\b(?:docs(?: site)?|documentation|api reference|changelog|knowledge base|style ?guide|design system|component library(?: page)?|(?:developer|docs|documentation|quick ?start) portal|help cent(?:er|re)|wiki|handbook)\b/g],
+ ['shop',/\b(?:product (?:detail )?pages?|pdp|storefront|online (?:store|shop)|web ?(?:store|shop)|e-?commerce(?: (?:site|store|shop|website))?)\b/g],
+ ['pricing',/\b(?:pricing(?: (?:page|table|screen)s?)?|plans page|paywall|(?:cart and )?checkout(?: (?:page|flow|screen|form))?|payment form|order summary|billing page|plan (?:comparison|selector|picker))\b/g],
+ ['phone',/\b(?:(?:mobile|phone|ios|iphone|android|native) apps?|(?:home|lock|splash|onboarding) screens?|mobile paywall|smart ?watch app|watch face)\b/g],
+ ['app',/\bapps?\b/g],
+ ['product',/\b(?:web apps?|desktop apps?|dashboards?|tools?|systems?|trackers?|tracking|planners?|managers?|boards?|screens?|panels?|consoles?|clients?|players?|generators?|editors?|builders?|calendars?|inbox|queues?|portals?|kiosks?|terminals?|schedulers?|organi[sz]ers?|viewers?|browsers?|monitors?|interface|ui|workspaces?|back ?office|point of sale|pos|whiteboards?|spreadsheets?|calculators?|configurators?|simulators?|messengers?|inventory|rotas?|rosters?|timesheets?|kanban|task list|work orders?|appointments|expenses|wallets?|todo(?: list)?|(?:staff|shift|crew) schedule|settings|(?:log ?in|sign ?in|(?<!newsletter |waitlist |event |webinar |course |class |beta )(?:sign ?up|register)) (?:page|screen|form))\b/g]
+];
+const breaks = /\b(?:for|that|which|where|who|to|with|about|of|so)\b|[,.;:(\n]|\s[-–—]\s/;
+const personal = /\b(?:habits?|fitness|workouts?|running|runners?|meditat\w*|mindful\w*|sleep|weather|quiz|trivia|kids?|children|famil(?:y|ies)|recipes?|meals?|diary|journal(?:ing)?|dating|travel|trips?|transit|commut\w*|pets?|plants?|garden\w*|periods?|water|steps?|calories?|food delivery|rides?|parking|language|flashcards?|vocabulary|shopping list|grocer(?:y|ies)|podcasts?|music|horoscope|birthdays?|friends|couples?|baby|parents?|mood|hiking|surf|prayer|banking|crypto|budget(?:ing)?)\b/;
+const handheld = /\b(?:ios|iphone|android|swiftui|expo|react native|mobile app|phone app|(?:on|in) (?:a|an|my|your|their|the|one) (?:phone|iphone|mobile|hand)|one[- ]handed)\b/;
+const selling = /\b(?:crm|(?:sales|deals?) pipeline|deals|revops|prospects|leads?|attio|hubspot|salesforce|outreach|relationship intelligence)\b/;
+
+export function namedScreen(brief) {
+ const text = brief.replace(/\bpoint of sale\b/g, 'pos').replace(/\bto[- ]?dos?\b/g, 'todo');
+ for (const part of text.split(breaks)) {
+  let last = null;
+  for (const [kind, words] of nouns) for (const match of part.matchAll(words)) {
+   const end = match.index + match[0].length;
+   if (!last || end > last.end || end === last.end && match[0].length > last.size) last = {kind, end, size: match[0].length, part};
+  }
+  if (!last) continue;
+  if (last.kind === 'app' || /\bwallets?$/.test(part.slice(0, last.end))) return handheld.test(text) || personal.test(text) ? 'phone' : selling.test(part) ? 'crm' : 'product';
+  if (last.kind === 'product') return handheld.test(text) && !/\b(?:dashboard|admin|console|back ?office)s?\b/.test(part) ? 'phone' : selling.test(part) ? 'crm' : 'product';
+  return last.kind === 'pricing' && handheld.test(text) ? 'phone' : last.kind;
+ }
+ return handheld.test(text) ? 'phone' : null;
+}
+
+// Which kind of site someone means, once they have asked for a site. A coffee shop is a place, a clay studio is no CRM.
+export function siteKind(text) {
+ if (/\b(?:docs?|documentation|api reference|developer portal|knowledge base)\b/.test(text)) return 'docs';
+ if (/\b(?:ecommerce|e-commerce|storefront|(?:online|web) ?(?:store|shop)|dtc|merch|apparel|sneakers?|eyewear|skincare|furniture store|add to (?:cart|bag))\b/.test(text)) return 'ecommerce';
+ if (/\b(?:marketing (?:campaign|launch)|campaign|product launch|brand site|brand (?:campaign|launch)|launch page|editorial brand|otherkind|collins|daylight|storytelling|rebrand|flagship launch)\b/.test(text)) return 'marketing';
+ if (!/\b(?:software|apps?|saas|platform)\b/.test(text) && /\b(?:agency|portfolio|selected works?|case stud(?:y|ies)|architects?|architecture|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel|studio)\b/.test(text)) return 'studio';
+ return 'landing';
+}
+
 // Distinguish the requested deliverable from the thing it describes.
 export function pagePurpose(text) {
  if (workflowEditor(text)) return 'dashboard';
