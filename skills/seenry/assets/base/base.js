@@ -407,7 +407,7 @@
   document.addEventListener('click', e => {
     const t = e.target, box = t.closest?.('[data-pick]');
     if (box) { const row = t.closest('[role="option"]'); if (row) { choose(box, row); return; } if (t.closest('button') === picker(box).button) { const {list} = picker(box); if (box.shut) { box.shut = false; return; } if (list.matches(':popover-open')) list.hidePopover(); else openPicker(box); return; } }
-    const open = t.closest?.('[data-open]'); if (open) { const d = document.getElementById(open.dataset.open); if (d?.showModal && !d.open) { d.showModal(); if (!one('[autofocus]', d)) { d.tabIndex = -1; d.focus(); } } return; }
+    const open = t.closest?.('[data-open]'); if (open) { const d = document.getElementById(open.dataset.open); if (d?.showModal && !d.open) { if (document.activeElement !== open) open.focus({preventScroll: true}); d.showModal(); if (!one('[autofocus]', d)) { d.tabIndex = -1; d.focus(); } } return; }
     const shut = t.closest?.('[data-close]'); if (shut) { shut.closest('dialog')?.close(shut.value); return; }
     if (t.matches?.('dialog.sheet, dialog[data-light]') && t.open) { const r = t.getBoundingClientRect(); if (e.clientX < r.x || e.clientX > r.right || e.clientY < r.y || e.clientY > r.bottom) t.close(); return; }
     const item = t.closest?.('.menu-item'), menu = item?.closest('.menu[popover]'); if (menu && !item.matches('[role="menuitemcheckbox"], [data-stay]')) menu.hidePopover();
@@ -529,6 +529,10 @@
   }
   addEventListener('hashchange', route);
 
+  // --- Chapters: the list beside the reading marks the part that has reached the middle of the screen ---------------
+  const spy = new IntersectionObserver(list => { for (const {target, isIntersecting} of list) if (isIntersecting) here(target.chapter); }, {rootMargin: '-38% 0px -61%'});
+  function here(link) { for (const a of link.parentElement.children) if (a === link) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
+
   // --- Sliders: the fill follows the thumb -------------------------------------------------------------------------
   const slide = el => { const lo = Number(el.min) || 0, hi = el.max === '' ? 100 : Number(el.max); el.style.setProperty('--v', hi > lo ? ((el.value - lo) / (hi - lo) * 100).toFixed(2) : 0); };
   document.addEventListener('input', e => { if (e.target.matches?.('.range')) slide(e.target); });
@@ -544,6 +548,10 @@
     for (const el of all('[data-tip]:not([aria-label], [aria-labelledby])', scope)) if (!el.textContent.trim()) el.setAttribute('aria-label', el.dataset.tip);
     for (const el of all('[data-pick]', scope)) speak(el);
     for (const el of all('.range', scope)) slide(el);
+    for (const a of all('.chapters > nav > a[href^="#"]', scope)) {
+      const part = document.getElementById(a.hash.slice(1)); if (!part || known.has(part)) continue;
+      known.add(part); part.chapter = a; spy.observe(part); if (a === a.parentElement.firstElementChild) here(a);
+    }
     // A label that hides on phones still names its button.
     for (const el of all('.wide', scope)) { const b = el.closest('button, a'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', b.textContent.trim()); }
     for (const t of all('.table[data-stack]', scope)) if (!t.hasAttribute('role')) { t.setAttribute('role', 'table'); for (const [s, r] of [['thead, tbody', 'rowgroup'], ['tr', 'row'], ['td', 'cell'], ['thead th', 'columnheader'], ['tbody th', 'rowheader']]) for (const n of all(s, t)) if (!n.hasAttribute('role')) n.setAttribute('role', r); }

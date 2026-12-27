@@ -62,7 +62,7 @@ test('each mode brings one scale of its own, and a site carries the product size
   assert.deepEqual(['text-base', 'text-sm', 'text-xs', 'control-lg'].map(name => px(phone, name)), [17, 15, 13, 52]);
   for (const density of CHOICES.density) { const held = read('phone', {density}); assert.ok(px(held, 'control-md') >= 44, density); assert.ok(px(held, 'inset') >= 16, density); }
   for (const held of [phone, app]) assert.doesNotMatch(held, /\[data-scale/);
-  assert.match(site, /\.frame, \[data-scale="app"\] \{[^}]*--text-base: 14px/); assert.match(site, /\.phone, \[data-scale="phone"\] \{[^}]*--text-base: 17px/);
+  assert.match(site, /\.frame, \.piece, \[data-scale="app"\] \{[^}]*--text-base: 14px/); assert.match(site, /\.phone, \[data-scale="phone"\] \{[^}]*--text-base: 17px/);
 });
 
 test('a bright brand colour keeps its fills, while thin marks and links stay readable', () => {

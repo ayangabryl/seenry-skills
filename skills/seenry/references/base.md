@@ -18,13 +18,15 @@ node scripts/base.mjs --out base --mode app --theme dark --accent "#0f7b5f" --fo
 node ../seenry-identity/scripts/identity.mjs fetch "Geist" --variable --out base/fonts     # the same family, as real files
 ```
 
+To tune it, run the first line again with only what changes, such as `--out base --radius tight`. The other settings, your fonts and any kit file you edited stay as they are. `--replace` overwrites edited files too.
+
 Answer each from the product, never by habit. Two unrelated products should not come out with the same row.
 
 | Setting | Decide by |
 | --- | --- |
 | `--mode` | `app` for a tool on a computer, `phone` for an app held in the hand (17px text, 44px targets), `site` for a public page. A product shown inside a site keeps its own sizes. Need other sizes? Change the mode, not the tokens. |
 | `--theme` | Where it is used. A kitchen pass, a studio at night or a wall monitor is dark. Reading, paperwork and daylight are light. `both` when people switch. |
-| `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. Left out, the interface stays neutral. A bright yellow or lime keeps its colour on fills with dark text, and small marks turn to ink on white. The command says what it changed. |
+| `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. Left out, the interface stays neutral. A strong colour is deepened a little when white words need it. A bright yellow or lime keeps its colour on fills with dark text, and small marks turn to ink on white. The command says what it changed. |
 | `--tone` | `cool` for instruments, `warm` for hospitality and craft, `accent` when the brand owns its colour, otherwise `neutral`. |
 | `--radius` | `tight` for dense and technical, `soft` for most, `round` for consumer. |
 | `--surface` | `tonal` planes, `line` for records on white, `open` when a few numbers need air. |
@@ -45,7 +47,9 @@ One family, regular and medium. These were compared at 13, 16, 20 and 44px, and 
 ## 3. Frame
 
 ```html
-<html lang="en" data-site="Covers"> <!-- head: fonts.css, base.css, then icons.js, marks.js, base.js, each with defer -->
+<html lang="en" data-site="Covers">
+<link rel="stylesheet" href="base/fonts/fonts.css"><link rel="stylesheet" href="base/base.css"> <!-- fonts first -->
+<script src="base/icons.js" defer></script><script src="base/marks.js" defer></script><script src="base/base.js" defer></script>
 <div class="app">
   <aside class="rail" id="rail" popover>
     <div class="rail-head"><a class="brand" href="#/today"><span class="tile" style="--size:22px" data-mark="Covers"></span>Covers</a></div>
@@ -76,9 +80,23 @@ Every link in the rail opens a real view with its own content. Leave out any you
 </div>
 ```
 
-Choose `.dock` when people move between places, `.tray` when they work towards one total or one button. Never both.
+Choose `.dock` when people move between places, `.tray` when they work towards one total or one button. Never both. A count in the dock is `<b>3</b>`.
 
-A public page uses `.site-head > .shell`, `.display`, `.lead`, `.band` and `.site-foot`. Put the working product inside `<div class="frame" data-theme="dark"><div class="app">…</div></div>`: it scales to fit, stays usable, and takes its phone layout on phones. A phone product goes in `.phone` the same way.
+Views that need different bars bring their own: put `.bar`, `.page` and `.tray` inside each `[data-view]`. A board with columns becomes one list at a time behind a `.segmented`, with the count beside each name.
+
+**A public page** (`--mode site`) uses `.site-head > .shell`, `.display`, `.lead`, `.band` and `.site-foot`. Put the working product inside `<div class="frame" data-theme="dark"><div class="app">…</div></div>`: it scales to fit, stays usable, and takes its phone layout on phones. A phone product goes in `.phone` the same way.
+
+Between the opening and the end, change the arrangement when the content changes. These are the ones finished pages use most.
+
+| Arrangement | Markup | Use it when |
+| --- | --- | --- |
+| **Statement** | `<h2 class="statement">The claim. <span>The rest of the thought, in grey.</span></h2>` | One idea needs the whole width. It replaces a small label, a heading and a subtitle. |
+| **Close-up** | `<figure class="closeup"><div class="piece">…parts…</div></figure>` | One function deserves a look. `.piece` is `--wide:480px` before it is enlarged by `--zoom:1.3`. `data-cut="end"` or `"bottom"` lets it run off the edge, so keep controls out of the cut. An `<img>` in front of the piece becomes its ground, `--ground` a colour. |
+| **Chapters** | `<div class="chapters"><nav aria-label="…"><a href="#load">Loading</a>…</nav><div><section id="load">…</section>…</div></div>` | Three to five steps, each with its own close-up. The list stays beside the reading and follows it. |
+| **Uneven tiles** | `<div class="mosaic">` with `data-span="2"`, `"3"`, `"4"` or `"6"` of six on each `.closeup`, which can start with a `<header>` | Several functions of different weight |
+| **Edge to edge** | `<section class="spread" data-theme="dark"><img …><div class="shell">…</div></section>` | A place or an object, with a few words in its calm corner |
+
+A coloured section needs `data-theme` (or `data-invert`) and a background. Its text, fields and hairlines take on that ground.
 
 ## 4. Parts
 
@@ -93,7 +111,7 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Loudest card | `data-invert` flips one card to the opposite theme. Use it once per screen, for the selected or most urgent thing. |
 | Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Wrap a label in `.wide` to drop it on phones. |
 | Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |
-| A value to try by hand | `<input class="range" type="range" min="0" max="6000" value="1800">` with the result beside it. Listen to `input`, not `change`, so the result follows the hand. |
+| A value to try by hand | `<input class="range" type="range" min="0" max="6000" value="1800">` with the result beside it. Listen to `input`, not `change`, so the result follows the hand. It fills with ink; `data-kind="accent"` fills it with the brand colour. |
 | Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value` (`data-value`, else the words). |
 | Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label>Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>`. An `aria-label="Room"` on the button is read out with the choice: "Room: Bar". Sends `change`. |
 | Menu | `<button class="btn" popovertarget="more">` and `<div class="menu" id="more" popover role="menu">` with `.menu-item`, `<hr>` |
@@ -141,12 +159,13 @@ Which one to use, and when: [moments](moments.md).
 ## 6. Put together
 
 - Page CSS holds layout and the custom piece. A new `font-size`, weight, radius, shadow or hex value there usually means a class was missed. Need another size? Pick another class. Redefining the tokens in your own file undoes the scale.
-- Give each screen one loudest thing. The rest stays grey, with the accent in three to five small places and status colour only for status.
+- Give each screen one loudest thing. When the items are equal, that is the exception: the late one, the one that waits for a person. The rest stays grey, with the accent in three to five small places and status colour only for status.
+- Name your own pieces after the product, such as `tide-chart`. Short names like `.bar`, `.item` and `.piece` belong to the kit.
 - Fill it like a Tuesday: 8 to 14 rows, one long name, one missing value, one late, one done. Totals agree with the rows.
 - Mix widths. A row of small figures, one wide working area, one narrow column. Four equal cards twice in a row reads as a template.
 - Write the interface as if it had shipped. No "demo", "sample data" or "saved locally" labels. Say what is invented in your report to the person, not on the screen.
 - Show the parts working on the page you deliver: one item selected, one menu that opens, one change that lasts.
 
-Two whole pages made only of these parts, to open and take apart: [a price that follows a slider](../assets/examples/pricing.html) and [settings that save, say so and can be undone](../assets/examples/settings.html). Their subject and layout are theirs. Take the behaviour.
+Three whole pages made of these parts, to open and take apart: [a public page whose picture is drawn from its data](../assets/examples/spyhole.html), [a price that follows a slider](../assets/examples/pricing.html) and [settings that save, say so and can be undone](../assets/examples/settings.html). Their subject and layout are theirs. Take the behaviour.
 
 Then build the piece this file cannot give you: the floor plan, the waveform, the route, the fitting. Draw it with these tokens so it belongs, and let real data decide its lines.

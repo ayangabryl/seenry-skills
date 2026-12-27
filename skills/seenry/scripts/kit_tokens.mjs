@@ -184,7 +184,7 @@ export function tokensCss(options) {
   let css = `:root {\n  color-scheme: ${theme === 'both' ? 'light dark' : theme};\n${block(scaleTokens(options))}\n${block(colorVars(first))}\n}\n`;
   // A product shown inside a public page keeps product sizes, and a phone screen keeps phone sizes.
   const sized = (selector, mode) => `${selector} {\n${block(Object.fromEntries(Object.entries(scaleTokens({...options, mode})).filter(([k]) => /^(text|control|gutter|content|row|inset|icon|tick|switch|tile)/.test(k))))}\n}\n`;
-  if (options.mode === 'site') css += sized('.frame, [data-scale="app"]', 'app') + sized('.phone, [data-scale="phone"]', 'phone');
+  if (options.mode === 'site') css += sized('.frame, .piece, [data-scale="app"]', 'app') + sized('.phone, [data-scale="phone"]', 'phone');
   if (theme === 'both') css += `@media (prefers-color-scheme: dark) {\n${set(auto, dark, '  ')}${set(auto + ' [data-invert]', light, '  ')}}\n`;
   // data-theme fixes the theme of a page or a section. data-invert flips one element against whatever surrounds it.
   css += set(`[data-theme="${other.theme}"], [data-invert], [data-theme="${first.theme}"] [data-invert]`, other) + set(`[data-theme="${first.theme}"], [data-theme="${other.theme}"] [data-invert]`, first);

@@ -52,6 +52,9 @@ try {
   await page.locator('[data-open=new]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'n1'); await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.open), 'new');
+  // A mouse press leaves no focus on a button in Safari. The dialog still hands it back.
+  await page.evaluate(() => { document.activeElement.blur(); const b = document.querySelector('[data-open=new]'); b.addEventListener('mousedown', e => e.preventDefault(), {once: true}); });
+  await page.locator('[data-open=new]').click(); await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => document.activeElement.dataset.open), 'new');
   await page.keyboard.press('/'); assert.equal(await page.evaluate(() => document.activeElement.type), 'search');
 
   // An object travels: real state first, one copy in flight, nothing left behind, and Undo runs it back.
@@ -143,6 +146,21 @@ try {
   await rules.locator('#late').selectOption('30 minutes'); assert.equal(await note(), 'Late tables are held for 30 minutes'); await undo(); assert.equal(await rules.locator('#late').inputValue(), '15 minutes');
   await rules.locator('[data-open=close]').click(); assert.equal(await rules.evaluate(() => document.activeElement.id), 'until'); await rules.keyboard.press('Escape'); assert.equal(await rules.evaluate(() => document.activeElement.dataset.open), 'close');
   await rules.close();
+
+  // A whole public page. The firing follows the hand, the index follows the reading, and nothing is cut on a phone.
+  const spy = await example('spyhole.html'), says = id => spy.locator('#' + id).textContent(), fire = async h => { await spy.locator('#when').evaluate((el, h) => { el.value = h; el.dispatchEvent(new Event('input', {bubbles: true})); }, h); await spy.waitForTimeout(700); };
+  await spy.waitForFunction(() => document.getElementById('degrees').textContent === '1,222');
+  for (const [h, degrees, words] of [[1, '91', 'Drying the load. The lid is still propped open.'], [7.6, '1,186', 'Cone 5 is down. Cone 6 is starting to lean.'], [25, '60', 'Cool enough. The lid can come off.']]) { await fire(h); assert.deepEqual([await says('degrees'), await says('says')], [degrees, words]); }
+  await spy.locator('#tell').click(); await spy.waitForTimeout(600); assert.equal(await says('inside'), '11 people know'); await spy.locator('.toast button').click(); await spy.waitForTimeout(600); assert.equal(await says('inside'), '11 people have pots in here');
+  await spy.locator('#when').focus(); await spy.keyboard.press('Home'); assert.equal(await says('clock'), 'Thu 13:00'); assert.equal(await spy.locator('#tell').isDisabled(), true);
+  for (const [id, name] of [['firing', 'Firing'], ['unpacking', 'Unpacking'], ['loading', 'Loading']]) { await spy.evaluate(id => document.getElementById(id).scrollIntoView({block: 'start', behavior: 'instant'}), id); await spy.waitForFunction(name => document.querySelector('.chapters > nav > [aria-current]').textContent === name, name); }
+  for (const width of [1440, 768, 390, 320]) {
+    await spy.setViewportSize({width, height: 900}); await spy.waitForTimeout(250);
+    const held = await spy.evaluate(() => ({over: document.documentElement.scrollWidth - innerWidth, index: document.querySelector('.chapters > nav').checkVisibility(), cut: [...document.querySelectorAll('.closeup > .piece')].filter(p => p.getBoundingClientRect().right > p.parentElement.getBoundingClientRect().right + 1).length, audit: null}));
+    assert.deepEqual([held.over, held.index, held.cut], [0, width > 860, width > 760 ? 1 : 0], 'spyhole at ' + width);
+    const faults = await spy.evaluate(collectSystemAudit, {base: 2}); assert.deepEqual([faults.weightChecks, faults.scaleChecks], [[], []], 'spyhole scale at ' + width);
+  }
+  await spy.close();
 
   assert.deepEqual(errors, []);
   console.log('base parts: ok');
