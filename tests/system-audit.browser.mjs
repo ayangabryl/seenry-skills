@@ -57,5 +57,23 @@ try {
   assert.deepEqual(weightChecks[0].steps[2].examples,['#title']);
   await page.locator('#title').evaluate(el=>el.style.fontVariationSettings='"wght" 600');
   assert.deepEqual((await page.evaluate(collectSystemAudit)).weightChecks,[]);
+  // One scale: name the drifted value and the one it should join. A name above a role is not a wrapped label.
+  await page.setContent(`<style>body{margin:0;font:14px/20px Arial}b,i,u{display:block;font-weight:400;font-style:normal;text-decoration:none}
+    i{font-size:13.5px}u{font-size:20px}.box{width:200px;height:40px;margin:8px;background:#eee;border-radius:8px}.odd{border-radius:9px}.dot{width:10px;height:10px;border-radius:50%;background:#333}
+    button{height:32px;border:0;font:inherit}.tall{height:35px}.row{display:flex;gap:8px;align-items:center}.who{height:auto}.who span{display:block}</style>
+    <b>One</b><b>Two</b><b>Three</b><i>Close</i><u>Title</u>
+    <div class="box"></div><div class="box"></div><div class="box odd"></div><div class="dot"></div>
+    <div class="row"><button>Save</button><button class="tall">Share</button></div><button>Keep</button>
+    <button class="who"><span>Ada Osei</span><span>Host</span></button>`);
+  const drifted=await page.evaluate(collectSystemAudit,{base:2}), merge=kind=>drifted.scaleChecks.find(c=>c.kind===kind)?.merges.map(m=>[m.from,m.into]);
+  assert.deepEqual(merge('text sizes'),[[13.5,14]]);
+  assert.deepEqual(merge('corner radii'),[[9,8]]);
+  assert.deepEqual(merge('control heights'),[[35,32]]);
+  assert.deepEqual(drifted.unevenControls.map(u=>[u.a,u.aHeight,u.b,u.bHeight]),[['Save',32,'Share',35]]);
+  assert.deepEqual(drifted.wrappedControls,[]);
+  // The same page on one scale has nothing to say.
+  await page.addStyleTag({content:'i{font-size:14px}.odd{border-radius:8px}.tall{height:32px}'});
+  const steady=await page.evaluate(collectSystemAudit,{base:2});
+  assert.deepEqual(steady.scaleChecks,[]);assert.deepEqual(steady.unevenControls,[]);
   console.log('system audit: ok');
 } finally { await browser.close(); }

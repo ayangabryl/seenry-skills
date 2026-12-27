@@ -270,6 +270,7 @@ function stackProblems(text, {emptyProject = false} = {}) {
 }
 const stackFile = native ? null : [join(project, 'DESIGN.md'), join(process.cwd(), 'DESIGN.md'), join(dir, 'DESIGN.md')].find(existsSync);
 const stack = native ? {block: '', warn: ''} : stackProblems(stackFile ? readFileSync(stackFile, 'utf8') : '', {emptyProject: ![project, process.cwd()].some(d => existsSync(join(d, 'package.json')))});
+const stackNote = stack.block && `${relative(process.cwd(), stackFile || join(project, 'DESIGN.md')) || 'DESIGN.md'}${stackFile ? '' : ' does not exist;'} ${stack.block}`;
 const missing = [
   !briefFile && `brief: write ${join(dir, 'brief.md')} (who it is for, the one job of each screen, the content that exists, what is fixed) and pass it with --brief`,
   studio && studied < 2 && `references: save the three reference screens the page is held to in ${join(canvasDir, 'refs')}/ (the gate needs at least 2)`,
@@ -280,7 +281,7 @@ const missing = [
   native && !video && 'motion recording: record the interactions (xcrun simctl io booted recordVideo rec.mov, or adb shell screenrecord) and pass --video rec.mov',
   ...pairVerdicts.map(m => `pair: ${m}`),
   ...(studio ? motionGaps() : []),
-  stack.block && `stack: ${relative(process.cwd(), stackFile || join(project, 'DESIGN.md')) || 'DESIGN.md'}${stackFile ? '' : ' does not exist;'} ${stack.block}. Choose with references/stack.md before building`,
+  studio && stack.block && `stack: ${stackNote}. Choose with references/stack.md before building`,
   levelImages.length && levelText.length < 400 && `level reference: write ${levelFile} from the work in ${levelDir} following references/level-reference.md (its positive moves measured as floors, its register, and an Allow: line for the bans it uses)`,
 ].filter(Boolean);
 // The study comes before the tidy-ups: these print above the board, because a page composed without them stays weak
@@ -293,6 +294,7 @@ if (missing.length) {
 }
 detail(board.stdout.replace(/\n$/, ''));
 if (stack.warn) console.log(`\n■ stack (a warning, not a blocker)  ${stack.warn}.`);
+else if (!studio && stack.block) console.log(`\n■ stack (a note, not a blocker)  ${stackNote}.`);
 // Photographs must pass photo_check.mjs before the critic is asked; weak imagery is the most-cited gap.
 if (studio && !/^https?:/.test(target) && existsSync(target)) {
   const html = readFileSync(target, 'utf8');
@@ -335,6 +337,8 @@ if (!native && existsSync(join(here, 'motion_scan.mjs'))) {
     items.push(...scan.stdout.trim().split('\n').slice(1, 1 + n).map(l => ({rank: 4, text: `motion scan: ${l.trim()}`})));
     detail('\n■ ' + scan.stdout.trim().split('\n').join('\n  '));
   } else if (scan.stdout) console.log('\n' + scan.stdout.trim().split('\n').slice(0, 6).join('\n  '));
+  // A scan that crashed says nothing about the page, so it is never read as a clean one.
+  if (!existsSync(scanReport)) console.log(`\nUnchecked • the motion scan did not run: ${(scan.stderr || '').split('\n').find(l => /Error/.test(l)) || 'no output'}`);
 }
 // Token lint: every size, space, radius and duration from the token file, never typed one at a time.
 if (!native && existsSync(join(here, 'token_lint.mjs'))) {

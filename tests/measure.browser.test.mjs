@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
@@ -836,4 +836,22 @@ test('file audit checks 320px, font requests and text growth separately from ord
   assert.equal(report.widths[320].layout.enlargedOverflowPx,32);
   assert.equal(report.widths[390].layout.enlargedOverflowPx,0);
   assert.notEqual(audit('--browser','unknown').status,0);
+});
+
+test('a built file is measured with its own assets, and a decided shape is not a fault', {skip}, () => {
+  const dir=mkdtempSync(join(tmpdir(),'seenry-built-')), run=file=>spawnSync(process.execPath,[resolve('skills/seenry/scripts/measure.mjs'),file,'--widths','390','--json','--out',join(dir,'review'),'--playwright',playwright],{encoding:'utf8',timeout:60000});
+  mkdirSync(join(dir,'pages'));
+  writeFileSync(join(dir,'site.css'),`body{margin:0;font:16px/1.5 Arial;background:#fff;color:#111}
+    h3{width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cut h3{text-overflow:clip}
+    .seg{position:relative;display:inline-flex;background:#eee}.seg i{position:absolute;inset:0 auto 0 0;width:80px;background:#111}.seg button{position:relative;width:80px;height:44px;border:0;background:none;color:#111}.seg [aria-pressed=true]{color:#fff}
+    .slim{position:relative;height:28px;width:120px;border:0;background:#ddd;color:#111}.slim::before{content:"";position:absolute;inset:-8px 0}`);
+  const body=extra=>`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Page</title><link rel="stylesheet" href="../site.css"><main ${extra}><h1>Rooms</h1><h3>A very long room name that ends in dots</h3>
+    <div class="seg"><i></i><button aria-pressed="true">Day</button><button aria-pressed="false">Week</button></div><p><button class="slim">Open</button></p></main></html>`;
+  writeFileSync(join(dir,'pages/good.html'),body(''));writeFileSync(join(dir,'pages/cut.html'),body('class="cut"'));
+  const read=r=>JSON.parse(r.stdout.slice(r.stdout.indexOf('['),r.stdout.lastIndexOf(']')+1))[0];
+  const good=run(join(dir,'pages/good.html')), first=read(good);
+  assert.equal(first.contrastFailures,0,good.stderr);assert.equal(first.clipped,0);assert.equal(first.mobile.touchTargetFailures,0,good.stderr);
+  const cut=run(join(dir,'pages/cut.html'));
+  assert.equal(read(cut).clipped,1);assert.match(cut.stderr,/Text cut off at 390px.*\n?.*h3/s);
+  const none=run(join(dir,'absent.html'));assert.equal(none.status,2);assert.match(none.stderr,/No file at/);
 });

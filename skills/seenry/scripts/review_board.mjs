@@ -43,7 +43,9 @@ async function loadPlaywright() {
 }
 
 function inspect({phone, tablet, studio, quiet, software, app}) {
-  const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && +s.opacity > 0 && !el.closest('[aria-hidden="true"],svg'); };
+  // Text kept for screen readers (a chart's data table, a skip link's name) is not part of what people see.
+  const spokenOnly = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (s.clipPath === 'inset(50%)' || (n.offsetWidth <= 1 && n.offsetHeight <= 1 && s.overflow === 'hidden')) return true; } return false; };
+  const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && +s.opacity > 0 && !el.closest('[aria-hidden="true"],svg') && !spokenOnly(el); };
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
   const label = el => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''} "${(el.textContent || '').trim().slice(0, 40)}"`;
   const els = [...document.body.querySelectorAll('*')].filter(el => ownText(el) && vis(el));
@@ -721,6 +723,7 @@ for (const [w, h] of requestedWidths) {
   const rawTelemetry = await page.evaluate(collectStudioTelemetry, {darkScheme: false, app: appMode, archetype: archetypeFlag, lineage: lineageFlag});
   const {_diagnostics: diag, ...cleanTelemetry} = rawTelemetry;
   report.widths[w].telemetry = cleanTelemetry;
+  report.widths[w].examples = {contrastFailures: diag.contrastIssues || [], clipped: diag.clippedExamples || []};
 
   // Merge alpha-composited WCAG 2.1 contrast failures (catching translucent text & gradient contrast too).
   for (const ci of diag.contrastIssues || []) {
@@ -1163,7 +1166,7 @@ if (runDark) {
       faint: darkDiag.contrastIssues || [],
       pageOverflow: darkTelemetry.overflow > 1 ? [`dark mode page is ${w + darkTelemetry.overflow}px wide at ${w}px`] : [],
     };
-    report.darkWidths[w] = {telemetry: darkTelemetry, findings: darkFindings};
+    report.darkWidths[w] = {telemetry: darkTelemetry, findings: darkFindings, examples: {contrastFailures: darkDiag.contrastIssues || [], clipped: darkDiag.clippedExamples || []}};
     if (w === 1440) await darkPage.screenshot({path: join(out, 'dark-1440.png'), fullPage: true});
     await checkTextFit(darkPage, darkTelemetry);
     await darkPage.close();
@@ -1265,13 +1268,14 @@ const named = args.includes('--named');
 const appSkip = appMode ? new Set(['noReturn', 'thinProduct', 'phoneHero', 'heroNoImage', 'fewImages', 'floatingImage', 'noMaterial', 'tooMuchCopy', 'splitHeader', 'denseHero', 'headlineCrowd', 'brandBand', ...(archetypeFlag === 'crm' ? [] : ['initialsAvatar']), 'dividers', 'repeatedVisual', 'flatScale', 'genericFont', 'firstScreenWordBloat', 'heroElementClutter', 'fakeTextMedia']) : new Set();
 // Use the same measurements for each requested theme. Keep every stylistic
 // finding available in board.json without letting it decide the default result.
-const measuredFindings = (telemetry, findings) => {
+const measuredFindings = (telemetry, findings, examples = {}) => {
   const problems = {};
   for (const [key, name] of Object.entries({
     overflow: 'page overflow in pixels', clipped: 'clipped elements', overlaps: 'overlapping controls',
     inertActions: 'inert controls', missingFonts: 'missing fonts', contrastFailures: 'contrast failures',
   })) {
-    if (telemetry[key] > 0) problems[key] = [name + ' (' + telemetry[key] + ')'];
+    // Name the elements. A bare count sends people hunting.
+    if (telemetry[key] > 0) problems[key] = [name + ' (' + telemetry[key] + ')' + (examples[key]?.length ? ': ' + examples[key].slice(0, 3).join('; ') : '')];
   }
   const extra = telemetry.layout?.enlargedOverflowPx;
   if (extra > 1) problems.enlargedOverflowPx = [`${extra}px more page overflow at double root text size`];
@@ -1281,7 +1285,7 @@ const measuredFindings = (telemetry, findings) => {
   return problems;
 };
 function observationItems(r, label) {
-  const problems = measuredFindings(r.telemetry, r.findings);
+  const problems = measuredFindings(r.telemetry, r.findings, r.examples);
   r.measuredFindings = problems;
   if (r.telemetry.layout?.splitNumberCount) report.pending.push(label + ' inspect numbers split across lines');
   if (r.telemetry.layout?.pairedControlWrapCount) report.pending.push(label + ' inspect previous and next controls on separate rows');

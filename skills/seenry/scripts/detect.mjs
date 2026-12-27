@@ -12,6 +12,7 @@
 import {existsSync, readFileSync, readdirSync, statSync, realpathSync} from 'node:fs';
 import {resolve, join, extname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {withoutKit} from './kit_lines.mjs';
 
 const EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.js', '.mjs', '.ts', '.astro', '.vue', '.svelte']);
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.astro', 'coverage', '.seenry', '__pycache__']);
@@ -98,6 +99,7 @@ const SERIF_DISPLAY_RE = /(?:Newsreader|Instrument\s*Serif|Fraunces|EB\s*Garamon
 const MONO_META_RE = /(?:Geist\s*Mono|IBM\s*Plex\s*Mono|JetBrains\s*Mono|Berkeley\s*Mono|Commit\s*Mono|SF\s*Mono|Fira\s*Code|ui-monospace)/i;
 const CSS_RULE_BLOCK_RE = /([^{}]+)\{([^{}]+)\}/g;
 const CLINICAL_ELEVATED_RE = /\belevated\s+(?:uric\s+acid|cortisol|glucose|insulin|inflammation|blood\s+pressure|cholesterol|triglycerides|homocysteine|ferritin|(?:hs-)?crp|apob|ldl|a1c|hba1c|lipids?|enzymes?|biomarkers?|markers?|tsh|creatinine|bilirubin|heart\s+rate|levels?|risk)\b/gi;
+const SCROLL_UNDER_SEL_RE = /\b(?:header|nav|topbar|toolbar|site-head|bar|dock|tab-?bar|masthead)\b|backdrop|scrim|overlay/i;
 const IOS_LIQUID_GLASS_SEL_RE = /(?:tab-?bar|tabbar|bottom-?nav|bottom-?tab|dock|capsule|sheet|drawer|modal|nav|header|toolbar|pill|strip|overlay|floating|glass-?bar|liquid)/i;
 
 const hexToOklch = (hex) => {
@@ -345,7 +347,8 @@ const lineOf = (source, index) => source.slice(0, Math.max(0, index)).split('\n'
 /** Scan one file's text deterministically and return structured findings. */
 export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0, lineage = '', projectHasReducedMotion = false} = {}) {
   const ext = extname(filePath).toLowerCase() || '.html';
-  const raw = stripCommentsAndCode(String(content || ''), ext);
+  // The shipped parts have their own tests. Only lines written or edited for this page are checked.
+  const raw = stripCommentsAndCode(withoutKit(String(content || '')), ext);
   const archAttr = raw.match(/data-seenry-archetype\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
   const richAttr = Number(raw.match(/data-seenry-richness\s*=\s*["']([1-5])["']/i)?.[1] || 0);
   const linAttr = raw.match(/data-seenry-lineage\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
@@ -357,7 +360,9 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const hasMonoscale = /data-seenry-monoscale/i.test(raw);
   const isQuietMonographSource = /data-bezier-wordmark|data-timezone-dock|data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|live-timezone-dock)["']|data-concept\s*=\s*["']quiet-monograph(?:-column)?["']/i.test(raw);
   const isHorizontalReelSource = /data-horizontal-reel|data-craft-toy\s*=\s*["']horizontal-exhibition-strip["']|data-concept\s*=\s*["']horizontal-(?:gallery-)?reel["']/i.test(raw);
-  const isDashboard = effArch === 'dashboard' || effArch === 'crm' || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
+  // A page with its own navigation rail beside the main area is a tool, whatever the caller forgot to say.
+  const looksLikeApp = !archetype && !archAttr && /<main\b/i.test(raw) && /<(?:aside|nav|div)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\b(?:rail|side-?bar|app-nav|side-?nav)\b/i.test(raw);
+  const isDashboard = effArch === 'dashboard' || effArch === 'crm' || looksLikeApp || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
 
   const findings = [];
   const push = (code, severity, message, idx = 0, fix = '') => {
@@ -424,9 +429,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   // 6. Frosted glassmorphism spam (allows authentic iOS 26 Liquid Glass floating controls on mobile-app)
   const isMobileLiquidGlass = effArch === 'mobile-app' || effLineage === 'tactile-native-mobile';
   const glassCssHits = [...raw.matchAll(GLASS_CSS_RE)].filter((m) => {
-    if (!isMobileLiquidGlass) return true;
     const sel = selectorAt(raw, m.index);
-    return !(sel && IOS_LIQUID_GLASS_SEL_RE.test(sel));
+    // Blur under a bar that content scrolls beneath, or under a scrim, does a job. Blur on a card is decoration.
+    if (sel && SCROLL_UNDER_SEL_RE.test(sel) && !/card|panel|tile/i.test(sel)) return false;
+    return !(isMobileLiquidGlass && sel && IOS_LIQUID_GLASS_SEL_RE.test(sel));
   });
   const glassTwHits = [...raw.matchAll(GLASS_CLASS_RE)].filter((m) => {
     if (!isMobileLiquidGlass) return true;
@@ -486,7 +492,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_HOVER_LIFT', 'high', `Hover-lift transform detected (${lifts[0][0].slice(0, 48).trim()}).`, lifts[0].index, 'Use crisp hover tone/hairline changes; keep press feedback at scale(0.97).');
   }
   const hasJsxOrCssMotion = /transition\s*:|@keyframes\b|\banimation\s*:\s*(?!none\b)|\btransition-(?:opacity|transform|colors|shadow|all)\b|\banimate-(?:spin|ping|pulse|bounce)\b|\btransitionDuration\b|\bframer-motion\b/i.test(raw);
-  const fileHandlesReducedMotion = /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(raw);
+  const fileHandlesReducedMotion = /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(String(content || ''));
   if (hasJsxOrCssMotion && !fileHandlesReducedMotion && !projectHasReducedMotion) {
     push('UX_MOTION_CLS_SAFETY', 'warn', 'Motion declared without project-wide prefers-reduced-motion handling.', 0, 'Add a @media (prefers-reduced-motion: reduce) branch in your stylesheet or component.');
   }
@@ -761,15 +767,16 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const hasColossalWordmarkSvg = [...raw.matchAll(/<svg\b[^>]*data-bezier-wordmark[^>]*>([\s\S]*?)<\/svg>/gi)]
       .some((sm) => (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length >= 2);
     const markedIdentity = brandRegions.some(([, , region]) =>
-      /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
+      /\bdata-mark\s*=\s*["'][^"']+["']/i.test(region)
+      || /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
       || /<img\b(?=[^>]*\balt=["'][^"']*\S["'])(?=[^>]*\b(?:logo|wordmark|brand)\b)/i.test(region));
     if (!hasLogoMark && !markedIdentity && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
       push('BRAND_IDENTITY_THIN', 'warn', 'No explicit brand mark detected in the source.', headerMatch?.index || brandRegions[0]?.index || 0, 'Check whether the existing name or mark identifies the product clearly in the render.');
     }
   }
 
-  // 21. v5.0 Static SECTION_RHYTHM_MONOTONY (>=3 repeated identical <section> grid skeletons; skips SPA tab panels)
-  if (['.html', '.htm', '.astro'].includes(ext)) {
+  // 21. v5.0 Static SECTION_RHYTHM_MONOTONY (>=3 repeated identical <section> grid skeletons; skips SPA tab panels and tools, where alike panels help people scan)
+  if (!isDashboard && ['.html', '.htm', '.astro'].includes(ext)) {
     const sections = [...raw.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/gi)].filter((sm) => {
       const attrs = sm[1] || '';
       if (/\brole\s*=\s*["']?tabpanel["']?/i.test(attrs)) return false;

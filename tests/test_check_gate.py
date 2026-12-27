@@ -618,7 +618,7 @@ class CheckGate(unittest.TestCase):
         self.assertIn('PASS round 1',result.stdout)
 
     def test_static_motion_scan_blocks_before_the_critic(self):
-        shutil.copyfile(ROOT/'skills/seenry/scripts/motion_scan.mjs',self.scripts/'motion_scan.mjs')
+        for name in ('motion_scan.mjs','kit_lines.mjs'): shutil.copyfile(ROOT/'skills/seenry/scripts'/name,self.scripts/name)
         (self.project/'app.css').write_text('main { transition: all 900ms ease; }')
         result=self.run_gate();self.assert_blocked(result)
         self.assertIn('motion scan',result.stdout)
@@ -777,6 +777,19 @@ class CheckGate(unittest.TestCase):
         (self.project/'package.json').write_text('{}')
         r=self.run_gate()
         self.assertNotIn('stack (a warning',r.stdout)
+
+    def test_a_missing_stack_line_is_a_note_in_the_default_path(self):
+        (self.project/'DESIGN.md').write_text('# Brand guidelines\nNo stack here.\n')
+        r=self.run_gate(studio=False)
+        self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+        self.assertIn('stack (a note, not a blocker)',r.stdout)
+        self.assertIn('CHECKS PASS round 1: 0 blockers',r.stdout)
+
+    def test_a_motion_scan_that_crashed_is_reported_as_unchecked(self):
+        (self.scripts/'motion_scan.mjs').write_text("throw new Error('scan broke');\n")
+        r=self.run_gate(studio=False)
+        self.assertIn('Unchecked • the motion scan did not run',r.stdout)
+        self.assertIn('scan broke',r.stdout)
 
     def test_references_without_a_composition_block(self):
         (self.project/'.seenry/refs/kept.md').unlink()
