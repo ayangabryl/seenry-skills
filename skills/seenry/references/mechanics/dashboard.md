@@ -20,7 +20,7 @@ Open two or three real ones at full size. Then hold yours against this list.
 | **Quantity** | Bars and meters show their track, so a part reads against its whole | A line with no scale |
 | **Subject** | Something from the product's own world: the room, the route, the garment, the waveform | Only cards of text |
 | **Identity** | People, companies and files are recognised before they are read | Grey circles with initials |
-| **Colour** | Grey surfaces, one accent in three to five small places, status colour only for status | A tint for every card |
+| **Colour** | Quiet surfaces, selection visible without hue, distinct status colours | A tint for every card |
 | **Data** | 8 to 14 uneven rows, one long name, one missing value, one exception that needs a person | Three tidy rows |
 | **Response** | Press something and see what changed, and where | Buttons that do nothing |
 

@@ -398,7 +398,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
 
 // Shared by local start and the MCP director. Keep these choices upstream of
 // layout so a design kit cannot silently add an unnecessary third family.
-export const identityPass = 'Preserve brand tokens. For new work, start with one family, regular and emphasis, on one short scale of sizes with tabular figures. Compare a second candidate on the real headline, a number and the smallest label before you settle. Try quieter controls beside the artwork and give the accent three to five small jobs. Check text on every fill.';
+export const identityPass = 'Preserve brand tokens and marks. Start with one family, regular and emphasis, a short scale and tabular figures. Compare two faces on real labels. For a new name, tune the lettering alone. Drop a symbol that could fit any competitor. Proof small in one colour. Try quieter controls and a neutral ground beside the artwork. Distinguish selection without colour. Check text on every fill.';
 
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.

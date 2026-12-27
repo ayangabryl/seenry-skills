@@ -260,6 +260,9 @@ test('brand identity is advisory and text wordmarks need no SVG', () => {
   const scan = mark => scanSource('<html data-seenry-archetype="landing"><header>' + mark + '</header></html>', 'brand.html')
     .filter(f => f.code === 'BRAND_IDENTITY_THIN');
   assert.deepEqual(scan('<a data-wordmark href="/">Tandem</a>'), []);
+  assert.deepEqual(scan('<div class="brand"><svg><path d="M0 0h20"/></svg></div>'), []);
+  assert.equal(scan('<button><svg><path/><path/></svg></button>').length, 1);
+  assert.equal(scan('<span data-mark="Visitor"></span>').length, 1);
   assert.deepEqual(scan('<img class="logo" src="mark.svg" alt="Tandem">'), []);
   assert.deepEqual(scan('<a href="/">Tandem</a>').map(f=>f.severity), ['warn']);
 });

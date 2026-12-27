@@ -913,3 +913,28 @@ test('a programme or labelled editable specimen can lead without inflating the p
     }
   } finally { await browser.close(); }
 });
+
+test('brand evidence distinguishes the product name, a one-path mark, navigation and demo avatars', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    const page = await browser.newPage();
+    const examine = async identity => {
+      await page.setContent('<header>' + identity + '<button><svg width="20" height="20"><path d="M0 1h18"/><path d="M0 5h18"/></svg>Menu</button></header><main><h1>Invoices</h1><div data-mark="Customer"></div></main>');
+      await page.addScriptTag({path: resolve('skills/seenry/assets/base/marks.js')});
+      await page.evaluate(() => globalThis.marks.fill());
+      return (await page.evaluate(collectStudioTelemetry, {archetype:'landing'})).brand;
+    };
+    const plain = await examine('<a class="brand" href="/">Hatch</a>');
+    assert.equal(plain.hasTextWordmark, true);
+    assert.equal(plain.hasSvgLogoMark, false);
+    assert.equal(plain.demoMarkCount, 0);
+    const avatar = await examine('<div class="brand"><span data-mark="Hatch"></span>Hatch</div>');
+    assert.equal(avatar.demoMarkCount, 1);
+    assert.equal(avatar.hasSvgLogoMark, false);
+    const single = await examine('<svg data-wordmark width="90" height="24"><path d="M0 0h90v24H0z"/></svg>');
+    assert.equal(single.hasSvgLogoMark, true);
+    assert.equal(single.demoMarkCount, 0);
+  } finally { await browser.close(); }
+});

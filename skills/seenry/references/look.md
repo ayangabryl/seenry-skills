@@ -23,7 +23,8 @@ Measure a reference you trust with `node scripts/type_probe.mjs <url>` instead o
 
 - **Ground.** White, near white or one tinted plane. In the dark, two to four planes close together between `#121212` and `#262626`, never pure black with glows.
 - **Ink at three strengths** carries almost everything: main, secondary, quiet. All three pass contrast on the planes they sit on.
-- **One accent from the product**, in three to five small places on a screen. Quiet it everywhere it does not mean something.
+- **Check the palette on the working screen.** Put the same content on neutral and sampled grounds. At phone size, point to the current choice and the next action. If the artwork competes, quiet the surface before making the accent louder. Keep data and status colours distinct. Check the selection in greyscale.
+- **Proof a new name on its own.** Adjust spacing in the actual header. Substitute a competitor’s name under the symbol. If it fits just as well, cut it or find a detail specific to this product. Preserve existing marks.
 - **Bright accents** such as yellow and lime belong on fills, with dark text. Links and small marks use ink.
 - **Status colours mean status.** Green is not decoration.
 - **Pictures bring the rest.** Photographs, portraits and marks give a screen its life, so the interface around them can stay calm.

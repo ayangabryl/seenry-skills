@@ -1,4 +1,4 @@
-/** Marks for companies and illustrated portraits for people, drawn from a name. The same name always gives the same art.
+/** Demo avatars for companies and people, drawn from a name. The same name always gives the same art.
  *
  *  <span class="tile" data-mark="Northgate Dairy"></span>          filled in on load
  *  <span class="tile" data-person="Ada Osei"></span>               data-look="2" picks another face for the same name
@@ -6,7 +6,7 @@
  *                                                                  bun tail wave buzz scarf cap
  *  marks.mark('Northgate Dairy')   marks.person('Ada Osei', {look: 2})   both return an SVG string
  *
- *  For invented companies and people only. A real customer keeps their own logo and a real person their own photo.
+ *  For fictional demo records only. Never use as the product identity. A real customer keeps their own logo and a real person their own photo.
  *  Files instead of script: node scripts/base.mjs --marks "Northgate Dairy" --out public/marks */
 (() => {
   const hash = text => { let h = 2166136261; for (const c of String(text)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
@@ -46,7 +46,7 @@
 
   function mark(name, {look = 0, title = false} = {}) {
     const pick = dice(hash(String(name).trim().toLowerCase()) + look * 7919), glyph = pick(GLYPHS), [back, ink] = pick(FILLS);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" ${title ? `role="img" aria-label="${escape(name)}"` : 'aria-hidden="true"'}><rect width="32" height="32" fill="${back}"/><g fill="${ink}">${glyph}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" data-seenry-avatar="company" ${title ? `role="img" aria-label="${escape(name)}"` : 'aria-hidden="true"'}><rect width="32" height="32" fill="${back}"/><g fill="${ink}">${glyph}</g></svg>`;
   }
 
   // Portraits: flat shapes, one light direction, few features, so they hold up from 20 to 96px.

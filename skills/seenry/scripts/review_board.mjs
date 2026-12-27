@@ -977,6 +977,7 @@ for (const [w, h] of requestedWidths) {
     if (clr.isBeigeCharcoalMonochrome) {
       wf.aiBeigeSlop.push(`2026 warm-paper/charcoal monochrome clone (L=${clr.canvasOklch?.L}, C=${clr.canvasOklch?.C}, H=${clr.canvasOklch?.H}°, accent C=${clr.accentChroma}, serif=${cleanTelemetry.typography?.headingFont}, monoNonCode=${cleanTelemetry.typography?.monoNonCodeCount})`);
     }
+    if (br.demoMarkCount > 0) report.widths[w].warnings.push('A demo company avatar appears in the product identity. Compare the supplied mark or the name on its own.');
     if (!['studio'].includes(resolvedArch) && !br.hasCustomWordmark && !br.hasTextWordmark && !br.hasImageMark) {
       wf.brandIdentityThin.push('check whether the name or mark identifies the product');
     } else if ((br.iconStrokeVariance || 0) > 0.35) {
