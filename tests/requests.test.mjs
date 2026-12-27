@@ -27,7 +27,8 @@ test('the noun someone asks for wins over the words that describe who it is for'
     ['dashboard for a landing page agency', 'dashboard'], ['landing page for a dashboard', 'landing'], ['website for a folk museum', 'landing'],
     ['CRM for a pottery studio', 'crm'], ['studio booking calendar', 'dashboard'], ['app to split bills with friends', 'mobile-app'],
     ['web app to split bills for an office', 'dashboard'], ['pricing page for an iOS app', 'mobile-app'], ['pricing page for a web app', 'pricing'],
-    ['point of sale for a wine shop', 'dashboard'], ['to-do list for a wedding', 'dashboard']
+    ['point of sale for a wine shop', 'dashboard'], ['to-do list for a wedding', 'dashboard'],
+    ['bus times app', 'mobile-app'], ['an app that splits a restaurant bill', 'mobile-app'], ['app for managing bus drivers', 'dashboard']
   ]) assert.equal(read(ask).page, page, ask);
 });
 
@@ -37,13 +38,15 @@ test('a repair workshop is not an events programme, and each everyday product ge
   assert.equal(read('website for a writing conference with workshops').kind, 'timetable');
   for (const [ask, kind] of [
     ['job board for a bike repair workshop', 'queue'], ['appointments screen for a dentist', 'calendar'], ['expense tracker web app', 'money'],
-    ['chat interface for an AI assistant', 'conversation'], ['music player', 'media'], ['podcast app', 'media'], ['warehouse stock levels tool', 'inventory']
+    ['chat interface for an AI assistant', 'conversation'], ['music player', 'media'], ['podcast app', 'media'], ['warehouse stock levels tool', 'inventory'],
+    ['phone app for splitting a restaurant bill between friends', 'split'], ['web app to split bills for an office', 'split'], ['workout app', 'habit'],
+    ['bus times app', 'journey'], ['phone screen for tracking a parcel', 'journey']
   ]) {
     const {page, decision} = read(ask);
     assert.equal(decision?.kind, kind, ask);
     assert.ok(decision.lead && decision.phone && decision.check, ask);
     assert.match(momentPlan({archetype: page, kind}).moves, /\w/);
-    assert.match(basePlan(page), /--mode app/);
+    assert.match(basePlan(page), page === 'mobile-app' ? /--mode phone/ : /--mode app/, ask);
   }
   // Settings, sign-in and numbers about a thing are not the thing itself.
   for (const ask of ['inbox settings screen', 'analytics dashboard for orders', 'login page for a chat app']) assert.equal(read(ask).decision, null, ask);

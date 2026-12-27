@@ -10,6 +10,23 @@ import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const script = resolve('skills/seenry/scripts/start.mjs');
 
+test('asking how to use it, or a mistyped option, reads no brief and calls nobody', async () => {
+  let calls = 0; const server = createServer((_, res) => { calls++; res.end('# Taste'); }); await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const config = mkdtempSync(join(tmpdir(), 'seenry-link-')); writeFileSync(join(config, 'canvas-sync.json'), JSON.stringify({token: 'test', server: `http://127.0.0.1:${server.address().port}`}));
+  const ask = args => new Promise(done => { let out = '', err = ''; const child = spawn(process.execPath, [script, ...args], {env: {...process.env, SEENRY_CONFIG_DIR: config}}); child.stdout.on('data', d => out += d); child.stderr.on('data', d => err += d); child.on('close', status => done({status, out, err})); });
+  try {
+    for (const flag of ['--help', '-h']) { const help = await ask([flag]); assert.equal(help.status, 0); assert.match(help.out, /start\.mjs/); assert.doesNotMatch(help.out, /The moment/); }
+    const typo = await ask(['--optoins', 'a clinic dashboard']); assert.equal(typo.status, 2); assert.match(typo.err, /Unknown option --optoins/);
+    assert.equal(calls, 0);
+  } finally { server.close(); }
+});
+
+test('the first call names one playbook for the page, then the parts, before any other guide', () => {
+  for (const [brief, playbook, mode] of [['phone app for splitting a restaurant bill', 'mobile-app', 'phone'], ['job board for a bike workshop', 'dashboard', 'app'], ['website for a clay studio', 'studio-editorial', 'site']]) {
+    const {stdout} = run(['--no-taste', brief]); assert.match(stdout, new RegExp(`Read first\\n  references/mechanics/${playbook}\\.md`)); assert.match(stdout, new RegExp(`--mode ${mode} `)); assert.ok(stdout.indexOf('Read first') < stdout.indexOf('The moment'), brief);
+  }
+});
+
 test('a visitor can save a plan, order a custom item or inspect a work without a subscription', () => {
   const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
   const lesson=start('A surf school website. Compare two lessons by price and save a plan.');

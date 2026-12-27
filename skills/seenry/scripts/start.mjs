@@ -6,9 +6,13 @@
  *  node start.mjs --style <slug>                      that style brief in full, then the bans and the steps
  *  node start.mjs                                     reads .seenry/brief.md when it exists
  *
- *  --no-steps leaves out the steps. --json returns the same plan as data.
- *  --studio includes optional study material (lineages, styles, concepts and examples).
- * The mode says where the pick is built: in the project's own code when this folder holds one (a package.json, a
+ *  --options          sketch two or three directions instead of building one
+ *  --no-steps         leaves out the steps
+ *  --no-taste         leaves out the saved taste, so nothing is read from the account
+ *  --json             the same plan as data
+ *  --studio           adds optional study material (lineages, styles, concepts and examples)
+ *
+ * Works offline. The mode says where the pick is built: in the project's own code when this folder holds one (a package.json, a
  * framework, an app), on the canvas as a full page when the folder is empty.
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
@@ -708,7 +712,16 @@ export function decisionTest(brief) {
   return best ? 'Test inspired by ' + best.project + ' (' + best.source + '). ' + best.test : '';
 }
 
+const FLAGS = new Set(['--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
+
 async function main(args) {
+  // Asking how to use it is not a brief. Answer before any file or account is read.
+  const help = args.some(a => a === '--help' || a === '-h'), unknown = args.find(a => /^--?[a-z]/.test(a) && !FLAGS.has(a) && a !== '--help' && a !== '-h');
+  if (help || unknown) {
+    if (unknown && !help) console.error(`Unknown option ${unknown}.`);
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//)[1].replace(/^ \* ?/gm, '').trim());
+    return unknown && !help ? 2 : 0;
+  }
   const flag = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
   const valued = new Set(['--style','--suggested']);
   const free = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1])).join(' ').trim();
@@ -762,8 +775,8 @@ async function main(args) {
     }[archetype] || 'Test the main action and explain what the person can do next.';
     const building = !account && !edit && action === 'build' && brief;
     const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
-    const mode = projectMode(), parts = building ? basePlan(archetype) : null;
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
+    const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
@@ -772,8 +785,9 @@ async function main(args) {
     // Short labelled blocks, in the order the work happens. Everything else stays in --json.
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
+    if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
     if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
-    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts);
+    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
     if (study) block('Build', study.content, study.craft, interaction.motion);
     if (brief) block('Check for this task', test, interaction?.verify);
     if (plan.length && action !== 'options') block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
