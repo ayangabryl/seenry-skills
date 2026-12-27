@@ -9,23 +9,23 @@ metadata:
 
 # Seenry
 
-Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested or rules require it. Run without setup questions.
+Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested. Skip setup questions.
 
-Worked example: [Waterline](assets/examples/waterline/README.md). Copy its discipline, never the page.
+**Read little, build early.** `node scripts/start.mjs "<brief>"` names the one [playbook](references/mechanics/index.md) for this page and its moment. Read that, [moments](references/moments.md) and [base](references/base.md), then build. Open other guides only when a step needs them.
 
 ## The loop
 
-1. **Understand the job.** Read the brief, project, tokens and real content. Call `design_direction` with [public terms](references/mcp-routing.md). Follow what the person says now, then their saved preferences. Offline, run `node scripts/start.mjs "<brief>"`.
-2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing.
-3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back ([moments](references/moments.md)). Only this product has it.
-4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs` writes tuned tokens, parts and moves ([base](references/base.md)). Decide its settings from the product. Never rebuild an ordinary button, menu, table or chart.
-5. **Build the whole product.** Give it its real frame, a view behind every link and a believable day of data. Spend your effort on the moment and its [key components](references/components.md). A page that sells software shows it working, never drawn.
-6. **Compare and refine.** Put 2× crops beside the reference. Fix the weakest thing first and retest, at most three times. Keep the better version.
-7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md) and `design_review`, and open it in WebKit. Report gaps.
+1. **Understand the job.** Read the brief, project, tokens and real content. Call `design_direction` with [public terms](references/mcp-routing.md). What the person says now beats their saved preferences.
+2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing. Without Seenry, open the real products the playbook names.
+3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Only this product has it.
+4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
+5. **Build the whole product.** Give it its real frame, a view behind every link and a believable day of data. Spend your effort on the moment and its [key components](references/components.md). A page that sells software shows it working. Real data decides a drawing's lines.
+6. **Compare and refine.** Put 2× crops beside the reference, or the playbook's table. Fix the weakest thing first and retest, at most three times. Keep the better version.
+7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
-A small edit needs steps 1, 6 and 7 on the affected part only.
+A small edit needs steps 1, 6 and 7 on the affected part.
 
-**Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md), [playbooks](references/mechanics/index.md) and `start.mjs --studio` are for exploration.
+**Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
 
 **Thin brief?** State assumptions, [avoid generated-sounding brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`) and never fabricate proof.
 
@@ -51,7 +51,7 @@ A small edit needs steps 1, 6 and 7 on the affected part only.
 
 ## Options mode (only when alternatives are requested)
 
-First sketches are on the canvas within 5 minutes; no step loops more than twice. Prefer Canvas v2 MCP (`seenry-canvas`); else `<canvas>` is `node ../seenry-canvas/scripts/canvas.mjs`, `<image>` is `node scripts/image.mjs`.
+First sketches are on the canvas within 5 minutes; no step loops more than twice. Prefer Canvas v2 MCP (`seenry-canvas`). Else `<canvas>` is `node ../seenry-canvas/scripts/canvas.mjs`, `<image>` is `node scripts/image.mjs`.
 
 | # | Do | Run | Leaves |
 | --- | --- | --- | --- |
@@ -72,9 +72,9 @@ Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teard
 1. **Order of say.** Current request, accessibility and the existing project; then this person's taste; then references.
 2. **Carry the same hierarchy and visual decisions through all states.**
 3. **The product determines the design.** Copy a layout only when asked.
-4. **Show the real thing.** The working product or media that belongs to it, never filler canvas, drawn mockups or fake window buttons.
+4. **Show the real thing.** The working product or media that belongs to it, never filler canvas, mockups or fake window buttons.
 5. **Show relationships.** Use layers for parent, child and selection. Align nested curves and preserve contrast. Remove wrappers without a job. Zero `data-seenry-*`.
-6. **Human voice, true proof.** No buzzwords, fake scarcity or invented endorsements. Write the screen as if it shipped. Admit what is made up in the report, not on the page.
+6. **Human voice, true proof.** No buzzwords, fake scarcity or invented endorsements. Write the screen as if it shipped. List what you invented in the report.
 7. **Everything works.** Wire or delete every control, link and state. No dead rail items.
 8. **Patch, never regenerate** approved screens.
 9. Check [common mistakes](references/bans.md) against the brief and project.
@@ -109,9 +109,8 @@ Assumed:     invented facts, copy or media to replace
 
 | Need | Read |
 | --- | --- |
-| Optional study | [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
-| Playbooks & Dials | [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
-| UX Science & Bans | [UX Science](references/ux-science.md), [bans](references/bans.md), [design practices](references/design-practices.md) |
+| Example | [Waterline](assets/examples/waterline/README.md). Never copy the page |
+| Optional study | [Studios](references/top10-studios.md), [DNA](references/studio-dna.md), [practices](references/design-practices.md) |
 | MCP, research & styles | [MCP routing](references/mcp-routing.md), [research](references/research.md), `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Type, color & benchmarks | [look](references/look.md), [benchmarks](references/benchmarks.md) |
 | Specs, imagery & stack | [screens](references/screens.md), [execution bar](references/execution-bar.md), [imagery](references/imagery.md), [image composition](references/image-composition.md), [stack](references/stack.md), [building](references/building.md), [replication](references/replication.md), [surfaces](references/surfaces.md), [sheet](references/sheet.md) |

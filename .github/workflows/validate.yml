@@ -30,12 +30,14 @@ jobs:
       - run: node --check skills/seenry-canvas/scripts/sync.mjs
       - run: node --test tests/canvas.test.mjs tests/canvas-sync.test.mjs tests/canvas-agents.test.mjs tests/identity.test.mjs tests/model-cli.test.mjs
       - run: node --test tests/plan-evidence.test.mjs tests/style-briefs.test.mjs tests/start.test.mjs tests/blockers.test.mjs tests/level.test.mjs tests/art-prompt.test.mjs
-      - run: node --test tests/base.test.mjs tests/detect.test.mjs tests/chart-check.test.mjs tests/archetype-mechanics.test.mjs tests/requests.test.mjs
+      - run: node --test tests/base.test.mjs tests/crop.test.mjs tests/detect.test.mjs tests/chart-check.test.mjs tests/archetype-mechanics.test.mjs tests/requests.test.mjs tests/start-symlink.test.mjs
       - run: node --test tests/level-flow.test.mjs tests/motion-skill.test.mjs tests/execution-bar.test.mjs tests/suite-orchestration.test.mjs tests/studio-critic.test.mjs
       - run: node --check skills/seenry/scripts/start.mjs
       - run: node --check skills/seenry/scripts/check.mjs
       - run: node --check skills/seenry/scripts/base.mjs
       - run: node --check skills/seenry/scripts/kit_lines.mjs
+      - run: node --check skills/seenry/scripts/kit_tokens.mjs
+      - run: node --check skills/seenry/scripts/crop.mjs
       - run: node --check skills/seenry/assets/base/base.js
       - run: node --check skills/seenry/scripts/measure.mjs
       - run: node --check skills/seenry/scripts/review_board.mjs

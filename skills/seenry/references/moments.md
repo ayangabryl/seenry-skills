@@ -56,6 +56,7 @@ Pick one as the moment. Use at most one more to support it.
 - Show the conflict before they commit. If a choice breaks something, name what, and offer the nearest choice that does not.
 - Let them act where they look. Edit in the row, answer in the thread, drop on the plan.
 - Every other link and control works too. One polished moment beside dead buttons reads as a mockup.
+- Where a wrong number can hurt someone, such as a tide, a dose or a balance, show its source and when it was read. Name every invented value in your report.
 
 ## Check it
 
