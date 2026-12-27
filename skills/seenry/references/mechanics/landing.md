@@ -44,6 +44,8 @@ Open two or three real ones at full size. Then hold yours against this list.
 
 ## 5. Real pages to open
 
+Open first: Granola `s3fa05ed3` and Stripe `sd28e9cb9`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
 - **Product led:** Stripe `page:edbb225b221e486abb324e54280b4933` · Granola `page:163318f1eaf84d0a8218e1ddd3d4e9ca` · Clerk `page:41a7a1ff195a4bdfa6f12bf5ebf4298b`
 - **Tools for makers:** Linear `page:51936621b48340b3af54ddd41d9496c7` · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Raycast `page:f303204a97564b5ebacbb6c483693be8`
 - **Expressive:** Figma `page:c7a3888c937e4ffba1b5f24aa4f79c9d` · Teenage Engineering `design:f1653f1f993fee5cf0dbdab7d32f46aa` · Rauno Freiberg `design:55ccd30567286d84b610c2c791a04fdc`

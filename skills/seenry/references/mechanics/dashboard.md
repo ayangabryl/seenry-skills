@@ -80,8 +80,10 @@ Pick by the question. Every chart needs a scale with units, a readable value at 
 
 ## 6. Real screens to open
 
+Open first: Linear `sb9a836d2` (dark) and Midday `s6ecc00cd` (light). Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
 - **Calm, precise:** Linear `page:51936621b48340b3af54ddd41d9496c7` (`design:5166c2848788fda700f09eba3451c1f6`) · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Mercury `page:959fef28230b4a05a8112ae66730c9ea`
-- **Records and work:** Ramp `page:afc880a278ed422c858395a9785d583b` · Attio `page:f73e4f74639e472a8eb81c1757d74891` (`design:7cb9f930cf272947583c79bc1df60ad1`) · Dub `page:0c8a59f3c9b947d095e335036557ff79`
+- **Records and work:** Attio `page:f73e4f74639e472a8eb81c1757d74891` (`design:7cb9f930cf272947583c79bc1df60ad1`) · Dub `page:0c8a59f3c9b947d095e335036557ff79`
 - **Dense monitoring:** PostHog `page:075293b02c6e4f57a4f931d3825e507a` · Sentry `page:8eca28b7dc144fd490ab7dfc4feedecb` · Datadog `page:5fcaf837fed24874a944c2f852b0e5ed`
 - **Check:** `node scripts/audit_page.mjs <file>`, then `node scripts/measure.mjs <url> --archetype dashboard --app --probe`
 

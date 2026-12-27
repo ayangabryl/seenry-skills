@@ -40,7 +40,9 @@ Then choose [the moment](../moments.md): a request edited on the page with its r
 
 ## 5. Real pages to open
 
-- **Calm guides:** Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Tailscale `page:2c2774963adb498baca77008c3516c2b` · Fly.io `page:0badd2875ec549e192e91162a3282c13`
+Open first: Mintlify `s9fda6451` and Resend `s6db8cff9`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
+- **Calm guides:** Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Fly.io `page:0badd2875ec549e192e91162a3282c13`
 - **References:** Stripe `page:c03df0a3a7c242578f79c25cf3e70f80` · Resend `page:0108e1dd4a3e456baa3e802c31135ac1` · Supabase `page:e35f2cbb90fa4fd880308fac11bcabbc` · PlanetScale `page:607d23285bcd431eb673a3653e606f99`
 - **With a voice:** Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Rauno Freiberg `design:55ccd30567286d84b610c2c791a04fdc`
 - **Check:** `node scripts/audit_page.mjs <file>`, then `node scripts/measure.mjs <url> --archetype docs --probe`

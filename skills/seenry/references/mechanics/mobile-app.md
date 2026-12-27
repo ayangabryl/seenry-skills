@@ -13,7 +13,7 @@ Then choose [the moment](../moments.md): the thing they own grows from its row, 
 | Look at | In finished apps | In first drafts |
 | --- | --- | --- |
 | **First screen** | Today's state and one action in thumb reach | A greeting and a menu |
-| **Navigation** | Three to five tabs at the bottom, each keeping its place | A website shrunk to fit, with a hamburger (`MOBILE_WEB_SHRINK`) |
+| **Navigation** | Three to five tabs at the bottom, each keeping its place. An app for one task has a tray with the total and the next step instead | A website shrunk to fit, with a hamburger (`MOBILE_WEB_SHRINK`) |
 | **Subject** | One object with presence: the pass, the route, the timer, the photograph | A list of grey cards |
 | **Sheets** | Rise from the bottom, follow the finger, keep what is behind in view | A web dialog in the middle |
 | **Touch** | An answer in the first frame, a light tap from the phone when something is done | Hover states |

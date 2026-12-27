@@ -70,7 +70,7 @@ Full case studies, 12 Universal Laws, and OFL equivalents in [Top 10 Studios](to
 | **`pricing`** | Mobbin `page:ed7391db1f844735b1ef2131e3e1cb65` · Vercel `page:7b276a772730449eb2d0e9c608782775` | PostHog `page:83f8b57c769d4e19878c6a9f08f16b74` · Superhuman `page:362065951b674a4cbfc9839119001895` | [pricing-checkout](mechanics/pricing-checkout.md) |
 | **`ecommerce`** | Bang & Olufsen `page:cd130d3ce79141bdac3cbb3db10e0e90` · DAIKUHARA `page:97012fcd5ced4f66b8877e8da84ca0da` | Apple `page:2596e89daf8e48ea86693c1596d118bd` · Bragg `page:39ad18c1639240e39fa1cff07c4c0cb5` | [ecommerce](mechanics/ecommerce.md) |
 | **`studio`** | RXK Studio `page:20aff10239e144e5a99bf985431b409e` · The New Company `page:e7f553e76b144454b8566600772ed945` | Metalab `page:a3ccfe1cf04347b399b596abda70494d` · Mosby's Files `design:0adb973f45fc4551b347901e250585a2` | [studio-editorial](mechanics/studio-editorial.md) |
-| **`docs`** | Tailscale `page:2c2774963adb498baca77008c3516c2b` · Are.na `page:9ca5af3f63c8463ebfdbd3e4b3708b0b` | Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Fly.io `page:0badd2875ec549e192e91162a3282c13` | [docs-devtools](mechanics/docs-devtools.md) |
+| **`docs`** | Resend `page:0108e1dd4a3e456baa3e802c31135ac1` · Are.na `page:9ca5af3f63c8463ebfdbd3e4b3708b0b` | Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Fly.io `page:0badd2875ec549e192e91162a3282c13` | [docs-devtools](mechanics/docs-devtools.md) |
 | **`mobile-app`** | Atoms. `design:26d99337e4f60e77c3586ea8339a0836` · ChatGPT `design:08673395e0d8ec34849ec4a8f16b720b` | Airbnb `design:2c0a67a4f0d950e40fa7cb62bc244acc` · Opal `design:78de10da3c5768f9ae8a9b6fb4e1016f` | [mobile-app](mechanics/mobile-app.md) |
 
 ## Key Measured Takeaways

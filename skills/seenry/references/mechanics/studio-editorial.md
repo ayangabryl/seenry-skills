@@ -40,6 +40,8 @@ Then choose [the moment](../moments.md): a picture that grows into its project a
 
 ## 5. Real pages to open
 
+Open first: RXK Studio `sbba2192a` and Metalab `Hero`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
 - **Quiet, ordered:** RXK Studio `page:20aff10239e144e5a99bf985431b409e` · The New Company `page:e7f553e76b144454b8566600772ed945` · The Bones Co. `page:bc1e68acef1e43b5bd760a733f8cb66b` · Lué Studio `page:3ca4a4f7f841485ab36a0ecc5ca53eb6`
 - **Pictures in charge:** Cosmos `page:4cd8dcd8693a4a65a2471b7d0437530a` · Aino `page:2512a1e25af54f35971b7ce98c9e30c3`
 - **Large type and motion:** Bürocratik `page:7f4a5d4d49fc4fbc8aeba01df5379d5e` · Metalab `page:a3ccfe1cf04347b399b596abda70494d` · Dennis Snellenberg `page:b22631d0fd2e42479f3a6f485713cee9` · Mosby's Files `design:0adb973f45fc4551b347901e250585a2`

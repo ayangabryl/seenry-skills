@@ -41,6 +41,8 @@ Then choose [the moment](../moments.md): seats or volume somebody can drag, tota
 
 ## 5. Real pages to open
 
+Open first: Vercel, cut `--y 0`, and Linear `s809820c8`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
 - **Clear plans:** Linear `page:dfe0b0ffd2d24bc0b2c46cf91e4f2c16` · Mobbin `page:ed7391db1f844735b1ef2131e3e1cb65` · Vercel `page:7b276a772730449eb2d0e9c608782775` · Supabase `page:5cc1b2d25ebb439a8c298e2376cca564`
 - **Usage and calculators:** Stripe `page:f6372a6a3b824ced859b18c1c8db857d` · Clerk `page:a859d9b766df48048f0434408c561859` · Resend `page:79eb63e467e0431780045f16c642e778` · Framer `page:c0bb75d889f4429fa283b2f45aee8254`
 - **With a voice:** PostHog `page:83f8b57c769d4e19878c6a9f08f16b74` · Superhuman `page:362065951b674a4cbfc9839119001895`

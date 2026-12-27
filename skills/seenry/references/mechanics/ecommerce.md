@@ -42,6 +42,8 @@ Then choose [the moment](../moments.md): picking a finish changes the photograph
 
 ## 5. Real pages to open
 
+Open first: Polestar `s3d0a84ec` and DAIKUHARA `Hero`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
 - **Quiet, material:** Bang & Olufsen `page:cd130d3ce79141bdac3cbb3db10e0e90` · DAIKUHARA `page:97012fcd5ced4f66b8877e8da84ca0da` · Mesh Optical `page:dac58a6149cb4d8fa67f6a9d45e9e4a3`
 - **Precise:** Polestar `page:34ce9b0b5a67417395a6c016866dd3a5` · Teenage Engineering `design:f1653f1f993fee5cf0dbdab7d32f46aa` · Nothing `page:8c6c70d542a949d4a3fbd1ad249df33d`
 - **Expressive:** Apple `page:2596e89daf8e48ea86693c1596d118bd` · Nike `page:677604d6c6d740b0b801e51a49910c9a` · Bragg `page:39ad18c1639240e39fa1cff07c4c0cb5` · Memphis Milano `page:c8012a9f01134eb7bbb7d3d9756185b9`
