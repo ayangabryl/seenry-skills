@@ -166,10 +166,22 @@ try {
   await rules.close();
 
   // A whole public page. The firing follows the hand, the index follows the reading, and nothing is cut on a phone.
-  const spy = await example('spyhole.html'), says = id => spy.locator('#' + id).textContent(), fire = async h => { await spy.locator('#when').evaluate((el, h) => { el.value = h; el.dispatchEvent(new Event('input', {bubbles: true})); }, h); await spy.waitForTimeout(700); };
+  const spy = await example('spyhole.html'), says = id => spy.locator('#' + id).textContent();
+  // kit.swap briefly holds accessible, outgoing and incoming copies of the text.
+  // Wait just for this label to return to plain text, so Undo is still available.
+  const swappedText = async id => {
+    await spy.waitForFunction(id => document.getElementById(id)?.childElementCount === 0, id, {timeout: 10000});
+    return says(id);
+  };
   await spy.waitForFunction(() => document.getElementById('degrees').textContent === '1,222');
-  for (const [h, degrees, words] of [[1, '91', 'Drying the load. The lid is still propped open.'], [7.6, '1,186', 'Cone 5 is down. Cone 6 is starting to lean.'], [25, '60', 'Cool enough. The lid can come off.']]) { await fire(h); assert.deepEqual([await says('degrees'), await says('says')], [degrees, words]); }
-  await spy.locator('#tell').click(); await spy.waitForTimeout(600); assert.equal(await says('inside'), '11 people know'); await spy.locator('.toast button').click(); await spy.waitForTimeout(600); assert.equal(await says('inside'), '11 people have pots in here');
+  for (const [h, degrees, words] of [[1, '91', 'Drying the load. The lid is still propped open.'], [7.6, '1,186', 'Cone 5 is down. Cone 6 is starting to lean.'], [25, '60', 'Cool enough. The lid can come off.']]) {
+    await spy.locator('#when').evaluate((el, h) => { el.value = h; el.dispatchEvent(new Event('input', {bubbles: true})); }, h);
+    assert.deepEqual([await says('degrees'), await swappedText('says')], [degrees, words]);
+  }
+  await spy.locator('#tell').click();
+  assert.equal(await swappedText('inside'), '11 people know');
+  await spy.locator('.toast button').click();
+  assert.equal(await swappedText('inside'), '11 people have pots in here');
   await spy.locator('#when').focus(); await spy.keyboard.press('Home'); assert.equal(await says('clock'), 'Thu 13:00'); assert.equal(await spy.locator('#tell').isDisabled(), true);
   for (const [id, name] of [['firing', 'Firing'], ['unpacking', 'Unpacking'], ['loading', 'Loading']]) { await spy.evaluate(id => document.getElementById(id).scrollIntoView({block: 'start', behavior: 'instant'}), id); await spy.waitForFunction(name => document.querySelector('.chapters > nav > [aria-current]').textContent === name, name); }
   for (const width of [1440, 768, 390, 320]) {
@@ -181,11 +193,13 @@ try {
   // The visible total follows the rows, including when using the keyboard to undo a collection.
   const mugs = spy.getByRole('checkbox', {name: /Ada Osei/});
   assert.equal(await says('left'), '2 of 6 collected');
-  await mugs.focus(); await spy.keyboard.press('Space'); await spy.waitForTimeout(700);
-  assert.equal(await says('left'), '3 of 6 collected');
-  assert.ok(await mugs.evaluate(el => el === document.activeElement));
-  await spy.keyboard.press('Space'); await spy.waitForTimeout(700);
-  assert.equal(await says('left'), '2 of 6 collected');
+  await mugs.focus();
+  for (const [position, total] of [['last', '3 of 6 collected'], ['first', '2 of 6 collected']]) {
+    await spy.keyboard.press('Space');
+    await spy.locator(`#table > label:${position}-child`).getByRole('checkbox', {name: /Ada Osei/}).waitFor({timeout: 10000});
+    assert.equal(await swappedText('left'), total);
+    assert.ok(await mugs.evaluate(el => el === document.activeElement));
+  }
   await spy.locator('#order button').click(); assert.equal(await spy.locator('#studio').getAttribute('aria-invalid'), 'true');
   await spy.locator('#studio').fill('studio@example.com'); await spy.locator('#studio').press('Enter');
   assert.match(await says('order-says'), /demo sends nothing/i);
