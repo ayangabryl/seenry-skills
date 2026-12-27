@@ -103,6 +103,7 @@ Include these measurements from each render in `design_review`. They prompt a vi
 | --- | --- |
 | `typography.interfaceFamilyCount` and `typography.smallTextCount` | Count first declared families and visible text elements under 12 CSS px. Exclude code and fallback stacks. Check actual loaded faces, optical sizes, tiny labels and required scripts before consolidating. |
 | `color.distinctSaturatedHues` | Inspect the roles behind a high count. Retain meaningful data and status. Try calmer chrome before reducing contrast. |
+| `typography.distinctSizesCount` | The page and a product shown inside it each count their own sizes. The larger number is reported. Above eight, name the roles and merge sizes a reader cannot tell apart. `audit_page.mjs` says which. |
 | `typography.distinctWeightsCount` and `typography.weightsUsed` (first 16 values) | Computed CSS on visible text and populated controls. Compare the loaded face and any weight-axis override. Use `audit_page.mjs` to locate the elements. |
 | `copy.subtitleDashCount` | Check short supporting lines near headings. Rewrite generated subtitles as direct sentences. Preserve exact customer copy, quotations, translations and time ranges. |
 | `surfaces.textRuleCount` | Inspect short lines drawn next to labels, including generated CSS content and empty spans. Remove ornamental strokes. Inspect SVG artwork separately. |

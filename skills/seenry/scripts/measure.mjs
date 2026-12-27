@@ -780,6 +780,8 @@ export function collectStudioTelemetry(opts = {}) {
   // glyphs, closed menus or the range of weights declared by a variable font.
   // aria-hidden duplicates can still be visible (a price or a row number).
   const weights = new Set(), interfaceFamilies = new Set();
+  // A product shown inside a page keeps its own scale, so the two are counted apart (the audit does the same).
+  const pageSizes = new Set(), productSizes = new Set();
   let smallTextCount = 0;
   let subtitleDashCount = 0;
   let glyphIconCount = 0;
@@ -827,6 +829,7 @@ export function collectStudioTelemetry(opts = {}) {
       const axis = cs.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/);
       const weight = Number(axis?.[1] ?? cs.fontWeight);
       if (Number.isFinite(weight) && weight > 0) weights.add(weight);
+      (el.closest('.frame,.piece,.phone,[data-scale]') ? productSizes : pageSizes).add(Math.round(parseFloat(cs.fontSize) * 10) / 10);
       // First declared family only. A loaded font may serve a single glyph
       // or a code sample. No family names are needed in this observation.
       if (!el.closest('pre,code,kbd,samp')) {
@@ -3604,6 +3607,7 @@ export function collectStudioTelemetry(opts = {}) {
     typography: {
       interfaceFamilyCount: interfaceFamilies.size,
       smallTextCount,
+      distinctSizesCount: Math.max(pageSizes.size, productSizes.size),
       distinctWeightsCount: weightsUsed.length,
       weightsUsed: weightsUsed.slice(0, 16),
       h1Size,

@@ -72,12 +72,25 @@ test('measure actual text weights, subtitle marks and separators without treatin
         await page.setViewportSize({width,height:800});
         const audit = await page.evaluate(collectSystemAudit);
         assert.deepEqual(audit.fontWeights.map(w=>Number(w.value)).sort((a,b)=>a-b),typography.weightsUsed);
+        assert.equal(typography.distinctSizesCount,audit.fontSizes.length);
         assert.equal(copy.subtitleDashCount,1);
         assert.equal(copy.glyphIconCount,6);
         assert.equal(surfaces.textRuleCount,2);
         assert.equal(surfaces.sectionRuleCount,4);
       }
       await page.close();
+    });
+  } finally { await browser.close(); }
+});
+
+test('a page and the product it shows each keep their own scale', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const browser = await (mod.chromium || mod.default?.chromium).launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    await withServer({'/':`<style>body{font:18px sans-serif}h1{font-size:60px}</style><h1>Know before you go</h1><p>One line.</p>
+      <div class="frame" style="font-size:13px"><h2 style="font-size:17px">Today</h2><p>First</p><p style="font-size:12px">Second</p></div>`}, async url => {
+      const [render] = await measureUrl({url, widths:[1440], themes:['light'], browser, screenshots:false});
+      assert.equal(render.typography.distinctSizesCount, 3);
     });
   } finally { await browser.close(); }
 });
@@ -98,6 +111,7 @@ test('type checks distinguish interface families from fallback chains, hidden co
         for(const {width,typography} of renders){
           assert.equal(typography.interfaceFamilyCount,width===390?1:2);
           assert.equal(typography.smallTextCount,1);
+          assert.equal(typography.distinctSizesCount,3);
         }
       });
   } finally { await browser.close(); }
