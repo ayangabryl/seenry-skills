@@ -139,11 +139,12 @@ try {
     await at(covers); assert.equal(await best(), plan); assert.equal(await price.locator('#answer').textContent(), answer);
     assert.equal(await price.locator(`[data-plan="${plan}"] [data-price]`).textContent(), total); assert.equal(await price.locator('[data-kind="primary"]').count(), 1);
   }
-  // A system font with a deep descent used to lift all three labels above the button centre.
-  await price.addStyleTag({content: `
+  // A deep descent used to lift both the pricing labels and the two-line settings copy.
+  const tallDescent = `
     @font-face { font-family: TallDescent; src: local(Arial), local("Liberation Sans"), local("DejaVu Sans"); ascent-override: 80%; descent-override: 40%; }
-    .plan .btn { font-family: TallDescent, sans-serif; }
-  `});
+    .plan .btn, .list .lines { font-family: TallDescent, sans-serif; }
+  `;
+  await price.addStyleTag({content: tallDescent});
   await price.evaluate(() => document.fonts.ready);
   for (const width of [1440, 390]) {
     await price.setViewportSize({width, height: 900});
@@ -157,6 +158,11 @@ try {
   await rules.locator('#party').focus(); await rules.keyboard.press('ArrowRight'); assert.equal(await rules.locator('#size').textContent(), '9 guests'); await undo(); assert.equal(await rules.locator('#size').textContent(), '8 guests');
   await rules.locator('#late').selectOption('30 minutes'); assert.equal(await note(), 'Late tables are held for 30 minutes'); await undo(); assert.equal(await rules.locator('#late').inputValue(), '15 minutes');
   await rules.locator('[data-open=close]').click(); assert.equal(await rules.evaluate(() => document.activeElement.id), 'until'); await rules.keyboard.press('Escape'); assert.equal(await rules.evaluate(() => document.activeElement.dataset.open), 'close');
+  await rules.addStyleTag({content: tallDescent});
+  await rules.evaluate(() => document.fonts.ready);
+  const groups = await rules.evaluate(collectSystemAudit, {components: 'main .card', base: 2});
+  assert.equal(groups.perComponent.length, 3);
+  assert.deepEqual(groups.perComponent.flatMap(c => c.alignment.nearMisses), [], 'setting labels line up with their controls');
   await rules.close();
 
   // A whole public page. The firing follows the hand, the index follows the reading, and nothing is cut on a phone.

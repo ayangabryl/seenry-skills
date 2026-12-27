@@ -11,10 +11,13 @@
 <script src="../base/base.js" defer></script>
 <style>
   main { inline-size: min(100% - 2 * var(--gutter), 720px); margin-inline: auto; padding-block: clamp(32px, 6vw, 64px); display: grid; gap: 32px; }
-  .list > * { gap: 12px 24px; padding-block: 14px; }
+  .list > * { gap: 12px 24px; padding-block: 14px; min-block-size: calc(var(--row) + var(--space-4)); }
+  /* Centre the visible label and hint together, keeping the line spacing between them. */
+  .list .lines > :first-child { text-box: trim-start cap alphabetic; }
+  .list .lines > :last-child { text-box: trim-end cap alphabetic; }
   .list select { inline-size: auto; }
   .party { display: flex; align-items: center; gap: 16px; flex: 0 0 256px; }
-  .party output { flex: none; min-inline-size: 60px; text-align: end; }
+  .party output { text-box: trim-both cap alphabetic; flex: none; min-inline-size: 60px; text-align: end; }
   @media (max-width: 560px) { .list > :not(:has(> .switch)) { flex-wrap: wrap; } .party, .list .segmented, .list select { flex: 1 1 100%; } }
 </style>
 </head>
