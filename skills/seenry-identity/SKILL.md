@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.5.0"
+  version: "10.6.0"
 ---
 
 # Seenry Identity
@@ -50,6 +50,8 @@ When building directly in code, keep this decision proportional to the change. A
 3. **Set the hierarchy in context.** On a landing page, compare the actual headline against its supporting image and action. In an app, make the selected record easy to scan. Adjust line length, leading, weight and tracking at narrow widths and increased text size.
 4. **Check color on real material.** Derive roles from existing tokens or a specific source. Compare active, focused, disabled, error and selected states side by side in every supported theme. Preserve non-color cues and measure contrast on the actual background.
 5. **Test the choice.** Hold layout and content fixed. Compare the existing or neutral ground against one palette grounded in the work. Check what gets attention first at phone size. If the subject already supplies strong color, try quieter controls. Try an unfilled control, a lightly tinted selection with a check, and a solid primary action. Compare them next to the artwork. Verify foreground contrast on every fill. Give the accent one recognizable job. Never infer trust or urgency from a hue alone. [Research and limits](../seenry/references/ux-science.md).
+
+**New wordmark.** Set the actual name alone. Adjust the awkward pairs by eye. If a symbol helps, draw from a specific detail of this product or its letters. Try swapping in three rivals’ names. Discard the symbol if it fits them all, even if beautifully drawn. Compare the result with the plain name in the real header, at phone size and in one colour. A favicon can use a crop or an initial. Keep supplied marks intact.
 
 ## Workflow (Canvas options & full brand studies)
 

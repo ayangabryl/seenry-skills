@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.5.0"
+  version: "10.6.0"
 ---
 
 # Seenry
@@ -31,7 +31,7 @@ A small edit needs steps 1, 6 and 7 on the affected part.
 
 ## Practical checks ([UX Science](references/ux-science.md))
 
-- **One family, two weights, one short scale.** Preserve brand tokens. Test long labels and numbers. Quiet every accent but the one that matters.
+- **One family, two weights, one short scale.** Preserve brand assets. Set new names alone first. Test long labels, figures and selection without colour.
 - **Every state.** Empty, loading, error, selected, reduced motion. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
 - **Act in place.** [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface): edit in the row before opening a dialog, and never open a dialog from a dialog. Check Back, focus and reload. Keep private values out of links.
 - **Reachable.** Visible labels, contrast, hit areas and one focus indicator, also after arrow keys. SVG icons from one set, never emoji or typed symbols.
