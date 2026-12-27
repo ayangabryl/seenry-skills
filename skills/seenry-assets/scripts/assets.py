@@ -28,6 +28,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
@@ -48,6 +49,44 @@ def fetch(url, data=None, headers=None, limit=40_000_000):
     request = Request(url, data=data, headers={**UA, **(headers or {})})
     with urlopen(request, timeout=90) as response:
         return response.read(limit), response.headers.get('Content-Type', '')
+
+
+class Refused(Exception):
+    """A source that will not answer now. Asking again in a loop only makes it last longer."""
+
+    def __init__(self, source, reason, lasting=True):
+        super().__init__(f'{source} is not answering: {reason}.')
+        self.lasting = lasting
+
+
+def ask(url, source):
+    """One search request, with a refusal explained in words instead of a traceback."""
+    reasons = {401: 'it wants an account for a request this large', 403: 'it blocked this address for now',
+               429: 'too many requests came from this address'}
+    try:
+        body, _ = fetch(url)
+    except HTTPError as error:
+        error.close()
+        raise Refused(source, f'{reasons.get(error.code, "the service has a problem")} ({error.code})', error.code in reasons) from None
+    except (URLError, TimeoutError, OSError) as error:
+        raise Refused(source, f'no connection ({getattr(error, "reason", error)})') from None
+    try:
+        return json.loads(body)
+    except ValueError:
+        raise Refused(source, 'it sent a web page instead of results, usually a check for robots') from None
+
+
+NEXT_ROUTE = {
+    'Openverse': 'python3 assets.py art "<subject>" for public-domain paintings and drawings',
+    'The Met': 'python3 assets.py images "<one or two nouns>" for photographs',
+}
+
+
+def explain(error, source):
+    return (f'{error} Do not repeat the search in a loop; it may take a day to open again.\n'
+            'Take the next route instead: a picture the person supplied, the image tool of your host, '
+            f'{NEXT_ROUTE.get(source, "another source")}, or no picture at all. A page led by its type and the '
+            'working product looks better than a weak image.')
 
 
 def slug(text, size=48):
@@ -78,18 +117,32 @@ def ext_for(content_type, url):
     return '.jpg'
 
 
-def cmd_images(args):
-    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    params = {'q': args.query, 'license': args.license, 'page_size': min(args.count * 3, 40), 'mature': 'false'}
+def openverse(args):
+    """Search results, a page at a time. Openverse gives visitors without an account 20 per page at most."""
+    size = max(6, min(args.count * 3, 20))
+    params = {'q': args.query, 'license': args.license, 'page_size': size, 'mature': 'false'}
     if args.orientation:
         params['aspect_ratio'] = {'landscape': 'wide', 'portrait': 'tall', 'square': 'square'}[args.orientation]
     if args.category:
         params['category'] = args.category
-    data, _ = fetch(OPENVERSE + '?' + urlencode(params))
-    results = json.loads(data).get('results', [])
-    entries = []
-    for item in results:
-        if len(entries) >= args.count:
+    for page in range(1, 4):
+        found = ask(OPENVERSE + '?' + urlencode({**params, 'page': page}), 'Openverse')
+        results = found.get('results', [])
+        yield from results
+        if len(results) < size or page >= (found.get('page_count') or 1):
+            return
+
+
+def cmd_images(args):
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    entries, refused, results = [], None, openverse(args)
+    while len(entries) < args.count:
+        try:
+            item = next(results, None)
+        except Refused as error:
+            refused = error
+            break
+        if item is None:
             break
         if (item.get('width') or 0) < args.min_width:
             continue
@@ -113,8 +166,12 @@ def cmd_images(args):
             'notes': 'Verify the source page still shows this license before shipping.',
         })
         print(f"{name}  {item.get('width')}x{item.get('height')}  {license_code}  {item.get('foreign_landing_url')}")
+    if refused and not entries:
+        raise SystemExit(explain(refused, 'Openverse'))
     path = record(out, entries)
     print(f'{len(entries)} image(s) → {path}')
+    if refused:
+        print(f'{refused} Work with these.', file=sys.stderr)
     if not entries:
         print('Nothing usable. Openverse search is literal: use 1–2 concrete nouns ("vinyl", "portrait"), drop filters, '
               'lower --min-width, or allow attribution licenses with --license cc0,pdm,by.', file=sys.stderr)
@@ -246,41 +303,69 @@ MET = 'https://collectionapi.metmuseum.org/public/collection/v1.1'
 MET_OBJECTS = 'https://collectionapi.metmuseum.org/public/collection/v1/objects'
 
 
+def met(path):
+    """One answer from the museum. Nothing when only this one is missing; Refused when it has stopped answering."""
+    try:
+        return ask(path, 'The Met')
+    except Refused as error:
+        if error.lasting:
+            raise
+        return {}
+
+
+class Pictures:
+    """Downloads from the museum. Three failures in a row mean it has stopped serving them."""
+    failed = 0
+
+    def get(self, url):
+        try:
+            answer = fetch(url)
+        except Exception as error:
+            self.failed += 1
+            print(f'skip {url}: {error}', file=sys.stderr)
+            if self.failed == 3:
+                raise Refused('The Met', 'three pictures in a row did not arrive') from None
+            return None, ''
+        self.failed = 0
+        return answer
+
+
 def cmd_art(args):
     """Paintings, drawings and prints The Met has released as CC0: concept imagery without an image generator."""
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     params = {'q': args.query, 'hasImages': 'true', 'isPublicDomain': 'true', 'limit': min(args.count * 6, 60)}
     if args.medium:
         params['medium'] = args.medium
-    data, _ = fetch(MET + '/search?' + urlencode(params))
-    ids = json.loads(data).get('objectIDs') or []
-    entries = []
-    for oid in ids:
-        if len(entries) >= args.count:
-            break
-        try:
-            obj = json.loads(fetch(f'{MET_OBJECTS}/{oid}')[0])
-        except Exception as error:
-            print(f'skip {oid}: {error}', file=sys.stderr); continue
-        url = obj.get('primaryImage')
-        if not obj.get('isPublicDomain') or not url:
-            continue
-        try:
-            body, ctype = fetch(url)
-        except Exception as error:
-            print(f'skip {url}: {error}', file=sys.stderr); continue
-        name = f"{slug(obj.get('title') or args.query)}-{oid}{ext_for(ctype, url)}"
-        (out / name).write_bytes(body)
-        entries.append({
-            'file': name, 'kind': 'artwork', 'title': obj.get('title'), 'creator': obj.get('artistDisplayName') or None,
-            'date': obj.get('objectDate'), 'medium': obj.get('medium'), 'source_page': obj.get('objectURL'), 'source_file': url,
-            'provider': 'The Metropolitan Museum of Art Open Access', 'license': 'CC0 1.0',
-            'license_url': 'https://creativecommons.org/publicdomain/zero/1.0/', 'query': args.query, 'retrieved': now(),
-            'notes': 'Public domain; credit is optional but kind. Crop and treat it as part of the identity.',
-        })
-        print(f"{name}  {obj.get('artistDisplayName') or 'unknown'}, {obj.get('objectDate')}  {obj.get('objectURL')}")
+    entries, refused, pictures = [], None, Pictures()
+    try:
+        for oid in ask(MET + '/search?' + urlencode(params), 'The Met').get('objectIDs') or []:
+            if len(entries) >= args.count:
+                break
+            obj = met(f'{MET_OBJECTS}/{oid}')
+            url = obj.get('primaryImage')
+            if not obj.get('isPublicDomain') or not url:
+                continue
+            body, ctype = pictures.get(url)
+            if not body:
+                continue
+            name = f"{slug(obj.get('title') or args.query)}-{oid}{ext_for(ctype, url)}"
+            (out / name).write_bytes(body)
+            entries.append({
+                'file': name, 'kind': 'artwork', 'title': obj.get('title'), 'creator': obj.get('artistDisplayName') or None,
+                'date': obj.get('objectDate'), 'medium': obj.get('medium'), 'source_page': obj.get('objectURL'), 'source_file': url,
+                'provider': 'The Metropolitan Museum of Art Open Access', 'license': 'CC0 1.0',
+                'license_url': 'https://creativecommons.org/publicdomain/zero/1.0/', 'query': args.query, 'retrieved': now(),
+                'notes': 'Public domain; credit is optional but kind. Crop and treat it as part of the identity.',
+            })
+            print(f"{name}  {obj.get('artistDisplayName') or 'unknown'}, {obj.get('objectDate')}  {obj.get('objectURL')}")
+    except Refused as error:
+        refused = error
+        if not entries:
+            raise SystemExit(explain(refused, 'The Met')) from None
     path = record(out, entries)
     print(f'{len(entries)} artwork(s) → {path}')
+    if refused:
+        print(f'{refused} Work with these.', file=sys.stderr)
     if not entries:
         print('Nothing usable. Search is by keyword: try the subject and the medium ("hands fresco", "coins engraving").', file=sys.stderr)
 
@@ -322,64 +407,81 @@ def cmd_art_set(args):
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     subjects = [w for w in (args.subject or '').split() if w] or ['']
     want = args.count + 3  # a few extra, then drop the works that break the set's light and color
-    entries, per_artist, seen = [], {}, set()
-    for artist in style['artists']:
-        if len(entries) >= want:
-            break
-        for subject in subjects:
-            if len(entries) >= want or per_artist.get(artist, 0) >= args.per_artist:
-                break
-            for dept in style['departments']:
-                params = {'q': f'{artist} {subject}'.strip(), 'hasImages': 'true', 'isPublicDomain': 'true', 'departmentId': dept, 'limit': 12}
-                try:
-                    ids = json.loads(fetch(MET + '/search?' + urlencode(params))[0]).get('objectIDs') or []
-                except Exception:
-                    continue
-                for oid in ids:
-                    if oid in seen or len(entries) >= want or per_artist.get(artist, 0) >= args.per_artist:
-                        continue
-                    seen.add(oid)
-                    try:
-                        obj = json.loads(fetch(f'{MET_OBJECTS}/{oid}')[0])
-                    except Exception:
-                        continue
-                    name_ok = artist.lower().split()[-1] in (obj.get('artistDisplayName') or '').lower()
-                    kind_ok = (obj.get('classification') or '') in style['kinds'] or any(k.lower() in (obj.get('objectName') or '').lower() for k in style['kinds'])
-                    url = obj.get('primaryImage')
-                    if not (obj.get('isPublicDomain') and url and name_ok and kind_ok):
-                        continue
-                    try:
-                        body, ctype = fetch(url)
-                    except Exception:
-                        continue
-                    name = f"{args.style}-{slug(obj.get('title') or 'work', 32)}-{oid}.jpg"
-                    (out / name).write_bytes(body)
-                    trim_frame(out / name, args.max_side)
-                    per_artist[artist] = per_artist.get(artist, 0) + 1
-                    entries.append({
-                        'file': name, 'kind': 'artwork', 'style': args.style, 'title': obj.get('title'), 'creator': obj.get('artistDisplayName'),
-                        'date': obj.get('objectDate'), 'medium': obj.get('medium'), 'source_page': obj.get('objectURL'), 'source_file': url,
-                        'provider': 'The Metropolitan Museum of Art Open Access', 'license': 'CC0 1.0',
-                        'license_url': 'https://creativecommons.org/publicdomain/zero/1.0/', 'retrieved': now(),
-                        'notes': 'Frame trimmed. Credit the paintings in the footer.',
-                    })
-                    print(f"{name}  {obj.get('artistDisplayName')}, {obj.get('objectDate')}")
+    entries, per_artist, seen, refused, pictures = [], {}, set(), None, Pictures()
+
+    def full(artist):
+        return len(entries) >= want or per_artist.get(artist, 0) >= args.per_artist
+
+    def works():
+        for artist in style['artists']:
+            for subject in subjects:
+                for dept in style['departments']:
+                    if full(artist):
+                        break
+                    params = {'q': f'{artist} {subject}'.strip(), 'hasImages': 'true', 'isPublicDomain': 'true', 'departmentId': dept, 'limit': 12}
+                    for oid in met(MET + '/search?' + urlencode(params)).get('objectIDs') or []:
+                        if oid not in seen and not full(artist):
+                            seen.add(oid)
+                            yield artist, oid, met(f'{MET_OBJECTS}/{oid}')
+
     try:
-        from PIL import Image, ImageStat
-        def tone(e):
-            im = Image.open(out / e['file']).convert('HSV').resize((64, 64)); st = ImageStat.Stat(im)
-            return st.mean[2] / 255, st.mean[1] / 255
-        tones = {e['file']: tone(e) for e in entries}
-        med = lambda xs: sorted(xs)[len(xs) // 2]
-        mv, ms = med([t[0] for t in tones.values()]), med([t[1] for t in tones.values()])
-        entries.sort(key=lambda e: abs(tones[e['file']][0] - mv) * 2 + abs(tones[e['file']][1] - ms))
-        for e in entries[args.count:]:
-            (out / e['file']).unlink(missing_ok=True); print(f"dropped {e['file']} (breaks the set's light or color)")
-        entries = entries[:args.count]
-    except ImportError:
-        pass
+        for artist, oid, obj in works():
+            name_ok = artist.lower().split()[-1] in (obj.get('artistDisplayName') or '').lower()
+            kind_ok = (obj.get('classification') or '') in style['kinds'] or any(k.lower() in (obj.get('objectName') or '').lower() for k in style['kinds'])
+            url = obj.get('primaryImage')
+            if not (obj.get('isPublicDomain') and url and name_ok and kind_ok):
+                continue
+            body, _ = pictures.get(url)
+            if not body:
+                continue
+            name = f"{args.style}-{slug(obj.get('title') or 'work', 32)}-{oid}.jpg"
+            (out / name).write_bytes(body)
+            trim_frame(out / name, args.max_side)
+            per_artist[artist] = per_artist.get(artist, 0) + 1
+            entries.append({
+                'file': name, 'kind': 'artwork', 'style': args.style, 'title': obj.get('title'), 'creator': obj.get('artistDisplayName'),
+                'date': obj.get('objectDate'), 'medium': obj.get('medium'), 'source_page': obj.get('objectURL'), 'source_file': url,
+                'provider': 'The Metropolitan Museum of Art Open Access', 'license': 'CC0 1.0',
+                'license_url': 'https://creativecommons.org/publicdomain/zero/1.0/', 'retrieved': now(),
+                'notes': 'Frame trimmed. Credit the paintings in the footer.',
+            })
+            print(f"{name}  {obj.get('artistDisplayName')}, {obj.get('objectDate')}")
+    except Refused as error:
+        refused = error
+        if not entries:
+            raise SystemExit(explain(refused, 'The Met')) from None
+    if not entries:
+        print(f'Nothing found for "{args.subject}" in this style. Use one or two plain nouns, or leave --subject out.', file=sys.stderr)
+        return
+    if len(entries) > args.count:
+        entries = same_light(out, entries, args.count)
     path = record(out, entries)
     print(f"{len(entries)} {args.style} work(s) → {path}. Use: {style['use']}. Review them together (assets.py sheet --out {args.out}) and drop any that break the set.")
+    if refused:
+        print(f'{refused} Work with these.', file=sys.stderr)
+
+
+def same_light(out, entries, count):
+    """Keep the works closest to the set's own brightness and colour strength."""
+    try:
+        from PIL import Image, ImageStat
+    except ImportError:
+        return entries
+
+    def tone(entry):
+        stat = ImageStat.Stat(Image.open(out / entry['file']).convert('HSV').resize((64, 64)))
+        return stat.mean[2] / 255, stat.mean[1] / 255
+
+    def middle(values):
+        return sorted(values)[len(values) // 2]
+
+    tones = {e['file']: tone(e) for e in entries}
+    light, strength = middle([t[0] for t in tones.values()]), middle([t[1] for t in tones.values()])
+    ranked = sorted(entries, key=lambda e: abs(tones[e['file']][0] - light) * 2 + abs(tones[e['file']][1] - strength))
+    for entry in ranked[count:]:
+        (out / entry['file']).unlink(missing_ok=True)
+        print(f"dropped {entry['file']} (breaks the set's light or color)")
+    return ranked[:count]
 
 
 def main(argv=None):

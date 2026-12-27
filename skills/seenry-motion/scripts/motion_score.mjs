@@ -13,25 +13,30 @@
  *    scale-zero       error    an entrance from scale(0)
  *    reduced-motion   error    the page moves and never reads prefers-reduced-motion
  *    motion-doc       error    MOTION.md fails ../../seenry/scripts/motion_doc.mjs (only when that script is installed)
- *    layout-property  warning  animating width, height, top, left, margin, padding and the like
+ *    layout-property  warning  animating width, height, top, left, margin, padding and the like; a selection thumb,
+ *                              a meter or a split bar is one small box whose width is the message, so it passes
  *    hover-ungated    warning  :hover moves or scales something outside @media (hover: hover)
- *    infinite-loops   warning  more than one infinite animation
+ *    infinite-loops   warning  more than one infinite animation (spinners and loading placeholders do not count)
  *    keyboard         warning  --browser only: a key press started a movement of 100ms or more
  *
  *  Exit 0: no errors and the score is at or above --min. Exit 1: otherwise. Exit 2: bad arguments.
  *  It complements ../../seenry/scripts/motion_scan.mjs, which lints values against the starter tokens;
- *  this script decides by element type and needs no token file.
+ *  this script decides by element type and needs no token file. Unchanged lines of the shipped parts are not scored.
  */
 import {existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, extname, join, relative, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
+// The shipped parts live in the seenry skill. Without it, every line counts.
+const {isKitLine} = await import('../../seenry/scripts/kit_lines.mjs').catch(() => ({isKitLine: () => false}));
+
 /** Longest enter duration by element type, in ms. Outer bounds: the build values in SKILL.md sit inside them. */
 export const LIMITS = {
   press: 200, tooltip: 200, menu: 250, dialog: 300, sheet: 500, toast: 400, tabs: 300, accordion: 300,
-  toggle: 250, icon: 250, number: 600, reveal: 1200, ui: 300, scene: 1200,
+  toggle: 250, icon: 250, number: 600, meter: 600, flight: 1000, reveal: 1200, ui: 300, scene: 1200,
 };
 const TYPES = [
+  ['flight', /\bflight|\bfly(ing)?\b|travel|in-transit/i],
   ['tooltip', /tooltip|\btip\b/i],
   ['toast', /toast|snackbar|sonner|notif/i],
   ['sheet', /sheet|drawer|offcanvas/i],
@@ -40,6 +45,7 @@ const TYPES = [
   ['tabs', /\btab|indicator|segment|\bpill\b/i],
   ['accordion', /accordion|collaps|details|disclosure|expand/i],
   ['toggle', /toggle|switch|checkbox|\bcheck\b|radio|thumb|knob/i],
+  ['meter', /\bmeter|gauge|\bprogress|\bsplit-bar/i],
   ['number', /price|amount|digit|odometer|counter|\bcount\b|numeral/i],
   ['icon', /icon|chevron|caret|arrow/i],
   ['reveal', /reveal|hero|stagger|fade-?(in|up)|rise|intro|entrance|appear/i],
@@ -47,6 +53,9 @@ const TYPES = [
 ];
 const EXIT = /clos(e|ed|ing)\b|leav(e|ing)|exit|dismiss|hid(e|ing|den)|ending|\bout\b|:not\(\s*\[open\]|:not\(\s*:popover-open|data-state=["']?closed/i;
 const LAYOUT = /^(width|height|min-width|min-height|max-width|max-height|block-size|inline-size|top|left|right|bottom|inset(-[\w-]+)?|margin(-[\w-]+)?|padding(-[\w-]+)?|gap|flex-basis|font-size|line-height|border-width)$/;
+// One small box whose size is the message. Nothing around it moves.
+const SIZE_IS_THE_MESSAGE = /thumb|indicator|\bpill\b|segment|\bmeter|gauge|\bprogress|\bfill\b|\btrack\b/i, SIZE = /^(width|inline-size|height|block-size|left|inset-inline-start)$/;
+const LOADER = /spin|turn|load|skeleton|shimmer|breathe|busy|pending/i;
 const ACCORDION_OK = /^(height|block-size|max-height|grid-template-rows)$/;
 const MOVES = /^(transform|translate|scale|rotate|opacity|clip-path|filter|width|height|block-size|inline-size|max-height|top|left|right|bottom|grid-template-rows|margin(-[\w-]+)?|inset(-[\w-]+)?)$/;
 const EXT = new Set(['.css', '.scss', '.html', '.htm', '.js', '.mjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.astro']);
@@ -192,15 +201,16 @@ export function scoreMotion(target) {
   const files = collect(target), root = statSync(target).isDirectory() ? resolve(target) : dirname(resolve(target));
   const findings = [], parsed = [], vars = {}, keyframes = {};
   let motion = false, reduced = false;
-  const seen = new Set();
+  const seen = new Set(), source = new Map();
   const add = (level, rule, file, line, selector, measured, allowed, why) => {
     const key = [rule, file, line, selector, measured].join('|');
-    if (seen.has(key)) return;
+    if (seen.has(key) || (line && isKitLine(source.get(file)?.[line - 1] ?? ''))) return;
     seen.add(key); findings.push({rule, level, file: relative(root, file) || file, line, selector, measured, allowed, why});
   };
 
   for (const file of files) {
     const text = readFileSync(file, 'utf8'), parts = chunks(file, text);
+    source.set(file, text.split('\n'));
     if (/prefers-reduced-motion|useReducedMotion|reducedMotion|motion-reduce:|motion-safe:/.test(text)) reduced = true;
     const sheets = parts.css.map((c) => parseCss(c.text, c.line));
     for (const s of sheets) { Object.assign(vars, s.vars); for (const [k, v] of Object.entries(s.keyframes)) keyframes[k] = {...v, file}; }
@@ -232,7 +242,7 @@ export function scoreMotion(target) {
         if (reducedBlock) continue;
         if (it.duration != null && it.duration > 20) motion = true;
         if (it.property === 'all') add('error', 'transition-all', file, it.line, sel, 'all', 'named properties (transform, opacity)', 'every changed property animates, layout included');
-        else if (it.property && LAYOUT.test(it.property) && !(type === 'accordion' && ACCORDION_OK.test(it.property)) && it.duration !== 0) add('warning', 'layout-property', file, it.line, sel, it.property, 'transform, opacity, clip-path or filter', 'layout runs on every frame');
+        else if (it.property && LAYOUT.test(it.property) && !(type === 'accordion' && ACCORDION_OK.test(it.property)) && !(SIZE_IS_THE_MESSAGE.test(sel) && SIZE.test(it.property)) && it.duration !== 0) add('warning', 'layout-property', file, it.line, sel, it.property, 'transform, opacity, clip-path or filter', 'layout runs on every frame');
         if (it.duration != null && it.duration > LIMITS[type] && it.property !== 'display' && it.property !== 'overlay' && it.easing !== 'linear') add('error', 'duration', file, it.line, sel, `${it.duration}ms`, `at most ${LIMITS[type]}ms (${type})`, 'longer reads as slow');
         const slow = it.easing && isEaseIn(it.easing);
         if (slow && !exit) add('error', 'ease-in', file, it.line, sel, slow, 'cubic-bezier(0.16, 1, 0.3, 1)', 'it starts slowly, at the moment the person is watching');
@@ -241,7 +251,7 @@ export function scoreMotion(target) {
         if (reducedBlock || !a.name && a.duration == null) continue;
         if (a.name === 'none') continue;
         motion = true;
-        if (a.infinite) { if (!loops.has(a.name ?? sel)) loops.set(a.name ?? sel, {file, line: a.line, sel}); }
+        if (a.infinite) { if (!LOADER.test(`${a.name} ${sel}`) && !loops.has(a.name ?? sel)) loops.set(a.name ?? sel, {file, line: a.line, sel}); }
         else if (!scrollDriven && a.duration != null) { const limit = type === 'ui' ? LIMITS.scene : LIMITS[type]; if (a.duration > limit) add('error', 'duration', file, a.line, sel, `${a.duration}ms`, `at most ${limit}ms (${type === 'ui' ? 'scene' : type})`, 'longer reads as slow'); }
         const slow = a.easing && isEaseIn(a.easing);
         if (slow && !exit && !a.infinite) add('error', 'ease-in', file, a.line, sel, slow, 'cubic-bezier(0.16, 1, 0.3, 1)', 'it starts slowly, at the moment the person is watching');
@@ -280,7 +290,7 @@ export function scoreMotion(target) {
         if (dur && !forever) { const limit = type === 'ui' ? LIMITS.scene : LIMITS[type]; if (Number(dur[1]) > limit) add('error', 'duration', file, at(m.index), '.animate()', `${Number(dur[1])}ms`, `at most ${limit}ms (${type === 'ui' ? 'scene' : type})`, 'longer reads as slow'); }
         if (ease && isEaseIn(ease[1]) && !EXIT.test(near(m.index))) add('error', 'ease-in', file, at(m.index), '.animate()', isEaseIn(ease[1]), 'cubic-bezier(0.16, 1, 0.3, 1)', 'it starts slowly, at the moment the person is watching');
         if (/scale\(\s*0\s*\)|scale\s*:\s*\[?\s*['"`]?0['"`]?\s*[,\]]/.test(args)) add('error', 'scale-zero', file, at(m.index), '.animate()', 'scale(0)', 'scale 0.96 with opacity 0', 'nothing appears from nothing');
-        if (forever) { const key = `animate@${file}:${at(m.index)}`; loops.set(key, {file, line: at(m.index), sel: '.animate()'}); }
+        if (forever && !LOADER.test(near(m.index)) && !isKitLine(source.get(file)[at(m.index) - 1] ?? '')) { const key = `animate@${file}:${at(m.index)}`; loops.set(key, {file, line: at(m.index), sel: '.animate()'}); }
       }
       for (const m of js.matchAll(/\btransition\s*[:=]\s*(['"`])((?:(?!\1)[^\n])*\d(?:ms|s)\b(?:(?!\1)[^\n])*)\1/g)) {
         motion = true;

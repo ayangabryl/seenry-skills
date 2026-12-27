@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/** Local measurement and Studio Craft Telemetry for any localhost URL (framework-agnostic).
+/** Local measurement and Studio Craft Telemetry for any localhost URL or built HTML file (framework-agnostic).
  *  Local project only. No uploads.
  *
- *  node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark]
+ *  node measure.mjs <local-url | file.html> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark]
  *                   [--outcomes checks.json] [--out .seenry/review] [--playwright /path/to/playwright/index.mjs] [--json]
  *
  *  Computes real WCAG 2.1 contrast ratios (with ancestor alpha compositing), keyboard Tab
@@ -17,10 +17,10 @@ import {measureLargeText} from './text-fit.mjs';
 import {measureScrollbar} from './scrollbar.mjs';
 import {measurePhotoText, validatePhotoText} from './photo-text.mjs';
 import {probeMotion, validateMotion} from './motion-probe.mjs';
-import {createRequire} from 'node:module';
-import {realpathSync} from 'node:fs';
+import {loadPlaywright, openBrowser} from './browser.mjs';
+import {existsSync, realpathSync} from 'node:fs';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
-import {resolve, join} from 'node:path';
+import {dirname, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 export const BUZZWORD_LIST = [
@@ -40,18 +40,7 @@ export const BUZZWORD_LIST = [
 
 export const DEFAULT_BLUE_HEX = ['#3b82f6', '#2563eb', '#2b62e3', '#6366f1', '#4f46e5', '#1d4ed8'];
 
-export async function loadPlaywright(explicitPath) {
-  const explicit = explicitPath || process.env.SEENRY_PLAYWRIGHT;
-  if (explicit) return import(pathToFileURL(resolve(explicit)).href);
-  for (const base of [process.cwd(), resolve(process.cwd(), '..')]) {
-    try {
-      const req = createRequire(join(base, 'package.json'));
-      return import(pathToFileURL(req.resolve('playwright')).href);
-    } catch {}
-  }
-  try { return await import('playwright'); } catch {}
-  throw new Error('Playwright not found. Install it in the project or pass --playwright / SEENRY_PLAYWRIGHT.');
-}
+export {loadPlaywright};
 
 /** Runs inside the browser via page.evaluate(collectStudioTelemetry, opts). Must stay 100% self-contained. */
 export function collectStudioTelemetry(opts = {}) {
@@ -60,6 +49,8 @@ export function collectStudioTelemetry(opts = {}) {
     : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const vw = window.innerWidth, vh = window.innerHeight;
+  // A classic scrollbar takes its width out of the page. Edges and overflow are judged on what the page can fill.
+  const pageW = document.documentElement.clientWidth || vw;
   const paintCanvas = document.createElement('canvas');
   paintCanvas.width = paintCanvas.height = 1;
   const pctx = paintCanvas.getContext('2d', {willReadFrequently: true});
@@ -269,10 +260,13 @@ export function collectStudioTelemetry(opts = {}) {
   // 1. Core mechanical metrics (backwards-compatible with design_review)
   const checkEls = [...document.querySelectorAll('button,a[href],input,select,h1,h2,h3,p')]
     .filter((e) => e.getClientRects().length && isVis(e) && !isOffscreenOverlay(e));
-  const clipped = checkEls.filter((e) => {
+  // An ellipsis is a decision about a long name. Text cut off without one is a fault.
+  const clippedEls = checkEls.filter((e) => {
     if (e.closest('[role=dialog],[aria-modal=true],dialog,.drawer,.modal') && hasPointerEventsNone(e)) return false;
-    return e.clientWidth > 2 && e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX);
-  }).length;
+    const cs = getComputedStyle(e);
+    return e.clientWidth > 2 && e.scrollWidth > e.clientWidth + 1 && ['hidden', 'clip'].includes(cs.overflowX) && cs.textOverflow !== 'ellipsis';
+  });
+  const clipped = clippedEls.length;
   const controlBoxes = checkEls
     .filter((e) => e.matches('button,input,select') && !hasPointerEventsNone(e))
     .slice(0, 150)
@@ -301,16 +295,29 @@ export function collectStudioTelemetry(opts = {}) {
   }).length;
   const brokenImage = [...document.images].some(i => isVis(i) && i.complete && i.naturalWidth === 0 &&
     (i.currentSrc || i.getAttribute('src') || i.getAttribute('srcset')));
-  const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - vw));
+  const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - pageW));
 
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
   const contrastIssues = [];
+  // A sliding thumb or a wash can sit behind a label as its sibling. The colour under the letters is that element's.
+  const paintedBehind = (el) => {
+    const r = el.getBoundingClientRect();
+    for (let host = el.parentElement, hops = 0; host && hops < 3; host = host.parentElement, hops++) {
+      for (const sib of host.children) {
+        if (sib === el || sib.contains(el) || (sib.textContent || '').trim()) continue;
+        const cs = getComputedStyle(sib), b = sib.getBoundingClientRect(), c = toRGBA(cs.backgroundColor);
+        if (cs.position !== 'absolute' || c[3] < 0.95 || Number(cs.opacity) < 0.95) continue;
+        if (b.left <= r.left + 2 && b.right >= r.right - 2 && b.top <= r.top + 2 && b.bottom >= r.bottom - 2) return c;
+      }
+    }
+    return null;
+  };
   let photoTextCandidates = 0;
   for (const el of textNodes) {
     if (isReticleOverlay(el)) continue;
     const text = ownText(el);
     if (text.length < 2) continue;
-    if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],del,s')) continue;
+    if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],[aria-busy="true"],del,s')) continue;
     const cs = getComputedStyle(el);
     const size = parseFloat(cs.fontSize) || 16;
     const weight = parseInt(cs.fontWeight, 10) || 400;
@@ -341,6 +348,10 @@ export function collectStudioTelemetry(opts = {}) {
     } else {
       const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], bg);
       ratio = contrastRatio(effFg, bg);
+    }
+    if (ratio < minRatio - 0.05) {
+      const behind = paintedBehind(el);
+      if (behind) ratio = contrastRatio(compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], behind), behind);
     }
     if (ratio < minRatio - 0.05) {
       contrastIssues.push(`${ratio.toFixed(2)}:1 (needs ${minRatio}:1) ${shortLabel(el)}`);
@@ -768,7 +779,10 @@ export function collectStudioTelemetry(opts = {}) {
   // Count painted words and numbers, not inherited styles on wrappers, icon
   // glyphs, closed menus or the range of weights declared by a variable font.
   // aria-hidden duplicates can still be visible (a price or a row number).
-  const weights = new Set();
+  const weights = new Set(), interfaceFamilies = new Set();
+  // A product shown inside a page keeps its own scale, so the two are counted apart (the audit does the same).
+  const pageSizes = new Set(), productSizes = new Set();
+  let smallTextCount = 0;
   let subtitleDashCount = 0;
   let glyphIconCount = 0;
   // Inspect action text only. Leave dimensions, keyboard hints, prices,
@@ -815,6 +829,15 @@ export function collectStudioTelemetry(opts = {}) {
       const axis = cs.fontVariationSettings?.match(/["']wght["']\s+(\d+(?:\.\d+)?)/);
       const weight = Number(axis?.[1] ?? cs.fontWeight);
       if (Number.isFinite(weight) && weight > 0) weights.add(weight);
+      (el.closest('.frame,.piece,.phone,[data-scale]') ? productSizes : pageSizes).add(Math.round(parseFloat(cs.fontSize) * 10) / 10);
+      // First declared family only. A loaded font may serve a single glyph
+      // or a code sample. No family names are needed in this observation.
+      if (!el.closest('pre,code,kbd,samp')) {
+        const family = cs.fontFamily.match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
+        const name = (family?.[1] || family?.[2] || family?.[3] || '').trim().toLowerCase();
+        if (name) interfaceFamilies.add(name);
+        if (parseFloat(cs.fontSize) < 12) smallTextCount++;
+      }
     }
     if (!(subtitle || el.matches(labelSelector)) || el.closest('blockquote,q,pre,code,samp,kbd') || el.querySelector('q,code,kbd,samp')) continue;
     const text = el.innerText?.trim();
@@ -2733,9 +2756,21 @@ export function collectStudioTelemetry(opts = {}) {
     if (el.tagName === 'A' && el.closest('p, li, dd, blockquote, figcaption, small, address') && !el.closest('nav, header, [role="tablist"]')) return false;
     return true;
   });
+  // An invisible ::before or ::after that reaches past the control is part of what a finger can hit.
+  const reach = (el, r) => {
+    let w = r.width, h = r.height;
+    for (const part of ['::before', '::after']) {
+      const cs = getComputedStyle(el, part);
+      if (cs.content === 'none' || cs.position !== 'absolute' || cs.pointerEvents === 'none') continue;
+      const [top, right, bottom, left] = [cs.top, cs.right, cs.bottom, cs.left].map(parseFloat);
+      if ([left, right].every(Number.isFinite)) w = Math.max(w, r.width - left - right);
+      if ([top, bottom].every(Number.isFinite)) h = Math.max(h, r.height - top - bottom);
+    }
+    return [w, h];
+  };
   for (const el of interactiveMobileEls) {
     const r = el.getBoundingClientRect();
-    let wPx = r.width, hPx = r.height;
+    let [wPx, hPx] = reach(el, r);
     if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
       const lbl = el.closest('label') || (el.labels && el.labels[0]);
       if (lbl && isVis(lbl)) {
@@ -3095,9 +3130,9 @@ export function collectStudioTelemetry(opts = {}) {
   let boxedPhotoUnderHeaderTrap = false;
   if (primaryHeroMedia) {
     const {el, r} = primaryHeroMedia;
-    const widthSpan = Math.min(1, r.width / Math.max(1, vw));
+    const widthSpan = Math.min(1, r.width / Math.max(1, pageW));
     const touchesLeft = r.left <= 4;
-    const touchesRight = (vw - r.right) <= 4;
+    const touchesRight = (pageW - r.right) <= 4;
     const elCs = getComputedStyle(el);
     const parentEl = el.parentElement;
     const parentCs = parentEl ? getComputedStyle(parentEl) : null;
@@ -3121,7 +3156,7 @@ export function collectStudioTelemetry(opts = {}) {
         ? hBgRaw
         : (!['fixed', 'absolute'].includes(hCs.position) ? resolveEffectiveBg(topHeader).bg : [0, 0, 0, 0]);
       const hasOpaqueHeaderAbove = hBgEff[3] >= 0.85 && hRect.height >= 44 && r.top >= hRect.bottom - 4;
-      const insetBothSides = r.left >= 24 && (vw - r.right) >= 24;
+      const insetBothSides = r.left >= 24 && (pageW - r.right) >= 24;
       const belowFoldH1 = !!(foldH1 && r.top >= foldH1.getBoundingClientRect().bottom - 4);
       const roundedOrBoxed = rad >= 8 || hasAll4Borders(elCs) || (parentMatchesWidth && parentCs ? hasAll4Borders(parentCs) : false);
       if (hasOpaqueHeaderAbove && insetBothSides && heroBleedRatio < 0.85 && (roundedOrBoxed || belowFoldH1)) {
@@ -3570,6 +3605,9 @@ export function collectStudioTelemetry(opts = {}) {
       responsiveAdapted: hasResponsiveMediaRules,
     },
     typography: {
+      interfaceFamilyCount: interfaceFamilies.size,
+      smallTextCount,
+      distinctSizesCount: Math.max(pageSizes.size, productSizes.size),
       distinctWeightsCount: weightsUsed.length,
       weightsUsed: weightsUsed.slice(0, 16),
       h1Size,
@@ -3742,6 +3780,7 @@ export function collectStudioTelemetry(opts = {}) {
       archetype: docArchetype || (appSurface ? 'dashboard' : 'landing'),
       dashboardMarketingHero,
       contrastIssues: contrastIssues.slice(0, 12),
+      clippedExamples: clippedEls.slice(0, 6).map(shortLabel),
       defaultBlueHits,
       purpleGradients: purpleGradients.slice(0, 6),
       gradientEls: gradientEls.slice(0, 6),
@@ -4022,7 +4061,7 @@ export async function probeArchetype(page, archetype = '') {
   } else if (detected === 'mobile-app') {
     checks.push(await tryClick('bottom-tab-switch', ['[data-tab-bar] button', '[data-tab-bar] a', '.tab-bar button', '.tab-bar a', '.capsule-tabs button', '[role="tablist"] [role="tab"]']));
     checks.push(await tryClick('detent-sheet-open', ['[data-sheet-open]', 'button:has-text("Boarding")', 'button:has-text("Details")', 'button:has-text("Add Stop")', 'button:has-text("Edit")', '[data-primary-cta]', 'button[aria-expanded]']));
-    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
     checks.push({name: 'mobile-no-overflow', tested: true, changed: noOverflow});
   } else if (detected === 'ecommerce') {
     checks.push(await tryClick('variant-swatch', ['[data-variant]', '[data-finish]', '[role="radio"]', 'button[aria-pressed]', '[role="tab"]']));
@@ -4169,12 +4208,7 @@ export async function measureUrl({
   let browser = sharedBrowser;
   let ownBrowser = false;
   if (!browser) {
-    const mod = await loadPlaywright(playwright);
-    const chromium = mod.chromium || mod.default?.chromium;
-    const launchOpts = process.env.SEENRY_CHROME_PATH
-      ? {executablePath: process.env.SEENRY_CHROME_PATH}
-      : (process.env.SEENRY_CHROME ? {channel: 'chrome'} : {});
-    browser = await chromium.launch({headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], ...launchOpts});
+    browser = await openBrowser(await loadPlaywright(playwright), 'chromium', {ignoreDefaultArgs: ['--hide-scrollbars'], ...(process.env.SEENRY_CHROME ? {channel: 'chrome'} : {})});
     ownBrowser = true;
   }
   if (screenshots) await mkdir(dir, {recursive: true});
@@ -4221,6 +4255,12 @@ export async function measureUrl({
 
         if (_diagnostics.contrastIssues.length) {
           console.error(`Contrast failures at ${width}px (${theme}) (keep private):`, _diagnostics.contrastIssues);
+        }
+        if (_diagnostics.clippedExamples?.length) {
+          console.error(`Text cut off at ${width}px (${theme}) (keep private):`, _diagnostics.clippedExamples);
+        }
+        if (width <= 480 && _diagnostics.touchTargetFailureExamples?.length) {
+          console.error(`Touch targets under 44px at ${width}px (${theme}) (keep private):`, _diagnostics.touchTargetFailureExamples);
         }
         if (kb.issues.length) {
           console.error(`Keyboard issues at ${width}px (${theme}) (keep private):`, kb.issues);
@@ -4318,6 +4358,23 @@ export async function measureUrl({
   return renders;
 }
 
+/** Serve one folder on this machine only, so a built file can be measured without starting a development server. */
+export async function serveFolder(root) {
+  const {createServer} = await import('node:http'), {extname} = await import('node:path');
+  const TYPES = {'.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.webm': 'video/webm'};
+  const base = realpathSync(root);
+  const server = createServer(async (req, res) => {
+    try {
+      const wanted = realpathSync(join(base, decodeURIComponent(new URL(req.url, 'http://localhost').pathname)));
+      if (wanted !== base && !wanted.startsWith(base + sep)) throw new Error('outside');
+      const body = await readFile(wanted);
+      res.writeHead(200, {'content-type': TYPES[extname(wanted).toLowerCase()] || 'application/octet-stream'}); res.end(body);
+    } catch { res.writeHead(404); res.end('Not found'); }
+  });
+  await new Promise((done, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', done); });
+  return {origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => { server.closeAllConnections?.(); server.close(done); })};
+}
+
 const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
 const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1]);
 if (isMain) {
@@ -4326,14 +4383,20 @@ if (isMain) {
   const valued = new Set(['--outcomes', '--widths', '--themes', '--out', '--playwright', '--archetype', '--lineage']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!positional[0]) {
-    console.error('Usage: node measure.mjs <local-url> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--lineage id] [--probe] [--out dir] [--playwright path]');
+    console.error('Usage: node measure.mjs <local-url | file.html> [expected.json] [--widths 390,1024,1440] [--themes light|light,dark] [--archetype id] [--lineage id] [--probe] [--out dir] [--playwright path]');
     process.exit(2);
   }
   const expected = positional[1] ? JSON.parse(await readFile(positional[1], 'utf8')) : null;
   const widths = flag('widths', '320,390,1440').split(',').map(Number).filter(Boolean);
   const themes = flag('themes', args.includes('--dark') ? 'light,dark' : 'light').split(',').map((s) => s.trim()).filter(Boolean);
+  const isFile = !/^https?:/i.test(positional[0]);
+  const page = isFile ? (positional[0].startsWith('file:') ? fileURLToPath(positional[0]) : resolve(positional[0])) : null;
+  if (page && !existsSync(page)) { console.error(`No file at ${page}. Pass a local URL or an HTML file.`); process.exit(2); }
+  // A page may load ../styles.css: serve from the highest folder it reaches, so nothing is measured unstyled.
+  const climb = page ? Math.min(3, Math.max(0, ...[...(await readFile(page, 'utf8')).matchAll(/(?:href|src)\s*=\s*["']?((?:\.\.\/)+)/gi)].map((m) => m[1].length / 3))) : 0;
+  const folder = page ? resolve(dirname(page), ...Array(climb).fill('..')) : null, served = page ? await serveFolder(folder) : null;
   const renders = await measureUrl({
-    url: positional[0],
+    url: served ? `${served.origin}/${relative(folder, page).split(sep).map(encodeURIComponent).join('/')}` : positional[0],
     expected,
     widths,
     themes,
@@ -4344,7 +4407,7 @@ if (isMain) {
     lineage: flag('lineage', ''),
     probe: args.includes('--probe'),
     outcomes: flag('outcomes') ? JSON.parse(await readFile(flag('outcomes'), 'utf8')) : {},
-  });
+  }).finally(() => served?.close());
   if (args.includes('--json')) {
     console.log(JSON.stringify({renders}, null, 2));
   } else {

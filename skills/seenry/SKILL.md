@@ -4,38 +4,40 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.4.0"
+  version: "10.5.0"
 ---
 
 # Seenry
 
-Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested or rules require it. Run without setup questions.
+Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested. Skip setup questions.
 
-Worked example: [Waterline](assets/examples/waterline/README.md). Copy its discipline, never the page.
+**Read little, build early.** `node scripts/start.mjs "<brief>"` names the one [playbook](references/mechanics/index.md) for this page and its moment. Read that, [moments](references/moments.md) and [base](references/base.md), then build. Open other guides only when a step needs them.
 
-## The loop: taste, idea, one build, one check, one repair
+## The loop
 
-1. **Taste first.** Read the brief, components, tokens and states. Call `design_direction` once with public terms ([routing](references/mcp-routing.md)). Apply saved preferences where relevant.
-2. **Inspect before choosing.** Open up to three relevant captures full size, loved ones first. Check subject, task, state, missing media and crop. Keep one useful decision from each. A rating or AI note proves nothing. Skip weak matches, even if none remain. [Reference guide](references/level-bar.md).
-3. **Decide before styling.** Read the task and `interaction` from `design_direction` or `node scripts/start.mjs "<brief>"`. Compare two arrangements with real content. Carry one idea through the opening and next action. Compare unbranded layouts across briefs. Replace recycled motifs.
-4. **Build once.** Preserve project components. Plan what changes, what stays selected and where focus returns. Keep actions usable during motion. Test the longest label in the open panel at twice the text size. Check color on the real crop. Hide illustrations and keep only useful or distinctive ones.
-5. **Check once.** Render 320px, 390px and 1440px in supported themes. Verify fonts in the delivered format. Test keyboard, selection, destination, interruption and recovery. Compare shared navigation across short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Audit portable HTML in Chromium and WebKit with `scripts/audit_page.mjs`. Disclose gaps.
-6. **Repair once.** Fix demonstrated faults, rerun affected checks, disclose gaps. Never rebuild to improve a grade.
+1. **Understand the job.** Read the brief, project, tokens and real content. Call `design_direction` with [public terms](references/mcp-routing.md). What the person says now beats their saved preferences.
+2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing. Without Seenry, open the real products the playbook names.
+3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Only this product has it.
+4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
+5. **Build the whole product.** Give it its real frame, a view behind every link and a believable day of data. Spend your effort on the moment and its [key components](references/components.md). A page that sells software shows it working. Real data decides a drawing's lines.
+6. **Compare and refine.** Put 2× crops beside the reference, or the playbook's table. Fix the weakest thing first and retest, at most three times. Keep the better version.
+7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
-**Optional study.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and [playbooks](references/mechanics/index.md) are examples. Use `start.mjs --studio` only when exploring styles. Treat `detect.mjs` findings as prompts to inspect.
+A small edit needs steps 1, 6 and 7 on the affected part.
 
-**Thin brief?** State useful assumptions. Label provisional copy and [avoid invented brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`). Never fabricate proof or claims.
+**Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
+
+**Thin brief?** State assumptions, [avoid generated-sounding brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`) and never fabricate proof.
 
 ## Practical checks ([UX Science](references/ux-science.md))
 
-- Use consistent SVG icons on web controls. Avoid emoji and typed symbols.
-- Enlarge long labels. Check contrast, hit areas and persistent labels. Tab through fields and errors. Keep one focus indicator, including after arrow keys. Test clear separately.
-- Check empty, loading, error and reduced-motion states. [Test the decision](references/ux-science.md#test-the-decision-before-styling). Never infer conversion from a mockup.
-- [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface). Try inline editing before a dialog. Avoid detail-to-edit dialog chains. Compare an anchored menu on desktop with a bottom sheet for grouped phone filters. Check Back, focus, stable targets and reload. Keep private values out of links.
-- Compare rendered type roles across screens, controls and dialogs. Reuse project styles. Start new work with regular and emphasis.
-- Read new subtitles aloud. Use a direct sentence. Skip em dashes and lines beside labels. Preserve supplied wording. Hide section dividers and keep only those needed to scan, group or show state. Check [type and separators](references/outcome-checks.md#type-and-separators) before handoff.
+- **One family, two weights, one short scale.** Preserve brand tokens. Test long labels and numbers. Quiet every accent but the one that matters.
+- **Every state.** Empty, loading, error, selected, reduced motion. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
+- **Act in place.** [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface): edit in the row before opening a dialog, and never open a dialog from a dialog. Check Back, focus and reload. Keep private values out of links.
+- **Reachable.** Visible labels, contrast, hit areas and one focus indicator, also after arrow keys. SVG icons from one set, never emoji or typed symbols.
+- **Plain words.** Read new subtitles aloud. Skip em dashes and lines beside labels. Preserve supplied wording. Check [type and separators](references/outcome-checks.md#type-and-separators).
 
-## Route & 14 Surgical Steering Verbs
+## Routing
 
 | Request / verb | Do |
 | --- | --- |
@@ -49,7 +51,7 @@ Worked example: [Waterline](assets/examples/waterline/README.md). Copy its disci
 
 ## Options mode (only when alternatives are requested)
 
-First sketches are on the canvas within 5 minutes; no step loops more than twice. Prefer Canvas v2 MCP (`seenry-canvas`); else `<canvas>` is `node ../seenry-canvas/scripts/canvas.mjs`, `<image>` is `node scripts/image.mjs`.
+First sketches are on the canvas within 5 minutes; no step loops more than twice. Prefer Canvas v2 MCP (`seenry-canvas`). Else `<canvas>` is `node ../seenry-canvas/scripts/canvas.mjs`, `<image>` is `node scripts/image.mjs`.
 
 | # | Do | Run | Leaves |
 | --- | --- | --- | --- |
@@ -61,7 +63,7 @@ First sketches are on the canvas within 5 minutes; no step loops more than twice
 | 6 | **Pick.** Show side by side; never pick for a present person | `<canvas> open`, `<canvas> wait`, `<canvas> round "<pick>"` | Approved sketch |
 | 7 | **Extend.** Extend pick only (in project code if present) | `<canvas> verify` (canvas only) | Full page |
 | 8 | **Build.** Match pick in [stack](references/stack.md); write `MOTION.md` | `<canvas> compare <sketch> <url>` | Page, `MOTION.md` |
-| 9 | **Check.** Fix blockers, recheck once | `node scripts/check.mjs <page> --brief .seenry/brief.md` | Check output |
+| 9 | **Check.** Recheck affected states | `node scripts/check.mjs <page> --brief .seenry/brief.md` | Check output |
 
 Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teardown, pair judge & critic ([execution bar](references/execution-bar.md)). Unattended: `verify`, `round --unattended`.
 
@@ -70,10 +72,10 @@ Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teard
 1. **Order of say.** Current request, accessibility and the existing project; then this person's taste; then references.
 2. **Carry the same hierarchy and visual decisions through all states.**
 3. **The product determines the design.** Copy a layout only when asked.
-4. **Show the real thing.** Media that belongs to this product, never filler canvas, fake OS chrome or icon boxes.
-5. **Restraint.** Shallow nesting, few radii, shadows only when something floats, zero `data-seenry-*`.
-6. **Human voice, true proof.** No buzzwords, fake scarcity, invented customers or decorative coordinates. Mark fiction.
-7. **Everything works.** Wire or delete every control, link and state.
+4. **Show the real thing.** The working product or media that belongs to it, never filler canvas, mockups or fake window buttons.
+5. **Show relationships.** Use layers for parent, child and selection. Align nested curves and preserve contrast. Remove wrappers without a job. Zero `data-seenry-*`.
+6. **Human voice, true proof.** No buzzwords, fake scarcity or invented endorsements. Write the screen as if it shipped. List what you invented in the report.
+7. **Everything works.** Wire or delete every control, link and state. No dead rail items.
 8. **Patch, never regenerate** approved screens.
 9. Check [common mistakes](references/bans.md) against the brief and project.
 10. **Trust pixels, never self-score.**
@@ -95,7 +97,7 @@ Companions: [companions](references/companions.md).
 ## Report
 
 ```
-Idea:        the task and the decision that shaped the result
+Idea:        what only this product could show and how to inspect it
 Taste used:  which saved choices or loves led, or "none saved"
 Held to:     references opened + the decision taken from each
 Checked:     what was rendered and run
@@ -107,9 +109,8 @@ Assumed:     invented facts, copy or media to replace
 
 | Need | Read |
 | --- | --- |
-| Optional study | [Top 10 Studios](references/top10-studios.md), [Studio DNA](references/studio-dna.md) |
-| Playbooks & Dials | [CRM](references/mechanics/crm.md), [Marketing](references/mechanics/marketing.md), [Dials & verbs](references/dials-and-verbs.md) |
-| UX Science & Bans | [UX Science](references/ux-science.md), [bans](references/bans.md), [design practices](references/design-practices.md) |
+| Example | [Waterline](assets/examples/waterline/README.md). Never copy the page |
+| Optional study | [Studios](references/top10-studios.md), [DNA](references/studio-dna.md), [practices](references/design-practices.md) |
 | MCP, research & styles | [MCP routing](references/mcp-routing.md), [research](references/research.md), `start.mjs --style <slug>`, [styles](references/styles/index.json) |
 | Type, color & benchmarks | [look](references/look.md), [benchmarks](references/benchmarks.md) |
 | Specs, imagery & stack | [screens](references/screens.md), [execution bar](references/execution-bar.md), [imagery](references/imagery.md), [image composition](references/image-composition.md), [stack](references/stack.md), [building](references/building.md), [replication](references/replication.md), [surfaces](references/surfaces.md), [sheet](references/sheet.md) |

@@ -4,7 +4,7 @@ description: "Reviews one screen, component or UI diff and returns ranked findin
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.4.0"
+  version: "10.5.0"
 ---
 
 # Seenry Review
@@ -19,9 +19,9 @@ If you built the surface yourself, say so and treat the verdict as self-review. 
 | --- | --- | --- |
 | One screen, component or diff | A ranked findings report, each finding with a fix | Fix the findings, then `seenry-break`; a whole app goes to `seenry-audit` |
 
-## Evidence, not taste
+## Evidence for each finding
 
-Report what you can show: a measurement, a screenshot, a failing check, a rule with a number. A density, radius or voice you would have chosen differently is not a finding when the project chose it deliberately and applies it consistently. Press hard on the triggers below; stay quiet on preference. A short review from a real inspection beats a long one padded to look thorough, and "no actionable findings" is a valid result.
+Compare [component crops](../seenry/references/components.md) and real-size screens. Identify up to three consequential details to refine. Report all functional blockers. Separate missing product evidence from mechanical faults. Show a measurement, screenshot or failing check. Respect deliberate project choices. A short review with no actionable findings is valid.
 
 **High on sight** (never averaged down because the surface is minor):
 - an interactive control with no accessible name, no visible focus, or no keyboard path

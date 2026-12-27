@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spyhole, the kiln from home</title>
+<meta name="description" content="Spyhole shows a shared kiln as it fires, calls when it stalls and tells everyone when their pots are out.">
+<!-- A public page whose picture is drawn from its data. The firing below is one curve: it decides the temperature, the colour in the
+     hole, how far each cone has bent and every sentence. The parts come from assets/base. The product, people and prices are invented. -->
+<link rel="stylesheet" href="../base/base.css">
+<link rel="stylesheet" href="spyhole.css">
+<script src="../base/icons.js" defer></script>
+<script src="../base/marks.js" defer></script>
+<script src="../base/base.js" defer></script>
+<script src="spyhole.js" defer></script>
+</head>
+<body>
+<header class="site-head">
+  <div class="shell">
+    <a class="brand" href="#top"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="3.6" fill="currentColor"/></svg>Spyhole</a>
+    <nav class="site-links push" aria-label="Main"><a href="#loading">Loading</a><a href="#firing">Firing</a><a href="#unpacking">Unpacking</a><a href="#price">Price</a></nav>
+    <a class="btn" href="#price">Connect a kiln</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="shell opening">
+    <h1 class="display">See the kiln from home.</h1>
+    <div class="between wrap">
+      <p class="lead">Spyhole shows a shared studio its firing as it happens, and tells everyone with a pot inside when the lid can come off.</p>
+      <a class="btn" data-kind="primary" data-size="lg" href="#price">Connect a kiln</a>
+    </div>
+
+    <figure class="closeup stage" data-theme="dark" id="stage">
+      <svg class="hole" viewBox="0 0 440 440" role="img" aria-labelledby="hole-says"><title id="hole-says">Three cones on a kiln shelf</title><g id="view"></g></svg>
+      <div class="piece">
+        <div class="between"><h2 class="heading">Kiln 2, cone 6 glaze</h2><span class="muted num" id="clock">Thu 21:15</span></div>
+        <p class="temperature num"><output id="degrees" for="when">1,222</output><small>°C</small></p>
+        <p class="copy says" aria-live="polite"><span id="says">Cone 6 is down. Holding 15 minutes.</span></p>
+        <div class="curve">
+          <svg viewBox="0 0 360 132" aria-hidden="true"><defs><linearGradient id="along" gradientUnits="userSpaceOnUse" x1="10" x2="350" y1="0" y2="0"></linearGradient><clipPath id="done"><rect x="0" y="0" width="0" height="132"/></clipPath></defs><path id="ahead"/><path id="behind" clip-path="url(#done)"/><line id="hand" y1="8" y2="112"/><circle id="grip" r="6"/></svg>
+          <input type="range" id="when" min="0" max="25" step="0.05" value="8.25" aria-label="Drag through the firing">
+          <div class="between meta num" aria-hidden="true"><span>Thu 13:00</span><span>Midnight</span><span>Fri 14:00</span></div>
+        </div>
+        <div class="between ready"><div class="item"><span class="stackup"><span class="tile" style="--size:28px" data-person="Ada Osei"></span><span class="tile" style="--size:28px" data-person="Tomas Lind"></span><span class="tile" style="--size:28px" data-person="Mei Tan"></span></span><span class="muted" id="inside">11 people have pots in here</span></div><button class="btn" id="tell" disabled>Tell them</button></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="shell band">
+    <h2 class="statement">A glaze firing takes twenty-five hours, and somebody drives over at nine to look through the hole. <span>Spyhole reads the kiln every thirty seconds. It only calls when something needs a person.</span></h2>
+  </section>
+
+  <section class="shell chapters">
+    <nav aria-label="One firing, step by step"><a href="#loading">Loading</a><a href="#firing">Firing</a><a href="#cooling">Cooling</a><a href="#unpacking">Unpacking</a></nav>
+    <div>
+      <section id="loading">
+        <div class="stack"><h3 class="title">Whose pots are on which shelf</h3><p class="copy muted">Draw the load as you stack it. Press a name to find their work on the shelf.</p></div>
+        <figure class="closeup" style="--wide:600px;--zoom:1.16">
+          <div class="piece load">
+            <div><p class="heading">Shelf 2 of 4</p><svg id="shelf" viewBox="-29 -29 58 58" role="img" aria-label="Ten pots on a round shelf, 56 centimetres across"></svg></div>
+            <div class="list" id="owners" role="group" aria-label="People on this shelf"></div>
+          </div>
+        </figure>
+      </section>
+
+      <section id="firing">
+        <div class="stack"><h3 class="title">One call, when it stalls</h3><p class="copy muted">A tired element shows as a line that stops climbing. You hear about it in minutes, while there is still a choice.</p></div>
+        <figure class="closeup" data-theme="dark" data-cut="end" style="--wide:700px;--tall:460px">
+          <div class="piece stall">
+            <div class="between wrap"><div><p class="title" id="stall-title">Kiln 1 has stopped climbing</p><p class="muted" id="stall-note">743° for the last 22 minutes. The plan says 860°.</p></div></div>
+            <div class="row wrap" id="choices"><button class="btn" data-kind="primary" data-value="priya">Call Priya</button><button class="btn" data-value="hold">Hold it here</button><button class="btn" data-value="off">Turn it off</button></div>
+            <div class="chart" id="stall" aria-label="Planned and measured temperature, kiln 1"></div>
+          </div>
+        </figure>
+      </section>
+
+      <section id="cooling">
+        <div class="stack"><h3 class="title">Nobody lifts the lid early</h3><p class="copy muted">Cold air on hot glaze cracks a whole load. Members can ask at any hour and get the honest answer.</p></div>
+        <figure class="closeup cooling" style="--tall:400px">
+          <div class="asks"><p class="ask">Can I come and get my mugs?</p><p class="answer">Not yet. The kiln is at 214°. It opens at 14:00, and I’ll write to you then.</p><small class="muted">Spyhole, 10:42</small></div>
+        </figure>
+      </section>
+
+      <section id="unpacking">
+        <div class="stack"><h3 class="title">Everything finds its owner</h3><p class="copy muted">Tick pots off as they leave. What is still on the table on Sunday gets one reminder.</p></div>
+        <figure class="closeup" style="--wide:440px">
+          <div class="piece leaving"><div class="between"><p class="heading">Table 1</p><p class="muted num" id="left" role="status">2 of 6 collected</p></div><div class="list" id="table"></div></div>
+        </figure>
+      </section>
+    </div>
+  </section>
+
+  <section class="price band" id="price">
+    <div class="shell">
+      <h2 class="statement">Ten minutes to fit, $12 a month for each kiln. <span>Members are free, however many you have.</span></h2>
+      <dl>
+        <div><dt>Reads</dt><dd>Type K and type S thermocouples</dd></div>
+        <div><dt>Fits</dt><dd>On the wire between the probe and the controller you have</dd></div>
+        <div><dt>Needs</dt><dd>Wi-Fi in the kiln room</dd></div>
+        <div><dt>First bill</dt><dd>After your third firing. Cancel from the same page.</dd></div>
+      </dl>
+      <form id="order" novalidate>
+        <div class="field"><label for="studio">Your email</label><input class="input" id="studio" name="email" type="email" autocomplete="email" placeholder="you@studio.com" aria-describedby="order-says"></div>
+        <button class="btn" data-kind="primary" data-size="lg">Send me a reader</button>
+        <p id="order-says" role="status">Demo only. No order or email will be sent.</p>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="site-foot"><div class="shell between wrap"><span class="brand">Spyhole</span><span>For shared kilns, community studios and schools</span></div></footer>
+</body>
+</html>

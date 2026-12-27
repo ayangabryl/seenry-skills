@@ -10,8 +10,9 @@
  *  - 1px zero-shadow architectural hairline grids
  *  - Deliberate Swiss 1.0× monoscale (data-seenry-monoscale) */
 import {existsSync, readFileSync, readdirSync, statSync, realpathSync} from 'node:fs';
-import {resolve, join, extname, relative} from 'node:path';
+import {resolve, join, dirname, extname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {withoutKit, withoutPayloads} from './kit_lines.mjs';
 
 const EXTS = new Set(['.html', '.htm', '.css', '.scss', '.jsx', '.tsx', '.js', '.mjs', '.ts', '.astro', '.vue', '.svelte']);
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.astro', 'coverage', '.seenry', '__pycache__']);
@@ -83,10 +84,11 @@ export const WARM_STONE_HEX_RE = /#(?:f5f4f0|f3f2ee|f4f3ed|f6f5f1|f5f3ee)\b/i;
 export const VERMILION_HEX_RE = /#(?:e8491d|e5533d|ff2f00|e2452a|c74025|e04018)\b/i;
 export const TIER4_TELEMETRY_PROSE_RE = /\b(LAT\s*\d{1,2}\.\d|LON\s*\d{1,3}\.\d|EPOCH\s*[\d./-]+|VERNIER|OSCILLOSCOPE|TELEMETRY\s+CORRIDOR|DATUM\s*\/\/|SPEC\s*\/\/\s*\d+|CALIBRATION\s+INDEX|SIGNAL\s+FLOOR|INSTRUMENT\s+NO\.\s*\d+|REV\.\s*\d+(?:\.\d+)?\s*\/\/|PLATE\s*0\d|TYPESET\s+IN\s+[A-Z]|SET\s+IN\s+(?:NEWSREADER|INSTRUMENT|GEIST|SWITZER|INTER|IBM\s+PLEX)|MONOGRAPH\s+REV\.)\b/gi;
 
-const HEAVY_WEIGHT_CSS_RE = /([^{}]+)\{([^{}]*font-weight\s*:\s*(?:800|900|black|extrabold)\b[^{}]*)\}/gi;
+// `(?<![^{}])` starts each try at the beginning of a selector. Without it a long run with no braces is tried from every character.
+const HEAVY_WEIGHT_CSS_RE = /(?<![^{}])([^{}]+)\{([^{}]*font-weight\s*:\s*(?:800|900|black|extrabold)\b[^{}]*)\}/gi;
 const HEAVY_UI_SELECTOR_RE = /(?:^|[\s,>~+])(?:body|p|td|th|tr|li|button|\.btn|\.cta|nav\s+a|label|input|select|textarea)\b/i;
 const HEAVY_TW_UI_RE = /<(?:td|th|p|label|li)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\bfont-(?:extrabold|black)\b[^"']*["']/gi;
-const HARSH_THICK_BORDER_RE = /([^{}]+)\{([^{}]*\bborder\s*:\s*(?:2(?:\.\d+)?|[3-9](?:\.\d+)?)px\s+solid\b[^{}]*)\}/gi;
+const HARSH_THICK_BORDER_RE = /(?<![^{}])([^{}]+)\{([^{}]*\bborder\s*:\s*(?:2(?:\.\d+)?|[3-9](?:\.\d+)?)px\s+solid\b[^{}]*)\}/gi;
 const HARSH_BORDER_TW_RE = /\bborder-(?:4|8)\b/g;
 const HARSH_OPAQUE_BORDER_COLOR_RE = /\bborder(?:-(?:top|right|bottom|left|color))?\s*:\s*(?:(?:[2-9](?:\.\d+)?|1\.[5-9])px\s+solid\s+)?(#(?:000|000000|141517|111|111111)\b)/gi;
 const HARSH_TW_BORDER_COLOR_RE = /\bborder-(?:black|slate-900|zinc-900|gray-900|neutral-900)\b/g;
@@ -96,8 +98,9 @@ const WARM_BEIGE_PAPER_RE = /#(?:f2f0eb|f3f0ea|f3f1ec|f4f1ea|f4f2ec|f5f2eb|f5f3e
 const CHARCOAL_MONOCHROME_ACCENT_RE = /--(?:accent|primary|brand|cta)[^:]*:\s*#(?:09090b|0a0a0a|0d0d0d|0f1012|111|111111|111113|121212|141414|141413|161614|171717|18181b|1a1a1a|1c1c1c|1f1f1f|222|222222|262626|27272a|2c2c2c|333|333333)\b/i;
 const SERIF_DISPLAY_RE = /(?:Newsreader|Instrument\s*Serif|Fraunces|EB\s*Garamond|Source\s*Serif\s*4|Libre\s*Baskerville|Playfair|Cormorant|Hedvig\s*Letters)/i;
 const MONO_META_RE = /(?:Geist\s*Mono|IBM\s*Plex\s*Mono|JetBrains\s*Mono|Berkeley\s*Mono|Commit\s*Mono|SF\s*Mono|Fira\s*Code|ui-monospace)/i;
-const CSS_RULE_BLOCK_RE = /([^{}]+)\{([^{}]+)\}/g;
+const CSS_RULE_BLOCK_RE = /(?<![^{}])([^{}]+)\{([^{}]+)\}/g;
 const CLINICAL_ELEVATED_RE = /\belevated\s+(?:uric\s+acid|cortisol|glucose|insulin|inflammation|blood\s+pressure|cholesterol|triglycerides|homocysteine|ferritin|(?:hs-)?crp|apob|ldl|a1c|hba1c|lipids?|enzymes?|biomarkers?|markers?|tsh|creatinine|bilirubin|heart\s+rate|levels?|risk)\b/gi;
+const SCROLL_UNDER_SEL_RE = /\b(?:header|nav|topbar|toolbar|site-head|bar|dock|tab-?bar|masthead)\b|backdrop|scrim|overlay/i;
 const IOS_LIQUID_GLASS_SEL_RE = /(?:tab-?bar|tabbar|bottom-?nav|bottom-?tab|dock|capsule|sheet|drawer|modal|nav|header|toolbar|pill|strip|overlay|floating|glass-?bar|liquid)/i;
 
 const hexToOklch = (hex) => {
@@ -234,10 +237,15 @@ const isSmallCircularRule = (body, fullSource = '') => {
     }
   }
   if (!isRound) return false;
-  const wm = body.match(/\bwidth\s*:\s*([\d.]+)px\b/i);
-  const hm = body.match(/\bheight\s*:\s*([\d.]+)px\b/i);
-  const w = wm ? parseFloat(wm[1]) : NaN;
-  const h = hm ? parseFloat(hm[1]) : NaN;
+  // Logical names and one level of token count too: a ring around overlapping faces is often sized `var(--space-6)`.
+  // A token defined in another file cannot be read here, so a round element sized by one is taken as small.
+  const side = names => {
+    const m = body.match(new RegExp(`(?:^|[;{\\s])(?:${names})\\s*:\\s*(?:([\\d.]+)px|var\\(\\s*(--[a-z0-9_-]+))`, 'i'));
+    if (m?.[1]) return parseFloat(m[1]);
+    const def = m?.[2] && fullSource.match(new RegExp(`${m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*([\\d.]+)(px|rem)\\b`, 'i'));
+    return def ? parseFloat(def[1]) * (def[2].toLowerCase() === 'rem' ? 16 : 1) : m ? 0 : NaN;
+  };
+  const w = side('width|inline-size'), h = side('height|block-size');
   if (Number.isFinite(w) && Number.isFinite(h)) return w <= 48 && h <= 48;
   if (Number.isFinite(w)) return w <= 48;
   if (Number.isFinite(h)) return h <= 48;
@@ -298,10 +306,12 @@ const maxOuterShadowBlurAndAlpha = (value) => {
   return {maxBlur, maxAlpha, neonGlow};
 };
 
+// Blanked, not removed, so a finding still points at the right line.
+const blank = s => s.replace(/[^\n]/g, ' ');
 const stripCommentsAndCode = (source, ext) => {
   let clean = source;
   if (ext === '.html' || ext === '.htm' || ext === '.astro' || ext === '.vue' || ext === '.svelte') {
-    clean = clean.replace(/<!--[\s\S]*?-->/g, ' ');
+    clean = clean.replace(/<!--[\s\S]*?-->/g, blank);
   }
   return clean;
 };
@@ -340,12 +350,15 @@ const extractHtmlProseCopy = (source, ext) => {
   return '';
 };
 
+// A rule match starts right after the previous brace, which is often on the line above.
+const ruleAt = m => m.index + m[1].trimEnd().lastIndexOf('\n') + 1;
 const lineOf = (source, index) => source.slice(0, Math.max(0, index)).split('\n').length;
 
 /** Scan one file's text deterministically and return structured findings. */
 export function scanSource(content, filePath = 'inline.html', {archetype = '', richness = 0, lineage = '', projectHasReducedMotion = false} = {}) {
   const ext = extname(filePath).toLowerCase() || '.html';
-  const raw = stripCommentsAndCode(String(content || ''), ext);
+  // The shipped parts have their own tests. Only lines written or edited for this page are checked.
+  const raw = stripCommentsAndCode(withoutKit(withoutPayloads(String(content || ''))), ext);
   const archAttr = raw.match(/data-seenry-archetype\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
   const richAttr = Number(raw.match(/data-seenry-richness\s*=\s*["']([1-5])["']/i)?.[1] || 0);
   const linAttr = raw.match(/data-seenry-lineage\s*=\s*["']([a-z-]+)["']/i)?.[1]?.toLowerCase() || '';
@@ -357,7 +370,9 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const hasMonoscale = /data-seenry-monoscale/i.test(raw);
   const isQuietMonographSource = /data-bezier-wordmark|data-timezone-dock|data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|live-timezone-dock)["']|data-concept\s*=\s*["']quiet-monograph(?:-column)?["']/i.test(raw);
   const isHorizontalReelSource = /data-horizontal-reel|data-craft-toy\s*=\s*["']horizontal-exhibition-strip["']|data-concept\s*=\s*["']horizontal-(?:gallery-)?reel["']/i.test(raw);
-  const isDashboard = effArch === 'dashboard' || effArch === 'crm' || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
+  // A page with its own navigation rail beside the main area is a tool, whatever the caller forgot to say.
+  const looksLikeApp = !archetype && !archAttr && /<main\b/i.test(raw) && /<(?:aside|nav|div)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\b(?:rail|side-?bar|app-nav|side-?nav)\b/i.test(raw);
+  const isDashboard = effArch === 'dashboard' || effArch === 'crm' || looksLikeApp || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
 
   const findings = [];
   const push = (code, severity, message, idx = 0, fix = '') => {
@@ -424,9 +439,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   // 6. Frosted glassmorphism spam (allows authentic iOS 26 Liquid Glass floating controls on mobile-app)
   const isMobileLiquidGlass = effArch === 'mobile-app' || effLineage === 'tactile-native-mobile';
   const glassCssHits = [...raw.matchAll(GLASS_CSS_RE)].filter((m) => {
-    if (!isMobileLiquidGlass) return true;
     const sel = selectorAt(raw, m.index);
-    return !(sel && IOS_LIQUID_GLASS_SEL_RE.test(sel));
+    // Blur under a bar that content scrolls beneath, or under a scrim, does a job. Blur on a card is decoration.
+    if (sel && SCROLL_UNDER_SEL_RE.test(sel) && !/card|panel|tile/i.test(sel)) return false;
+    return !(isMobileLiquidGlass && sel && IOS_LIQUID_GLASS_SEL_RE.test(sel));
   });
   const glassTwHits = [...raw.matchAll(GLASS_CLASS_RE)].filter((m) => {
     if (!isMobileLiquidGlass) return true;
@@ -456,14 +472,14 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       const hasGeneric = GENERIC_HEADING_FONT_RE.test(block);
       GENERIC_HEADING_FONT_RE.lastIndex = 0;
       const hasTightTracking = /letter-spacing\s*:\s*-\s*0?\.(?:0[2-9]|[1-9])/i.test(block);
-      const hasDistinctFont = /(?:Schibsted\s*Grotesk|Geist(?:\s*Mono)?|Archivo|Bricolage\s*Grotesque|DM\s*Sans|Plus\s*Jakarta\s*Sans|Source\s*Serif\s*4|Libre\s*Baskerville|Hedvig|Instrument\s*Serif|Instrument\s*Sans|Funnel\s*Display|EB\s*Garamond|Newsreader|Fraunces|Switzer|General\s*Sans|Georgia|Playfair|Cormorant|Hanken)/i.test(raw);
+      const hasDistinctFont = /(?:Schibsted\s*Grotesk|Geist(?:\s*Mono)?|Archivo|Bricolage\s*Grotesque|DM\s*Sans|Plus\s*Jakarta\s*Sans|Source\s*Serif\s*4|Libre\s*Baskerville|Hedvig|Instrument\s*Serif|Instrument\s*Sans|Funnel\s*Display|EB\s*Garamond|Newsreader|Fraunces|Switzer|General\s*Sans|Satoshi|Figtree|Open\s*Runde|Mona\s*Sans|Hubot\s*Sans|Onest|Manrope|S[oö]hne|Suisse|Georgia|Playfair|Cormorant|Hanken)/i.test(raw);
       if (hasGeneric && !hasTightTracking && !hasDistinctFont) {
-        push('AI_GENERIC_FONT_DEFAULT', 'high', 'Untuned Inter/system-ui display heading with no distinct font pairing or tight tracking.', interHeading.index, 'Load an OFL/foundry display pairing via seenry-identity and tighten display tracking (-0.025em to -0.045em).');
+        push('AI_GENERIC_FONT_DEFAULT', 'high', 'Inter or a system face at its default spacing on a large heading.', interHeading.index, 'Load the real font file and tighten large sizes (-0.025em to -0.045em). One well-set family is enough; seenry-identity can suggest another face.');
       }
     } else if (/class(?:Name)?\s*=\s*["'][^"']*\bfont-sans\b[^"']*["']/i.test(raw) && !/(?:font-serif|font-display|Schibsted|Geist|Archivo|Bricolage|DM\s*Sans|Plus\s*Jakarta|Source\s*Serif|Libre\s*Baskerville|Instrument|Hedvig|Funnel|Newsreader|EB\s*Garamond|Fraunces|Switzer|General\s*Sans|Hanken)/i.test(raw)) {
       const bodyOnlyInter = /\b(?:Inter|Roboto)\b/.test(raw);
       if (bodyOnlyInter) {
-        push('AI_GENERIC_FONT_DEFAULT', 'warn', 'Only Inter/Roboto sans detected with no distinct display or monospace pairing.', 0, 'Pair with an intentional display or tabular mono voice.');
+        push('AI_GENERIC_FONT_DEFAULT', 'warn', 'Inter or Roboto named with no sign that it was tuned.', 0, 'Load the font file, tighten large sizes and keep one short scale. A second family is not the fix.');
       }
     }
   }
@@ -486,7 +502,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     push('AI_HOVER_LIFT', 'high', `Hover-lift transform detected (${lifts[0][0].slice(0, 48).trim()}).`, lifts[0].index, 'Use crisp hover tone/hairline changes; keep press feedback at scale(0.97).');
   }
   const hasJsxOrCssMotion = /transition\s*:|@keyframes\b|\banimation\s*:\s*(?!none\b)|\btransition-(?:opacity|transform|colors|shadow|all)\b|\banimate-(?:spin|ping|pulse|bounce)\b|\btransitionDuration\b|\bframer-motion\b/i.test(raw);
-  const fileHandlesReducedMotion = /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(raw);
+  const fileHandlesReducedMotion = /prefers-reduced-motion|useReducedMotion|motion-reduce:/i.test(String(content || ''));
   if (hasJsxOrCssMotion && !fileHandlesReducedMotion && !projectHasReducedMotion) {
     push('UX_MOTION_CLS_SAFETY', 'warn', 'Motion declared without project-wide prefers-reduced-motion handling.', 0, 'Add a @media (prefers-reduced-motion: reduce) branch in your stylesheet or component.');
   }
@@ -585,11 +601,11 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   // 15. v5.0 Weight Obesity Check: HEAVY_BOLD_SLOP (allows 400–700 & 600 UI labels/buttons/th; blocks 800–900 on ordinary chrome/body)
   const isBrutalist = /data-seenry-(?:brutalist|poster)/i.test(raw);
   if (!isBrutalist) {
-    const cssSource = raw.replace(/@font-face\s*\{[^}]*\}/gi, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const cssSource = raw.replace(/@font-face\s*\{[^}]*\}/gi, blank).replace(/\/\*[\s\S]*?\*\//g, blank);
     for (const m of cssSource.matchAll(HEAVY_WEIGHT_CSS_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       if (HEAVY_UI_SELECTOR_RE.test(sel) && !/\.logo|\.wordmark|\[data-wordmark\]/i.test(sel)) {
-        push('HEAVY_BOLD_SLOP', 'high', `Weight obesity (800–900) on ordinary UI/body selector "${sel.slice(0, 48)}".`, m.index, 'Use a calibrated 400–700 scale (400 body/cells, 500–600 UI labels/buttons/th, up to 700 headings/KPIs).');
+        push('HEAVY_BOLD_SLOP', 'high', `Weight obesity (800–900) on ordinary UI/body selector "${sel.slice(0, 48)}".`, ruleAt(m), 'Use a calibrated 400–700 scale (400 body/cells, 500–600 UI labels/buttons/th, up to 700 headings/KPIs).');
       }
     }
     for (const m of raw.matchAll(HEAVY_TW_UI_RE)) {
@@ -599,13 +615,13 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
 
   // 16. v5.0 Border Calibration: HARSH_BORDER_SLOP (allows <=0.24α crisp control rims & 1.5–2px active indicators; blocks harsh raw #000 >=2px boxy outlines)
   if (!isBrutalist) {
-    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, blank);
     for (const m of cssSource.matchAll(HARSH_THICK_BORDER_RE)) {
       const sel = m[1].trim().split('\n').pop().trim();
       if (ACTIVE_OR_CONTROL_SEL_RE.test(sel) || SLIDER_THUMB_SEL_RE.test(sel) || /::after|::before/i.test(sel)) continue;
       if (isSmallCircularRule(m[2], cssSource)) continue;
       if (/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.(?:0|1|2[0-4]?)\s*\)/i.test(m[2])) continue;
-      push('HARSH_BORDER_SLOP', 'high', `Harsh thick border (>=2px solid) on resting element "${sel.slice(0, 48)}".`, m.index, 'Use 1px crisp control boundaries (<=0.24α) or tonal separation; reserve 1.5–2px for active/selected states.');
+      push('HARSH_BORDER_SLOP', 'high', `Harsh thick border (>=2px solid) on resting element "${sel.slice(0, 48)}".`, ruleAt(m), 'Use 1px crisp control boundaries (<=0.24α) or tonal separation; reserve 1.5–2px for active/selected states.');
     }
     for (const m of raw.matchAll(HARSH_BORDER_TW_RE)) {
       const around = raw.slice(Math.max(0, m.index - 60), m.index + m[0].length + 40);
@@ -620,7 +636,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       const colorHit = HARSH_OPAQUE_BORDER_COLOR_RE.exec(body);
       HARSH_OPAQUE_BORDER_COLOR_RE.lastIndex = 0;
       if (colorHit && !/border-(?:left|right)\s*:\s*[2-9]px/i.test(colorHit[0])) {
-        push('HARSH_BORDER_SLOP', 'high', `Harsh opaque dark border ${colorHit[1]} on resting element "${sel.slice(0, 48)}".`, m.index, 'Soften resting borders to <=0.24α (or WCAG 1.4.11 control rim) instead of raw opaque #000.');
+        push('HARSH_BORDER_SLOP', 'high', `Harsh opaque dark border ${colorHit[1]} on resting element "${sel.slice(0, 48)}".`, ruleAt(m), 'Soften resting borders to <=0.24α (or WCAG 1.4.11 control rim) instead of raw opaque #000.');
       }
     }
     const twHarshColors = [...raw.matchAll(HARSH_TW_BORDER_COLOR_RE)].filter((m) => !/focus:|focus-visible:|active:/i.test(raw.slice(Math.max(0, m.index - 24), m.index)));
@@ -631,7 +647,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
 
   // 17. v5.0 Elevation Calibration: DROP_SHADOW_SLOP (permits tasteful 0 1px 2px + 0 8px 24–32px rgba(0,0,0,<=0.10); blocks muddy heavy spam or neon glow)
   {
-    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const cssSource = raw.replace(/\/\*[\s\S]*?\*\//g, blank);
     let muddyShadowCount = 0;
     let firstMuddy = null;
     for (const m of cssSource.matchAll(CSS_RULE_BLOCK_RE)) {
@@ -643,10 +659,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         if (isArchitecturalHairlineShadow(sh[1])) continue;
         const {maxBlur, maxAlpha, neonGlow} = maxOuterShadowBlurAndAlpha(sh[1]);
         if (neonGlow) {
-          push('DROP_SHADOW_SLOP', 'high', `Neon colored glow shadow (blur ${Math.round(maxBlur)}px, α=${maxAlpha.toFixed(2)}) on "${sel.slice(0, 48)}".`, m.index, 'Use clean neutral ambient elevation (rgba(0,0,0,0.04–0.10)) instead of colored neon glows.');
+          push('DROP_SHADOW_SLOP', 'high', `Neon colored glow shadow (blur ${Math.round(maxBlur)}px, α=${maxAlpha.toFixed(2)}) on "${sel.slice(0, 48)}".`, ruleAt(m), 'Use clean neutral ambient elevation (rgba(0,0,0,0.04–0.10)) instead of colored neon glows.');
         } else if ((maxBlur >= 32 && maxAlpha >= 0.16) || (maxBlur >= 20 && maxAlpha >= 0.22)) {
           muddyShadowCount++;
-          if (!firstMuddy) firstMuddy = {sel, maxBlur, maxAlpha, idx: m.index};
+          if (!firstMuddy) firstMuddy = {sel, maxBlur, maxAlpha, idx: ruleAt(m)};
         }
       }
     }
@@ -761,15 +777,16 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const hasColossalWordmarkSvg = [...raw.matchAll(/<svg\b[^>]*data-bezier-wordmark[^>]*>([\s\S]*?)<\/svg>/gi)]
       .some((sm) => (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length >= 2);
     const markedIdentity = brandRegions.some(([, , region]) =>
-      /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
+      /\bdata-mark\s*=\s*["'][^"']+["']/i.test(region)
+      || /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
       || /<img\b(?=[^>]*\balt=["'][^"']*\S["'])(?=[^>]*\b(?:logo|wordmark|brand)\b)/i.test(region));
     if (!hasLogoMark && !markedIdentity && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
       push('BRAND_IDENTITY_THIN', 'warn', 'No explicit brand mark detected in the source.', headerMatch?.index || brandRegions[0]?.index || 0, 'Check whether the existing name or mark identifies the product clearly in the render.');
     }
   }
 
-  // 21. v5.0 Static SECTION_RHYTHM_MONOTONY (>=3 repeated identical <section> grid skeletons; skips SPA tab panels)
-  if (['.html', '.htm', '.astro'].includes(ext)) {
+  // 21. v5.0 Static SECTION_RHYTHM_MONOTONY (>=3 repeated identical <section> grid skeletons; skips SPA tab panels and tools, where alike panels help people scan)
+  if (!isDashboard && ['.html', '.htm', '.astro'].includes(ext)) {
     const sections = [...raw.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/gi)].filter((sm) => {
       const attrs = sm[1] || '';
       if (/\brole\s*=\s*["']?tabpanel["']?/i.test(attrs)) return false;
@@ -829,7 +846,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const hasMacHexes = /#ff5f56/i.test(raw) && /#ffbd2e/i.test(raw) && /#27c93f/i.test(raw);
     const hit = chromeClassHit || threeEmptySpans || (hasMacHexes ? raw.match(/#ff5f56/i) : null);
     if (hit) {
-      push('TIER3_FAKE_WINDOW_CHROME', 'high', 'Tier-3 fake macOS window chrome (••• traffic-light dots / fake browser titlebar) detected.', hit.index || 0, 'Stage live product UI dead-flat and edge-true on the architectural grid with zero fake OS chrome.');
+      push('TIER3_FAKE_WINDOW_CHROME', 'high', 'Tier-3 fake macOS window chrome (••• traffic-light dots / fake browser titlebar) detected.', hit.index || 0, 'Put the working product in a plain frame with its own navigation, or remove the dots.');
     }
   }
 
@@ -840,7 +857,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const totalIconBoxes = iconBoxClassHits.length + twIconBoxHits.length;
     if (totalIconBoxes >= 2) {
       const first = iconBoxClassHits[0] || twIconBoxHits[0];
-      push('TIER3_ICON_BOX_BENTO', 'high', `Tier-3 tinted icon-in-box bento/KPI wrappers detected (${totalIconBoxes} occurrences).`, first.index || 0, 'Delete tinted icon-square wrappers; let typography, flat architectural hairlines, or custom micro-diagrams carry hierarchy.');
+      // In a tool a tile often names the thing in the row, so it is a question there and a fault on a feature grid.
+      push('TIER3_ICON_BOX_BENTO', isDashboard ? 'warn' : 'high', `Repeated icon tiles detected (${totalIconBoxes} occurrences).`, first.index || 0, 'Keep a tile that identifies a company, file type or category. Replace a decorative one with a small working piece of the product, or remove it.');
     }
   }
 
@@ -861,7 +879,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const siblingBadges = tileBadgesBlock ? (tileBadgesBlock[1].match(/<span\b/gi) || []).length : 0;
     const allBadges = [...raw.matchAll(/class(?:Name)?\s*=\s*["'][^"']*\b(?:badge|status-pill|delta-pill|plan-pill|count-pill|apy-badge)\b[^"']*["']/gi)];
     if (siblingBadges >= 3 || (!isDashboard && allBadges.length >= 10)) {
-      push('TIER3_BADGE_SOUP', 'high', `Tier-3 badge/pill soup detected (${siblingBadges >= 3 ? `${siblingBadges} sibling pills in one tile` : `${allBadges.length} pill/badge occurrences`}).`, tileBadgesBlock?.index || allBadges[0]?.index || 0, 'Cut pastel pill overload; use plain tabular typography and optional 6px semantic status dots.');
+      push('TIER3_BADGE_SOUP', 'high', `Tier-3 badge/pill soup detected (${siblingBadges >= 3 ? `${siblingBadges} sibling pills in one tile` : `${allBadges.length} pill/badge occurrences`}).`, tileBadgesBlock?.index || allBadges[0]?.index || 0, 'Keep one status per record and write the rest as text.');
     }
   }
 
@@ -870,7 +888,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const nestedOuterRe = /class(?:Name)?\s*=\s*["'][^"']*\b(?:product-stage|bento-card|bento-tile|card|panel)\b[^"']*["'][^>]*>[\s\S]{0,1800}?class(?:Name)?\s*=\s*["'][^"']*\b(?:inner-card|hts-card|mini-row|approval-item|sub-card|kpi-card)\b[^"']*["']/i;
     const nestedHit = raw.match(nestedOuterRe);
     if (nestedHit && !/data-seenry-grid|data-hairline-grid/i.test(raw)) {
-      push('CARD_SOUP_NESTING', 'high', 'Tier-3 card-inside-card nesting detected (nestedCardDepth >= 2).', nestedHit.index || 0, 'Flatten container depth to 0–1 using spacing, tonal steps, and single 1px hairlines.');
+      push('CARD_SOUP_NESTING', 'high', 'Tier-3 card-inside-card nesting detected (nestedCardDepth >= 2).', nestedHit.index || 0, 'Keep one inset panel for a part that works on its own. Group the rest with space.');
     }
   }
 
@@ -880,7 +898,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const desktopCss = maskMobileMediaBlocks(raw);
     let maxDesktopPx = NaN;
     let maxRuleIdx = 0;
-    for (const m of desktopCss.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
+    for (const m of desktopCss.matchAll(/(?:^|[},;>\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
       const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
       if (!fzM) continue;
       const px = parseDesktopFontSizePx(fzM[1]);
@@ -891,8 +909,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         }
       }
     }
-    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < 56 && !isHorizontalReelSource && !(isQuietMonographSource && maxDesktopPx <= 24)) {
-      push('TIMID_DISPLAY_TENSION', 'high', `Timid desktop display H1 max size ${Math.round(maxDesktopPx)}px (<56px; marketing requires >=56px / >=3.4× body or explicit 1.0× monoscale).`, maxRuleIdx, 'Raise desktop display H1 to 56–120px (3.8×–7.5×) at weight 400–500 with tight negative tracking (-0.03em to -0.045em).');
+    // A price list or a product page leads with figures or a photograph, so its headline may stay smaller.
+    const floor = ['pricing', 'ecommerce'].includes(effArch) ? 32 : 56;
+    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < floor && !isHorizontalReelSource && !(isQuietMonographSource && maxDesktopPx <= 24)) {
+      push('TIMID_DISPLAY_TENSION', maxDesktopPx < Math.min(floor, 40) ? 'high' : 'warn', `The desktop headline reaches ${Math.round(maxDesktopPx)}px, close to the text around it.`, maxRuleIdx, `Most finished pages of this kind use ${floor}px or more, regular or medium, tracked tight. Keep it smaller only when the picture or the product carries the first screen.`);
     }
   }
 
@@ -908,7 +928,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
       }
     }
     if (structuralRadii.size > 4) {
-      push('RADIUS_SPRAWL', 'high', `Border-radius sprawl: ${structuralRadii.size} distinct structural radii (${[...structuralRadii].sort((a, b) => a - b).join('px, ')}px; cap <= 3–4).`, firstRadIdx, 'Commit to <= 2–3 concentric structural radii (0–2px Swiss OR 6/8/12px product) plus 9999px pills.');
+      push('RADIUS_SPRAWL', structuralRadii.size > 6 ? 'high' : 'warn', `${structuralRadii.size} typed corner sizes: ${[...structuralRadii].sort((a, b) => a - b).join('px, ')}px.`, firstRadIdx, 'Name three or four as tokens and use those. Nested corners share a centre: the outer radius is the inner one plus the gap.');
     }
   }
 
@@ -917,7 +937,8 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const chunkyBarHit = raw.match(/\b(?:barWidth|barMaxWidth)\s*:\s*(?:1[4-9]|[2-9]\d|\d{3,})\b/);
     const donutHit = raw.match(/type\s*:\s*['"]pie['"][\s\S]{0,240}radius\s*:\s*\[\s*['"]\d+%['"]\s*,\s*['"]\d+%['"]\s*\]/i);
     if (chunkyBarHit || donutHit) {
-      push('CHUNKY_BI_CHART', 'high', `Tier-3 chunky BI chart config detected (${donutHit ? 'multi-hue pie/donut' : chunkyBarHit[0]}).`, (donutHit || chunkyBarHit).index || 0, 'Replace boilerplate BI bars/donuts with bespoke 1–1.5px hairline <canvas>/<svg> curves, 2–4px monochrome ticks, or a 4px segmented allocation track.');
+      // Wide bars are fine when somebody designed them; the config alone cannot tell, so only the donut blocks.
+      push('CHUNKY_BI_CHART', donutHit ? 'high' : 'warn', `Chart library defaults detected (${donutHit ? 'multi-hue pie/donut' : chunkyBarHit[0]}).`, (donutHit || chunkyBarHit).index || 0, 'Style the chart for its question: a scale and units, one series that matters, the rest quiet, and a value at every point.');
     }
   }
 
@@ -1089,7 +1110,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     const desktopCss = maskMobileMediaBlocks(raw);
     let maxDesktopPx = NaN;
     let maxRuleIdx = 0;
-    for (const m of desktopCss.matchAll(/(?:^|[},;\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
+    for (const m of desktopCss.matchAll(/(?:^|[},;>\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
       const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
       if (!fzM) continue;
       const px = parseDesktopFontSizePx(fzM[1]);
@@ -1183,11 +1204,24 @@ function collectFiles(targets) {
   return [...new Set(files)];
 }
 
+/** One file on its own still answers to the stylesheets beside it. */
+function handledNearby(targets) {
+  for (const t of targets) {
+    const path = resolve(t); if (!existsSync(path) || !statSync(path).isFile()) continue;
+    const here = dirname(path), folders = [here, ...readdirSync(here, {withFileTypes: true}).filter(d => d.isDirectory() && !/^\.|^node_modules$/.test(d.name)).slice(0, 40).map(d => join(here, d.name))];
+    for (const dir of folders) for (const name of readdirSync(dir)) {
+      if (!name.endsWith('.css')) continue;
+      try { if (/prefers-reduced-motion/.test(readFileSync(join(dir, name), 'utf8'))) return true; } catch {}
+    }
+  }
+  return false;
+}
+
 export function detectPaths(targets, opts = {}) {
   const t0 = Date.now();
   const files = collectFiles(targets.length ? targets : ['.']);
   const loaded = [];
-  let projectHasReducedMotion = Boolean(opts.projectHasReducedMotion);
+  let projectHasReducedMotion = Boolean(opts.projectHasReducedMotion) || handledNearby(targets);
   for (const file of files) {
     try {
       const content = readFileSync(file, 'utf8');
@@ -1220,6 +1254,14 @@ const real = (p) => { try { return realpathSync(p); } catch { return resolve(p);
 const isMain = process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1]);
 if (isMain) {
   const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`Usage: node detect.mjs <file or folder ...> [--archetype <id>] [--richness <1-5>] [--json] [--warn-only]
+
+Reads HTML, CSS, JSX, TSX, Astro, Vue and Svelte. No browser needed.
+Exit 2 when something must be fixed, 0 otherwise. Warnings are worth a look, not orders.
+Unchanged lines of the base kit are skipped.`);
+    process.exit(0);
+  }
   const flag = (n, d = '') => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
   const valued = new Set(['--archetype', '--richness', '--lineage']);
   const targets = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));

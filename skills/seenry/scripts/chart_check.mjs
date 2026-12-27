@@ -11,6 +11,8 @@ export function collectChartGeometry() {
   const visible = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
   const box = r => ({x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height)});
   const name = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : el.className?.baseVal ? '.' + el.className.baseVal.split(/\s+/)[0] : '');
+  // A chart's data table for screen readers is clipped away. Nobody sees it on top of the plot.
+  const spokenOnly = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (s.clipPath === 'inset(50%)' || (n.offsetWidth <= 1 && n.offsetHeight <= 1 && s.overflow === 'hidden')) return true; } return false; };
   const textNodes = root => {
     const out = [];
     for (const t of root.querySelectorAll('text, tspan')) {
@@ -26,7 +28,7 @@ export function collectChartGeometry() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const s = n.textContent.trim(); if (!s || s.length > 40) continue;
-      const el = n.parentElement; if (!el || el.closest('svg') || !visible(el)) continue;
+      const el = n.parentElement; if (!el || el.closest('svg') || !visible(el) || spokenOnly(el)) continue;
       const range = document.createRange(); range.selectNodeContents(n);
       // A label on its own opaque card (a tooltip over the plot) is read on the card, not on the line behind it.
       let carded = false;

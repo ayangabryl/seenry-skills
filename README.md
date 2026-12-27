@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.4.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.5.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
@@ -27,6 +27,17 @@ Design skills for coding agents (**v10.4.0**). Seenry starts from your project, 
 5. **Verify the result.** Inspect the rendered states and try a meaningful action. [Local outcome checks](skills/seenry/references/outcome-checks.md) can verify the destination or saved value in a fixture. Report failures and anything still unchecked.
 
 The default checks run without a model critic, even unattended. Use `--studio` for an explicit style study. Prior scores cannot certify this build.
+
+### Starting a new interface
+
+Keep the project's components and typography. For a new project, the [parts guide](skills/seenry/references/base.md) covers app, phone and public page layouts. Try the [interactive kiln example](skills/seenry/assets/examples/spyhole.html) in a local browser. Drag through the firing to see the temperature, chart, view and available action change together.
+
+```sh
+node skills/seenry/scripts/start.mjs "Job board for a bike repair workshop"
+node skills/seenry/scripts/base.mjs --mode app --theme dark --out base
+```
+
+Choose the accent and typeface from the product. Use [the interaction guide](skills/seenry/references/moments.md) to plan what changes, how to undo it and what the person sees next.
 
 ### When you request options (Canvas)
 

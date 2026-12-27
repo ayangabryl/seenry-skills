@@ -1,35 +1,48 @@
-# Developer Docs & Interactive Workbench Mechanics (`docs`)
+# Documentation and developer tools (`docs`)
 
-## 1. Job & Mental Model
-Help a technical reader orient in 5 seconds, run a real quickstart to first working output, inspect API parameters/error codes cleanly, and jump to any symbol via `⌘K`. Clarity, scannable typographic rhythm (`60–72ch`), and runnable artifacts outrank decorative marketing chrome every time.
+Two people arrive: one wants a first result in five minutes, the other forgot one parameter.
 
-## 2. Simplicity ↔ Richness Dial Calibration
+## 1. Start with the decision
 
-| Dial Band | Visual Character | Reading & Interactive Pattern | Live Seenry Benchmark |
-| --- | --- | --- | --- |
-| **`R1–2` Swiss Architectural DX** *(Default)* | Crisp lab light ↔ matte obsidian (`#0a0a0b–#141414`), `1px` grid seams, `Geist + Geist Mono` | 3-column reading shell, copyable quickstart, zero chrome distraction, book-index restraint | Vercel (`page:157690cfadcb49e5be01e6b2e5402966`), Tailscale (`page:2c2774963adb498baca77008c3516c2b`), Are.na (`page:9ca5af3f63c8463ebfdbd3e4b3708b0b`), Spiral (`page:aaa89096b73645088c5cfaf0fd6e258`) |
-| **`R3` 2-Pane API & SDK Portal** | Synchronized dark/light code panes, crisp parameter type tables, runnable curl/SDK tabs | Left prose + right live request/response inspector, instant `⌘K` symbol jump | Stripe Dev (`page:c03df0a3a7c242578f79c25cf3e70f80`), Resend (`page:0108e1dd4a3e456baa3e802c31135ac1`), Supabase (`page:e35f2cbb90fa4fd880308fac11bcabbc`), PlanetScale (`page:607d23285bcd431eb673a3653e606f99`) |
-| **`R4–5` Warm / Interactive Workbench** | Editorial warmth or live scrubbable parameter essays proving technical docs can have voice | Interactive live playgrounds, scrubbable inline CSS/API sliders, distinct display voice | Mintlify (`page:d0bbbcd9fcca406fae109003564e1e6d`), Fly.io Docs (`page:0badd2875ec549e192e91162a3282c13`), Rauno Freiberg (`design:55ccd30567286d84b610c2c791a04fdc`) |
+What is the shortest way to something that works, and where is the detail I forgot? Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success.
 
-## 3. Required Structural & UX Mechanics
-1. **Three-Column Reading Geometry:** Sticky collapsible left nav tree (`240–260px`) + `60–72ch` primary prose column (`15–16px / 1.6` leading, `>= 7:1` ink contrast) + sticky right *"On this page"* scroll-spy outline (collapsing cleanly into a top disclosure on mobile).
-2. **Runnable Quickstart on Screen One:** Prerequisites, package-manager tabbed install (`npm / pnpm / bun / brew / curl`), 1-click Copy button with crisp confirmation state, and exact expected terminal/JSON output directly beneath.
-3. **Synchronized Multi-Language Code + Parameter Workbench:** Synchronized SDK tabs (`TypeScript / Python / Go / cURL`) that genuinely switch code blocks, selectable text (never fake canvas terminals), exact HTTP status/error payloads, and 2-pane endpoint prose + live inspector for API references.
-4. **Instant `⌘K` Command Search:** Visible search button + `⌘K` / `/` shortcut opening grouped pages, endpoints, and symbols with `0ms` keyboard arrow navigation.
-5. **Structured Callouts & Error Recovery Tables:** Restrained `1px`-left-bordered callouts (`Note`, `Warning`, `Deprecated`) + concrete error-code → cause → exact-fix tables.
-6. **Versioning & Provenance Colophon:** SDK/API version switcher, last-updated date, `Prev / Next` sequential guide links, and *"Copy as Markdown"* utility.
+Then choose [the moment](../moments.md): a request edited on the page with its reply beside it, or a language chosen once that changes every example and is remembered.
 
-## 4. Numeric Ergonomic Floors
-- **Whitespace:** `48–62%` (`D3`). **Display:Body:** `2.0×–3.4×` (`32–48px` H1 over `15–16px` body; `13–14px` code blocks).
-- **Line measure:** Strictly `60–72ch` on prose; code blocks scroll horizontally inside their own container (`overflow-x: auto`) with `0px` page overflow at `390px`.
-- **Motion:** `0ms` on nav/tabs/search (`M1`); subtle copy-check confirmation only.
+## 2. What finished pages share
 
-## 5. Domain Anti-Slop Traps to Kill
-- Giant marketing gradient hero blocking the quickstart, centered documentation prose, or `> 80ch` wide walls of text.
-- Card grids wrapping every navigation link, code blocks missing a Copy button or language tab, rainbow syntax colors bleeding into UI chrome, or unselectable animated fake terminals.
+| Look at | In finished pages | In first drafts |
+| --- | --- | --- |
+| **First screen** | The install line, the smallest working example and its real output | A welcome and a grid of cards |
+| **Finding your place** | The tree stays put, the page is marked, the outline follows the scroll | Groups that fold themselves shut |
+| **Text** | 60–72 characters wide, 16px, headings that say what you will do | A full-width column under "Overview" |
+| **Code** | Copy says it worked, the lines that matter are marked, long lines scroll inside | A picture of a terminal |
+| **Reference** | Name, type, default, limits, a wrong value and the error it gives | A description that repeats the name |
+| **Search** | Opens with `/` or `⌘K`, groups results, works with arrows | A field that filters titles |
+| **Errors** | The code, the cause, the fix | "An error occurred" |
+| **Colour** | One accent for links and place. Syntax colours stay in the code | A coloured box around every note |
 
-## 6. Verified Live Seenry Reference Anchors
-- **Stripe Dev / Mintlify / Fly.io Docs:** `page:c03df0a3a7c242578f79c25cf3e70f80` · `page:d0bbbcd9fcca406fae109003564e1e6d` · `page:0badd2875ec549e192e91162a3282c13` (`page:762cc36e2cbd4a268cdeddeb424359f9`).
-- **Vercel / Tailscale / Resend / Supabase / PlanetScale:** `page:157690cfadcb49e5be01e6b2e5402966` · `page:2c2774963adb498baca77008c3516c2b` · `page:0108e1dd4a3e456baa3e802c31135ac1` · `page:e35f2cbb90fa4fd880308fac11bcabbc` · `page:607d23285bcd431eb673a3653e606f99`.
-- **Interactive & Archival:** Rauno Freiberg `design:55ccd30567286d84b610c2c791a04fdc` · Are.na `page:9ca5af3f63c8463ebfdbd3e4b3708b0b` · Spiral `page:aaa89096b73645088c5cfaf0fd6e258`.
-- **Verify:** `node scripts/detect.mjs <src> --archetype docs` + `node scripts/measure.mjs <url> --archetype docs --probe`.
+## 3. Choose the shape
+
+| Shape | Use it for | How |
+| --- | --- | --- |
+| **Guide** | Learning in order | Tree 240–260px, text, outline about 200px. On phones both become menus |
+| **Reference** | An API or a library | The explanation on the left, the request and reply on the right, staying in view |
+| **Playground** | Trying a tool | Input, output and a link that keeps both |
+| **Changelog** | What changed and who must act | Date, version, the change, the steps to update |
+
+## 4. Floors
+
+- Code is real text at 13–14px that can be selected. The chosen language and package manager are kept.
+- Search, tabs and navigation answer at once and never animate.
+- Copying from the page gives code that runs as pasted.
+- At 390px code scrolls inside its own box and the page never does.
+- Notes are rare: a warning before damage, a fact that saves an hour.
+
+## 5. Real pages to open
+
+Open first: Mintlify `s9fda6451` and Resend `s6db8cff9`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+
+- **Calm guides:** Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Fly.io `page:0badd2875ec549e192e91162a3282c13`
+- **References:** Stripe `page:c03df0a3a7c242578f79c25cf3e70f80` · Resend `page:0108e1dd4a3e456baa3e802c31135ac1` · Supabase `page:e35f2cbb90fa4fd880308fac11bcabbc` · PlanetScale `page:607d23285bcd431eb673a3653e606f99`
+- **With a voice:** Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Rauno Freiberg `design:55ccd30567286d84b610c2c791a04fdc`
+- **Check:** `node scripts/audit_page.mjs <file>`, then `node scripts/measure.mjs <url> --archetype docs --probe`

@@ -81,7 +81,7 @@ export function journey(input){
 // Local preview only. Use allowlisted model decisions instead of arbitrary generated CSS.
 export function spacingCSS(raw){
  const rules=[];
- for(const [,selector,body] of raw.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+ for(const [,selector,body] of raw.matchAll(/(?<![^{}])([^{}]+)\{([^{}]*)\}/g)){
   const parts=selector.split(',').map(s=>s.trim());
   if(!parts.every(s=>/^(?:#step-[1-9]\d*|section|p|h2|nav|form)$/.test(s)))continue;
   const styles=[];

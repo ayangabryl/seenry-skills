@@ -4,7 +4,7 @@ description: "Chooses a product's typefaces and colors and writes tokens.css. Us
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.4.0"
+  version: "10.5.0"
 ---
 
 # Seenry Identity
@@ -46,10 +46,10 @@ You are a brand studio's type and color lead. You know what the first, obvious c
 When building directly in code, keep this decision proportional to the change. A small fix should preserve an approved identity.
 
 1. **Read the current product.** Compare adjacent screens, the real headline or primary record, a form label, a price and an error. Identify which roles already work and which need a clearer distinction.
-2. **Test the type.** Use the project’s loaded fonts first. For a new identity, use the [type catalog](references/type.md) for options. Verify licensing, weights, glyph coverage, fallback widths and numerals. One family can serve several roles.
+2. **Test the type.** Use the project’s loaded fonts first. For a new identity, use the [type catalog](references/type.md) for options. Verify licensing, weights, glyph coverage, fallback widths and numerals. Set two candidates separately in the same layout. Compare distinctive details at actual size, including small labels, the longest word, currency, 0/O and 1/l. Prefer the strongest single family at two weights. One face set well across the product, the site and the emails looks more expensive than two that compete. Add a display face only when the comparison shows what it contributes. Use tabular figures for comparable amounts. Reserve mono for real code or an explicit need. Share text roles across navigation, fields, sheets and errors.
 3. **Set the hierarchy in context.** On a landing page, compare the actual headline against its supporting image and action. In an app, make the selected record easy to scan. Adjust line length, leading, weight and tracking at narrow widths and increased text size.
 4. **Check color on real material.** Derive roles from existing tokens or a specific source. Compare active, focused, disabled, error and selected states side by side in every supported theme. Preserve non-color cues and measure contrast on the actual background.
-5. **Test the choice.** Hold layout and content fixed. Compare the existing or neutral ground against one palette grounded in the work. Check what gets attention first at phone size. If the subject already supplies strong color, try quieter controls. Give the accent one recognizable job. Never infer trust or urgency from a hue alone. [Research and limits](../seenry/references/ux-science.md).
+5. **Test the choice.** Hold layout and content fixed. Compare the existing or neutral ground against one palette grounded in the work. Check what gets attention first at phone size. If the subject already supplies strong color, try quieter controls. Try an unfilled control, a lightly tinted selection with a check, and a solid primary action. Compare them next to the artwork. Verify foreground contrast on every fill. Give the accent one recognizable job. Never infer trust or urgency from a hue alone. [Research and limits](../seenry/references/ux-science.md).
 
 ## Workflow (Canvas options & full brand studies)
 
@@ -70,10 +70,11 @@ Write `.seenry/identity.md`: the idea in one line, three adjectives the type mus
 
 ### 2. Shortlist typefaces
 
-Follow [choosing type](references/choosing.md): write the jobs first (the longest reading, the hardest size, the voice, coverage, budget) and cut candidates that fail coverage before judging feel. Then, from the [type catalog](references/type.md), pick four identity candidates that each read the idea differently (for example: a grotesk with character, a serif with a point of view, a condensed or wide display, and the one premium face that would be the studio's answer), plus a UI face for each (often the same family). Prefer, in order: the brand's fonts; open source (OFL), including the [curated open foundries](references/type.md#curated-open-foundries) where identity faces with real character live, and Fontshare faces that fit; a premium face, comped with its trial, when the budget allows and nothing free carries the idea. Start from the [recipes by product](references/type.md#recipes-by-product), then replace at least one candidate with something less expected.
+Follow [choosing type](references/choosing.md): write the jobs first (the longest reading, the hardest size, the voice, coverage, budget) and cut candidates that fail coverage before judging feel. Then, from the [type catalog](references/type.md), pick four identity candidates that each read the idea differently (for example: a grotesk with character, a serif with a point of view, a condensed or wide display, and the one premium face that would be the studio's answer). Try each as the only family first. Give it a separate UI face only if it cannot carry small text and figures. Prefer, in order: the brand's fonts; open source (OFL), including the [curated open foundries](references/type.md#curated-open-foundries) where identity faces with real character live, and Fontshare faces that fit; a premium face, comped with its trial, when the budget allows and nothing free carries the idea. Start from the [recipes by product](references/type.md#recipes-by-product), then replace at least one candidate with something less expected.
 
 ```sh
 node scripts/identity.mjs info "Geist" "Bricolage Grotesque" "Newsreader" "Switzer"
+node scripts/identity.mjs fetch "Geist" --variable --out base/fonts      # one file with every weight, for the family you chose
 node scripts/identity.mjs fetch "Geist" "Bricolage Grotesque" "Newsreader" "Switzer" --weights 400,600,700 --italic
 ```
 
@@ -101,7 +102,7 @@ Each specimen sets the real lines at 160px bold and regular, a 56px heading, bod
 Follow [color](references/color.md): collect real images from three different sources into `refs/`, sample each into a palette with ground, ink, dominant, one accent and support, and build one study screen per palette, each with a designed dark set:
 
 ```sh
-node scripts/identity.mjs study --name "Sunlit Plaster" --source "travertine and lacquered forest shutters" --ground "#faf6ee" --ink "#191714" --dominant "#1b3226" --accent "#e9c46a" --display "Cormorant Garamond" --body "Plus Jakarta Sans" --photo refs/shutters.jpg --lines "The real headline|A real sentence|€38,000" --dark-ground "#111010"
+node scripts/identity.mjs study --name "Zinc Bar" --source "a zinc counter and a glass of Gamay" --ground "#f5f6f7" --ink "#17181a" --dominant "#7d1f3a" --accent "#c8324f" --display "Instrument Sans" --body "Instrument Sans" --photo refs/bar.jpg --lines "The real headline|A real sentence|€38,000" --dark-ground "#141517"
 ```
 
 Set the leading type candidate in each study so the person judges type and color together. Check each study in grayscale first ([lightness before hue](references/color.md#lightness-before-hue)), and generate the chosen colors' scales with `identity.mjs ramp`.
@@ -110,9 +111,9 @@ Set the leading type candidate in each study so the person judges type and color
 
 ### 5. The person picks
 
-Run `canvas.mjs open` and `wait`. Tell them in two lines what is on the canvas: specimens and studies, and the one question (which voice, which color world). With nobody present, pick the pair furthest from the clichés that still fits the idea, and say why.
+Run `canvas.mjs open` and `wait`. Tell them in two lines what is on the canvas: specimens and studies, and the one question (which voice, which color world). With nobody present, pick the one furthest from the clichés that still fits the idea, and say why.
 
-**Done when** a typeface pair and a palette are chosen, and `round` has archived the rest with reasons.
+**Done when** the type (one family, or two with a reason) and a palette are chosen, and `round` has archived the rest with reasons.
 
 ### 6. Tokens and fonts
 

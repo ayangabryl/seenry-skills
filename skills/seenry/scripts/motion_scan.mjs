@@ -8,6 +8,7 @@
  */
 import {readFileSync, readdirSync, statSync, writeFileSync, existsSync} from 'node:fs';
 import {join, extname, relative, dirname, resolve} from 'node:path';
+import {isKitLine, withoutKit, withoutPayloads} from './kit_lines.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : null; };
@@ -42,18 +43,19 @@ const curveName = (pts) => {
 
 let motionSeen = false, reducedMotion = false;
 for (const file of files) {
-  const text = readFileSync(file, 'utf8');
+  const text = withoutPayloads(readFileSync(file, 'utf8'));
   if (/prefers-reduced-motion|motion-reduce:|motion-safe:|useReducedMotion|reducedMotion|matchMedia\(\s*['"]\(prefers-reduced-motion/.test(text)) reducedMotion = true;
   const lines = text.split('\n');
   // Hover lift: a surface that rises (negative translate or scale up) and grows a shadow on hover is the template tell
   // users read as generated. A one-step surface or border change is the fix; a press scale on :active is fine.
-  for (const m of text.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)) {
+  const own = withoutKit(text);
+  for (const m of own.matchAll(/(?<![^{}])([^{}]*:hover[^{}]*)\{([^}]*)\}/g)) {
     const body = m[2], lift = /translate(?:Y|3d)?\([^)]*-\s*\d|scale\(\s*1\.0*[1-9]/.test(body), shadow = /box-shadow|drop-shadow/.test(body);
-    if (lift) add(shadow ? 'violation' : 'warn', file, text.slice(0, m.index + m[1].search(/\S/)).split('\n').length, 'hover-lift', `"${m[1].trim().slice(-60)}" ${shadow ? 'lifts and grows a shadow' : 'lifts'} on hover; use a one-step surface or border change instead`);
+    if (lift) add(shadow ? 'violation' : 'warn', file, own.slice(0, m.index + m[1].search(/\S/)).split('\n').length, 'hover-lift', `"${m[1].trim().slice(-60)}" ${shadow ? 'lifts and grows a shadow' : 'lifts'} on hover; use a one-step surface or border change instead`);
   }
   lines.forEach((raw, idx) => {
     const line = idx + 1, l = raw.trim();
-    if (!l || l.startsWith('//') || l.startsWith('*')) return;
+    if (!l || l.startsWith('//') || l.startsWith('*') || isKitLine(l)) return;
     const infinite = /infinite|spin|loader|loading|shimmer|pulse|skeleton|marquee/i.test(l);
     // CSS transitions and animations, including longhands.
     for (const m of l.matchAll(/(?:^|[\s;{"'`])(transition|animation)(-duration|-delay|-timing-function|-property)?\s*:\s*([^;}"'`]+)/g)) {
@@ -114,8 +116,9 @@ for (const file of files) {
       motionSeen = true;
       const n = parseFloat(m[1]), v = n < 10 ? Math.round(n * 1000) : Math.round(n);
       if (/repeat\s*:\s*Infinity|iterations\s*:\s*Infinity/.test(l)) continue;
-      if (v > 800) add('violation', file, line, 'too-long', `duration ${v}ms in script`);
-      else if (v > 280) add('warn', file, line, 'long', `duration ${v}ms in script is above the 280ms spatial token`);
+      // An object that visibly travels to its new place may take up to a second (references/moments.md).
+      if (v > 1000) add('violation', file, line, 'too-long', `duration ${v}ms in script; an object that travels takes at most 950ms`);
+      else if (v > 280) add('warn', file, line, 'long', `duration ${v}ms in script is above the 280ms spatial token; keep it only for an object that travels or a scene that plays once`);
       else if (!DURATIONS.some(t => Math.abs(t - v) <= 5)) add('warn', file, line, 'off-token-duration', `duration ${v}ms in script; nearest token ${nearest(v, DURATIONS)}ms`);
     }
     if (/\.animate\(|@keyframes|motion\.|useSpring|gsap\./.test(l)) motionSeen = true;

@@ -6,16 +6,20 @@
  *  node start.mjs --style <slug>                      that style brief in full, then the bans and the steps
  *  node start.mjs                                     reads .seenry/brief.md when it exists
  *
- *  --no-steps leaves out the steps. --json returns the same plan as data.
- *  --studio includes optional study material (lineages, styles, concepts and examples).
- * The mode says where the pick is built: in the project's own code when this folder holds one (a package.json, a
+ *  --options          sketch two or three directions instead of building one
+ *  --no-steps         leaves out the steps
+ *  --no-taste         leaves out the saved taste, so nothing is read from the account
+ *  --json             the same plan as data
+ *  --studio           adds optional study material (lineages, styles, concepts and examples)
+ *
+ * Works offline. The mode says where the pick is built: in the project's own code when this folder holds one (a package.json, a
  * framework, an app), on the canvas as a full page when the folder is empty.
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
-import {firstPass,websiteIdea,interactionPlan,firstBuild} from './first-pass.mjs';
-import {intent,buildMode,requestedText,pagePurpose,pricingQuery} from './intent.mjs';
+import {identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
+import {intent,buildMode,requestedText,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -477,7 +481,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     palette: dials.polarity === 'dark' ? world.dark : world.light,
     lightPalette: world.light,
     darkPalette: world.dark,
-    fontPairing: isWorkspace ? (world.workspacePairing || 'Geist + Geist Mono') : world.pairing,
+    fontPairing: isWorkspace ? (world.workspacePairing || 'Geist + Geist Mono').split(' + ').slice(0, archetype === 'docs' ? 2 : 1).join(' + ') : world.pairing,
     signatureInteractive: archetype === 'crm' && world.crmInteractive ? world.crmInteractive : world.interactive,
     artDirectionShots: world.shots,
     authenticDomainProof: world.proof,
@@ -562,10 +566,13 @@ export function detectArchetype(brief) {
   const purpose = pagePurpose(t);
   if (purpose) return purpose;
   if (!t.trim()) return 'landing';
+  // The noun a person asks for decides. The words after it only describe who it is for.
+  const named = /\b(vsl|video sales|sales (?:letter|page)|(?:offer|webinar|launch|opt[- ]in|apply now) funnel|direct response)\b/.test(t) ? null : namedScreen(t);
+  if (named) return {product:'dashboard', crm:'crm', phone:'mobile-app', docs:'docs', shop:'ecommerce', pricing:'pricing', site:siteKind(t)}[named];
   if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel)\b/.test(t)) return 'vsl';
   if ((pricingQuery.test(t.trim()) || /\b(checkout|payment form|order summary)\b/.test(t)) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
   if (/\b(docs?|documentation|api reference|quickstart|quick start|sdk guide|cli reference|developer portal|changelog|knowledge base|handbook|wiki)\b/.test(t)) return 'docs';
-  if (/\b(ecommerce|e-commerce|pdp|product detail|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
+  if (/\b(ecommerce|e-commerce|pdp|product (?:detail|page)|storefront|online store|dtc|shop|catalog|add to (?:cart|bag)|merch|apparel|sneaker|eyewear|skincare|furniture store|hardware store|studio monitors)\b/.test(t)) return 'ecommerce';
   if (/\b(crm|pipeline|deals|contacts|accounts|relationship(?:s)?(?:\s+intelligence)?|sales workspace|revops|lead tracker|attio|folk|clay|hubspot|salesforce|kanban crm|prospects|outreach)\b/.test(t)) return 'crm';
   if (/\b(dashboard|admin|console|workspace|analytics|telemetry|ledger|invoice table|inbox|queue|operations|monitoring|observability|backoffice|treasury|settings)\b/.test(t)) return 'dashboard';
   if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';
@@ -705,7 +712,16 @@ export function decisionTest(brief) {
   return best ? 'Test inspired by ' + best.project + ' (' + best.source + '). ' + best.test : '';
 }
 
+const FLAGS = new Set(['--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
+
 async function main(args) {
+  // Asking how to use it is not a brief. Answer before any file or account is read.
+  const help = args.some(a => a === '--help' || a === '-h'), unknown = args.find(a => /^--?[a-z]/.test(a) && !FLAGS.has(a) && a !== '--help' && a !== '-h');
+  if (help || unknown) {
+    if (unknown && !help) console.error(`Unknown option ${unknown}.`);
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//)[1].replace(/^ \* ?/gm, '').trim());
+    return unknown && !help ? 2 : 0;
+  }
   const flag = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
   const valued = new Set(['--style','--suggested']);
   const free = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1])).join(' ').trim();
@@ -725,10 +741,9 @@ async function main(args) {
   const action=buildMode(args,brief,mine);
   const directSteps=[
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
-      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
-        : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
-    'Study one relevant decision. Preserve project components, type roles, approved copy, routes and data. Start new UI with regular and emphasis. Prefer space to dividers. Compare role colors on real states. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
-    'Render phone and desktop. Check wrapping at 320px with larger text. For local HTML, open the delivered file in Chromium and WebKit. Check actual font loads before measuring. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
+    identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
+    'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix what is broken, then move every value it says left the scale. Open the delivered file in Chromium and WebKit. Try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
@@ -742,6 +757,7 @@ async function main(args) {
       archetype, journey:visitor.journey, kind:decision?.kind,
       settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
     }) : null;
+    const study = componentStudy(interaction, decision?.kind);
     if (interaction && plan.length) plan[0] += ' ' + firstBuild;
     const idea = !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
@@ -757,19 +773,27 @@ async function main(args) {
         : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction} : {}),check:test,steps:plan,mode:projectMode()};
+    const building = !account && !edit && action === 'build' && brief;
+    const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
+    const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
     if (!brief) out.push('No brief yet. Use the project or pass a few public terms.');
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-    if (decision) out.push(decision.lead, decision.phone);
-    if (idea) out.push(idea);
-    if (interaction) out.push(interaction.choice, interaction.layout, interaction.motion, interaction.verify, interaction.measure);
-    if (brief) out.push('Check for this task',test);
-    if (plan.length) out.push(...plan);
+    // Short labelled blocks, in the order the work happens. Everything else stays in --json.
+    const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
+    if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
+    if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
+    if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
+    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
+    if (study) block('Build', study.content, study.craft, interaction.motion);
+    if (brief) block('Check for this task', test, interaction?.verify);
+    if (plan.length && action !== 'options') block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
+    else if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());
-    console.log(out.join('\n'));
+    console.log(out.join('\n').trimStart());
     return 0;
   }
   const dials=defaultDialsFor(archetype,brief);

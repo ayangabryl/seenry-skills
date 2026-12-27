@@ -116,7 +116,7 @@ class CheckGate(unittest.TestCase):
         # The critic and motion judges run only with --studio (or in an unattended run); these tests are about them.
         env=self.isolated_env()
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),target,'--brief','brief.md',*(['--studio'] if studio else [])],cwd=self.project,
-                              env=env,text=True,capture_output=True,timeout=30)
+                              env=env,encoding='utf-8',capture_output=True,timeout=30)
 
     def count_model_calls(self):
         for name in ('critic.mjs','motion_judge.mjs'):
@@ -187,7 +187,7 @@ class CheckGate(unittest.TestCase):
     def run_native_gate(self, screens='screen.png'):
         env=self.isolated_env()
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'--screens',screens,'--video','screen.mov','--studio',
-                               '--brief','brief.md'],cwd=self.project,env=env,text=True,capture_output=True,timeout=30)
+                               '--brief','brief.md'],cwd=self.project,env=env,encoding='utf-8',capture_output=True,timeout=30)
 
     def assert_blocked(self, result):
         self.assertNotEqual(result.returncode,0,result.stdout+result.stderr)
@@ -587,7 +587,7 @@ class CheckGate(unittest.TestCase):
 
     def run_fast_gate(self):
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'index.html','--brief','brief.md','--fast','--studio'],cwd=self.project,
-                              env=self.isolated_env(),text=True,capture_output=True,timeout=30)
+                              env=self.isolated_env(),encoding='utf-8',capture_output=True,timeout=30)
 
     def critic_score(self, score):
         (self.scripts/'critic.mjs').write_text("import {writeFileSync} from 'node:fs';\nconst a=process.argv.slice(2);\n"
@@ -618,7 +618,7 @@ class CheckGate(unittest.TestCase):
         self.assertIn('PASS round 1',result.stdout)
 
     def test_static_motion_scan_blocks_before_the_critic(self):
-        shutil.copyfile(ROOT/'skills/seenry/scripts/motion_scan.mjs',self.scripts/'motion_scan.mjs')
+        for name in ('motion_scan.mjs','kit_lines.mjs'): shutil.copyfile(ROOT/'skills/seenry/scripts'/name,self.scripts/name)
         (self.project/'app.css').write_text('main { transition: all 900ms ease; }')
         result=self.run_gate();self.assert_blocked(result)
         self.assertIn('motion scan',result.stdout)
@@ -650,7 +650,7 @@ class CheckGate(unittest.TestCase):
 
     def run_mode_gate(self, mode):
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'index.html','--brief','brief.md','--mode',mode,'--studio'],cwd=self.project,
-                              env=self.isolated_env(),text=True,capture_output=True,timeout=30)
+                              env=self.isolated_env(),encoding='utf-8',capture_output=True,timeout=30)
 
     def test_low_impact_blocks_a_high_overall_score(self):
         (self.scripts/'critic.mjs').write_text(CRITIC.replace("{scores:{overall:9}}","{scores:{overall:9,impact:7},fixes:[]}"))
@@ -777,6 +777,19 @@ class CheckGate(unittest.TestCase):
         (self.project/'package.json').write_text('{}')
         r=self.run_gate()
         self.assertNotIn('stack (a warning',r.stdout)
+
+    def test_a_missing_stack_line_is_a_note_in_the_default_path(self):
+        (self.project/'DESIGN.md').write_text('# Brand guidelines\nNo stack here.\n')
+        r=self.run_gate(studio=False)
+        self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+        self.assertIn('stack (a note, not a blocker)',r.stdout)
+        self.assertIn('CHECKS PASS round 1: 0 blockers',r.stdout)
+
+    def test_a_motion_scan_that_crashed_is_reported_as_unchecked(self):
+        (self.scripts/'motion_scan.mjs').write_text("throw new Error('scan broke');\n")
+        r=self.run_gate(studio=False)
+        self.assertIn('Unchecked • the motion scan did not run',r.stdout)
+        self.assertIn('scan broke',r.stdout)
 
     def test_references_without_a_composition_block(self):
         (self.project/'.seenry/refs/kept.md').unlink()

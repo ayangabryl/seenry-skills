@@ -2,51 +2,103 @@
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
  *  node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
- *                      [--json report.json] [--shots dir] [--playwright /path/to/playwright/index.mjs] [--strict]
+ *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright <folder or index.mjs>] [--strict]
  *
- *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright; it is found in the
- *  current project, via --playwright, or via SEENRY_PLAYWRIGHT. Findings are candidates to confirm on a 2x screenshot.
+ *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright: from the project, a
+ *  global install, or --playwright <its folder>. It uses the Chrome on this computer when Playwright has no browser of
+ *  its own. Faults come first, then values that drifted off one scale with the value each should join, then small
+ *  alignment candidates to confirm on a 2x screenshot (--all lists every one). Spacing is checked on a 2px grid; pass
+ *  --grid 4 for a project that keeps to 4.
  *  --strict exits 1 when any candidate remains, for CI in the user's project. */
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {createRequire} from 'node:module';
+import {loadPlaywright, openBrowser} from './browser.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && args[i - 1] !== '--strict'));
+const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--strict', '--all'].includes(args[i - 1])));
 if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
 const widths = flag('widths', '1440,390,320').split(',').map(Number).filter(Boolean);
 
-async function loadPlaywright() {
-  const explicit = flag('playwright', process.env.SEENRY_PLAYWRIGHT);
-  if (explicit) return import(pathToFileURL(resolve(explicit)).href);
-  for (const base of [process.cwd(), resolve(process.cwd(), '..')]) {
-    try { return import(pathToFileURL(createRequire(join(base, 'noop.js')).resolve('playwright')).href); } catch {}
+const shots = flag('shots');
+const selectors = name => args.flatMap((arg, i) => {
+  if (arg !== '--' + name) return [];
+  const value = args[i + 1];
+  if (!value?.trim() || value.startsWith('--')) throw new Error(`Expected a CSS selector after --${name}`);
+  return ['css=' + value];
+});
+const before = selectors('crop'), after = selectors('after'), activate = selectors('activate');
+if ((before.length || after.length || activate.length) && (!shots || shots.startsWith('--'))) {
+  throw new Error('Provide --shots DIR to save component crops.');
+}
+if ((after.length && !activate.length) || activate.length > 1 || (activate.length && !before.length && !after.length)) {
+  throw new Error('Use one --activate CSS with --crop or --after.');
+}
+// Interactive capture is only for local fixtures. A fresh offline context per
+// width keeps the action away from production and isolates the initial state.
+if (activate.length && new URL(url).protocol !== 'file:') throw new Error('--activate requires a local HTML file');
+
+// Flag overrides for inspection. This is a narrow check of explicit labels,
+// not an accessible-name implementation. Ignore icon-only controls, hidden
+// text and names supplied by aria-labelledby. Keep text out of this report.
+function checkNames(root) {
+  const scope = document.querySelector(root);
+  if (!scope) return null;
+  const clean = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const query = ':is(button,a[href],[role=button],[role=link],[role=tab])[aria-label]:not([aria-labelledby])';
+  const controls = [...scope.querySelectorAll(query)];
+  if (scope.matches(query)) controls.unshift(scope);
+  const issues = [];
+  for (const el of controls) {
+    if (el.closest('[inert],[aria-hidden=true],[data-audit-ignore]')) continue;
+    const bounds = el.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) continue;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let visible = '';
+    while (walker.nextNode()) {
+      const node = walker.currentNode, parent = node.parentElement;
+      if (!node.data.trim() || parent.closest('svg,script,style,[aria-hidden=true]')) continue;
+      if (parent.checkVisibility && !parent.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+      const box = parent.getBoundingClientRect();
+      if (box.width <= 2 && box.height <= 2 && getComputedStyle(parent).display !== 'contents') continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (r.width && r.height && r.right > bounds.left && r.left < bounds.right && r.bottom > bounds.top && r.top < bounds.bottom) visible += node.data;
+    }
+    const words = clean(visible);
+    if (words.length > 1 && !clean(el.getAttribute('aria-label')).includes(words))
+      issues.push(el.id ? '#' + el.id : el.tagName.toLowerCase() + ' (labeled control ' + (controls.indexOf(el) + 1) + ')');
   }
-  try { return await import('playwright'); } catch {}
-  console.error('Playwright not found. Install it in the project (npm i -D playwright && npx playwright install chromium) or pass --playwright.');
-  process.exit(2);
+  return issues;
+}
+
+async function capture(page, width, state, list) {
+  const images = [];
+  for (const [index, selector] of list.entries()) {
+    const element = page.locator(selector);
+    const file = `part-${width}-${state}-${index + 1}.png`;
+    // Strict matching prevents a close-up of the wrong row from counting.
+    await element.screenshot({path: join(shots, file), animations: 'disabled', timeout: 5000});
+    images.push({selector: selector.slice(4), file});
+  }
+  return images;
 }
 
 const engine = flag('browser', 'chromium');
 if (!['chromium', 'webkit'].includes(engine)) throw new TypeError('Choose --browser chromium or webkit');
-const pw = await loadPlaywright();
-const browser = await (pw[engine] || pw.default?.[engine]).launch({
-  headless: true,
-  ...(engine === 'chromium' && process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})
-});
-const shots = flag('shots');
+const browser = await loadPlaywright(flag('playwright')).then(pw => openBrowser(pw, engine)).catch(error => { console.error(error.message); process.exit(2); });
 if (shots) mkdirSync(shots, {recursive: true});
 const report = {url, engine, widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
-    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : 900}, deviceScaleFactor: 2});
+    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : 900}, deviceScaleFactor: 2, offline: !!activate.length});
     await page.goto(url, {waitUntil: 'networkidle'});
     const missingFonts = await page.evaluate(async () => {
       if (!document.fonts) return null;
@@ -54,49 +106,88 @@ try {
       return [...document.fonts].filter(f => f.status === 'error').length;
     });
     const options = {root: flag('root', 'body'), components: flag('components', '[data-component]')};
-    const system = await page.evaluate(collectSystemAudit, {...options, base: 4});
+    const system = await page.evaluate(collectSystemAudit, {...options, base: Number(flag('grid', '2')) || 2});
     const optical = await page.evaluate(collectOpticalAudit, {root: options.root});
     if (shots) await page.screenshot({path: join(shots, `page-${width}.png`), fullPage: true});
     // Keep the ordinary capture intact. A font request can fail on file: even
     // when its HTTP preview looks correct, particularly with cross-origin preloads.
     const layout = await page.evaluate(measureLargeText);
-    report.widths[width] = {system, optical, missingFonts, layout};
+    const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
+    const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks};
+    if (before.length || activate.length) {
+      // The text probe restores the type scale. Let the layout settle in the
+      // same document so the records pictured match the ones just measured.
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      entry.crops = {before: await capture(page, width, 'before', before)};
+      if (activate.length && !(await page.locator(activate[0]).first().isVisible())) skipped = `${activate[0].slice(4)} is hidden at this width, so it was not pressed.`;
+      else if (activate.length) {
+        await page.locator(activate[0]).click({timeout: 5000});
+        entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
+        labelChecks.after = await page.evaluate(checkNames, options.root);
+      }
+    }
     await page.close();
 
-    const t = system.totals, lines = [], seen = new Map();
-    lines.push(`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`);
-    const issue = text => { if (seen.has(text)) { seen.set(text, seen.get(text) + 1); return; } seen.set(text, 1); problems++; lines.push('  ' + text); };
-    if (system.horizontalOverflow) issue('layout     Horizontal page overflow at the default size');
-    if (missingFonts) issue(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);
-    if (layout?.splitNumberCount) issue(`layout     Check ${layout.splitNumberCount} numbers split across lines`);
-    if (layout?.pairedControlWrapCount) issue(`layout     Check ${layout.pairedControlWrapCount} wrapped previous/next pairs`);
-    if (layout?.enlargedOverflowPx > 1) issue(`layout     ${layout.enlargedOverflowPx}px more overflow at double text size`);
-    if (layout?.enlargedClippedCount) issue(`layout     Check ${layout.enlargedClippedCount} clipped controls at double text size`);
-    if (layout?.enlargedSplitCount) issue(`layout     Inspect ${layout.enlargedSplitCount} split words at double text size`);
-    if (!layout || missingFonts === null) lines.push('  unchecked  Font loading or enlarged text could not be measured.');
-    for (const o of system.offGrid.slice(0, 12)) issue(`off-grid   ${o.element} ${o.property} ${o.value}`);
-    for (const n of system.nestedRadius) issue(`radius     ${n.child} r${n.childRadius} inside ${n.parent} r${n.parentRadius} (inset ${n.inset}) → r${n.expected}`);
-    for (const w of system.wrappedControls) issue(`wrap       "${w.text}" wraps onto ${w.lines} lines`);
+    const t = system.totals, seen = new Map(), faults = [], scale = [], close = [];
+    const put = (list, text) => { if (seen.has(text)) { seen.set(text, seen.get(text) + 1); return; } seen.set(text, 1); problems++; list.push(text); };
+    const fault = text => put(faults, text), drift = text => put(scale, text), look = text => put(close, text);
+    const unchecked = skipped ? [skipped] : [], notes = [];
+    for (const [state, controls] of Object.entries(labelChecks)) {
+      if (!controls) unchecked.push(`Label check (${state}) could not find the audit root.`);
+      else for (const control of controls) fault(`label      ${control} (${state}): check that the accessible name includes the visible words in order`);
+    }
+    if (system.horizontalOverflow) fault('layout     Horizontal page overflow at the default size');
+    if (missingFonts) fault(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);
+    if (layout?.splitNumberCount) fault(`layout     Check ${layout.splitNumberCount} numbers split across lines`);
+    if (layout?.pairedControlWrapCount) fault(`layout     Check ${layout.pairedControlWrapCount} wrapped previous/next pairs`);
+    if (layout?.enlargedOverflowPx > 1) fault(`layout     ${layout.enlargedOverflowPx}px more overflow at double text size`);
+    if (layout?.enlargedClippedCount) fault(`layout     Check ${layout.enlargedClippedCount} clipped controls at double text size`);
+    if (layout?.enlargedSplitCount) fault(`layout     Inspect ${layout.enlargedSplitCount} split words at double text size`);
+    if (!layout || missingFonts === null) unchecked.push('Font loading or enlarged text could not be measured.');
+    // A label that breaks is a fault. A long name in a row of several facts may need its second line.
+    for (const w of system.wrappedControls) if (w.content) look(`wrap       "${w.text}" has a text on ${w.lines} lines. Keep it when the whole name has to show.`); else fault(`wrap       "${w.text}" wraps onto ${w.lines} lines`);
+    const unit = v => (typeof v === 'number' ? `${v}px` : v);
+    for (const c of system.scaleChecks) {
+      const joins = c.merges.slice(0, 8).map(m => `${unit(m.from)} → ${unit(m.into)} (${m.example}${m.count > 1 ? `, ${m.count} uses` : ''})`);
+      drift(`scale      ${c.values.length} ${c.kind}: ${c.values.map(v => (typeof v === 'number' ? v : unit(v))).join(', ')}.${joins.length ? ` Merge ${joins.join('; ')}.` : ` Keep ${c.limit} or fewer.`}`);
+    }
+    for (const u of system.unevenControls.slice(0, 6)) drift(`scale      "${u.a}" is ${u.aHeight}px tall beside "${u.b}" at ${u.bHeight}px. Give neighbours one height.`);
+    for (const {family, steps} of system.weightChecks) {
+      const roles = steps.slice(0, 8).map(s => `${s.value} (${s.examples[0]})`);
+      drift(`type       ${family}: ${roles.join(', ')}. Compare roles and merge weights serving the same job.`);
+    }
+    const typeIsOff = system.weightChecks.length > 0 || system.scaleChecks.some(c => c.kind.startsWith('text sizes'));
+    for (const o of system.offGrid.slice(0, 12)) look(`off-grid   ${o.element} ${o.property} ${o.value}`);
+    for (const n of system.nestedRadius) look(`radius     ${n.child} r${n.childRadius} inside ${n.parent} r${n.parentRadius} (inset ${n.inset}) → r${n.expected}`);
     for (const c of system.perComponent) {
-      if (c.overLimit) issue(`type       ${c.component}: sizes ${c.sizes.join('/')} weights ${c.weights.join('/')}`);
+      if (c.overLimit && typeIsOff) look(`type       ${c.component}: sizes ${c.sizes.join('/')} weights ${c.weights.join('/')}`);
       const a = c.alignment; if (!a) continue;
       for (const an of a.anchors) {
         const centered = an.relation === 'beside' && Math.abs(an.centerOffset) <= 1;
-        if (an.relation === 'beside' && !centered && Math.abs(an.topOffset) > 1) issue(`anchor     ${c.component}: ${an.topItem} is ${an.topOffset}px from the top of "${an.media}" (and ${an.centerOffset}px off its center)`);
-        if (an.relation === 'beside' && !centered && Math.abs(an.bottomOffset) > 1 && Math.abs(an.bottomOffset) < 12) issue(`anchor     ${c.component}: ${an.bottomItem} is ${an.bottomOffset}px from the bottom of "${an.media}"`);
-        if (an.relation === 'below' && Math.abs(an.leftOffset) > 1 && Math.abs(an.leftOffset) < 12) issue(`anchor     ${c.component}: ${an.leftItem} starts ${an.leftOffset}px from the left edge of "${an.media}"`);
+        if (an.relation === 'beside' && !centered && Math.abs(an.topOffset) > 1) look(`anchor     ${c.component}: ${an.topItem} is ${an.topOffset}px from the top of "${an.media}" (and ${an.centerOffset}px off its center)`);
+        if (an.relation === 'beside' && !centered && Math.abs(an.bottomOffset) > 1 && Math.abs(an.bottomOffset) < 12) look(`anchor     ${c.component}: ${an.bottomItem} is ${an.bottomOffset}px from the bottom of "${an.media}"`);
+        if (an.relation === 'below' && Math.abs(an.leftOffset) > 1 && Math.abs(an.leftOffset) < 12) look(`anchor     ${c.component}: ${an.leftItem} starts ${an.leftOffset}px from the left edge of "${an.media}"`);
       }
-      for (const m of a.nearMisses.slice(0, 6)) issue(`near-miss  ${c.component}: ${m.a} vs ${m.b} (${m.side}, ${m.off}px)`);
-      if (a.insets && a.anchors.length) { const v = Object.values(a.insets); if (Math.max(...v) - Math.min(...v) > 4) lines.push(`  inset      ${c.component}: ${JSON.stringify(a.insets)} (confirm the difference is deliberate)`); }
+      for (const m of a.nearMisses.slice(0, 6)) look(`near-miss  ${c.component}: ${m.a} vs ${m.b} (${m.side}, ${m.off}px)`);
+      if (a.insets && a.anchors.length) { const v = Object.values(a.insets); if (Math.max(...v) - Math.min(...v) > 4) notes.push(`inset      ${c.component}: ${JSON.stringify(a.insets)} (confirm the difference is deliberate)`); }
     }
-    for (const f of optical.iconOnly) issue(`optical    ${f.control} (${f.shape}): ${f.fix}`);
-    for (const f of optical.iconText) issue(`optical    icon beside "${f.control}": ${f.fix}`);
-    for (const f of optical.controlText) issue(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);
-    for (const f of optical.sideBearing) issue(`optical    "${f.text}": ${f.fix}`);
-    console.log(lines.map(l => { const n = seen.get(l.trim()); return n > 1 ? `${l} (×${n})` : l; }).join('\n'));
+    for (const f of optical.iconOnly) look(`optical    ${f.control} (${f.shape}): ${f.fix}`);
+    for (const f of optical.iconText) look(`optical    icon beside "${f.control}": ${f.fix}`);
+    for (const f of optical.controlText) look(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);
+    for (const f of optical.sideBearing) look(`optical    "${f.text}": ${f.fix}`);
+    entry.findings = {faults, scale, close};
+    const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;
+    const lines = [`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
+    for (const text of unchecked) lines.push(`  unchecked  ${text}`);
+    if (faults.length) lines.push(' Fix', ...faults.map(times));
+    if (scale.length) lines.push(' One scale', ...scale.map(times));
+    if (close.length) lines.push(' Look closely', ...close.slice(0, shown).map(times), ...(close.length > shown ? [`  … ${close.length - shown} more with --all or in the JSON report`] : []));
+    if (args.includes('--all')) for (const text of notes) lines.push('  ' + text);
+    if (!faults.length && !scale.length && !close.length) lines.push('  Nothing to fix.');
+    console.log(lines.join('\n'));
   }
 } finally { await browser.close(); }
 const out = flag('json');
 if (out) writeFileSync(out, JSON.stringify(report, null, 2) + '\n');
-console.log(`\n${problems} candidate issue(s). Confirm each on a 2x screenshot before changing it.${out ? ` Full report: ${out}` : ''}`);
+console.log(`\n${problems} candidate issue(s). Fix faults and scale first. Confirm the rest on a 2x screenshot before changing it.${out ? ` Full report: ${out}` : ''}`);
 if (args.includes('--strict') && problems) process.exit(1);

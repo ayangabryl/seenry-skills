@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
@@ -72,6 +72,7 @@ test('measure actual text weights, subtitle marks and separators without treatin
         await page.setViewportSize({width,height:800});
         const audit = await page.evaluate(collectSystemAudit);
         assert.deepEqual(audit.fontWeights.map(w=>Number(w.value)).sort((a,b)=>a-b),typography.weightsUsed);
+        assert.equal(typography.distinctSizesCount,audit.fontSizes.length);
         assert.equal(copy.subtitleDashCount,1);
         assert.equal(copy.glyphIconCount,6);
         assert.equal(surfaces.textRuleCount,2);
@@ -79,6 +80,40 @@ test('measure actual text weights, subtitle marks and separators without treatin
       }
       await page.close();
     });
+  } finally { await browser.close(); }
+});
+
+test('a page and the product it shows each keep their own scale', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const browser = await (mod.chromium || mod.default?.chromium).launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    await withServer({'/':`<style>body{font:18px sans-serif}h1{font-size:60px}</style><h1>Know before you go</h1><p>One line.</p>
+      <div class="frame" style="font-size:13px"><h2 style="font-size:17px">Today</h2><p>First</p><p style="font-size:12px">Second</p></div>`}, async url => {
+      const [render] = await measureUrl({url, widths:[1440], themes:['light'], browser, screenshots:false});
+      assert.equal(render.typography.distinctSizesCount, 3);
+    });
+  } finally { await browser.close(); }
+});
+
+test('type checks distinguish interface families from fallback chains, hidden content and code', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const chromium = mod.chromium || mod.default?.chromium;
+  const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    await withServer({'/':`<style>body{font:16px "Label, Regular", Arial, sans-serif}
+      @media(min-width:700px){p{font-family:serif}}</style>
+      <p>Welcome</p><span style="font-size:11px">3 requests</span>
+      <input value="test" style="font:inherit">
+      <code style="font:10px monospace">snippet</code>
+      <span hidden style="font:10px Helvetica">hidden</span>`},async url=>{
+        const renders=await measureUrl({url,widths:[390,1440],themes:['light'],browser,screenshots:false});
+        assert.equal(renders.length,2);
+        for(const {width,typography} of renders){
+          assert.equal(typography.interfaceFamilyCount,width===390?1:2);
+          assert.equal(typography.smallTextCount,1);
+          assert.equal(typography.distinctSizesCount,3);
+        }
+      });
   } finally { await browser.close(); }
 });
 
@@ -266,6 +301,24 @@ test('measure.mjs computes real WCAG contrast, keyboard reachability, hierarchy,
   } finally {
     await browser.close();
   }
+});
+
+test('a scrollbar that takes width does not hide overflow or turn a flush image into an inset one', {skip}, async () => {
+  // The styled scrollbar takes space on every system, also where the default one floats over the page.
+  const page = (extra) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>Edge</title><style>
+    ::-webkit-scrollbar { width: 15px; background: #ddd } ::-webkit-scrollbar-thumb { background: #888 }
+    body { margin: 0; font: 400 17px/1.6 system-ui; min-height: 2400px } h1 { font-size: 88px; line-height: 1; margin: 0 }
+    .hero { display: grid; grid-template-columns: 43% 57%; min-height: 760px } .hero img { width: 100%; height: 760px; object-fit: cover; display: block }
+    ${extra}</style><main><section class="hero"><div><h1>Edge to edge</h1><p>One picture reaches the side of the page.</p><a href="#more">Look closer</a></div>
+    <img alt="A plain field" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='800'%3E%3Crect width='900' height='800' fill='%23738'/%3E%3C/svg%3E"></section>
+    <section id="more"><h2>More</h2><p class="wide">Text</p></section></main></html>`;
+  await withServer({'/flush': page(''), '/wide': page('.wide { width: calc(100% + 10px) }')}, async (base) => {
+    const [flush] = await measureUrl({url: `${base}/flush`, widths: [1440], themes: ['light'], screenshots: false, playwright, archetype: 'landing'});
+    assert.equal(flush.overflow, 0);
+    assert.ok(flush.hero.heroBleedRatio >= 0.85, `the image touches the page edge, got ${flush.hero.heroBleedRatio}`);
+    const [wide] = await measureUrl({url: `${base}/wide`, widths: [1440], themes: ['light'], screenshots: false, playwright, archetype: 'landing'});
+    assert.equal(wide.overflow, 10);
+  });
 });
 
 test('measure.mjs rejects non-localhost URLs', async () => {
@@ -815,4 +868,22 @@ test('file audit checks 320px, font requests and text growth separately from ord
   assert.equal(report.widths[320].layout.enlargedOverflowPx,32);
   assert.equal(report.widths[390].layout.enlargedOverflowPx,0);
   assert.notEqual(audit('--browser','unknown').status,0);
+});
+
+test('a built file is measured with its own assets, and a decided shape is not a fault', {skip}, () => {
+  const dir=mkdtempSync(join(tmpdir(),'seenry-built-')), run=file=>spawnSync(process.execPath,[resolve('skills/seenry/scripts/measure.mjs'),file,'--widths','390','--json','--out',join(dir,'review'),'--playwright',playwright],{encoding:'utf8',timeout:60000});
+  mkdirSync(join(dir,'pages'));
+  writeFileSync(join(dir,'site.css'),`body{margin:0;font:16px/1.5 Arial;background:#fff;color:#111}
+    h3{width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cut h3{text-overflow:clip}
+    .seg{position:relative;display:inline-flex;background:#eee}.seg i{position:absolute;inset:0 auto 0 0;width:80px;background:#111}.seg button{position:relative;width:80px;height:44px;border:0;background:none;color:#111}.seg [aria-pressed=true]{color:#fff}
+    .slim{position:relative;height:28px;width:120px;border:0;background:#ddd;color:#111}.slim::before{content:"";position:absolute;inset:-8px 0}`);
+  const body=extra=>`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Page</title><link rel="stylesheet" href="../site.css"><main ${extra}><h1>Rooms</h1><h3>A very long room name that ends in dots</h3>
+    <div class="seg"><i></i><button aria-pressed="true">Day</button><button aria-pressed="false">Week</button></div><p><button class="slim">Open</button></p></main></html>`;
+  writeFileSync(join(dir,'pages/good.html'),body(''));writeFileSync(join(dir,'pages/cut.html'),body('class="cut"'));
+  const read=r=>JSON.parse(r.stdout.slice(r.stdout.indexOf('['),r.stdout.lastIndexOf(']')+1))[0];
+  const good=run(join(dir,'pages/good.html')), first=read(good);
+  assert.equal(first.contrastFailures,0,good.stderr);assert.equal(first.clipped,0);assert.equal(first.mobile.touchTargetFailures,0,good.stderr);
+  const cut=run(join(dir,'pages/cut.html'));
+  assert.equal(read(cut).clipped,1);assert.match(cut.stderr,/Text cut off at 390px.*\n?.*h3/s);
+  const none=run(join(dir,'absent.html'));assert.equal(none.status,2);assert.match(none.stderr,/No file at/);
 });

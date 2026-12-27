@@ -65,7 +65,7 @@ Never claim or spoof a licensed foundry face without a commercial license — ma
 | **Light Museum Luxury (Base Design / Gretel)** | `baseGrotesk` (`100/300`) / `Akkurat` | `Archivo` / `General Sans` / `DM Sans` (`opsz`) light cuts | `300`, `400` | `-0.02em` / `1.05` |
 | **Normcore / Literary Anti-Luxury (Dia / Borsche)** | `J. Jannon Book` / `Arial` | `EB Garamond` (Dia) or `Helvetica Neue, Arial` (Borsche) | **`400` only** | `0` to `-0.015em` / `1.05–1.20` |
 
-See also [type catalog](../../seenry-identity/references/type.md) for the 16 Foundry Benchmarks and optical tracking formula, and [dashboard mechanics](mechanics/dashboard.md) for `ELEVENLABS_CLASS_SPEC` product UI tokens.
+See also [type catalog](../../seenry-identity/references/type.md) for the 16 Foundry Benchmarks and optical tracking formula, and [the base](base.md) for product UI tokens and parts.
 
 ## 5. Quantitative Enforcement Targets (`measure.mjs` / `detect.mjs` / `review_board.mjs`)
 

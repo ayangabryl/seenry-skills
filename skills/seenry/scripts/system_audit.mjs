@@ -1,7 +1,8 @@
 /** Count the design system a rendered page actually uses and flag drift. Browser-side; no mutations.
  *  Run with Playwright: `await page.evaluate(collectSystemAudit, {base: 4})`, or paste into DevTools.
- *  Also lists controls whose label wraps onto several lines (a common phone header failure), and for every
- *  component root measures alignment at ink level: text cap tops and baselines, drawn SVG glyph bounds and media
+ *  `scaleChecks` names the values that drifted off one scale (text sizes, corner radii, control heights, greys) and the
+ *  value each should join. Also lists controls whose label wraps onto several lines (a common phone header failure), and
+ *  for every component root measures alignment at ink level: text cap tops and baselines, drawn SVG glyph bounds and media
  *  boxes, reporting near-miss edges (1–6px apart), how text beside or below media sits against its edges, and the optical inset on each side.
  *  Options: base (grid unit, default 4), root (CSS selector, default 'body'),
  *  components (selector for component roots, default '[data-component]'; when nothing matches, painted rounded
@@ -33,34 +34,57 @@ export function collectSystemAudit(options = {}) {
   const add = (map, key, where) => { const e = map.get(key) || {count: 0, examples: []}; e.count++; if (e.examples.length < 3) e.examples.push(where); map.set(key, e); };
   const sorted = map => [...map.entries()].sort((a, b) => b[1].count - a[1].count).map(([value, e]) => ({value, ...e}));
 
+  // Radii that describe the shape of a surface: no circles, no pills, no small square icons, whose corners follow their size.
+  const surfaces = count(), greys = count(), controls = [], inner = {sizes: count(), surfaces: count(), controls: []};
   const sizes = count(), weights = count(), families = count(), radii = count(), shadows = count(), colors = count(), spacing = count();
+  const byFamily = new Map();
   const offGrid = [];
-  const onGrid = v => v <= 2 || Math.abs(v / base - Math.round(v / base)) < 0.01;
+  // Hairline gaps inside a small part (a chip, a meter, a segmented control) are optical, not layout.
+  const onGrid = v => v <= (base <= 2 ? 5 : 2) || Math.abs(v / base - Math.round(v / base)) < 0.01;
   const els = [scope, ...scope.querySelectorAll('*')].filter(el => !skip(el) && visible(el));
+  // A product shown inside a page has its own scale. Judge each against itself, unless the product is the whole page.
+  const shown = [...scope.querySelectorAll('.frame, .piece, .phone, [data-scale]')], within = el => shown.some(z => z.contains(el)), mixed = shown.length > 0 && els.some(el => hasText(el) && !within(el));
 
   for (const el of els) {
-    const s = getComputedStyle(el), where = label(el);
+    const s = getComputedStyle(el), where = label(el), into = mixed && within(el) ? inner : {sizes, surfaces, controls};
     if (hasText(el)) {
-      add(sizes, `${Math.round(px(s.fontSize) * 10) / 10}px`, where);
-      add(weights, textWeight(s), where);
-      add(families, s.fontFamily.split(',')[0].replace(/["']/g, '').trim(), where);
+      add(into.sizes, `${Math.round(px(s.fontSize) * 10) / 10}px`, where);
+      const family = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+      const weight = textWeight(s);
+      add(weights, weight, where);
+      add(families, family, where);
+      if (!byFamily.has(family)) byFamily.set(family, count());
+      add(byFamily.get(family), weight, where);
       add(colors, `text ${s.color}`, where);
+      const c = s.color.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number);
+      if (c && Math.max(...c) - Math.min(...c) <= 14) add(greys, c.join(','), where);
     }
     const bg = s.backgroundColor;
     if (bg && bg !== 'transparent' && !/rgba\(0, 0, 0, 0\)/.test(bg)) add(colors, `bg ${bg}`, where);
     const corners = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(px);
     const r = Math.max(...corners);
     if (r > 0) add(radii, r >= 999 ? 'pill' : `${Math.round(r * 10) / 10}px`, where);
+    // offsetWidth is rounded, so a ratio near 1 is a fractional width, not a scaled frame.
+    const box = el.getBoundingClientRect(), ratio = el.offsetWidth ? box.width / el.offsetWidth : 1, zoomed = Math.abs(ratio - 1) < 0.04 ? 1 : ratio, short = Math.min(box.width, box.height) / zoomed;
+    const painted = !/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(s.backgroundColor) || px(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || s.backgroundImage !== 'none' || /^(IMG|VIDEO|CANVAS)$/.test(el.tagName);
+    if (r > 0 && painted && r < short / 2 - 0.5 && !(Math.abs(box.width - box.height) <= 1 && short <= 64)) {
+      // An outer corner that equals the inner corner plus the gap between them is one decision, not a new radius.
+      const curvesAround = [...el.children].some(c => { const cr = px(getComputedStyle(c).borderTopLeftRadius); return cr > 0 && Math.abs(r - cr - (c.getBoundingClientRect().left - box.left) / zoomed) <= 0.6; });
+      if (!curvesAround) add(into.surfaces, Math.round(r * 10) / 10, where);
+    }
+    if (painted && el.matches('button,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color],[type=file]),a[class],[role="button"],summary') && box.height / zoomed >= 20 && box.height / zoomed <= 64 && box.bottom + scrollY > 0 && box.right > 0 && !el.querySelector('p,h1,h2,h3,h4,img,small,li')) into.controls.push({where, name: (el.getAttribute('aria-label') || el.placeholder || el.textContent || '').trim().slice(0, 24), h: Math.round(box.height / zoomed * 2) / 2, box});
     if (s.boxShadow && s.boxShadow !== 'none') add(shadows, s.boxShadow, where);
-    const box = {
+    const spaces = {
       'padding-top': s.paddingTop, 'padding-right': s.paddingRight, 'padding-bottom': s.paddingBottom, 'padding-left': s.paddingLeft,
       'row-gap': s.display.includes('flex') || s.display.includes('grid') ? s.rowGap : 'normal',
       'column-gap': s.display.includes('flex') || s.display.includes('grid') ? s.columnGap : 'normal',
       'margin-top': s.marginTop, 'margin-bottom': s.marginBottom,
     };
-    for (const [prop, raw] of Object.entries(box)) {
+    for (const [prop, raw] of Object.entries(spaces)) {
       if (raw === 'normal' || raw === 'auto') continue;
       const v = Math.abs(px(raw));
+      // An auto margin reports the space it happened to fill.
+      if (prop.startsWith('margin') && v > 24 && (v % 1 || v > 200)) continue;
       if (v > 0) add(spacing, `${Math.round(v * 10) / 10}px`, where);
       if (v > 0 && !onGrid(v) && offGrid.length < limit) offGrid.push({element: where, property: prop, value: `${Math.round(v * 100) / 100}px`});
     }
@@ -68,18 +92,21 @@ export function collectSystemAudit(options = {}) {
 
   const nested = [];
   for (const parent of els) {
-    const ps = getComputedStyle(parent), R = px(ps.borderTopLeftRadius);
-    if (R <= 0 || R >= 999 || ps.overflow === 'visible' && ps.backgroundColor === 'rgba(0, 0, 0, 0)' && ps.boxShadow === 'none' && px(ps.borderTopWidth) === 0) continue;
+    const ps = getComputedStyle(parent), round = s => ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => px(s[`border${k}Radius`])), outer = round(ps);
+    if (!outer.some(R => R > 0 && R < 999) || ps.overflow === 'visible' && ps.backgroundColor === 'rgba(0, 0, 0, 0)' && ps.boxShadow === 'none' && px(ps.borderTopWidth) === 0) continue;
     const pr = parent.getBoundingClientRect();
     for (const child of parent.children) {
       if (skip(child) || !visible(child)) continue;
-      const cs = getComputedStyle(child), r = px(cs.borderTopLeftRadius);
-      if (r <= 0 || r >= 999) continue;
-      const cr = child.getBoundingClientRect();
-      const inset = Math.min(cr.left - pr.left, cr.top - pr.top);
-      if (inset < 0 || inset >= R) continue;
-      const expected = Math.max(R - inset, 0);
-      if (Math.abs(r - expected) > 2 && nested.length < limit) nested.push({parent: label(parent), child: label(child), parentRadius: R, inset: Math.round(inset * 10) / 10, childRadius: r, expected: Math.round(expected)});
+      const cr = child.getBoundingClientRect(), left = cr.left - pr.left, right = pr.right - cr.right, top = cr.top - pr.top, bottom = pr.bottom - cr.bottom;
+      // Each corner answers to the corner around it. One that sits further down an edge has no partner.
+      for (const [i, r] of round(getComputedStyle(child)).entries()) {
+        const R = outer[i], [x, y] = [[left, top], [right, top], [right, bottom], [left, bottom]][i];
+        if (r <= 0 || r >= 999 || R <= 0 || R >= 999 || Math.min(x, y) < 0 || Math.max(x, y) >= R) continue;
+        const inset = Math.min(x, y), expected = Math.max(R - inset, 0);
+        if (Math.abs(r - expected) <= 2) continue;
+        if (nested.length < limit) nested.push({parent: label(parent), child: label(child), parentRadius: R, inset: Math.round(inset * 10) / 10, childRadius: r, expected: Math.round(expected)});
+        break;
+      }
     }
   }
 
@@ -94,6 +121,8 @@ export function collectSystemAudit(options = {}) {
     const name = el => el.getAttribute('aria-label') || (el.textContent || '').trim().slice(0, 24) || ((el.getAttribute('class') || '').split(' ')[0]) || el.tagName.toLowerCase();
     const ctx = document.createElement('canvas').getContext('2d');
     const items = [];
+    // The painted surface something sits on. Edges on different surfaces answer to different insets.
+    const ground = el => { for (let p = el.parentElement; p && p !== host; p = p.parentElement) { const s = getComputedStyle(p); if (!/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || px(s.borderTopWidth) > 0 || s.boxShadow !== 'none') return p; } return host; };
     const decorative = el => !!el.closest('[aria-hidden="true"]') && el.closest('[aria-hidden="true"]') !== host;
     const texts = [...host.querySelectorAll('*')].filter(el => !el.closest('svg') && !decorative(el) && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && visible(el));
     for (const el of texts) {
@@ -121,13 +150,13 @@ export function collectSystemAudit(options = {}) {
       const control = el.closest('button,a,[role="button"],[role="tab"],label');
       const cs = control && host.contains(control) ? getComputedStyle(control) : null;
       const inControl = !!cs && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none');
-      items.push({kind: 'text', align, inControl, midLine, label: name(el), left, right, top: base1 - cap, bottom: baseN, edges: {top: 'cap top', bottom: 'baseline'}});
+      items.push({kind: 'text', group: ground(el), align, inControl, midLine, label: name(el), left, right, top: base1 - cap, bottom: baseN, edges: {top: 'cap top', bottom: 'baseline'}});
     }
     for (const svg of host.querySelectorAll('svg')) {
       if (!visible(svg) || (svg.closest('[aria-hidden="true"]') && svg.closest('[aria-hidden="true"]') !== svg && !svg.closest('button,a,[role]'))) continue;
       const shapes = [...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')].map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
       if (!shapes.length) continue;
-      items.push({kind: 'glyph', label: name(svg.closest('button,a,[role]') || svg), left: Math.min(...shapes.map(r => r.left)), right: Math.max(...shapes.map(r => r.right)), top: Math.min(...shapes.map(r => r.top)), bottom: Math.max(...shapes.map(r => r.bottom))});
+      items.push({kind: 'glyph', group: ground(svg), label: name(svg.closest('button,a,[role]') || svg), left: Math.min(...shapes.map(r => r.left)), right: Math.max(...shapes.map(r => r.right)), top: Math.min(...shapes.map(r => r.top)), bottom: Math.max(...shapes.map(r => r.bottom))});
     }
     for (const el of host.querySelectorAll('*')) {
       if (el.closest('svg') || !visible(el) || decorative(el)) continue;
@@ -148,7 +177,7 @@ export function collectSystemAudit(options = {}) {
       if (part) continue;
       // Avatars and thumbnails under 32px sit in text rows like icons and are judged by center, not edges.
       const small = r.width <= 32 && r.height <= 32;
-      items.push({kind: media ? (small ? 'glyph' : 'media') : 'shape', label: name(el), left: r.left, right: r.right, top: r.top, bottom: r.bottom});
+      items.push({kind: media ? (small ? 'glyph' : 'media') : 'shape', group: ground(el), label: name(el), left: r.left, right: r.right, top: r.top, bottom: r.bottom});
     }
     // A control centered on the text block beside it (a switch next to a label and help text) is aligned by center.
     for (const it of items) {
@@ -162,6 +191,7 @@ export function collectSystemAudit(options = {}) {
     const compare = (side, edgeName) => {
       for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
         const a = items[i], b = items[j], d = Math.abs(a[side] - b[side]);
+        if (a.group !== b.group) continue;
       // Horizontal edges only relate items stacked in a column; vertical edges only relate items side by side.
       const shareRow = a.top < b.bottom && b.top < a.bottom, shareColumn = a.left < b.right && b.left < a.right;
       if ((side === 'left' || side === 'right') ? shareRow : shareColumn) continue;
@@ -169,6 +199,8 @@ export function collectSystemAudit(options = {}) {
       // Icons and small avatars sit in rows by their centers (checked in optical_audit.mjs), not by their top or bottom edges.
       if ((side === 'top' || side === 'bottom') && [a, b].some(x => x.centeredOnText) && [a, b].some(x => x.kind === 'text')) continue;
       if ((side === 'top' || side === 'bottom') && (a.kind === 'glyph' || b.kind === 'glyph')) continue;
+      // Two things centred on each other share a middle, so their tops and baselines are meant to differ.
+      if ((side === 'top' || side === 'bottom') && Math.abs((a.top + a.bottom) - (b.top + b.bottom)) <= 2.5) continue;
         if (d > tolerance && d <= nearMiss && misses.length < limit) misses.push({side, a: `${a.kind} "${a.label}" ${edgeName(a)}`, b: `${b.kind} "${b.label}" ${edgeName(b)}`, off: round(d)});
       }
     };
@@ -229,25 +261,67 @@ export function collectSystemAudit(options = {}) {
     if (skip(el) || !visible(el)) continue;
     // Compact controls only: a card-sized link wrapping a heading and a paragraph is not a wrapped label.
     if (el.getBoundingClientRect().height > 72 || el.querySelector('h1,h2,h3,h4,h5,h6,p,li,img,picture,video')) continue;
-    const lines = new Set();
+    // Count lines within one block of text. A name above a role, or a count beside a label, is not a wrapped label.
+    const blocks = new Map();
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       if (!walker.currentNode.textContent.trim()) continue;
-      const range = document.createRange(); range.selectNodeContents(walker.currentNode);
-      for (const r of range.getClientRects()) if (r.width > 0) lines.add(Math.round(r.top));
+      let block = walker.currentNode.parentElement;
+      while (block !== el && getComputedStyle(block).display === 'inline') block = block.parentElement;
+      const range = document.createRange(), rows = blocks.get(block) || []; range.selectNodeContents(walker.currentNode);
+      for (const r of range.getClientRects()) if (r.width > 1 && !rows.some(y => Math.abs(y - (r.top + r.bottom) / 2) < r.height * 0.5)) rows.push((r.top + r.bottom) / 2);
+      blocks.set(block, rows);
     }
+    const lines = {size: Math.max(0, ...[...blocks.values()].map(rows => rows.length))};
     const isInline = el.tagName === 'A' && !el.matches('[class*="btn"],[class*="button"],[role="button"]') && getComputedStyle(el).display === 'inline';
-    if (lines.size > 1 && !isInline && wrappedControls.length < limit) wrappedControls.push({element: label(el), text: el.textContent.trim().slice(0, 60), lines: lines.size});
+    if (lines.size > 1 && !isInline && wrappedControls.length < limit) wrappedControls.push({element: label(el), text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60), lines: lines.size, content: blocks.size > 1});
   }
 
+  // A small step is a reason to compare roles, never grounds to drop a
+  // designed weight. Separating declared families spares mixed type systems.
+  const weightChecks = [];
+  for (const [family, map] of byFamily) {
+    const steps = sorted(map).sort((a, b) => Number(a.value) - Number(b.value));
+    if (steps.length > 3 || (steps.length === 3 && steps.some((s, i) => i && s.value - steps[i-1].value <= 50)))
+      weightChecks.push({family, steps});
+  }
+  // One scale. Name each value that sits too close to a more used one, and the value it should join.
+  const drift = (map, tooClose) => {
+    const list = [...map.entries()].map(([value, e]) => ({value: parseFloat(value), count: e.count, example: e.examples[0]})).sort((a, b) => a.value - b.value), merges = [];
+    for (const item of [...list].sort((a, b) => a.count - b.count)) {
+      const into = list.filter(o => o !== item && !merges.some(m => m.from === o.value) && (o.count > item.count || (o.count === item.count && o.value > item.value)) && tooClose(item.value, o.value)).sort((a, b) => Math.abs(a.value - item.value) - Math.abs(b.value - item.value))[0];
+      if (into) merges.push({from: item.value, into: into.value, count: item.count, example: item.example});
+    }
+    return {values: list.map(i => i.value), merges};
+  };
+  const scaleChecks = [];
+  for (const [set, where] of [[{sizes, surfaces, controls}, ''], ...(mixed ? [[inner, ' in the product']] : [])]) {
+    const type = drift(set.sizes, (a, b) => { const lo = Math.min(a, b), d = Math.abs(a - b); return lo < 16 ? d < 0.95 : lo < 24 ? d < 1.95 : Math.max(a, b) / lo < 1.12; });
+    if (type.merges.length || type.values.length > 8) scaleChecks.push({kind: 'text sizes' + where, limit: 8, ...type});
+    const corners = drift(set.surfaces, (a, b) => Math.abs(a - b) < 1.95);
+    if (corners.merges.length || corners.values.length > 5) scaleChecks.push({kind: 'corner radii' + where, limit: 5, ...corners});
+    const heights = count(); for (const c of set.controls) add(heights, c.h, c.where);
+    const tall = drift(heights, (a, b) => Math.abs(a - b) < 3.5);
+    if (tall.merges.length || tall.values.length > 5) scaleChecks.push({kind: 'control heights' + where, limit: 5, ...tall});
+  }
+  const shades = [...greys.entries()].map(([value, e]) => ({rgb: value.split(',').map(Number), count: e.count, example: e.examples[0]})).sort((a, b) => b.count - a.count), shadeMerges = [];
+  shades.forEach((g, i) => { const into = shades.slice(0, i).find(o => { const d = Math.max(...o.rgb.map((v, k) => Math.abs(v - g.rgb[k]))); return d >= 3 && d <= 9; }); if (into) shadeMerges.push({from: `rgb(${g.rgb.join(' ')})`, into: `rgb(${into.rgb.join(' ')})`, count: g.count, example: g.example}); });
+  if (shadeMerges.length) scaleChecks.push({kind: 'greys', values: shades.map(g => `rgb(${g.rgb.join(' ')})`), merges: shadeMerges});
+  // Two controls side by side with almost the same height read as a mistake.
+  const uneven = [];
+  const all = [...controls, ...inner.controls];
+  all.forEach((a, i) => all.slice(i + 1).forEach(b => {
+    const d = Math.abs(a.h - b.h), gap = Math.max(a.box.left, b.box.left) - Math.min(a.box.right, b.box.right);
+    if (d >= 1 && d <= 7 && gap >= 0 && gap <= 24 && Math.abs((a.box.top + a.box.bottom) - (b.box.top + b.box.bottom)) <= 8 && uneven.length < limit) uneven.push({a: a.name || a.where, aHeight: a.h, b: b.name || b.where, bHeight: b.h});
+  }));
   const docWidth = document.documentElement.scrollWidth;
   return {
     viewport: {width: innerWidth, height: innerHeight},
     horizontalOverflow: docWidth > innerWidth,
     totals: {fontSizes: sizes.size, fontWeights: weights.size, families: families.size, radii: radii.size, shadows: shadows.size, colors: colors.size, spacingValues: spacing.size},
     fontSizes: sorted(sizes), fontWeights: sorted(weights), families: sorted(families), radii: sorted(radii), shadows: sorted(shadows).slice(0, 12),
-    offGrid, nestedRadius: nested, wrappedControls, perComponent,
-    guide: {base, targets: 'page ≤6 font sizes, ≤3 weights, ≤2 families, ≤5 radii (incl. pill), ≤4 shadows; component ≤3 sizes and ≤3 weights'},
+    offGrid, nestedRadius: nested, wrappedControls, perComponent, weightChecks, scaleChecks, unevenControls: uneven,
+    guide: {base, targets: 'page ≤8 text sizes, ≤3 weights, ≤2 families, ≤5 corner radii besides circles and pills, ≤5 control heights, ≤4 shadows; component ≤3 sizes and ≤3 weights'},
   };
 }
 

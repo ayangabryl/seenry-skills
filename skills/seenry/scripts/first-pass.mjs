@@ -1,9 +1,19 @@
 // Choose the decision the screen has to support. Keep these independent of any
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
-import {requestedText} from './intent.mjs';
+import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  workflow: [
+    'Trace one real input through the condition to its destination. Show what made the difference. Keep the editable value, unit and active route together.',
+    'At phone width, follow the same decision in reading order. Keep other outcomes discoverable and the selected sample visible while editing.',
+    'Run a sample on each branch. Check just below, at and above a boundary. Reject invalid changes, reload a saved change and restore the previous rule.'
+  ],
+  breakdown: [
+    'Show which records explain the total and which part needs attention. Derive amounts, shares and the visual breakdown from the same records. Label the scope of each figure.',
+    'Keep the identity, amount and exception together. Make the breakdown inspectable without hover. Use the same identifying detail in the summary and the open record.',
+    'Reconcile parts against the whole. Change one record, check every dependent figure and mark, then undo. Test an empty subset and a zero total separately.'
+  ],
   outing: [
     'Show where the trip goes and what the visitor would actually do. Use a route, a view from the activity or a real stop to establish scale. Keep the departure and duration with the next step.',
     'Choose the phone crop around the participant or landmark. Leave the route and departure readable without text over the subject.',
@@ -74,30 +84,113 @@ const decisions = {
     'Protect the first and last labels. Let people inspect a value without hovering or covering the trend.',
     'Change the range and check the summary against its underlying values, including an empty interval.'
   ],
+  queue: [
+    'Show what is waiting, what is being worked on and what is late, with the oldest risk first. Each item says whose it is, how long it has waited and the one thing it needs next.',
+    'Show one stage at a time and keep the counts of the others in reach. The item, its deadline and its next step stay on one card.',
+    'Move one item forward and back. Check both counts, the order and the late mark. Try an empty stage, one with twenty items and a very long name.'
+  ],
+  calendar: [
+    'Open on today with the current time marked. Let length show as size, so a long visit looks long and a gap looks free. Put the next arrival and any clash where they are seen first.',
+    'Show one day as a list with its real gaps. Keep the person, time and place together. Moving between days keeps the filter and the position.',
+    'Move one booking to a free gap and then into a clash. Check both days, the totals and what the clash message offers. Undo it and reload.'
+  ],
+  money: [
+    'Answer one question first: what is left, or what changed. Show that figure large with its period, then the few entries that explain it, each with a name people recognise.',
+    'Keep the figure, its period and the latest entries on the first screen. Amounts line up on the right with the same decimals.',
+    'Move one entry to another category. Check the category, the total and the chart together, then undo. Try a refund, a second currency and a month with nothing in it.'
+  ],
+  split: [
+    'Answer two questions before anything else: what nobody has claimed yet and what each person owes. Items, shares, tax and tip come from one list, and the shares always add up to the bill.',
+    'Keep the item, the people on it and its share in one row that a thumb can answer. What is left to claim and your own total stay in view.',
+    'Share one item between three people and check who carries the odd cent. Change the tip, remove a person and undo it. Nothing is claimed twice, and anything left over says so.'
+  ],
+  habit: [
+    'Open on today: what is left to do, how long it takes and what it adds to the week. History explains the next step and never scolds.',
+    'Put today’s one action under the thumb. A figure read during exercise is large enough to read at arm’s length.',
+    'Finish one, undo it, skip one and log yesterday. Check the day, the week and the streak together, also past midnight and after a change of time zone.'
+  ],
+  journey: [
+    'Show what comes next and how long it takes from here. Keep the place, the time and what could go wrong together. Let the map or the line carry the order of things.',
+    'The next step is readable at arm’s length while walking. The map stays behind it and one sheet holds the choices.',
+    'Miss one connection. Check the new arrival, what changed and what is no longer possible. Try no signal, no location and a long place name.'
+  ],
+  conversation: [
+    'Give the thread most of the room and keep the list narrow. Show who wrote, when, and what still needs an answer. Let a reply carry its result, such as a table, a file or a change that can be undone.',
+    'Show the list or the thread, never both. The message field stays above the keyboard and Back returns to the same place in the list.',
+    'Send, edit and stop a message. Try a long paste, a failed send and a very long thread. A draft survives switching threads.'
+  ],
+  media: [
+    'Let the artwork or picture set the page. One thing is open or playing, its progress is the strongest control and what comes next is visible.',
+    'Keep the current item, its progress and the main control under the thumb. The list stays one swipe away and keeps its place.',
+    'Change the item midway and scrub quickly. Check the title, artwork, time and queue together. Try a missing picture and a very long title.'
+  ],
+  calculator: [
+    'Open on a result the visitor can change. Keep the input, its unit and the affected items in one comparison. Show which item crosses a limit and why.',
+    'Keep the changed value and its consequence visible together while editing on a phone. Let the rest of the breakdown follow in reading order.',
+    'Check the starting result by hand. Try zero, a value on the boundary and an invalid entry. Reset and check the original figures everywhere.'
+  ],
+  monitor: [
+    'Let the visitor inspect one change over time. Show what happened to the thing being tracked and when, with the reading that explains it.',
+    'Keep the selected time, value and status together on a phone. Offer a control that works without dragging.',
+    'Move across a change of state in both directions. Check the time, reading, explanation and available action together. Show missing readings as unknown.'
+  ],
   software: [
-    'Demonstrate one real operation in the product with its input and resulting state. Use the smallest working excerpt that proves the claim.',
-    'Frame the relevant control and its result at reading size instead of shrinking a whole desktop screen.',
+    'Demonstrate one real operation in the product with its input and resulting state. Show it inside the product’s own frame, large enough to read and to use.',
+    'Use the product’s own phone layout, or frame the control and its result at reading size. Never shrink a whole desktop screen.',
     'Follow the example through the primary action. Check that the promised feature and destination agree.'
   ]
 };
 
-const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|analytics software|analytics platform)\b/;
+const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|coding agents?|design tooling|analytics software|analytics platform)\b/;
+// The business using a tool can sell something completely different from the tool itself.
+// Read what is being offered before looking for a venue or a physical product.
+function productTask(t) {
+  const offer = t.split(/\b(?:with|featuring|that (?:has|offers))\b/, 1)[0];
+  const subject = /\b(?:shop|store|restaurant|cafe|bakery|hotel|clinic|salon|workshop|studio)\b/.test(offer) ? offer : t;
+  if (/\b(?:calculators?|estimators?|costing tools?)\b/.test(subject) ||
+      /\b(?:invoices?|supplier prices?|ingredient costs?)\b.{0,65}\b(?:margins?|profits?|profitability|food costs?)\b/.test(subject)) return 'calculator';
+  if (/\b(?:trackers?|monitoring (?:for|tool|system|app|service)|(?:equipment|temperature|energy|condition|uptime|remote) monitoring)\b/.test(subject)) return 'monitor';
+  if (screen.test(subject) || /\b(?:pos|point of sale|booking (?:system|service)|reservation system|(?:sales|business|web|product) analytics|analytics for)\b/.test(subject)) return 'software';
+  if (/\b(?:tracking|scheduling|invoicing|reporting) tool\b/.test(subject) ||
+      /\btool (?:to|that|for)\b.{0,55}\b(?:track|manage|compare|schedule|plan|forecast|analyse|analyze)\w*/.test(subject)) return 'software';
+}
 const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
 const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
 
+// The jobs most product screens do, read in the order that settles a mixed request.
+const everyday = t => {
+  if (/\b(analytics|metrics|kpis?|reporting|statistics|insights|settings?)\b/.test(t)) return;
+  if (/\b(calendars?|appointments?|reservations?|rotas?|rosters?|timesheets?|shift planner|(?:table|room|class|court) bookings?|(?:staff|shift|crew) schedules?|agenda)\b/.test(t)) return 'calendar';
+  if (/\b(chats?|messages?|messaging|messenger|inbox|(?:e-?)?mail (?:client|app)|conversations?|assistant|copilot)\b/.test(t)) return 'conversation';
+  if (/\b(split\w*(?: \w+){0,3} (?:bills?|checks?|cheques?|expenses?|costs?)|(?:bill|expense|cost)[- ]splitt\w*|shared (?:bills?|expenses?|costs?)|group expenses?)\b/.test(t)) return 'split';
+  if (/\b(expenses?|budget\w*|spending|(?:personal )?finances?|savings?|net worth|banking|cash ?flow|transactions?|wallets?)\b/.test(t)) return 'money';
+  if (/\b(habits?|workouts?|training (?:log|plan|diary)|fitness|running (?:app|log|tracker)|sleep (?:app|tracker|log)|meditation|streaks?)\b/.test(t)) return 'habit';
+  if (/\b(transit|(?:bus|train|tram|ferry) (?:times?|app|tracker)|(?:journey|trip|route) planner|itinerar(?:y|ies)|ride[- ]?(?:shar\w*|hailing)|taxi app|flight tracker|track\w* (?:a |my |your |the )?(?:parcels?|packages?|flights?|buses|trains?))\b/.test(t)) return 'journey';
+  if (/\b(music|podcasts?|audio ?books?|songs?|playlists?|(?:video|media) player|photo (?:library|gallery|app)|radio)\b/.test(t)) return 'media';
+  if (/\b(jobs?|work orders?|tickets?|kanban|tasks?|to[- ]?dos?|orders?|requests?|repairs?|queue|triage|picking|dispatch|maintenance|submissions?|approvals?|issues?|backlog|deliver(?:y|ies)|shipments?|claims?|cases?)\b/.test(t)) return 'queue';
+};
+
 function subject(t, surface) {
   if (surface === 'dashboard') {
-    if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
+    if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
         /\b(schedul\w*|assign\w*|allocat\w*|dispatch\w*|rosters?|overlaps?|double book\w*|conflicts?)\b/.test(t)) return 'allocation';
     if (utilities.test(t)) return 'meter';
+    if (/\b(royalt(?:y|ies)|revenue shar(?:e|ing)|(?:cost|revenue|expense|spend|payout|traffic|channel|sales) (?:breakdowns?|splits?|mix|by \w+)|channel contributions?)\b/.test(t)) return 'breakdown';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
-    return;
+    return everyday(t);
   }
+  if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
-  if (screen.test(t)) return surface === 'ecommerce' ? undefined : 'software';
+  const task = productTask(t);
+  if (task && surface !== 'ecommerce') return task;
+  if (surface === 'ecommerce' && screen.test(t)) return;
+  if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t)) return 'print';
+  if (surface !== 'ecommerce' && /\bworkshops?\b/.test(t) && /\b(?:teaches|classes|lessons?|weekends?|schedules?|timetable|every|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/.test(t)
+      && !/\b(?:repair|mechanic) workshops?\b/.test(t)) return 'timetable';
   if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
   if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
   if (/\b(ceramics?|pottery|stoneware|furniture|homeware|jewell?ery|eyewear|tableware)\b/.test(t)) return 'goods';
@@ -106,9 +199,9 @@ function subject(t, surface) {
   if (/\b(architects?|architecture (?:studio|practice|firm|portfolio)|interior designers?|(?:design|creative|branding) studios?|(?:creative|design|marketing|digital) agenc(?:y|ies)|selected work)\b/.test(t)) return 'work';
   if (outing.test(t)) return 'outing';
   if (/\b(hotels?|guest ?houses?|lodges?|resorts?|cabins?|hostels?|bed and breakfast)\b/.test(t)) return 'stay';
-  if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|veterinar(?:y|ians?))\b/.test(t)) return 'visit';
-  if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|pizzerias?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
-  if (/\b(festivals?|concerts?|conferences?|workshops?|(?:dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
+  if (/\b(clinics?|dentists?|physio(?:therapy|therapists?)?|medical practice|primary care|vets?|veterinar(?:y|ians?)|(?:bike|bicycle|car|auto|phone|shoe|watch|boat|repair) (?:repairs?|workshops?|garages?|mechanics?)|repair (?:shop|service)s?|barbers?(?: ?shops?)?|(?:hair|nail|beauty) salons?|hairdressers?|tailors?|opticians?|locksmiths?|plumbers?|electricians?|law firms?|lawyers?|solicitors?|notar(?:y|ies)|accountants?)\b/.test(t)) return 'visit';
+  if (/\b(restaurants?|bistrot?s?|cafes?|wine bars?|cocktail bars?|pubs?|pizzerias?|(?:ramen|sushi|noodle|oyster) bars?|baker(?:y|ies)|patisseries?|delis?|tea ?rooms?|food trucks?|dinner menu|coffee shop)\b/.test(t)) return 'dining';
+  if (/\b(festivals?|concerts?|conferences?|workshops?|(?:surf(?:ing)?|ski|driving|swim) schools?|(?:surf(?:ing)?|tennis|ski|driving|dance|yoga|pilates|swimming|fitness|music) (?:classes|lessons?|schedule))\b/.test(t)) return 'timetable';
 }
 
 // A website needs a reason for its form. These are prompts to examine actual
@@ -124,6 +217,8 @@ const material = {
   goods: 'What detail in the making changes how this object feels or fits?',
   coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
   work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
+  calculator: 'Which real input changes the decision, and what could someone see move when it does?',
+  monitor: 'Which visible detail of the subject changes at the same time as the reading?',
   software: 'What changes in the actual work after one use of this product?'
 };
 
@@ -131,7 +226,63 @@ export function websiteIdea(surface, kind) {
   if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
   const question = Object.hasOwn(material, kind) ? material[kind]
     : 'What could a visitor recognise about this particular offering without the logo?';
-  return question + ' Find the answer in the supplied material. Let it shape two linked choices, such as the crop and how the next page reveals a detail. Hide the name. If a competitor could use the page unchanged, rethink the idea. Add motion only if it explains a change.';
+  return question + ' Find the answer in the supplied material and let it shape two linked choices, such as the crop and how the next page reveals a detail. If a competitor could use the page unchanged, rethink it.';
+}
+
+// The one change a person causes and can follow with their eyes. Each entry is
+// fixed: the pattern in references/moments.md, what moves, the next step to
+// offer in the same place and the base moves that do it. Never a layout.
+const moments = {
+  workflow: ['The object travels', 'Changing the rule sends the sample record down the other path. It leaves its old outcome, the path it takes becomes the strong one and both counts follow.', 'Offer to run the rule on the last ten real records.', 'travel, swap, count'],
+  breakdown: ['Change spreads from the touch', 'Changing one share moves that part of the whole first, then its neighbours, then every amount that depends on it. The parts still add up.', 'Offer to keep it for this period or for all later ones.', 'radiate, count'],
+  allocation: ['The object travels', 'Moving a booking carries the block itself to the free slot. The clash it leaves behind clears, both rows and the totals follow, and Undo sends it back the same way.', 'Ask the second question in the same spot: who needs to know?', 'drag, travel, reflow, unfold'],
+  inventory: ['The object travels', 'Moving stock empties one shelf and fills the other. Both levels, the total and the reorder flag follow the amount that moved.', 'Offer the order or the transfer note on the same row.', 'travel, count, toast'],
+  meter: ['The number follows the hand', 'Dragging across the readings selects a stretch of time. Usage, cost and the comparison follow while the hand still moves.', 'Offer to compare that stretch or set an alert there.', 'chart, count, swap'],
+  series: ['The number follows the hand', 'Moving along the line changes the value, the comparison and the records behind that point. A new range moves the same line into its new shape.', 'Offer to pin the point and write down why it happened.', 'chart, swap'],
+  queue: ['The object travels', 'Moving a job carries its card to the next stage. The gap it leaves closes, both counts follow and whoever takes it shows up on the card.', 'Offer the next waiting job, or a message to its owner, in the same spot.', 'drag, travel, reflow, count'],
+  calendar: ['The object travels', 'Moving a booking carries the block itself to the free gap. Its length stays, the clash clears and both days follow.', 'Ask who needs to know, right where it landed.', 'drag, travel, reflow, unfold'],
+  money: ['Change spreads from the touch', 'Moving an entry to another category shrinks one part and grows the other, then what is left follows.', 'Offer to do the same for this shop from now on.', 'travel, count, chart'],
+  split: ['Change spreads from the touch', 'Tapping a dish puts the person on it. It splits into equal shares, every total follows and what is left to claim shrinks toward nothing.', 'When nothing is left, the same spot offers to send everyone their share.', 'travel, radiate, count, unfold'],
+  habit: ['The object travels', 'Finishing today’s item drops it into its place in the week. The week fills by that much and the next item moves up under the thumb.', 'Offer Undo and the next one in the same spot.', 'hold, travel, reflow, count'],
+  journey: ['The number follows the hand', 'Dragging along the route moves the time, the place and the next step together, and the arrival follows.', 'Offer to leave now, or to be told when to go, in the same spot.', 'swap, count, radiate'],
+  conversation: ['The button opens into its next step', 'A suggested step in the reply opens in place, can be changed there and leaves its result in the thread.', 'Offer the next likely step beside that result.', 'unfold, swap, toast'],
+  media: ['The page is the stage', 'Choosing another item carries its cover into the player, and the page takes its colour from it.', 'Offer to keep it or queue it where the cover landed.', 'morph, travel, swap'],
+  'mobile-app': ['The object travels', 'The thing the person opened the app for is done with one thumb. It leaves its place, lands in what they have so far and the next one moves up.', 'Offer Undo and the likely next step in the tray at the bottom.', 'hold, travel, reflow, count'],
+  dashboard: ['The object travels', 'Dealing with the item that needs a person sends it to the place it now belongs. The queue closes the gap and the total follows.', 'Show the result, the next item and Undo in one place.', 'hold, travel, reflow, count'],
+  crm: ['The object travels', 'Moving a deal carries its card to the next stage. Both totals change and its next step opens on the card.', 'Offer to write the follow-up or set the date right there.', 'drag, travel, count, unfold'],
+  outing: ['The page is the stage', 'Choosing a departure moves along the drawn route. The stop, the conditions and the time back change together.', 'Offer the places left and what to bring for that departure.', 'radiate, swap'],
+  stay: ['The page is the stage', 'Choosing a room or dates changes the view itself: the picture, what the window looks out on and the price of the whole stay.', 'Offer to hold it and say what that costs.', 'swap, count'],
+  visit: ['The choice becomes the control', 'Choosing a reason folds the list into one line that already says who, where and when.', 'Offer the two nearest times in that line.', 'data-pick, data-unfold, swap'],
+  dining: ['The object travels', 'Choosing a time and a party size seats the party on a plan of the real room, and the sentence above it now says where and when.', 'Offer the menu for that evening or a note for the kitchen.', 'travel, swap'],
+  timetable: ['The object travels', 'Choosing a session carries it from the programme into the visitor’s own day. A clash shows before it lands.', 'Offer the nearest session that fits.', 'drag, travel, reflow'],
+  print: ['The number follows the hand', 'Changing the size grows the sheet at true scale beside something people know the size of. The price follows.', 'Offer a second ink or a frame on the same sheet.', 'count, swap'],
+  flowers: ['The number follows the hand', 'Choosing a size adds stems to the same arrangement at the same scale. The price follows.', 'Offer the delivery window and a card.', 'radiate, count'],
+  goods: ['One identity everywhere', 'Changing the finish or size changes the object itself, and adding it carries that exact one into the bag.', 'Offer the piece that belongs with it inside the bag.', 'swap, travel, count'],
+  coffee: ['One identity everywhere', 'Choosing a weight and grind rewrites the label on the bag, and adding it carries that bag to the order.', 'Offer how often it should come.', 'swap, travel'],
+  work: ['The page is the stage', 'Opening a project grows its picture from the index into the page. Closing it returns the picture to the same place.', 'Offer the next project that answers the same constraint.', 'morph'],
+  calculator: ['Change spreads from the touch', 'Changing one input updates the affected entries and the result together. Keep the original value available for comparison.', 'Let the visitor keep the change or restore the original without retyping.', 'count, swap'],
+  monitor: ['The number follows the hand', 'Moving through time changes the subject, the reading and the next available action together. Stop at the instant the state changes.', 'Explain the change there and let the visitor move back one step.', 'chart, swap'],
+  software: ['The object travels', 'The visitor does the product’s main job once, inside the real interface on the page. What they changed is still changed further down.', 'Carry what they made into sign-up, so they continue instead of starting over.', 'the product in a .frame, travel, count'],
+  landing: ['The number follows the hand', 'The visitor tries one real part of the offer and sees what it would mean for them.', 'Put the next step where the result appears.', 'swap, count'],
+  video: ['Change spreads from the touch', 'Choosing a chapter moves the poster, the transcript and the written offer to the same point, with or without sound.', 'Keep the next step beside whatever they are reading.', 'swap'],
+  pricing: ['The number follows the hand', 'Dragging real usage changes the total on every plan, and the plan that fits best comes forward.', 'Say what happens at the next step up.', 'count, swap'],
+  docs: ['Change spreads from the touch', 'Running the example shows its real reply, and every later step fills in the value it returned.', 'Offer the next request with that value already in it.', 'swap']
+};
+const momentAlias = {ecommerce:'goods', vsl:'video', studio:'work', marketing:'landing'};
+
+export function momentPlan({archetype, kind, settings = false}) {
+  if (settings) return null;
+  const key = Object.hasOwn(moments, kind) ? kind : momentAlias[archetype] || archetype;
+  if (!Object.hasOwn(moments, key)) return null;
+  const [pattern, change, next, moves] = moments[key];
+  return {pattern, change, next, moves};
+}
+
+// Finished ordinary parts for a project that has none. The answers to the open
+// settings belong to the product, so they stay blanks here.
+export function basePlan(archetype) {
+  const mode = archetype === 'mobile-app' ? 'phone' : ['dashboard','crm','docs'].includes(archetype) ? 'app' : 'site';
+  return `node scripts/base.mjs --out base --mode ${mode} --theme <dark, light or both> --accent "<colour from the product>" --tone <…> --radius <…> --surface <…> --density <…>`;
 }
 
 // Resolve aliases before reading the subject. An explicit task or an approved
@@ -159,7 +310,7 @@ const paths = {
   landing: {
     layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
-    motion: 'Show the promise and action immediately. If a demo changes, update its result with the input. Keep the action still and skip entrance delays.',
+    motion: 'Show the promise and action immediately. Let the demonstration be what moves, and update its result with the input. Keep the action still and skip entrance delays.',
     verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. Correct an error without losing valid fields.',
     measure: 'Test one uncertainty at a time. Compare qualified completions per eligible visitor and cancellations. Clicks alone cannot show a lift.'
   },
@@ -173,14 +324,21 @@ const paths = {
   product: {
     layout: 'Compare variants at the same scale. Identify which option the image shows when it cannot change. Edit a single choice in place. Use a bag panel when there is a collection to review.',
     choice: 'Can the shopper tell what changes? Show the selected option, matching price and availability together on the phone. Keep image controls clear of the subject.',
-    motion: 'Update image, total and availability from one selection. Keep targets fixed. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
+    motion: 'Update image, total and availability from one selection. Keep targets fixed. The chosen item may travel to the bag. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
     verify: 'Use arrow keys to change the option. Keep one visible focus ring on the selected option. Check the total at the destination, then use browser Back and verify the exact trigger, scroll and choice.',
     measure: 'Compare correct completed orders per eligible shopper. Check corrections, returns and cancellations before interpreting a higher order rate.'
+  },
+  workflow: {
+    layout: 'Follow the path from input through the rule to the result at reading size. Anchor connections to their actual controls as text wraps. Give each action a stable label across the path and its editor.',
+    choice: 'Which rule put this record here? Show the matching condition and the consequence of editing it. Distinguish a preview from a saved or sent result.',
+    motion: 'Update the matching path and outcome together. Interrupt a running preview with a new input. Keep the result legible without motion.',
+    verify: 'Change the rule using the keyboard. Check every route and a failed save. Keep the last valid result intact. Recover focus, then reopen the saved version.',
+    measure: 'Check whether people can predict the destination of an unseen record and correct an unexpected path.'
   },
   dashboard: {
     layout: 'Keep the comparison visible while acting. Anchor short desktop filters to their trigger after scroll lock. Use one content-sized sheet for grouped phone filters. Reserve a side panel for detail read alongside the work.',
     choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
-    motion: 'Acknowledge filters immediately. Update related rows and totals together. Ignore stale responses. Keep reading positions stable and skip count-ups and row staggers.',
+    motion: 'Answer filters at once and update related rows and totals together. Ignore stale responses and keep reading positions stable. Save travel for the change that matters. Skip row staggers and numbers that count up on load.',
     verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Where records can change, remove the last match from the result. Keep active filters, date and a useful focus target when the list empties. Reopen saved views and verify those values.',
     measure: 'Compare correct decisions per attempt, time to a correct answer and recovery errors. Faster wrong answers are a regression.'
   }
@@ -198,8 +356,52 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  return {kind:key, ...paths[key]};
+  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow' : key;
+  return {kind:key, ...paths[path]};
+}
+
+// Shared by local start and the MCP director. Keep these choices upstream of
+// layout so a design kit cannot silently add an unnecessary third family.
+export const identityPass = 'Preserve brand tokens. For new work, start with one family, regular and emphasis, on one short scale of sizes with tabular figures. Compare a second candidate on the real headline, a number and the smallest label before you settle. Try quieter controls beside the artwork and give the accent three to five small jobs. Check text on every fill.';
+
+// The component study is local. Only fixed guidance crosses the MCP boundary.
+// A specific job selects what to inspect, never a layout, hue or illustration.
+const studies = {
+  dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
+  workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
+  breakdown: 'Design one contributor, its share of the whole and a changed record together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',
+  landing: 'Show a specific outcome in the opening. Use a different scale to explain the decision behind it, then carry that evidence to the action. Check the full scroll without the logo. Repeated claims and interchangeable bands need stronger material.',
+  calculator: 'Try the result first and the editable source first. Keep the version where people can tell which input changed the outcome. Align the units and show the previous figure without moving the control.',
+  monitor: 'Build the subject and its reading from one record. Compare two moments on either side of a change. Make the difference readable without colour, motion or a tooltip.',
+  software: 'Build a working slice of the product at reading size. Start with an actual input and let a visitor change it. Carry the resulting artifact into the next section as evidence. Recompose that proof for the phone. Connect the demonstration to the setup step.',
+  timetable: 'Compare two real sessions where the choice is difficult. Carry a relevant detail of the activity from its introduction to its time, cost and place. Check whether the person can recognise their choice in the confirmation.',
+  product: 'Study one real variant at two useful scales. Link the detail that distinguishes it to the precise change in fit, price, proof or availability. Keep the choice recognisable in the next step.',
+  video: 'Study the decisive frame, its written equivalent and the next action. Verify the same evidence survives a blocked player, captions and phone controls.'
+};
+
+export function componentStudy(interaction, kind) {
+  if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
+  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow'].includes(kind)) ||
+    (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
+  return {
+    content: studies[key],
+    craft: 'Take ordinary parts finished from the project or the base. Build the one to three custom pieces first, with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
+    refine: 'Name up to three visible weaknesses, fix the worst first and compare again. Keep the better version.'
+  };
 }
 
 // Keep this common build step in the default path, even with no references.
-export const firstBuild = 'Before styling, trace one choice through the result and Back. Name what changes and what must survive. Pick a detail from the work to shape both the opening and the next state. Across briefs, compare unbranded silhouettes and marks for accidental reuse. Try the longest label at 320px and double text in the open panel. Shrink grid tracks, stack actions and cap sheet height with internal scrolling. Keep short numbers, times and paired navigation intact. Avoid global break-anywhere rules. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
+export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
+
+// What separates a finished first draft from a wireframe. Things to count, not taste.
+const finish = {
+  app: 'Give the product its whole frame: working navigation, an account, a view title and one main action. Give each screen one loudest thing, such as a large figure with a small unit or one card in inverted colour. Fill it like an ordinary Tuesday: 8 to 14 uneven rows, one long name, one missing value, one exception, and totals that agree.',
+  phone: 'Design it for one hand first: the main action within reach of the thumb, safe areas kept, tabs only when there are three or more places to go, and otherwise one tray with the total and the next step. Give each screen one loudest thing, such as a large figure with a small unit. Fill it like an ordinary Tuesday: uneven rows, one long name, one missing value, one exception, and totals that agree. In a wide window show it at phone size, or put the list and the detail side by side. Never draw a handset around it.',
+  docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
+  site: 'Open with one claim only this offer can make. Try two arrangements with the real subject at reading size. Hide the logo. Could another product use the same opening and next section? If so, let the most distinctive action shape them both. Show software working. Give each section a new question and use real prices, times and terms.'
+};
+export function finishPass(archetype) {
+  if (archetype === 'docs') return finish.docs;
+  const brief = archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site;
+  return brief + ' Use supplied facts first. Disclose assumptions and label any simulated actions.';
+}

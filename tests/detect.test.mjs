@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -49,6 +49,16 @@ test('detect.mjs catches Tier 1 & Tier 2 AI slop, scam VSL copy, and decorative 
   ]) {
     assert.ok(out.codes.includes(code), `missing ${code} in ${JSON.stringify(out.codes)}`);
   }
+});
+
+test('one file is read with the stylesheets beside it, so its still state counts', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-detect-near-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const file = join(dir, 'index.html'), codes = () => JSON.parse(spawnSync(process.execPath, [script, file, '--json'], {encoding: 'utf8'}).stdout).findings.filter(f => /motion/i.test(f.code + f.message)).map(f => f.code);
+  writeFileSync(file, '<!doctype html><html lang="en"><head><title>Board</title><link rel="stylesheet" href="base/base.css"><style>.card { transition: transform 200ms ease; } @keyframes rise { from { transform: translateY(8px); } } .in { animation: rise 200ms; }</style></head><body><h1>On the stands</h1></body></html>');
+  const alone = codes(); assert.ok(alone.length, 'a page with no still state is reported');
+  mkdirSync(join(dir, 'base')); writeFileSync(join(dir, 'base/base.css'), '@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }');
+  assert.deepEqual(codes(), []);
 });
 
 test('detect.mjs protects authentic studio idioms (11px tabular mono indices, >80px mastheads, 1px hairline ledgers, rich ecommerce)', (t) => {
@@ -252,4 +262,23 @@ test('brand identity is advisory and text wordmarks need no SVG', () => {
   assert.deepEqual(scan('<a data-wordmark href="/">Tandem</a>'), []);
   assert.deepEqual(scan('<img class="logo" src="mark.svg" alt="Tandem">'), []);
   assert.deepEqual(scan('<a href="/">Tandem</a>').map(f=>f.severity), ['warn']);
+});
+
+test('an embedded font costs no time, and findings point at the line they are on', () => {
+  const font = 'A'.repeat(420000), page = `<!doctype html><html lang="en" data-seenry-archetype="landing"><head><!-- one
+    two --><style>
+    /* three
+       four */
+    @font-face { font-family: Test; src: url(data:font/woff2;base64,${font}) format('woff2'); }
+    .panel { border: 3px solid #cccccc; width: 400px; }
+    .faces i { inline-size: var(--space-6); border-radius: var(--radius-full); border: 2px solid white; }
+  </style></head><body><h1>Tide times for Porthleven</h1></body></html>`;
+  const started = Date.now(), found = scanSource(page, 'big.html');
+  assert.ok(Date.now() - started < 3000, `took ${Date.now() - started}ms`);
+  assert.deepEqual(found.filter(f => f.code === 'HARSH_BORDER_SLOP').map(f => f.line), [6]);
+});
+
+test('a headline is judged by the kind of page', () => {
+  const at = (kind, size) => scanSource(`<html data-seenry-archetype="${kind}"><style>h1 { font-size: ${size}px; }</style><h1>Rooms by the harbour</h1></html>`, 'h.html').filter(f => f.code === 'TIMID_DISPLAY_TENSION').map(f => f.severity);
+  assert.deepEqual([at('landing', 34), at('landing', 48), at('landing', 64), at('pricing', 40), at('pricing', 24)], [['high'], ['warn'], [], [], ['high']]);
 });

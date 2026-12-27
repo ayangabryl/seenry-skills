@@ -6,7 +6,7 @@ Choose a reference for a specific decision. Start with the person's examples and
 
 1. Follow `design_direction` inspection calls. A page opens with `get_screenshot` and a collection screen with `get_reference_asset`. Keep the supplied index, section and theme.
 2. If a decision still needs research, use `get_level_bar` with `element` for the task and `q` for the product. Try `search_reference_assets` for a particular state. Select the right family and use short public terms.
-3. Open the actual image. Verify the screen, content, state and crop. Reject loaders, unrelated sections and missing evidence. A task match in another industry may teach a behavior but gives no reason to copy an identity.
+3. Open the part that shows the decision, with `section`. A whole page is shrunk to a thin strip, good for order and rhythm only. When no section covers it, cut the picture with `node scripts/crop.mjs "<link>" .seenry/refs/name.png --y 6650`. Verify the screen, content, state and crop. Reject loaders, unrelated sections and missing evidence. A task match in another industry may teach a behavior but gives no reason to copy an identity.
 4. Separate visible observations, measured CSS and inferences. Ratings and AI labels cannot establish quality. A screenshot cannot demonstrate keyboard access, successful completion or conversion.
 
 ## Turning observations into decisions

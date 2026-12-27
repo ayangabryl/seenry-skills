@@ -4,12 +4,12 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.4.0"
+  version: "10.5.0"
 ---
 
 # Seenry Motion
 
-Motion explains a change: where something came from, that input was heard, or what state changed. Everything else stays still.
+Motion explains a change: where something came from, that input was heard, or what state changed. Everything else stays still. People remember one change they caused and could follow with their eyes. Choose it first with [moments](../seenry/references/moments.md).
 
 ## Hand-off
 
@@ -24,9 +24,10 @@ Motion explains a change: where something came from, that input was heard, or wh
 | Keyboard shortcut, command menu, typing, 100+ times/day | No motion. Instant change. |
 | Tens of times/day (hover, list navigation, tabs) | 120ms tint or indicator only, or nothing |
 | Occasionally (menu, dialog, sheet, toast, accordion) | Measured values below |
-| Rarely or once (onboarding, success, studio landing) | Room for one concept-native signature moment |
+| The result of the main task (assign, place, choose, finish) | The object travels or the control changes shape, short enough to repeat |
+| Rarely or once (onboarding, success, studio landing) | Room for one signature moment that belongs to the subject |
 
-Name what the motion explains in one word: **feedback, origin, state, continuity**. If none fits, it stays still. Data people read never moves for style. Calibrate amplitude directly to the v7.0 **`MOTION` Taste Dial (`0–4`)**: CRM filtering stays `0ms` while kanban drop & slide-over contact drawers use crisp spring snaps; marketing campaigns concentrate choreography into 1–2 focal scroll/product moments; native mobile spring detented sheets & haptics follow `seenry-apps`.
+Name what the motion explains in one word: **feedback, origin, state, continuity**. If none fits, it stays still. Data people read never moves for style. The saved **`MOTION` dial (`0–4`)** sets how far things travel, never whether the interface responds.
 
 ## 2. Exact values
 
@@ -49,8 +50,11 @@ Reuse project tokens holding these curves; never invent one.
 | List insert, reorder | 180ms | 80ms | move | `opacity: 0; translate: 0 4px` |
 | Page, shared element | 280ms | 240ms | move | source rectangle or View Transitions API |
 | Staggered group | 300ms each | together | out | delays 0, 40, 70, 90ms; `translate: 0 8px` |
+| Object to its new place | 340–760ms by distance, up to 950ms with a spin | same path back | move | the object itself, lifted |
+| List folds into the choice | 170–190ms | n/a | move | the chosen row, which becomes the button |
+| Button opens into its choices | 330ms | 200ms | out | the button's edges, nearest choice first |
+| Letters change | 280ms, 18ms apart at most | 180ms | out | `opacity: 0; translate: 0 0.35em`, soft blur |
 | Scroll reveal, hero | 450–600ms | n/a | out | `opacity: 0; translate: 0 12px` or `blur(4px)` → sharp, once |
-| Pointer-intent row preview | 180ms | 120ms | out | `opacity: 0; scale: 0.97` strictly on fine-pointer hover |
 
 ```css
 --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* out: enter, exit, press */
@@ -61,9 +65,10 @@ Reuse project tokens holding these curves; never invent one.
 - **Spring** only for dragged/released gestures: Motion `{ type: "spring", stiffness: 500, damping: 42 }`, or `--spring-snappy` at 400ms in CSS. `linear` only for progress, loops and scroll-linked scrub.
 - **Exit is faster than enter** (~60%) and never staggered.
 - **Composite-only properties:** `translate`, `scale`, `rotate`, `opacity`, `clip-path`, `filter` (`blur <= 4px`). Never animate `width`, `height`, `top`, `left`, `margin`, `padding` (accordion exception), `transition: all`, `ease-in`, or `scale(0)`.
-- **Origin.** [Choose the surface](../seenry-craft/references/components.md#choose-the-surface) before animating it. Follow the trigger corner when a menu flips. Bring a sheet from its edge and a dialog from its centre. Keep the task inside one surface. Try reversing each transition halfway through.
-- **Studio signatures (one per site, never stacked):** optical blur-to-sharp & typographic `clip-path` mask reveals (`Emil Kowalski`), pointer-intent preview plates on quiet `1px` index rows (`Dennis Snellenberg`), scroll-progressive ink opacity (`Lué Studio`), scrubbable live CSS parameter tokens (`Rauno Freiberg`), native View Transitions (`document.startViewTransition`) — see [choreography](references/choreography.md#studio-motion-signatures).
-- **Product UI stays <= 300ms.** Longer requires a written reason in `MOTION.md`.
+- **Origin.** [Choose the surface](../seenry-craft/references/components.md#choose-the-surface) before animating it. Follow the trigger corner when a menu flips. Bring a sheet from its edge and a dialog from its centre. Try reversing each transition halfway through.
+- **Studio signatures:** mask reveals, preview plates, scroll ink and View Transitions are in [choreography](references/choreography.md#studio-motion-signatures). One per site.
+- **Surfaces and states in a product stay <= 300ms.** An object that travels may take longer. Change the real state first, keep input live and give the reason in `MOTION.md`.
+- **Already built.** [The base](../seenry/references/base.md#5-moves) has `travel`, `reflow`, `swap`, `count`, `radiate`, a folding picker, an unfolding button and drag with keyboard. Use them before writing your own.
 
 ## 3. Build steps
 
