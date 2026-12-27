@@ -11,6 +11,8 @@ Ordinary parts decide whether a page looks finished, and they are where first dr
 | React and nothing else | Generate the kit, import `base.css`, turn the parts you use into components. `base.js` works on plain DOM. Change state first (`flushSync`), then call the move. |
 | Nothing yet, or one HTML file | Generate the kit and write markup with the classes below. |
 
+Use product-specific names for your own parts. Check the names in `base.css` first. For example, `.frame` scales its children to a desktop width, `.switch` draws a toggle and `.copy` limits the line length. A photograph, a filter group or a full-width section can inherit these rules by accident.
+
 ## 2. Choose the settings from the product
 
 ```sh
@@ -52,7 +54,7 @@ One family, regular and medium. These were compared at 13, 16, 20 and 44px, and 
 <script src="base/icons.js" defer></script><script src="base/marks.js" defer></script><script src="base/base.js" defer></script>
 <div class="app">
   <aside class="rail" id="rail" popover>
-    <div class="rail-head"><a class="brand" href="#/today"><span class="tile" style="--size:22px" data-mark="Covers"></span>Covers</a></div>
+    <div class="rail-head"><a class="brand" href="#/today">Covers</a></div>
     <label class="search"><svg class="icon"><use href="#i-search"/></svg><input type="search" placeholder="Search" aria-label="Search guests" data-key="/"><kbd>/</kbd></label>
     <nav class="nav" aria-label="Main"><a class="nav-item" href="#/today"><svg class="icon"><use href="#i-calendar"/></svg>Today<span class="count">64</span></a></nav>
     <div class="rail-foot">…account…</div>
@@ -125,7 +127,7 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Chart | `<div class="chart" aria-label="Covers per day" data-chart='{"kind":"area","labels":[…],"series":[{"name":"This week","values":[…]},{"name":"Last week","values":[…],"past":true}]}'></div>`; kinds `area`, `line`, `bars` |
 | Nothing there | `.empty` with a reason and the next action, `.skeleton` |
 
-`data-person` and `data-mark` draw a portrait or logo from a name, the same one every time. Use them for people and companies you invented for a demo. Real people keep their own photo or initials, real companies their own logo.
+`data-person` and `data-mark` draw repeatable avatars for invented people and companies in demo records. Keep them out of the product identity. Set the product name alone or use its supplied mark. Real people keep their own photo or initials, real companies their own logo.
 
 ## 5. Moves
 
@@ -159,7 +161,7 @@ Which one to use, and when: [moments](moments.md).
 ## 6. Put together
 
 - Page CSS holds layout and the custom piece. A new `font-size`, weight, radius, shadow or hex value there usually means a class was missed. Need another size? Pick another class. Redefining the tokens in your own file undoes the scale.
-- Give each screen one loudest thing. When the items are equal, that is the exception: the late one, the one that waits for a person. The rest stays grey, with the accent in three to five small places and status colour only for status.
+- Give each screen one loudest thing. When the items are equal, that is the exception: the late one, the one that waits for a person. Let the accent track that choice. Keep a visible cue when colour is removed. Reserve status colour for status.
 - Name your own pieces after the product, such as `tide-chart`. Short names like `.bar`, `.item` and `.piece` belong to the kit.
 - Fill it like a Tuesday: 8 to 14 rows, one long name, one missing value, one late, one done. Totals agree with the rows.
 - Mix widths. A row of small figures, one wide working area, one narrow column. Four equal cards twice in a row reads as a template.

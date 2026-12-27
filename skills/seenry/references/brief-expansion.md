@@ -19,7 +19,7 @@ When no brand name is supplied, invent **one grounded 1–2 word mark** using on
 **Banned Synthetic Brand Prefixes & Compounds (`AI_SLOP_BRAND_NAME`):**
 - Never combine `Nova`, `Apex`, `Aura`, `Lumina`, `Nexus`, `Zenith`, `Veloce`, `Aero`, `Sky`, `Pulse`, `Spark`, `Sync`, `Cloud`, `Sphere`, `Quantum`, `Hyper`, `Omni`, `Synergy`, `Stratos`, `Lumen` with domain nouns (`Air`, `Jet`, `Flow`, `Sync`, `Pro`, `AI`, `Care`, `Dental`, `Smile`, `Fit`, `Homes`, `Realty`, `Law`, `Legal`, `Hub`, `Labs`).
 - Never emit vertical clichés: `SkyJet`, `AeroFlow`, `ApexAir`, `NovaJet`, `LuminaFlow`, `AuraSync`, `BrightDental`, `SmileCare`, `ClearSmile`, `PearlDental`, `LuxHomes`, `PrimeRealty`, `FitPro`, `PeakFit`, `Vanguard Law`, `JusticePro`, `BrewSync`, `CoffeePulse`, `LuminaSkin`.
-- **Wordmark & Mark:** Pair the name with a crisp inline `<svg viewBox="0 0 24 24">` geometric mark (`2–4` integer-grid primitives, `1.5px` stroke or clean geometric fill — zero sparkles, zero literal clipart).
+- **Wordmark & Mark:** Keep the supplied identity. Otherwise set the name alone, adjust the difficult letter pairs, and compare it in the header and at phone size. A symbol earns its place if it says something a competitor could not claim. Check it in one colour.
 
 ## 3. All 18 Real-World Industry Expansion Worlds
 

@@ -3,7 +3,7 @@
  *
  *  node base.mjs --out src/base --mode app --theme dark --accent "#1f7a5c" --font "Geist"
  *  node base.mjs --format shadcn --accent "#1f7a5c" --theme both        # variables for an existing shadcn/Tailwind project
- *  node base.mjs --marks "Northgate Dairy" "Lume" --out public/marks    # company marks as SVG files
+ *  node base.mjs --marks "Northgate Dairy" "Lume" --out public/marks    # company avatars for demo records only
  *  node base.mjs --people "Ada Osei" "Tomas Lind" --out public/people   # illustrated portraits as SVG files
  *
  *  --accent   the product's own colour; without one the interface stays neutral

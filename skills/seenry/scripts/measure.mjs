@@ -556,7 +556,34 @@ export function collectStudioTelemetry(opts = {}) {
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
   const dashboardMarketingHero = appSurface && h1Size > 48;
-  const hierarchyClear = !!h1 && !dashboardMarketingHero && (isMonoscale || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
+  // A compact page title can introduce a programme or a live specimen.
+  // Keep actual H1 measurements intact. Only credit an identifiable display
+  // in the opening, never an arbitrary large heading later down the page.
+  let contentDisplaySize = 0;
+  if (h1?.matches('h1') && mainWorkspace && !appSurface && ['','landing','marketing','ecommerce','studio'].includes(docArchetype)) {
+    const openingSize = el => {
+      if (!isVis(el) || !el.textContent.trim() || el.closest('nav,footer,aside,dialog,[hidden]')) return 0;
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.top >= vh * .8 || r.left >= vw || r.right <= 0 || r.width < vw * .2) return 0;
+      return parseFloat(getComputedStyle(el).fontSize) || 0;
+    };
+    if (topHeader?.contains(h1) && h2 && mainWorkspace.contains(h2)) {
+      const item = h2.closest('article,li');
+      const repeated = item && [...item.parentElement.children].some(sibling => {
+        if (sibling === item || sibling.tagName !== item.tagName) return false;
+        const title = sibling.querySelector('h2');
+        return title && isVis(title) && title.textContent.trim() && parseFloat(getComputedStyle(title).fontSize) === h2Size;
+      });
+      if (repeated) contentDisplaySize = openingSize(h2);
+    }
+    for (const el of mainWorkspace.querySelectorAll('[contenteditable][role="textbox"]')) {
+      if (el.isContentEditable && el.matches('[aria-label],[aria-labelledby]') && !el.closest('form')) {
+        contentDisplaySize = Math.max(contentDisplaySize, openingSize(el));
+      }
+    }
+  }
+  const contentLeads = contentDisplaySize > h1Size && contentDisplaySize >= h2Size && contentDisplaySize >= bodySize * minRatioForWidth;
+  const hierarchyClear = !!h1 && !dashboardMarketingHero && (isMonoscale || contentLeads || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
   const hierarchy = hierarchyClear ? 'clear' : 'unclear';
 
   // 4. Color telemetry: distinct saturated hues, default Tailwind blue/indigo, polarity, gradients
@@ -1056,7 +1083,8 @@ export function collectStudioTelemetry(opts = {}) {
   const heavyBoldElementRatio = totalWeightText ? +(heavyBoldText / totalWeightText).toFixed(4) : 0;
   const pctWeightLe500 = totalWeightText ? +(weightLe500Text / totalWeightText).toFixed(4) : 1;
   const pctAtOrBelow500 = pctWeightLe500;
-  const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && (h1Size < 56 || displayToBodyRatio < 3.4);
+  const timidScale = contentLeads ? contentDisplaySize < 56 || contentDisplaySize / bodySize < 3.4 : h1Size < 56 || displayToBodyRatio < 3.4;
+  const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && timidScale;
   const structuralRadiiValues = distinctRadii.filter((rad) => rad > 0 && rad < 500);
   const structuralRadiiCount = structuralRadiiValues.length;
   const distinctStructuralRadii = structuralRadiiCount;
@@ -1830,22 +1858,21 @@ export function collectStudioTelemetry(opts = {}) {
 
   // 8a. Brand identity & icon parity (real accessible SVG marks & Lucide/Phosphor icons carry aria-hidden="true"!)
   const sideAside = [...document.querySelectorAll('aside')].find((a) => isVis(a) && !a.closest('main,article,section') && !a.matches('[role="dialog"],[aria-modal="true"],.drawer,.modal'));
-  const brandContainers = [topHeader, sideAside].filter(Boolean);
-  const headerSvgCandidates = brandContainers.flatMap((c) => [...c.querySelectorAll('svg')]).filter((sv) => {
-    if (!isSvgVis(sv)) return false;
+  // A navigation icon or an avatar is not evidence of product identity.
+  // The mark can be a single path, a sprite, lettering or a supplied image.
+  const brandSelector = '[data-wordmark],.wordmark,.poster-mark,.logo,.brand,.brand-logo,.brand-mark,.brand-mark-btn,header a[href="/"],header a[href="#top"],aside a[href="/"]';
+  const brandSvgs = [...document.querySelectorAll('svg')].filter(sv =>
+    sv.closest(brandSelector) && !sv.closest('footer') && !isInLogoWall(sv) && isSvgVis(sv) && sv.getBoundingClientRect().top < foldBottom);
+  const demoMarkCount = brandSvgs.filter(sv => sv.matches('[data-seenry-avatar="company"]')).length;
+  const logoMarkEl = brandSvgs.find(sv => {
+    if (sv.closest('[data-seenry-avatar],.icon,[data-person]') || !sv.querySelector('path,circle,rect,line,polyline,polygon,ellipse,use,text,image')) return false;
     const r = sv.getBoundingClientRect();
-    return r.width >= 14 && r.width <= 64 && r.height >= 14 && r.height <= 64;
+    return r.width >= 14 && r.height >= 12 && r.height <= 64;
   });
-  const logoSvgs = headerSvgCandidates.filter((sv) => {
-    const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
-    return prims >= 2;
-  });
-  const logoMarkEl = logoSvgs.find((sv) => sv.closest('a,[data-wordmark],.logo,.brand,.wordmark,.brand-mark-btn')) || logoSvgs[0] || null;
   const hasSvgLogoMark = !!logoMarkEl;
   const logoPrimitiveCount = logoMarkEl ? logoMarkEl.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length : 0;
 
-  const isBrandLogoSvg = (sv) => sv === logoMarkEl
-    || (!!sv.closest('header, aside, footer') && !!sv.closest('[data-wordmark], .logo, .brand-logo, .brand-mark, .wordmark, .brand-mark-btn, a.brand, a[href="/"]'));
+  const isBrandLogoSvg = sv => !!sv.closest('[data-seenry-avatar]') || (sv.closest(brandSelector) && !sv.closest('.icon'));
   const isStrokedSvg = (node) => {
     const attr = node.getAttribute('stroke');
     if (attr && attr !== 'none' && attr !== 'transparent') return true;
@@ -3214,23 +3241,10 @@ export function collectStudioTelemetry(opts = {}) {
   const tonalLuminanceSpread = bandCandidates.length ? +(maxBandL - minBandL).toFixed(2) : 0;
   const tonalInversionCount = bandCandidates.length === 0 ? 0 : (tonalLuminanceSpread < 0.30 ? 1 : tonalBuckets.size);
 
-  // 4. hasCustomWordmark (geometric SVG mark, wide SVG wordmark, or bespoke typographic wordmark)
-  const wordmarkRoots = [...new Set([
-    ...brandContainers,
-    ...[...document.querySelectorAll('header, [data-wordmark], .wordmark, .poster-mark, .logo, .brand')].filter((el) => isVis(el) && el.getBoundingClientRect().top < foldBottom && !el.closest('footer')),
-  ])];
-  const hasWideBrandSvg = wordmarkRoots.some((root) => {
-    const svgs = root.tagName.toLowerCase() === 'svg' ? [root] : [...root.querySelectorAll('svg')];
-    return svgs.some((sv) => {
-      if (!isSvgVis(sv)) return false;
-      const r = sv.getBoundingClientRect();
-      const prims = sv.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length;
-      return prims >= 2 && ((r.width >= 48 && r.height >= 12 && r.height <= 64) || (r.width >= 14 && r.width <= 64 && r.height >= 14 && r.height <= 64));
-    });
-  });
+  // Look at the name in the rendered header as well as the mark.
   const wordmarkCandidates = [];
-  for (const el of document.querySelectorAll('[data-wordmark], header a[href="/"], header a[href="#top"], header a[href="#"], .wordmark, .poster-mark, .logo, .brand')) {
-    if (!isVis(el) || el.closest('footer')) continue;
+  for (const el of document.querySelectorAll(brandSelector)) {
+    if (!isVis(el) || el.closest('footer') || isInLogoWall(el)) continue;
     if (el.getBoundingClientRect().top >= foldBottom) continue;
     wordmarkCandidates.push(el);
   }
@@ -3254,7 +3268,7 @@ export function collectStudioTelemetry(opts = {}) {
       || (fz >= 18 && trackingEm <= -0.02)
       || hasStructuralModifier;
   });
-  const hasCustomWordmark = hasSvgLogoMark || hasWideBrandSvg || hasBespokeTypographicWordmark || hasInteractiveSvgWordmark;
+  const hasCustomWordmark = hasSvgLogoMark || hasBespokeTypographicWordmark || hasInteractiveSvgWordmark;
 
   // 5. zeroPhotoPosterMode (mirrored on hero.zeroPhotoPosterMode & richness.zeroPhotoPosterMode)
   let emptyHeroPlaceholderCount = 0;
@@ -3547,6 +3561,7 @@ export function collectStudioTelemetry(opts = {}) {
     heroMediaWordCount,
     brand: {
       hasSvgLogoMark,
+      demoMarkCount,
       hasCustomWordmark,
       hasTextWordmark,
       hasImageMark,

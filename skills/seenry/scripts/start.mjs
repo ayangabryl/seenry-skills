@@ -487,7 +487,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     authenticDomainProof: world.proof,
     ...iconic,
     ...otherkind,
-    namingRule: 'Invent 1 grounded place, craft or surname mark + 24x24 geometric SVG (ban Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law).',
+    namingRule: 'Preserve supplied identity. For a new name, use a grounded place, craft or surname. Set it alone first. Cut interchangeable symbols. Avoid Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law.',
     mobileHeaderLaw: 'At <=640px fold >=3 nav links into Menu drawer (<=3 top-bar items, >=44x44px) and keep 0 numbered 01 · / 01 / eyebrows.',
     reference: 'references/brief-expansion.md',
   };

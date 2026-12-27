@@ -767,18 +767,12 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   if (['.html', '.htm', '.astro'].includes(ext) && /<(?:header|nav|aside)\b/i.test(raw) && !['studio'].includes(effArch)) {
     const headerMatch = raw.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
     const brandRegions = [...raw.matchAll(/<(header|nav|aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
-    const hasLogoMark = brandRegions.some((bm) => {
-      const svgs = [...bm[2].matchAll(/<svg\b[^>]*>([\s\S]*?)<\/svg>/gi)];
-      return svgs.some((sm) => {
-        const prims = (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length;
-        return prims >= 2;
-      });
-    });
-    const hasColossalWordmarkSvg = [...raw.matchAll(/<svg\b[^>]*data-bezier-wordmark[^>]*>([\s\S]*?)<\/svg>/gi)]
-      .some((sm) => (sm[1].match(/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/gi) || []).length >= 2);
+    const hasLogoMark = brandRegions.some(([, , region]) =>
+      /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*<svg\b(?![^>]*data-seenry-avatar)/i.test(region)
+      || /<svg\b(?![^>]*data-seenry-avatar)[^>]*\bdata-wordmark\b/i.test(region));
+    const hasColossalWordmarkSvg = /<svg\b[^>]*data-bezier-wordmark\b/i.test(raw);
     const markedIdentity = brandRegions.some(([, , region]) =>
-      /\bdata-mark\s*=\s*["'][^"']+["']/i.test(region)
-      || /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
+      /<[\w-]+\b[^>]*(?:\bdata-wordmark\b|\bclass=["'][^"']*\b(?:logo|wordmark|brand)\b[^"']*["'])[^>]*>\s*[^<\s]/i.test(region)
       || /<img\b(?=[^>]*\balt=["'][^"']*\S["'])(?=[^>]*\b(?:logo|wordmark|brand)\b)/i.test(region));
     if (!hasLogoMark && !markedIdentity && !hasColossalWordmarkSvg && ['landing', 'marketing', 'vsl', 'dashboard', 'crm', 'ecommerce', 'pricing'].includes(effArch)) {
       push('BRAND_IDENTITY_THIN', 'warn', 'No explicit brand mark detected in the source.', headerMatch?.index || brandRegions[0]?.index || 0, 'Check whether the existing name or mark identifies the product clearly in the render.');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.6.0
+
+- Start route guides, photo proofing, type specimens and cinema listings with the work someone came to do. Give each a phone layout and an interaction to verify.
+- Compare pages without their colours, images or lettering using `silhouette.mjs`. Check what leads the page when the route, type sample or programme carries the hierarchy.
+- Preserve the supplied identity. Try new names alone, compare lettering at phone size and check selection without colour. Keep generated avatars for demo records. The reviewer now distinguishes them from product marks and stops treating navigation icons as brand evidence.
+
 ## 10.5.0
 
 - Generate a shared set of controls, type sizes, icons and interaction patterns for desktop tools, phone apps and public pages. Tune the files to the product or keep existing project components.
