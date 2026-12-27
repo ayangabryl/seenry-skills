@@ -365,6 +365,11 @@ export const firstBuild = 'Trace one choice through its result and Back, and dec
 const finish = {
   app: 'Give the product its whole frame: working navigation, an account, a view title and one main action. Give each screen one loudest thing, such as a large figure with a small unit or one card in inverted colour. Fill it like an ordinary Tuesday: 8 to 14 uneven rows, one long name, one missing value, one exception, and totals that agree.',
   phone: 'Design it for one hand first: the main action within reach of the thumb, safe areas kept, tabs only when there are three or more places to go, and otherwise one tray with the total and the next step. Give each screen one loudest thing, such as a large figure with a small unit. Fill it like an ordinary Tuesday: uneven rows, one long name, one missing value, one exception, and totals that agree. In a wide window show it at phone size, or put the list and the detail side by side. Never draw a handset around it.',
-  site: 'Open with one claim only this offer can make and the thing itself at real size. Show software working in a frame, never drawn. Give each section one new question and one loudest thing, and change the arrangement when the content changes. Use real names, prices, times and terms.'
+  docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
+  site: 'Open with one claim only this offer can make. Try two arrangements with the real subject at reading size. Hide the logo. Could another product use the same opening and next section? If so, let the most distinctive action shape them both. Show software working. Give each section a new question and use real prices, times and terms.'
 };
-export const finishPass = archetype => (archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site) + ' Write it as if it had shipped and list what you invented in your report.';
+export function finishPass(archetype) {
+  if (archetype === 'docs') return finish.docs;
+  const brief = archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site;
+  return brief + ' Use supplied facts first. Disclose assumptions and label any simulated actions.';
+}

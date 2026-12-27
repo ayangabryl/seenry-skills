@@ -55,7 +55,7 @@
     <nav aria-label="One firing, step by step"><a href="#loading">Loading</a><a href="#firing">Firing</a><a href="#cooling">Cooling</a><a href="#unpacking">Unpacking</a></nav>
     <div>
       <section id="loading">
-        <div class="stack"><h3 class="title">Whose pots are on which shelf</h3><p class="copy muted">Draw the load as you stack it. Press a name to find somebody’s work, on the plan and later on the table.</p></div>
+        <div class="stack"><h3 class="title">Whose pots are on which shelf</h3><p class="copy muted">Draw the load as you stack it. Press a name to find their work on the shelf.</p></div>
         <figure class="closeup" style="--wide:600px;--zoom:1.16">
           <div class="piece load">
             <div><p class="heading">Shelf 2 of 4</p><svg id="shelf" viewBox="-29 -29 58 58" role="img" aria-label="Ten pots on a round shelf, 56 centimetres across"></svg></div>
@@ -85,7 +85,7 @@
       <section id="unpacking">
         <div class="stack"><h3 class="title">Everything finds its owner</h3><p class="copy muted">Tick pots off as they leave. What is still on the table on Sunday gets one reminder.</p></div>
         <figure class="closeup" style="--wide:440px">
-          <div class="piece leaving"><div class="between"><p class="heading">On the table</p><p class="muted num" id="left">4 of 11 collected</p></div><div class="list" id="table"></div></div>
+          <div class="piece leaving"><div class="between"><p class="heading">Table 1</p><p class="muted num" id="left" role="status">2 of 6 collected</p></div><div class="list" id="table"></div></div>
         </figure>
       </section>
     </div>
@@ -103,7 +103,7 @@
       <form id="order" novalidate>
         <div class="field"><label for="studio">Your email</label><input class="input" id="studio" name="email" type="email" autocomplete="email" placeholder="you@studio.com" aria-describedby="order-says"></div>
         <button class="btn" data-kind="primary" data-size="lg">Send me a reader</button>
-        <p id="order-says" role="status">We write back to arrange the delivery. No card yet.</p>
+        <p id="order-says" role="status">Demo only. No order or email will be sent.</p>
       </form>
     </div>
   </section>

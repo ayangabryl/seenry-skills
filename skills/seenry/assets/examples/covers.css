@@ -366,4 +366,3 @@
   --color-info-subtle: color-mix(in srgb, var(--color-info) 14%, transparent);
   --color-accent-subtle: color-mix(in srgb, var(--color-accent-text) 14%, transparent);
 }
-

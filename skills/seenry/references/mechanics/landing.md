@@ -38,10 +38,12 @@ A phone app opens as one live `.phone` beside the claim, at real size. On a visi
 
 ## 4. The picture, then the order
 
-**Decide the one picture before the layout.** A page made only of interface and text looks unfinished however tidy it is. Take the first of these that you can do well:
+**Decide what the visitor should see before choosing the layout.** What can the visitor recognise or change here that belongs to this product? Compare two openings using the actual content. For a tide planner, try drawing the departure window across the chart itself. For a restaurant tool, try letting someone change a price on the invoice and see the affected dishes beside it. If both pages still start with a wide headline above a dark panel, check whether that arrangement helps both tasks.
+
+Choose the strongest material available.
 
 1. A photograph the person supplied, or their product at large size.
-2. A drawing whose lines come from real numbers, big enough to be the picture: a firing from its temperatures, a route from its stops. Give it one light and real depth. Flat filled shapes, such as a boat on a hill of sand, look like a children's book.
+2. A drawing whose lines come from real numbers, such as a firing curve or a route. Change the value and check that the drawing explains the result more clearly than the number alone.
 3. Your host's image tool, [art-directed](../imagery.md), or `python3 ../seenry-assets/scripts/assets.py images "harbor fog"` for licensed photographs.
 4. The product alone, as close-ups on a coloured ground. This is an honest choice, and better than a weak image.
 
@@ -55,8 +57,8 @@ A phone app opens as one live `.phone` beside the claim, at real size. On a visi
 | Polestar | The object edge to edge · four objects at one scale · three links as large as headlines |
 
 - Neighbours differ, unless they are equal chapters of one story. Then the pictures differ.
-- One section takes the full colour of the brand or the material. The others stay on the page's ground.
-- Equal columns appear once at most, and each has its own picture.
+- Change the background when it helps a visitor see a new context. A quiet page can stay on one ground throughout.
+- Use equal columns for things a visitor compares on equal terms.
 - Headings get smaller inside a section: a statement at 32–52px, a chapter at 20–24px.
 
 ## 5. Floors

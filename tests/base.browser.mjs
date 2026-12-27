@@ -160,6 +160,17 @@ try {
     assert.deepEqual([held.over, held.index, held.cut], [0, width > 860, width > 760 ? 1 : 0], 'spyhole at ' + width);
     const faults = await spy.evaluate(collectSystemAudit, {base: 2}); assert.deepEqual([faults.weightChecks, faults.scaleChecks], [[], []], 'spyhole scale at ' + width);
   }
+  // The visible total follows the rows, including when using the keyboard to undo a collection.
+  const mugs = spy.getByRole('checkbox', {name: /Ada Osei/});
+  assert.equal(await says('left'), '2 of 6 collected');
+  await mugs.focus(); await spy.keyboard.press('Space'); await spy.waitForTimeout(700);
+  assert.equal(await says('left'), '3 of 6 collected');
+  assert.ok(await mugs.evaluate(el => el === document.activeElement));
+  await spy.keyboard.press('Space'); await spy.waitForTimeout(700);
+  assert.equal(await says('left'), '2 of 6 collected');
+  await spy.locator('#order button').click(); assert.equal(await spy.locator('#studio').getAttribute('aria-invalid'), 'true');
+  await spy.locator('#studio').fill('studio@example.com'); await spy.locator('#studio').press('Enter');
+  assert.match(await says('order-says'), /demo sends nothing/i);
   await spy.close();
 
   assert.deepEqual(errors, []);

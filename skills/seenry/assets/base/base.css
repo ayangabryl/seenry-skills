@@ -615,6 +615,8 @@
   .shell { inline-size: min(100% - 2 * var(--gutter), var(--content-max)); margin-inline: auto; }
   .site-head { position: sticky; inset-block-start: 0; z-index: 10; background: color-mix(in srgb, var(--color-bg) 86%, transparent); backdrop-filter: blur(16px); }
   .site-head > .shell { display: flex; align-items: center; gap: 28px; min-block-size: 64px; }
+  .site-head > .shell > .site-links { margin-inline-start: auto; }
+  :where(.site-head ~ main[id], .site-head ~ main :is(section, h2, h3)[id]) { scroll-margin-block-start: var(--header-clearance, 80px); }
   .site-links { display: flex; gap: 24px; font-size: var(--text-sm); color: var(--color-text-secondary); }
   .site-links > a { padding-block: 8px; transition: color var(--dur-1) var(--ease-fade); }
   .lead { font-size: var(--text-md); line-height: 1.5; letter-spacing: -0.012em; color: var(--color-text-secondary); max-inline-size: 52ch; text-wrap: pretty; }

@@ -111,11 +111,15 @@ const table = byId('table'), WAITING = [['Ada Osei', '4 mugs', false], ['Tomas L
 for (const [name, what, gone] of WAITING) { const row = document.createElement('label'); row.dataset.key = name; row.innerHTML = `<span class="tile" data-person="${name}"></span><span class="lines"><strong>${name}</strong><small>${what}</small></span><span class="check push"><input type="checkbox"${gone ? ' checked' : ''} aria-label="${name}, ${what}, collected"></span>`; table.append(row); }
 table.addEventListener('change', e => {
   const row = e.target.closest('label'), rows = [...table.children], gone = r => r.querySelector('input').checked;
-  setTimeout(() => kit.reflow(table, () => { if (gone(row)) table.append(row); else table.prepend(row); }), 260);
-  kit.swap(byId('left'), `${2 + rows.filter(gone).length} of 11 collected`);
+  setTimeout(() => kit.reflow(table, () => {
+    const focused = row.contains(document.activeElement);
+    if (gone(row)) table.append(row); else table.prepend(row);
+    if (focused) row.querySelector('input').focus({preventScroll: true});
+  }), 260);
+  kit.swap(byId('left'), `${rows.filter(gone).length} of ${rows.length} collected`);
 });
 
 byId('order').addEventListener('submit', e => {
   e.preventDefault(); const box = byId('studio'), good = /^\S+@\S+\.\S+$/.test(box.value); box.setAttribute('aria-invalid', !good);
-  byId('order-says').textContent = good ? `Thank you. We have written to ${box.value}.` : 'Add an address like you@studio.com.'; if (!good) box.focus();
+  byId('order-says').textContent = good ? `A delivery confirmation would go to ${box.value}. This demo sends nothing.` : 'Add an address like you@studio.com.'; if (!good) box.focus();
 });
