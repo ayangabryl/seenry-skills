@@ -51,3 +51,27 @@ test('a repair workshop is not an events programme, and each everyday product ge
   // Settings, sign-in and numbers about a thing are not the thing itself.
   for (const ask of ['inbox settings screen', 'analytics dashboard for orders', 'login page for a chat app']) assert.equal(read(ask).decision, null, ask);
 });
+
+test('a tool and the business that uses it lead to different first actions', () => {
+  for (const [offer, expected] of [
+    ['a restaurant ingredient cost calculator', 'calculator'],
+    ['a service estimating how supplier invoices change restaurant profits', 'calculator'],
+    ['a kiln tracker for pottery studios', 'monitor'],
+    ['equipment monitoring for ceramics workshops', 'monitor'],
+    ['a booking system for restaurants', 'software'],
+    ['a tool for clinics to schedule appointments', 'software'],
+    ['sales analytics for coffee roasters', 'software'],
+    ['a restaurant with an app for loyalty points', 'dining'],
+    ['a restaurant menu', 'dining'],
+    ['a pottery workshop on Saturdays', 'timetable'],
+    ['a pottery shop with workshops', 'goods'],
+    ['a guest house with online booking', 'stay'],
+    ['a bakery without an app or calculator', 'dining']
+  ]) {
+    const {page, kind} = read('landing page for ' + offer);
+    assert.equal(kind, expected, offer);
+    assert.ok(momentPlan({archetype:page, kind})?.change, offer);
+  }
+  assert.equal(firstPass('a cost calculator for a cafe', 'landing', 'campaign'), null);
+  assert.equal(firstPass('pottery with a size calculator', 'ecommerce').kind, 'goods');
+});

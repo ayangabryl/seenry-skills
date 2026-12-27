@@ -4,6 +4,7 @@
 
 - Generate a shared set of controls, type sizes, icons and interaction patterns for desktop tools, phone apps and public pages. Tune the files to the product or keep existing project components.
 - Match everyday briefs to a playbook and a change the user can try. Follow that change through the next action, undo and keyboard use. The kiln example shows one firing across a chart, a close-up and a collection list.
+- Show a calculator’s changing result or a tracker’s readings when the site sells a tool. Keep that task separate from the shop, restaurant or studio that uses it.
 - Compare the first render to readable sections of real pages. Cut a local or linked screenshot at full size with `crop.mjs`. Open extended reference metadata only when needed.
 - Check text sizes, weights, contrast, control alignment and responsive states in the rendered page. Embedded product views keep their own scale.
 - Support linked skill installs, reuse an installed browser for audits, and report useful next steps when image sources are unavailable.

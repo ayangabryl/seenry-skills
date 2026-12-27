@@ -124,6 +124,16 @@ const decisions = {
     'Keep the current item, its progress and the main control under the thumb. The list stays one swipe away and keeps its place.',
     'Change the item midway and scrub quickly. Check the title, artwork, time and queue together. Try a missing picture and a very long title.'
   ],
+  calculator: [
+    'Open on a result the visitor can change. Keep the input, its unit and the affected items in one comparison. Show which item crosses a limit and why.',
+    'Keep the changed value and its consequence visible together while editing on a phone. Let the rest of the breakdown follow in reading order.',
+    'Check the starting result by hand. Try zero, a value on the boundary and an invalid entry. Reset and check the original figures everywhere.'
+  ],
+  monitor: [
+    'Let the visitor inspect one change over time. Show what happened to the thing being tracked and when, with the reading that explains it.',
+    'Keep the selected time, value and status together on a phone. Offer a control that works without dragging.',
+    'Move across a change of state in both directions. Check the time, reading, explanation and available action together. Show missing readings as unknown.'
+  ],
   software: [
     'Demonstrate one real operation in the product with its input and resulting state. Show it inside the product’s own frame, large enough to read and to use.',
     'Use the product’s own phone layout, or frame the control and its result at reading size. Never shrink a whole desktop screen.',
@@ -132,6 +142,18 @@ const decisions = {
 };
 
 const screen = /\b(apps?|saas|software|platform|booking engine|management system|apis?|dashboard|developer tools?|coding agents?|design tooling|analytics software|analytics platform)\b/;
+// The business using a tool can sell something completely different from the tool itself.
+// Read what is being offered before looking for a venue or a physical product.
+function productTask(t) {
+  const offer = t.split(/\b(?:with|featuring|that (?:has|offers))\b/, 1)[0];
+  const subject = /\b(?:shop|store|restaurant|cafe|bakery|hotel|clinic|salon|workshop|studio)\b/.test(offer) ? offer : t;
+  if (/\b(?:calculators?|estimators?|costing tools?)\b/.test(subject) ||
+      /\b(?:invoices?|supplier prices?|ingredient costs?)\b.{0,65}\b(?:margins?|profits?|profitability|food costs?)\b/.test(subject)) return 'calculator';
+  if (/\b(?:trackers?|monitoring (?:for|tool|system|app|service)|(?:equipment|temperature|energy|condition|uptime|remote) monitoring)\b/.test(subject)) return 'monitor';
+  if (screen.test(subject) || /\b(?:pos|point of sale|booking (?:system|service)|reservation system|(?:sales|business|web|product) analytics|analytics for)\b/.test(subject)) return 'software';
+  if (/\b(?:tracking|scheduling|invoicing|reporting) tool\b/.test(subject) ||
+      /\btool (?:to|that|for)\b.{0,55}\b(?:track|manage|compare|schedule|plan|forecast|analyse|analyze)\w*/.test(subject)) return 'software';
+}
 const outing = /\b((?:guided|walking|cycling|kayak(?:ing)?|bike|boat|hiking|food|wildlife|whale watching|paddling|snorkeling|diving) (?:trips?|tours?|expeditions?|excursions?|adventures?)|kayak(?:ing)?|paddling|excursions?|safaris?|treks?|tour operators?)\b/;
 const utilities = /\b(solar|electricity|photovoltaic|power generation|wind (?:farm|generation|power)|(?:water|gas|power|energy|electric) (?:use|usage|consumption|meter\w*|output|production|generation|monitor\w*)|kwh)\b/;
 
@@ -163,8 +185,12 @@ function subject(t, surface) {
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
-  if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t) && !screen.test(t)) return 'print';
-  if (screen.test(t)) return surface === 'ecommerce' ? undefined : 'software';
+  const task = productTask(t);
+  if (task && surface !== 'ecommerce') return task;
+  if (surface === 'ecommerce' && screen.test(t)) return;
+  if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t)) return 'print';
+  if (surface !== 'ecommerce' && /\bworkshops?\b/.test(t) && /\b(?:teaches|classes|lessons?|weekends?|schedules?|timetable|every|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/.test(t)
+      && !/\b(?:repair|mechanic) workshops?\b/.test(t)) return 'timetable';
   if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
   if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
   if (/\b(ceramics?|pottery|stoneware|furniture|homeware|jewell?ery|eyewear|tableware)\b/.test(t)) return 'goods';
@@ -191,6 +217,8 @@ const material = {
   goods: 'What detail in the making changes how this object feels or fits?',
   coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
   work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
+  calculator: 'Which real input changes the decision, and what could someone see move when it does?',
+  monitor: 'Which visible detail of the subject changes at the same time as the reading?',
   software: 'What changes in the actual work after one use of this product?'
 };
 
@@ -232,6 +260,8 @@ const moments = {
   goods: ['One identity everywhere', 'Changing the finish or size changes the object itself, and adding it carries that exact one into the bag.', 'Offer the piece that belongs with it inside the bag.', 'swap, travel, count'],
   coffee: ['One identity everywhere', 'Choosing a weight and grind rewrites the label on the bag, and adding it carries that bag to the order.', 'Offer how often it should come.', 'swap, travel'],
   work: ['The page is the stage', 'Opening a project grows its picture from the index into the page. Closing it returns the picture to the same place.', 'Offer the next project that answers the same constraint.', 'morph'],
+  calculator: ['Change spreads from the touch', 'Changing one input updates the affected entries and the result together. Keep the original value available for comparison.', 'Let the visitor keep the change or restore the original without retyping.', 'count, swap'],
+  monitor: ['The number follows the hand', 'Moving through time changes the subject, the reading and the next available action together. Stop at the instant the state changes.', 'Explain the change there and let the visitor move back one step.', 'chart, swap'],
   software: ['The object travels', 'The visitor does the product’s main job once, inside the real interface on the page. What they changed is still changed further down.', 'Carry what they made into sign-up, so they continue instead of starting over.', 'the product in a .frame, travel, count'],
   landing: ['The number follows the hand', 'The visitor tries one real part of the offer and sees what it would mean for them.', 'Put the next step where the result appears.', 'swap, count'],
   video: ['Change spreads from the touch', 'Choosing a chapter moves the poster, the transcript and the written offer to the same point, with or without sound.', 'Keep the next step beside whatever they are reading.', 'swap'],
@@ -341,6 +371,8 @@ const studies = {
   workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
   breakdown: 'Design one contributor, its share of the whole and a changed record together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',
   landing: 'Show a specific outcome in the opening. Use a different scale to explain the decision behind it, then carry that evidence to the action. Check the full scroll without the logo. Repeated claims and interchangeable bands need stronger material.',
+  calculator: 'Try the result first and the editable source first. Keep the version where people can tell which input changed the outcome. Align the units and show the previous figure without moving the control.',
+  monitor: 'Build the subject and its reading from one record. Compare two moments on either side of a change. Make the difference readable without colour, motion or a tooltip.',
   software: 'Build a working slice of the product at reading size. Start with an actual input and let a visitor change it. Carry the resulting artifact into the next section as evidence. Recompose that proof for the phone. Connect the demonstration to the setup step.',
   timetable: 'Compare two real sessions where the choice is difficult. Carry a relevant detail of the activity from its introduction to its time, cost and place. Check whether the person can recognise their choice in the confirmation.',
   product: 'Study one real variant at two useful scales. Link the detail that distinguishes it to the precise change in fit, price, proof or availability. Keep the choice recognisable in the next step.',
@@ -350,7 +382,7 @@ const studies = {
 export function componentStudy(interaction, kind) {
   if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
   const key = (interaction.kind === 'dashboard' && ['breakdown','workflow'].includes(kind)) ||
-    (interaction.kind === 'landing' && ['software', 'timetable'].includes(kind)) ? kind : interaction.kind;
+    (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],
     craft: 'Take ordinary parts finished from the project or the base. Build the one to three custom pieces first, with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
