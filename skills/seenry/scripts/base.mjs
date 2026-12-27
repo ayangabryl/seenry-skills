@@ -16,6 +16,10 @@
  *  --primary  ink | accent                        what fills the one main button
  *  --font     "Inter"                             one family; load its real file (see the printed note)
  *  --icons    house,search,bell                   keep only these icons in icons.js (default: all)
+ *  --replace                                      overwrite kit files somebody edited
+ *
+ *  Run it again to tune it: files nobody edited are rewritten, fonts and your own files stay. Settings you leave out keep
+ *  their last value.
  *
  *  Use it for a new product or a standalone page. In an existing project its own components and tokens win; take the
  *  variables with --format shadcn or --format tokens, or copy a single part. Every colour pair is measured and the
@@ -36,6 +40,7 @@ function readArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--marks' || a === '--people') { list = a.slice(2); o.list = list; continue; }
+    if (a === '--replace') { o.replace = true; continue; }
     if (a.startsWith('--')) {
       const k = a.slice(2), v = argv[i + 1];
       if (v === undefined || v.startsWith('--')) throw new TypeError(`Expected a value after ${a}`);
@@ -46,6 +51,22 @@ function readArgs(argv) {
     if (list) o.names.push(a); else throw new TypeError(`Unexpected argument ${a}`);
   }
   return o;
+}
+// The settings travel in the stylesheet, so a second run knows what the first one wrote.
+const SETTINGS = [...Object.keys(CHOICES).filter(k => k !== 'format'), 'accent', 'font', 'icons'];
+const noteOf = o => `/* Settings: ${JSON.stringify(Object.fromEntries(SETTINGS.filter(k => o[k]).map(k => [k, o[k]])))} */`;
+const NOTE = /\n\/\* Settings: (\{.*\}) \*\/\n/;
+function kitFiles(options) {
+  const read = name => readFileSync(join(KIT, name), 'utf8'), [, head, rest] = kitCss(read('base.css'), options).css.match(/^(\/\*[\s\S]*?\*\/)\n([\s\S]*)$/);
+  return {'base.css': `${head}\n${noteOf(options)}\n${rest}`, 'base.js': read('base.js'), 'marks.js': read('marks.js'), 'icons.js': pickIcons(read('icons.js'), options.icons)};
+}
+/** What a folder holds from an earlier run: its settings, and the files somebody has changed since. */
+function earlier(dir) {
+  const here = ['base.css', 'base.js', 'marks.js', 'icons.js'].filter(f => existsSync(join(dir, f))), text = f => readFileSync(join(dir, f), 'utf8');
+  if (!here.length) return {settings: {}, edited: []};
+  let settings = {}, before = {};
+  try { settings = JSON.parse(text('base.css').match(NOTE)[1]); before = kitFiles(settings); } catch { settings = {}; }
+  return {settings, edited: here.filter(f => text(f) !== before[f])};
 }
 const slug = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mark';
 
@@ -60,20 +81,19 @@ async function main(argv) {
     for (const name of o.names) { const file = join(resolve(o.out), slug(name) + '.svg'); writeFileSync(file, (o.list === 'people' ? art.person(name) : art.mark(name)) + '\n'); console.log(file); }
     return 0;
   }
-  const options = {mode: 'app', theme: 'dark', font: 'Inter', ...o};
+  const whole = o.format !== 'shadcn' && o.format !== 'tokens', past = whole && o.out ? earlier(resolve(o.out)) : {settings: {}, edited: []};
+  const options = {mode: 'app', theme: 'dark', font: 'Inter', ...past.settings, ...o};
   const made = options.format === 'shadcn' ? shadcnCss(options) : tokensCss(options);
   const failed = made.pairs.filter(p => !p.ok);
   if (options.format === 'shadcn' || options.format === 'tokens') {
     if (o.out) { mkdirSync(dirname(resolve(o.out)), {recursive: true}); writeFileSync(resolve(o.out), made.css); console.error(`Wrote ${resolve(o.out)}`); } else console.log(made.css);
   } else {
     if (!o.out) throw new TypeError('Add --out <folder> for base.css, base.js, marks.js and icons.js');
-    const dir = resolve(o.out), parts = kitCss(readFileSync(join(KIT, 'base.css'), 'utf8'), options).css;
-    const files = {'base.css': parts, 'base.js': readFileSync(join(KIT, 'base.js'), 'utf8'), 'marks.js': readFileSync(join(KIT, 'marks.js'), 'utf8'), 'icons.js': pickIcons(readFileSync(join(KIT, 'icons.js'), 'utf8'), o.icons)};
-    const kept = Object.keys(files).filter(f => existsSync(join(dir, f)));
-    if (kept.length) throw new Error(`${dir} already has ${kept.join(', ')}. Choose another folder, or remove them to start again.`);
+    const files = kitFiles(options), dir = resolve(o.out);
+    if (past.edited.length && !o.replace) throw new Error(`${dir} already has ${past.edited.join(', ')} with changes this command did not make. Move them to your own file, choose another folder, or add --replace to overwrite.`);
     mkdirSync(dir, {recursive: true});
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
-    console.log(`Wrote ${Object.keys(files).join(', ')} to ${dir}`);
+    console.log(`Wrote ${Object.keys(files).join(', ')} to ${dir}${Object.keys(past.settings).length ? ', tuned again' : ''}`);
     for (const note of made.notes) console.log(note);
     if (!o.accent) console.log('No --accent given, so the interface is neutral. Pass the product\'s own colour for selection, links and the first chart series.');
     console.log(`Markup for every part: ${join(HERE, '../references/base.md')}`);

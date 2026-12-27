@@ -55,7 +55,7 @@ const nouns = [
  ['docs',/\b(?:docs(?: site)?|documentation|api reference|changelog|knowledge base|style ?guide|design system|component library(?: page)?|(?:developer|docs|documentation|quick ?start) portal|help cent(?:er|re)|wiki|handbook)\b/g],
  ['shop',/\b(?:product (?:detail )?pages?|pdp|storefront|online (?:store|shop)|web ?(?:store|shop)|e-?commerce(?: (?:site|store|shop|website))?)\b/g],
  ['pricing',/\b(?:pricing(?: (?:page|table|screen)s?)?|plans page|paywall|(?:cart and )?checkout(?: (?:page|flow|screen|form))?|payment form|order summary|billing page|plan (?:comparison|selector|picker))\b/g],
- ['phone',/\b(?:(?:mobile|phone|ios|iphone|android|native) apps?|(?:home|lock|splash|onboarding) screens?|mobile paywall|smart ?watch app|watch face)\b/g],
+ ['phone',/\b(?:(?:mobile|phone|ios|iphone|android|native) (?:apps?|screens?|ui)|(?:home|lock|splash|onboarding) screens?|mobile paywall|(?:smart ?|apple )?watch (?:app|face)s?)\b/g],
  ['app',/\bapps?\b/g],
  ['product',/\b(?:web apps?|desktop apps?|dashboards?|tools?|systems?|trackers?|tracking|planners?|managers?|boards?|screens?|panels?|consoles?|clients?|players?|generators?|editors?|builders?|calendars?|inbox|queues?|portals?|kiosks?|terminals?|schedulers?|organi[sz]ers?|viewers?|browsers?|monitors?|interface|ui|workspaces?|back ?office|point of sale|pos|whiteboards?|spreadsheets?|calculators?|configurators?|simulators?|messengers?|inventory|rotas?|rosters?|timesheets?|kanban|task list|work orders?|appointments|expenses|wallets?|todo(?: list)?|(?:staff|shift|crew) schedule|settings|(?:log ?in|sign ?in|(?<!newsletter |waitlist |event |webinar |course |class |beta )(?:sign ?up|register)) (?:page|screen|form))\b/g]
 ];

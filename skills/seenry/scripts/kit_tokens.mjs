@@ -55,13 +55,13 @@ function solve(L, C, H, backs, ratio) {
   return dark ? '#ffffff' : '#000000';
 }
 
-const TONES = {neutral: () => [0, 0], cool: () => [0.007, 265], warm: () => [0.006, 75], accent: a => (a.C < 0.02 ? [0, 0] : [0.009, a.H])};
+const TONES = {neutral: () => [0, 0], cool: () => [0.006, 250], warm: () => [0.006, 75], accent: a => (a.C < 0.02 ? [0, 0] : [0.009, a.H])};
 const STATUS = {good: 158, warn: 75, bad: 25, info: 248};
 
 /** Role colours for one theme. Planes sit close together, as they do in finished product interfaces. */
-export function palette({theme, accent: given, tone = 'neutral', surface, primary = 'ink'}) {
+export function palette({theme, accent: typed, tone = 'neutral', surface, primary = 'ink'}) {
   // Without a brand colour the interface stays neutral. A borrowed default accent is how pages start to look alike.
-  const dark = theme === 'dark', accent = given || (dark ? '#e8e8e8' : '#2a2a2a'), a = toOklch(accent), [nc, nh] = TONES[tone](a), n = l => oklch(l, nc, nh);
+  const given = typed && toHex(parseHex(typed)), dark = theme === 'dark', accent = given || (dark ? '#e8e8e8' : '#2a2a2a'), a = toOklch(accent), [nc, nh] = TONES[tone](a), n = l => oklch(l, nc, nh);
   const style = surface || (dark ? 'tonal' : 'line');
   const planes = dark
     ? {rail: n(0.176), bg: n(0.205), surface: style === 'tonal' ? n(0.24) : n(0.205), raised: n(0.272)}
@@ -73,7 +73,7 @@ export function palette({theme, accent: given, tone = 'neutral', surface, primar
   const text = n(dark ? 0.968 : 0.195);
   const c = {
     'bg-rail': planes.rail, bg: planes.bg, 'bg-surface': planes.surface, 'bg-raised': planes.raised,
-    'bg-sunken': dark ? n(0.176) : n(0.971), 'bg-float': dark ? n(0.262) : n(1), 'bg-control': dark ? n(0.285) : n(1),
+    'bg-sunken': dark ? n(0.176) : n(0.971), 'bg-float': dark ? n(0.262) : n(1), 'bg-control': dark ? n(0.285) : n(1), 'bg-field': planes.bg,
     'bg-hover': `rgb(${dark ? '255 255 255' : '0 0 0'} / ${alpha.hover})`, 'bg-active': `rgb(${dark ? '255 255 255' : '0 0 0'} / ${alpha.active})`,
     text, 'text-secondary': solve(dark ? 0.74 : 0.44, nc, nh, backs, 5.2), 'text-tertiary': solve(dark ? 0.6 : 0.6, nc, nh, rest, 4.5),
     'text-disabled': n(dark ? 0.48 : 0.7),
@@ -81,9 +81,11 @@ export function palette({theme, accent: given, tone = 'neutral', surface, primar
     'border-field': n(dark ? 0.385 : 0.845),
     'border-control': solve(dark ? 0.45 : 0.74, nc, nh, [planes.bg, planes.surface, planes.raised], 3), separator: `rgb(${dark ? '255 255 255' : '0 0 0'} / ${alpha.line})`,
   };
-  // The main fill keeps the brand's own lightness when a label reads on it.
-  const label = hex => (contrast('#ffffff', hex) >= 4.5 ? '#ffffff' : contrast(n(0.16), hex) >= 4.5 ? n(0.16) : null);
-  let solid = accent.toLowerCase(), L = a.L;
+  // The main fill keeps the brand's own lightness when a label reads on it. Black words on a strong red, orange or blue
+  // look like a warning sign, so a colour that is almost dark enough for white takes that last step.
+  const inks = [n(0.195), n(0.16)], label = hex => ['#ffffff', ...inks].find(ink => contrast(ink, hex) >= 4.5) || null;
+  let solid = accent, L = a.L;
+  if (a.C >= 0.06) for (let l = a.L; l > a.L - 0.08; l -= 0.005) { const step = l === a.L ? solid : oklch(l, a.C, a.H); if (contrast('#ffffff', step) >= 4.5) { solid = step; break; } }
   for (let i = 0; !label(solid) && i < 40; i++) { L -= 0.01; solid = oklch(L, a.C, a.H); }
   // A fill close to the page disappears, except a bright one on white: its own colour and dark label carry it.
   if (contrast(solid, planes.surface) < 1.6 && (dark || a.C < 0.08)) solid = oklch(dark ? 0.62 : 0.5, a.C, a.H);
@@ -92,7 +94,7 @@ export function palette({theme, accent: given, tone = 'neutral', surface, primar
   // Switches, sliders and ticks have no words on them, so they must stand out from the page alone. Yellow or lime darkened
   // until it does turns to mud: those brands use ink for the small marks and links, and keep their colour for the fills.
   const mark = near.every(b => contrast(solid, b) >= 3) ? solid : bright ? n(0.21) : solve(s.L, s.C, s.H, near, 3);
-  c['accent-mark'] = mark; c['on-accent-mark'] = contrast('#ffffff', mark) >= contrast(n(0.16), mark) ? '#ffffff' : n(0.16);
+  c['accent-mark'] = mark; c['on-accent-mark'] = contrast('#ffffff', mark) >= contrast(inks[0], mark) ? '#ffffff' : inks[0];
   // Hover moves away from the label colour, so the label only gets easier to read.
   c['accent-solid-hover'] = oklch(clamp(s.L + (c['on-accent'] === '#ffffff' ? -0.035 : 0.035)), s.C, s.H);
   c['accent-subtle'] = oklch(dark ? 0.285 : 0.955, Math.min(a.C, dark ? 0.034 : 0.028), a.H);
@@ -115,7 +117,7 @@ export function palette({theme, accent: given, tone = 'neutral', surface, primar
   hues.forEach((h, i) => { c[`data-${i + 1}`] = oklch(dark ? 0.71 : 0.62, 0.135, h); });
   // Say what changed, so nobody finds a different brand colour on the page than the one they asked for.
   const notes = [];
-  if (given && solid !== '#' + given.replace(/^#/, '').toLowerCase()) notes.push(`${given} would ${label(given) ? 'disappear into the page' : 'be hard to read under a label'} in the ${theme} theme, so buttons use ${solid}.`);
+  if (given && solid !== given) notes.push(contrast('#ffffff', solid) >= 4.5 && Math.abs(s.L - a.L) <= 0.085 ? `White words need a slightly deeper ${given}, so buttons use ${solid}.` : `${given} would ${label(given) ? 'disappear into the page' : 'be hard to read under a label'} in the ${theme} theme, so buttons use ${solid}.`);
   if (given && Math.abs(toOklch(mark).L - s.L) > 0.05) notes.push(`${solid} is too close to the page for thin marks in the ${theme} theme. Buttons and large fills keep it. Switches, sliders and ticks use ${mark}${bright ? ', and links use the text colour' : ''}.`);
   return {theme, colors: c, planes, backs, rest, near, style, notes};
 }
@@ -186,9 +188,18 @@ export function tokensCss(options) {
   if (theme === 'both') css += `@media (prefers-color-scheme: dark) {\n${set(auto, dark, '  ')}${set(auto + ' [data-invert]', light, '  ')}}\n`;
   // data-theme fixes the theme of a page or a section. data-invert flips one element against whatever surrounds it.
   css += set(`[data-theme="${other.theme}"], [data-invert], [data-theme="${first.theme}"] [data-invert]`, other) + set(`[data-theme="${first.theme}"], [data-theme="${other.theme}"] [data-invert]`, first);
+  css += `:where([data-invert], body [data-theme]:not(.app, .frame, .phone)) > * {\n${block(through())}\n}\n`;
   const made = theme === 'both' ? [light, dark] : [first];
   return {css, pairs: [light, dark].flatMap(measurePairs), made, notes: made.flatMap(p => p.notes)};
 }
+
+/** An inverted or themed section can stand on any deep or pale colour, so what sits in it lets that colour through instead of
+ *  bringing its own grey. Shares of the section's text colour. */
+export const THROUGH = {'bg-surface': 5, 'bg-raised': 9, 'bg-control': 10, 'bg-field': 6, 'text-secondary': 80, 'text-tertiary': 71, 'border-field': 24};
+const through = () => ({
+  ...Object.fromEntries(Object.entries(THROUGH).map(([k, share]) => [`color-${k}`, `color-mix(in srgb, var(--color-text) ${share}%, transparent)`])),
+  ...Object.fromEntries([...Object.keys(STATUS).map(k => [k, k]), ['accent', 'accent-text']].map(([k, from]) => [`color-${k}-subtle`, `color-mix(in srgb, var(--color-${from}) 14%, transparent)`])),
+});
 
 /** The same decisions under shadcn/ui names, so its components pick them up unchanged. */
 export function shadcnCss(options) {

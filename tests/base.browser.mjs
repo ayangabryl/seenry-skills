@@ -114,6 +114,19 @@ try {
     assert.ok(Math.abs(sheet.left - stage.left) <= 1 && Math.abs(sheet.right - stage.right) <= 1 && Math.abs(sheet.bottom - stage.bottom) <= 1, `${at}: the sheet leaves the phone`);
     const audit = await phone.evaluate(collectSystemAudit, {base: 2}); assert.equal(audit.horizontalOverflow, false, at); assert.deepEqual(audit.scaleChecks.flatMap(c => c.merges), [], at); await phone.close();
   }
+  // Two views, each with its own bar and tray, and a tab bar that carries counts. The slider fill is ink, not the brand colour.
+  writeFileSync(join(dir, 'phone/views.html'), `<!doctype html><html lang="en" data-theme="light"><meta name="viewport" content="width=device-width"><title>Bill</title><link rel="stylesheet" href="base.css"><body>
+    <div class="phone"><section data-view="items"><header class="bar"><h1 class="title">Items</h1></header><div class="page"><p>Tagliatelle</p></div><footer class="tray"><a class="btn" href="#/tip">Next</a></footer></section>
+    <section data-view="tip" hidden><header class="bar"><h1 class="title">Tip</h1></header><div class="page"><input class="range" type="range" value="40" aria-label="Tip"></div><footer class="tray"><a class="btn" href="#/items">Back</a></footer></section></div>
+    <script src="icons.js"></script><script src="marks.js"></script><script src="base.js"></script></body></html>`);
+  for (const [width, height] of [[1200, 940], [390, 844]]) {
+    const phone = await open(pathToFileURL(join(dir, 'phone/views.html')).href, {viewport: {width, height}});
+    for (const name of ['items', 'tip']) {
+      const held = await phone.evaluate(name => { const view = document.querySelector(`[data-view="${name}"]`), stage = document.querySelector('.phone').getBoundingClientRect(), tray = view.querySelector('.tray').getBoundingClientRect(); return {shown: view.checkVisibility(), others: [...document.querySelectorAll('[data-view]')].filter(v => v !== view && v.checkVisibility()).length, gap: Math.round(Math.min(stage.bottom, innerHeight) - tray.bottom)}; }, name);
+      assert.deepEqual(held, {shown: true, others: 0, gap: 0}, `${name} at ${width}`); await phone.locator(`[data-view="${name}"] .btn`).click(); await phone.waitForTimeout(120);
+    }
+    await phone.close();
+  }
   // The two whole pages: a price that follows the hand, and settings that save, say so and can be taken back.
   const example = name => open(pathToFileURL(resolve(suite, 'assets/examples', name)).href);
   const price = await example('pricing.html'), best = () => price.locator('[data-invert]').getAttribute('data-plan'), at = async covers => { await price.locator('#covers').fill(String(covers)); await settled(price); };

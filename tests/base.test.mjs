@@ -32,6 +32,10 @@ test('every setting keeps every colour pair readable, for brand colours that usu
   assert.ok(checked > 5000);
 });
 
+test('an accent works with or without the hash, short or long', () => {
+  for (const [typed, full] of [['7a2e3a', '#7a2e3a'], ['#7A2E3A', '#7a2e3a'], ['036', '#003366']]) assert.match(tokensCss({accent: typed, theme: 'light'}).css, new RegExp(`--color-accent-solid: ${full};`), typed);
+});
+
 test('without a brand colour the interface stays neutral', () => {
   const {css: text} = tokensCss({theme: 'both'});
   for (const [, hex] of text.matchAll(/--color-accent-solid: (#[0-9a-f]{6})/g)) {
@@ -70,6 +74,29 @@ test('a bright brand colour keeps its fills, while thin marks and links stay rea
   assert.deepEqual(tokensCss({accent: '#0f7b5f', theme: 'both'}).notes, []);
 });
 
+test('a strong brand colour carries white words, moved by no more than the eye forgives', async () => {
+  const {toOklch} = await load('skills/seenry/scripts/kit_tokens.mjs');
+  for (const accent of ['#d9480f', '#fc4c02', '#ef4444', '#ec4899', '#3b82f6', '#8b5cf6', '#d1604b']) {
+    const {css: text, notes} = tokensCss({accent, theme: 'light'}), of = name => text.match(new RegExp(`--color-${name}: (#[0-9a-f]{6})`))[1];
+    assert.equal(of('on-accent'), '#ffffff', accent); assert.ok(contrast('#ffffff', of('accent-solid')) >= 4.5, accent);
+    assert.ok(toOklch(accent).L - toOklch(of('accent-solid')).L <= 0.081, accent); assert.match(notes.join(), /^White words need a slightly deeper/);
+  }
+  // Further than that and it is another brand. Dark words on emerald, sky or amber are the better answer.
+  for (const accent of ['#10b981', '#0ea5e9', '#f59e0b', '#f97316']) assert.match(tokensCss({accent, theme: 'light'}).css, new RegExp(`--color-accent-solid: ${accent};\\n  --color-on-accent: #1`), accent);
+});
+
+test('quiet text in an inverted section reads on any deep or pale colour', async () => {
+  const {THROUGH, oklch, parseHex} = await load('skills/seenry/scripts/kit_tokens.mjs');
+  const mix = (top, share, under) => { const a = parseHex(top), b = parseHex(under); return '#' + a.map((c, i) => Math.round((c * share + b[i] * (1 - share)) * 255).toString(16).padStart(2, '0')).join(''); };
+  let checked = 0;
+  for (const [ink, lights, chroma] of [['#f4f4f4', [0.18, 0.28, 0.36], 0.09], ['#151515', [0.82, 0.9, 1], 0.14]]) for (const L of lights) for (let hue = 0; hue < 360; hue += 20) {
+    const ground = oklch(L, chroma, hue);
+    for (const plane of [ground, mix(ink, THROUGH['bg-surface'] / 100, ground)]) for (const role of ['text-secondary', 'text-tertiary']) { checked++; assert.ok(contrast(mix(ink, THROUGH[role] / 100, plane), plane) >= 4.5, `${role} on ${plane}: ${contrast(mix(ink, THROUGH[role] / 100, plane), plane).toFixed(2)}`); }
+  }
+  assert.ok(checked > 400);
+  assert.match(css, /:where\(\[data-invert\], body \[data-theme\]:not\(\.app, \.frame, \.phone\)\) > \* \{/);
+});
+
 test('every variable a part reads is defined somewhere', () => {
   const defined = new Set([...css.matchAll(/--([\w-]+)\s*:/g), ...js.matchAll(/setProperty\('--([\w-]+)'/g), ...parts.matchAll(/--([\w-]+)\s*:/g)].map(m => m[1]));
   const read = [...css.matchAll(/var\(--([\w-]+)(\s*,)?/g), ...js.matchAll(/var\(--([\w-]+)(\s*,)?/g)];
@@ -94,7 +121,7 @@ test('every keyframe and looping motion has a still state', () => {
   for (const move of ['travel', 'swap', 'reflow', 'count', 'radiate']) assert.match(js.slice(js.indexOf(`function ${move}(`), js.indexOf(`function ${move}(`) + 900), /reduce\.matches/, move);
 });
 
-test('the command writes a kit, keeps chosen icons and refuses to overwrite', () => {
+test('the command writes a kit, tunes it again and never overwrites an edit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'seenry-base-'));
   try {
     const out = join(dir, 'base'), made = run(['--out', out, '--accent', '#0f7b5f', '--theme', 'light', '--icons', 'house,check']);
@@ -102,6 +129,14 @@ test('the command writes a kit, keeps chosen icons and refuses to overwrite', ()
     assert.deepEqual(readdirSync(out).sort(), ['base.css', 'base.js', 'icons.js', 'marks.js']);
     assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
     assert.match(readFileSync(join(out, 'base.css'), 'utf8'), /--color-accent-solid: #0f7b5f;/);
+    // A second run changes the colour and keeps the rest: the theme, the chosen icons, the fonts and the page's own files.
+    writeFileSync(join(out, 'fonts.css'), 'fonts'); const tuned = run(['--out', out, '--accent', '#7a2e3a']);
+    assert.equal(tuned.status, 0, tuned.stderr); assert.match(tuned.stdout, /tuned again/); const css2 = readFileSync(join(out, 'base.css'), 'utf8');
+    assert.match(css2, /--color-accent-solid: #7a2e3a;/); assert.match(css2, /^:root \{\n  color-scheme: light;/m); assert.equal(readFileSync(join(out, 'fonts.css'), 'utf8'), 'fonts');
+    assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
+    writeFileSync(join(out, 'base.css'), css2.replace('--text-base: 14px', '--text-base: 15px')); const mended = run(['--out', out]);
+    assert.equal(mended.status, 2); assert.match(mended.stderr, /base\.css with changes/); assert.doesNotMatch(mended.stderr, /base\.js/);
+    assert.equal(run(['--out', out, '--replace']).status, 0); assert.match(readFileSync(join(out, 'base.css'), 'utf8'), /--text-base: 14px/);
     writeFileSync(join(out, 'base.css'), 'mine');
     const held = run(['--out', join(dir, 'phone'), '--mode', 'phone', '--accent', '#ffe600', '--theme', 'light', '--font', 'Onest']);
     assert.equal(held.status, 0, held.stderr); assert.match(held.stdout, /too close to the page/); assert.match(readFileSync(join(dir, 'phone/base.css'), 'utf8'), /"Onest Variable", "Onest"[\s\S]*--text-base: 17px|--text-base: 17px[\s\S]*"Onest Variable", "Onest"/);

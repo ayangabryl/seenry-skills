@@ -65,6 +65,7 @@
   --color-bg-sunken: #111111;
   --color-bg-float: #242424;
   --color-bg-control: #2a2a2a;
+  --color-bg-field: #171717;
   --color-bg-hover: rgb(255 255 255 / 0.05);
   --color-bg-active: rgb(255 255 255 / 0.085);
   --color-text: #f4f4f4;
@@ -77,9 +78,9 @@
   --color-border-control: #707070;
   --color-separator: rgb(255 255 255 / 0.085);
   --color-accent-solid: #e8e8e8;
-  --color-on-accent: #0d0d0d;
+  --color-on-accent: #151515;
   --color-accent-mark: #e8e8e8;
-  --color-on-accent-mark: #0d0d0d;
+  --color-on-accent-mark: #151515;
   --color-accent-solid-hover: #f4f4f4;
   --color-accent-subtle: #2a2a2a;
   --color-accent-border: #4d4d4d;
@@ -124,6 +125,7 @@
   --color-bg-sunken: #f5f5f5;
   --color-bg-float: #ffffff;
   --color-bg-control: #ffffff;
+  --color-bg-field: #ffffff;
   --color-bg-hover: rgb(0 0 0 / 0.04);
   --color-bg-active: rgb(0 0 0 / 0.065);
   --color-text: #151515;
@@ -183,6 +185,7 @@
   --color-bg-sunken: #111111;
   --color-bg-float: #242424;
   --color-bg-control: #2a2a2a;
+  --color-bg-field: #171717;
   --color-bg-hover: rgb(255 255 255 / 0.05);
   --color-bg-active: rgb(255 255 255 / 0.085);
   --color-text: #f4f4f4;
@@ -195,9 +198,9 @@
   --color-border-control: #707070;
   --color-separator: rgb(255 255 255 / 0.085);
   --color-accent-solid: #e8e8e8;
-  --color-on-accent: #0d0d0d;
+  --color-on-accent: #151515;
   --color-accent-mark: #e8e8e8;
-  --color-on-accent-mark: #0d0d0d;
+  --color-on-accent-mark: #151515;
   --color-accent-solid-hover: #f4f4f4;
   --color-accent-subtle: #2a2a2a;
   --color-accent-border: #4d4d4d;
@@ -233,6 +236,20 @@
   --card-gap: var(--gap);
   --card-pull: 0;
 }
+:where([data-invert], body [data-theme]:not(.app, .frame, .phone)) > * {
+  --color-bg-surface: color-mix(in srgb, var(--color-text) 5%, transparent);
+  --color-bg-raised: color-mix(in srgb, var(--color-text) 9%, transparent);
+  --color-bg-control: color-mix(in srgb, var(--color-text) 10%, transparent);
+  --color-bg-field: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --color-text-secondary: color-mix(in srgb, var(--color-text) 80%, transparent);
+  --color-text-tertiary: color-mix(in srgb, var(--color-text) 71%, transparent);
+  --color-border-field: color-mix(in srgb, var(--color-text) 24%, transparent);
+  --color-good-subtle: color-mix(in srgb, var(--color-good) 14%, transparent);
+  --color-warn-subtle: color-mix(in srgb, var(--color-warn) 14%, transparent);
+  --color-bad-subtle: color-mix(in srgb, var(--color-bad) 14%, transparent);
+  --color-info-subtle: color-mix(in srgb, var(--color-info) 14%, transparent);
+  --color-accent-subtle: color-mix(in srgb, var(--color-accent-text) 14%, transparent);
+}
 /* tokens:end */
 }
 
@@ -261,6 +278,7 @@
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; font-optical-sizing: auto;
   }
   [data-theme], [data-invert] { color: var(--color-text); }
+  :where([data-invert], body [data-theme]) { background-color: var(--color-bg); }
   ::selection { background: var(--color-accent-subtle); color: var(--color-text); }
   :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .skip { position: fixed; inset: 8px auto auto 8px; z-index: 99; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-on-primary); translate: 0 -64px; }
@@ -348,14 +366,14 @@
   .field > label, .label { font-size: var(--text-sm); font-weight: var(--weight-medium); }
   .hint { font-size: var(--text-xs); line-height: 1.4; color: var(--color-text-secondary); }
   .error { display: flex; gap: 6px; font-size: var(--text-xs); line-height: 1.4; color: var(--color-bad); }
-  .input { inline-size: 100%; min-block-size: calc(var(--control-md) + 4px); padding: 6px 12px; border: 1px solid var(--color-border-field); border-radius: min(var(--radius-control), 10px); background: var(--color-bg); font-size: var(--text-sm); }
+  .input { inline-size: 100%; min-block-size: calc(var(--control-md) + 4px); padding: 6px 12px; border: 1px solid var(--color-border-field); border-radius: min(var(--radius-control), 10px); background: var(--color-bg-field); font-size: var(--text-sm); }
   .input:not([placeholder], select) { border-color: var(--color-border-control); }
   :is(.row, .between, .bar, .actions) > .input:not(textarea) { min-block-size: var(--control-md); }
   .input::placeholder { color: var(--color-text-tertiary); opacity: 1; }
   .input:focus-visible { border-color: transparent !important; outline-offset: -1px; }
   .input[aria-invalid="true"] { border-color: var(--color-bad) !important; }
   textarea.input { min-block-size: 88px; line-height: 1.5; resize: vertical; }
-  select.input { appearance: none; padding-inline-end: 32px; background: var(--color-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
+  select.input { appearance: none; padding-inline-end: 32px; background: var(--color-bg-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
   select.input:dir(rtl) { background-position-x: 10px; }
   .search { position: relative; display: flex; align-items: center; min-inline-size: 0; }
   .search > .icon { position: absolute; inset-inline-start: 10px; color: var(--color-text-tertiary); pointer-events: none; }
@@ -378,11 +396,12 @@
   .switch:checked { background: var(--color-accent-mark); }
   .switch:checked::before { translate: calc(var(--switch) * 0.6) 0; }
   /* A slider for a trade-off somebody can try by hand. The filled part ends under the middle of the thumb. */
-  .range { --at: calc(10px + (100% - 20px) * var(--v, 0) / 100); --way: to right; appearance: none; display: block; inline-size: 100%; block-size: 24px; background: none; cursor: grab; touch-action: pan-y; }
+  .range { --fill: var(--color-text); --at: calc(10px + (100% - 20px) * var(--v, 0) / 100); --way: to right; appearance: none; display: block; inline-size: 100%; block-size: 24px; background: none; cursor: grab; touch-action: pan-y; }
+  .range[data-kind="accent"] { --fill: var(--color-accent-mark); }
   .range:dir(rtl) { --way: to left; }
   .range:active { cursor: grabbing; }
-  .range::-webkit-slider-runnable-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--color-accent-mark) var(--at), var(--color-bg-active) var(--at)); }
-  .range::-moz-range-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--color-accent-mark) var(--at), var(--color-bg-active) var(--at)); }
+  .range::-webkit-slider-runnable-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--fill) var(--at), var(--color-bg-active) var(--at)); }
+  .range::-moz-range-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--fill) var(--at), var(--color-bg-active) var(--at)); }
   .range::-webkit-slider-thumb { appearance: none; inline-size: 20px; block-size: 20px; margin-block-start: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); transition: scale var(--dur-1) var(--ease-out); }
   .range::-moz-range-thumb { inline-size: 20px; block-size: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); }
   .range:active::-webkit-slider-thumb { scale: 1.12; }
@@ -519,12 +538,12 @@
   .chart .pin { fill: var(--c); stroke: var(--under, var(--color-bg)); stroke-width: 2; }
   .chart .cross, .chart .pin { opacity: 0; }
   .chart[data-at] :is(.cross, .pin) { opacity: 1; }
-  .readout { position: absolute; inset: 0 auto auto 0; z-index: 1; display: grid; gap: 4px; min-inline-size: 112px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--color-bg-float); box-shadow: var(--shadow-float); color: var(--color-text); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-1) var(--ease-fade), translate var(--dur-2) var(--ease-out); }
+  .chart > .readout { position: absolute; inset: 0 auto auto 0; z-index: 1; display: grid; gap: 4px; min-inline-size: 112px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--color-bg-float); box-shadow: var(--shadow-float); color: var(--color-text); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-1) var(--ease-fade), translate var(--dur-2) var(--ease-out); }
   .chart[data-at] > .readout { opacity: 1; }
-  .readout > small { color: var(--color-text-secondary); }
-  .readout > span { display: flex; align-items: center; gap: 6px; }
-  .readout > span::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--c); }
-  .readout b { margin-inline-start: auto; padding-inline-start: 12px; }
+  .chart > .readout > small { color: var(--color-text-secondary); }
+  .chart > .readout > span { display: flex; align-items: center; gap: 6px; }
+  .chart > .readout > span::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--c); }
+  .chart > .readout b { margin-inline-start: auto; padding-inline-start: 12px; }
 
   /* --- Things you can pick up: kit.drag ----------------------------------------------------------------------- */
   [data-drag] { cursor: grab; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -613,9 +632,11 @@
   :root { --phone-wide: 402px; --phone-tall: 844px; }
   body:has(> .phone) { display: grid; place-items: center; background: var(--color-bg-rail); }
   .phone { position: relative; display: flex; flex-direction: column; inline-size: min(100%, var(--phone-wide)); block-size: min(var(--phone-tall), 100dvh - 32px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 44px; background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-float); color: var(--color-text); font-size: var(--text-body); }
-  .phone > .page { flex: 1 0 auto; gap: 24px; padding: 8px var(--gutter) 24px; }
-  .phone > .bar { border-radius: 0; padding-block: 12px 8px; }
-  .phone > :is(.dock, .tray) { position: sticky; inset: auto 0 0; z-index: 8; margin-block-start: auto; }
+  /* Each view can bring its own bar and tray. */
+  .phone > [data-view]:not(.page) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  :is(.phone, .phone > [data-view]) > .page { flex: 1 0 auto; gap: 24px; padding: 8px var(--gutter) 24px; }
+  :is(.phone, .phone > [data-view]) > .bar { border-radius: 0; padding-block: calc(12px + env(safe-area-inset-top)) 8px; }
+  :is(.phone, .phone > [data-view]) > :is(.dock, .tray) { position: sticky; inset: auto 0 0; z-index: 8; margin-block-start: auto; }
   .tray { display: grid; gap: 12px; padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--color-bg-float); box-shadow: 0 -1px 0 var(--color-border), 0 -8px 24px rgb(0 0 0 / 0.06); }
   .tray > .btn { inline-size: 100%; }
   @media (min-width: 601px) {
@@ -650,7 +671,8 @@
   .dock > * { display: grid; justify-items: center; gap: 3px; padding-block: 6px 4px; font-size: var(--text-xs); line-height: 1.3; color: var(--color-text-secondary); }
   .dock > [aria-current] { color: var(--color-text); }
   .dock .icon { inline-size: 20px; block-size: 20px; }
-  .phone > .dock { display: grid; }
+  :is(.phone, .phone > [data-view]) > .dock { display: grid; }
+  .dock b { font-size: var(--text-lg); line-height: 1.1; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
   @media (max-width: 1100px) { .frame { --design: 1000; } }
   @media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
