@@ -116,7 +116,7 @@ class CheckGate(unittest.TestCase):
         # The critic and motion judges run only with --studio (or in an unattended run); these tests are about them.
         env=self.isolated_env()
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),target,'--brief','brief.md',*(['--studio'] if studio else [])],cwd=self.project,
-                              env=env,text=True,capture_output=True,timeout=30)
+                              env=env,encoding='utf-8',capture_output=True,timeout=30)
 
     def count_model_calls(self):
         for name in ('critic.mjs','motion_judge.mjs'):
@@ -187,7 +187,7 @@ class CheckGate(unittest.TestCase):
     def run_native_gate(self, screens='screen.png'):
         env=self.isolated_env()
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'--screens',screens,'--video','screen.mov','--studio',
-                               '--brief','brief.md'],cwd=self.project,env=env,text=True,capture_output=True,timeout=30)
+                               '--brief','brief.md'],cwd=self.project,env=env,encoding='utf-8',capture_output=True,timeout=30)
 
     def assert_blocked(self, result):
         self.assertNotEqual(result.returncode,0,result.stdout+result.stderr)
@@ -587,7 +587,7 @@ class CheckGate(unittest.TestCase):
 
     def run_fast_gate(self):
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'index.html','--brief','brief.md','--fast','--studio'],cwd=self.project,
-                              env=self.isolated_env(),text=True,capture_output=True,timeout=30)
+                              env=self.isolated_env(),encoding='utf-8',capture_output=True,timeout=30)
 
     def critic_score(self, score):
         (self.scripts/'critic.mjs').write_text("import {writeFileSync} from 'node:fs';\nconst a=process.argv.slice(2);\n"
@@ -650,7 +650,7 @@ class CheckGate(unittest.TestCase):
 
     def run_mode_gate(self, mode):
         return subprocess.run([NODE,str(self.scripts/'check.mjs'),'index.html','--brief','brief.md','--mode',mode,'--studio'],cwd=self.project,
-                              env=self.isolated_env(),text=True,capture_output=True,timeout=30)
+                              env=self.isolated_env(),encoding='utf-8',capture_output=True,timeout=30)
 
     def test_low_impact_blocks_a_high_overall_score(self):
         (self.scripts/'critic.mjs').write_text(CRITIC.replace("{scores:{overall:9}}","{scores:{overall:9,impact:7},fixes:[]}"))
