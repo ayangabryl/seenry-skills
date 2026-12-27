@@ -7,8 +7,8 @@ Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. 
 ### 1. Director (taste, components, full page, verification)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Returns the person's `taste`, up to a few `references`, and how to begin. Follow `study` where present. Inspect key components at 2× before assembly. Taste leads wherever the brief and project leave a choice open. |
-| Study a capture | `get_screenshot` for pages, `get_reference_asset` for screens | Follow the exact `inspect` arguments, with their `section`. A whole page arrives as a thin strip. For any other part, `scripts/crop.mjs` cuts the link. Check subject, state and missing media. |
+| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Start with the person's `taste` and relevant `references`. Try the change in `moment` when it fits. Use project components first. Without them, `implementation.parts` offers files to download. Compare one `finish.pages` crop with the first render at the same size. |
+| Study a capture | `get_screenshot` for pages, `get_reference_asset` for screens | Follow the exact `inspect` arguments, with their `section`. On a tall page, `readable.shown` identifies the first picture when the server included a section. Use `sections` to open a different crop or cut the full link with `scripts/crop.mjs`. Check subject, state and missing media. |
 | Verify the render | `design_review` | Report measurements, `task`, `recovery` and `media` per width. Leave unverified results unchecked. [Local checks](outcome-checks.md) |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
 
@@ -24,6 +24,7 @@ Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. 
 | Find the same job in another field | `borrow_references` | Inspect the task, state and recovery before adapting an idea. |
 
 ### 3. Library Inspection (26 tools — Pixels Over Metadata)
+- **Search details.** `search_reference_assets`, `search_app_screens` and `get_reference_asset` give compact evidence by default. Pass `detail: "full"` for extended source metadata and ratings when needed. Keep the same query and snapshot while paging.
 - **Editorial opinions on request.** Use `search_curated_references` when the person wants rated picks. A missing review tells you nothing about fit.
 - **Websites & sections:** `search_references`, `list_sites`, `search_sections`, then `get_page`, `get_screenshot`, `get_tokens`, `get_design` (use `focus` to avoid huge dumps).
 - **Motion & interaction:** `get_page_motion`, `search_designs(family: "motion")`, `get_design_video` (static screenshots never prove timing or easing).

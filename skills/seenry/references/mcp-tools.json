@@ -5,7 +5,7 @@
     {
       "name": "design_direction",
       "title": "Start a design from saved taste",
-      "description": "Read the project first. Get taste, up to three references matched to the product and task, inspection calls and a verification plan. Open the captures before using them. No rating requirement. 1 credit.",
+      "description": "Read the project first. Get taste, matched references, a working interaction, optional parts and verification steps. Inspect relevant captures and compare one finish page before delivery. 1 credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1195,7 +1195,7 @@
     {
       "name": "search_reference_assets",
       "title": "Find screens inside collections",
-      "description": "Search individual published assets across website, app, section and motion collections. Every query concept must match the same asset across published labels, AI pixel annotations (including why it works), visual vibe/color metrics, extracted UI OCR copy, or eligible company/product context (including industry synonyms like fintech/edtech/healthtech/ecommerce). Filter optionally by pixel surface theme (light/dark/mid), perceptual color bucket, exact bg_hex/accent_hex proximity, visual density (minimal/balanced/dense), font family, min_craft (1-5), exclude_q negation, and sort (relevance or craft). Returns uniform Seenry asset records with craft scores/flaws, visual metrics, ocrExcerpt, aiTags, automatic zero-result recovery suggestions, and inspect/context/similar handoffs. Costs 1 credit.",
+      "description": "Find individual assets in website, app, section and motion collections. Each concept must match the same asset through labels, AI annotations, visual metrics, OCR or eligible product context. Check the inspect calls. Use detail=\"full\" for per-field evidence and subjective ratings. Costs 1 credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1206,6 +1206,14 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "detail": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "compact",
+              "full"
+            ]
+          },
           "q": {
             "type": "string",
             "maxLength": 300
@@ -2390,7 +2398,7 @@
     {
       "name": "get_screenshot",
       "title": "Inspect screenshot pixels",
-      "description": "Return a screenshot or section crop with its full-resolution link. Tall captures have multiple segments. Images above the inline limit return a link; inspect them with a viewer.",
+      "description": "Return a full-resolution link and pixels within budget. A tall page can include a readable section first. Check readable.shown and sections for exact crops. Use segment for long pages.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -2813,7 +2821,7 @@
     {
       "name": "search_app_screens",
       "title": "Find app screens with pixels",
-      "description": "Search mobile app screens with inline pixels, craft scores/flaws, AI pixel annotations, visual metrics, OCR excerpts, and context/similarity/flow handoffs. Ranked and explore modes search published labels, flow labels, AI pixel annotations (screen, flow step, components, patterns, why), and extracted UI OCR copy with disclosed vocabulary aliases and app diversity. Supports theme, color, density, min_craft, and exclude_q filters. Exact mode preserves literal published-label lookup. For company/industry/product category plus UI, use search_reference_assets with family=apps.",
+      "description": "Find app screens with pixels, source labels and flow links. Ranked and explore modes also match AI annotations, aliases and OCR. Exact matches literal published labels. Use detail=\"full\" for all matching fields and subjective ratings. For industries use search_reference_assets with family=apps.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -2824,6 +2832,14 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "detail": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "compact",
+              "full"
+            ]
+          },
           "q": {
             "type": "string",
             "maxLength": 300
@@ -3205,7 +3221,7 @@
     {
       "name": "get_reference_asset",
       "title": "Inspect a collection asset",
-      "description": "Get one ordered collection or section image, PDF or video. Includes actual image pixels when small enough, and verified serving URLs. Source media alone cannot establish CSS variables.",
+      "description": "Open one image, PDF or video by original index. Includes pixels when small enough and a full-resolution link. Use detail=\"full\" for extended metadata and ratings. Images cannot establish CSS values.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -3230,6 +3246,14 @@
           "inline": {
             "default": true,
             "type": "boolean"
+          },
+          "detail": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "compact",
+              "full"
+            ]
           }
         },
         "required": [
