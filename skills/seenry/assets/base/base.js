@@ -509,6 +509,10 @@
   }
   addEventListener('hashchange', route);
 
+  // --- Sliders: the fill follows the thumb -------------------------------------------------------------------------
+  const slide = el => { const lo = Number(el.min) || 0, hi = el.max === '' ? 100 : Number(el.max); el.style.setProperty('--v', hi > lo ? ((el.value - lo) / (hi - lo) * 100).toFixed(2) : 0); };
+  document.addEventListener('input', e => { if (e.target.matches?.('.range')) slide(e.target); });
+
   // --- Set up what is on the page, and what arrives later ----------------------------------------------------------
   const fit = el => { const next = (el.clientWidth / (Number(getComputedStyle(el).getPropertyValue('--design')) || 1240)).toFixed(4); if (el.style.getPropertyValue('--fit') !== next) el.style.setProperty('--fit', next); };
   // Measured in the next frame, so a new size never resizes itself inside the same one.
@@ -519,6 +523,7 @@
     for (const el of all('[data-chart]', scope)) if (!el.chart) try { chart(el, JSON.parse(el.dataset.chart)); } catch (e) { console.error('data-chart needs JSON', e); }
     for (const el of all('[data-tip]:not([aria-label], [aria-labelledby])', scope)) if (!el.textContent.trim()) el.setAttribute('aria-label', el.dataset.tip);
     for (const el of all('[data-pick]', scope)) speak(el);
+    for (const el of all('.range', scope)) slide(el);
     // A label that hides on phones still names its button.
     for (const el of all('.wide', scope)) { const b = el.closest('button, a'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', b.textContent.trim()); }
     for (const t of all('.table[data-stack]', scope)) if (!t.hasAttribute('role')) { t.setAttribute('role', 'table'); for (const [s, r] of [['thead, tbody', 'rowgroup'], ['tr', 'row'], ['td', 'cell'], ['thead th', 'columnheader'], ['tbody th', 'rowheader']]) for (const n of all(s, t)) if (!n.hasAttribute('role')) n.setAttribute('role', r); }

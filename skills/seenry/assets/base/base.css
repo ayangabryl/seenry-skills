@@ -267,7 +267,7 @@
   .muted { color: var(--color-text-secondary); }
   .faint { color: var(--color-text-tertiary); }
   .figure { font-size: var(--text-xl); font-weight: var(--weight-medium); line-height: 1.12; letter-spacing: -0.024em; font-variant-numeric: tabular-nums; }
-  .figure > small { margin-inline-start: 0.22em; font-size: var(--text-base); font-weight: var(--weight-regular); letter-spacing: -0.006em; color: var(--color-text-secondary); }
+  .figure > small { margin-inline-start: 0.3em; font-size: var(--text-base); font-weight: var(--weight-regular); letter-spacing: -0.006em; color: var(--color-text-secondary); }
   .num { font-variant-numeric: tabular-nums; }
   .clip { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .icon { inline-size: 16px; block-size: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -344,7 +344,8 @@
   .input:focus-visible { border-color: transparent !important; outline-offset: -1px; }
   .input[aria-invalid="true"] { border-color: var(--color-bad) !important; }
   textarea.input { min-block-size: 88px; line-height: 1.5; resize: vertical; }
-  select.input { appearance: none; padding-inline-end: 32px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 17px center, right 12px center; background-repeat: no-repeat; }
+  select.input { appearance: none; padding-inline-end: 32px; background: var(--color-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
+  select.input:dir(rtl) { background-position-x: 10px; }
   .search { position: relative; display: flex; align-items: center; min-inline-size: 0; }
   .search > .icon { position: absolute; inset-inline-start: 10px; color: var(--color-text-tertiary); pointer-events: none; }
   .search > input { inline-size: 100%; min-block-size: var(--control-md); padding: 4px 10px 4px 34px; border: 1px solid var(--color-border); border-radius: min(var(--radius-control), 10px); background: var(--color-bg-hover); font-size: var(--text-sm); }
@@ -365,6 +366,18 @@
   .switch::before { content: ""; position: absolute; inset: 2px auto auto 2px; inline-size: 16px; block-size: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.24); transition: translate var(--dur-2) var(--ease-out); }
   .switch:checked { background: var(--color-accent-solid); }
   .switch:checked::before { translate: 12px 0; }
+  /* A slider for a trade-off somebody can try by hand. The filled part ends under the middle of the thumb. */
+  .range { --at: calc(10px + (100% - 20px) * var(--v, 0) / 100); --way: to right; appearance: none; display: block; inline-size: 100%; block-size: 24px; background: none; cursor: grab; touch-action: pan-y; }
+  .range:dir(rtl) { --way: to left; }
+  .range:active { cursor: grabbing; }
+  .range::-webkit-slider-runnable-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--color-accent-solid) var(--at), var(--color-bg-active) var(--at)); }
+  .range::-moz-range-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--color-accent-solid) var(--at), var(--color-bg-active) var(--at)); }
+  .range::-webkit-slider-thumb { appearance: none; inline-size: 20px; block-size: 20px; margin-block-start: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); transition: scale var(--dur-1) var(--ease-out); }
+  .range::-moz-range-thumb { inline-size: 20px; block-size: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); }
+  .range:active::-webkit-slider-thumb { scale: 1.12; }
+  .range:focus-visible { outline: none; }
+  .range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .range:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
   .segmented { position: relative; isolation: isolate; display: inline-flex; gap: 2px; padding: 3px; border-radius: calc(min(var(--radius-control), 16px) + 3px); background: var(--color-bg-hover); box-shadow: var(--ring); }
   .segmented > button, .segmented > label { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto; min-block-size: calc(var(--control-md) - 6px); padding-inline: 12px; border-radius: min(var(--radius-control), 16px); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-secondary); cursor: pointer; transition: color var(--dur-1) var(--ease-fade); }
@@ -411,6 +424,9 @@
   .tile[data-tone="accent"] { --tone: var(--color-accent-text); --soft: var(--color-accent-subtle); }
   .item { display: flex; align-items: center; gap: 10px; min-inline-size: 0; text-align: start; }
   .item > :not(.tile, .icon, .push, .chip, .btn) { min-inline-size: 0; }
+  /* A name and the sentence that explains it, for settings and choices. Unlike .item, both may wrap. */
+  .lines { display: grid; flex: 1 1 220px; min-inline-size: 0; }
+  .lines small { display: block; font-size: inherit; color: var(--color-text-secondary); text-wrap: pretty; }
   .item strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
   .item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); line-height: 1.4; color: var(--color-text-secondary); }
   .stackup { display: inline-flex; }
@@ -638,6 +654,7 @@
     .nav-item, .menu-item { min-block-size: 44px; }
     .btn[data-size="sm"]::before { content: ""; position: absolute; inset: -4px; }
     .check, label:has(> .switch) { min-block-size: 44px; }
+    .range { block-size: 44px; margin-block: -10px; }
     .btn:has(> .wide) { min-inline-size: var(--control-md); flex: none; }
     .segmented > :is(button, label)::before { content: ""; position: absolute; inset: -3px 0; }
     .segmented[data-size="sm"] > :is(button, label)::before { inset: -7px 0; }
@@ -653,6 +670,7 @@
   }
   @media (forced-colors: active) {
     .card, .btn, .input, .segmented, .chip { border: 1px solid; }
+    .range { appearance: auto; }
     .meter > i, .ranks i, .ranks i::before, .chart { forced-color-adjust: none; }
     :is([aria-current], [aria-selected="true"], [aria-pressed="true"]) { outline: 1px solid Highlight; }
   }

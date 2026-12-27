@@ -38,6 +38,11 @@ try {
   assert.equal(await button.getAttribute('aria-expanded'), 'false'); assert.equal(await focus(), 'Room: Bar');
   assert.deepEqual(await page.evaluate(() => window.sent), ['Terrace', 'Bar']);
 
+  // Slider: the fill and the words beside it follow the thumb.
+  await page.locator('#f4').focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#party output').textContent(), '10 guests');
+  assert.equal(await page.locator('#f4').evaluate(n => n.style.getPropertyValue('--v')), '44.44');
+
   // Menu: arrows, first letter, Escape, focus back.
   await page.locator('[popovertarget=more]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(80); assert.equal(await focus(), 'Edit');
   await page.keyboard.press('ArrowDown'); assert.equal(await focus(), 'Duplicate'); await page.keyboard.press('s'); assert.equal(await focus(), 'Share');
@@ -89,6 +94,23 @@ try {
     }
     await view.close();
   }
+  // The two whole pages: a price that follows the hand, and settings that save, say so and can be taken back.
+  const example = name => open(pathToFileURL(resolve(suite, 'assets/examples', name)).href);
+  const price = await example('pricing.html'), best = () => price.locator('[data-invert]').getAttribute('data-plan'), at = async covers => { await price.locator('#covers').fill(String(covers)); await settled(price); };
+  assert.equal(await best(), 'house');
+  for (const [covers, plan, answer, total] of [[300, 'counter', 'Counter fits best', '$0'], [1200, 'house', 'House fits best', '$39'], [6000, 'group', 'Group fits best', '$119']]) {
+    await at(covers); assert.equal(await best(), plan); assert.equal(await price.locator('#answer').textContent(), answer);
+    assert.equal(await price.locator(`[data-plan="${plan}"] [data-price]`).textContent(), total); assert.equal(await price.locator('[data-kind="primary"]').count(), 1);
+  }
+  await price.close();
+  const rules = await example('settings.html'), note = () => rules.locator('.toast > span').textContent(), undo = async () => { await rules.locator('.toast button').click(); await settled(rules); };
+  await rules.locator('#online').click(); assert.equal(await note(), 'Online bookings off'); await undo(); assert.equal(await rules.locator('#online').isChecked(), true);
+  await rules.locator('#ahead button').nth(2).click(); assert.equal(await note(), 'Guests can book 3 months ahead'); await undo(); assert.equal(await rules.locator('#ahead [aria-pressed="true"]').textContent(), '1 month');
+  await rules.locator('#party').focus(); await rules.keyboard.press('ArrowRight'); assert.equal(await rules.locator('#size').textContent(), '9 guests'); await undo(); assert.equal(await rules.locator('#size').textContent(), '8 guests');
+  await rules.locator('#late').selectOption('30 minutes'); assert.equal(await note(), 'Late tables are held for 30 minutes'); await undo(); assert.equal(await rules.locator('#late').inputValue(), '15 minutes');
+  await rules.locator('[data-open=close]').click(); assert.equal(await rules.evaluate(() => document.activeElement.id), 'until'); await rules.keyboard.press('Escape'); assert.equal(await rules.evaluate(() => document.activeElement.dataset.open), 'close');
+  await rules.close();
+
   assert.deepEqual(errors, []);
   console.log('base parts: ok');
 } finally { await browser.close(); rmSync(dir, {recursive: true, force: true}); }

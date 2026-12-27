@@ -24,7 +24,7 @@ Answer each from the product, never by habit. Two unrelated products should not 
 | --- | --- |
 | `--mode` | `app` for a tool, `site` for a public page. A product shown inside a site keeps app sizes. |
 | `--theme` | Where it is used. A kitchen pass, a studio at night or a wall monitor is dark. Reading, paperwork and daylight are light. `both` when people switch. |
-| `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. |
+| `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. Left out, the interface stays neutral. |
 | `--tone` | `cool` for instruments, `warm` for hospitality and craft, `accent` when the brand owns its colour, otherwise `neutral`. |
 | `--radius` | `tight` for dense and technical, `soft` for most, `round` for consumer. |
 | `--surface` | `tonal` planes, `line` for records on white, `open` when a few numbers need air. |
@@ -77,13 +77,15 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Loudest card | `data-invert` flips one card to the opposite theme. Use it once per screen, for the selected or most urgent thing. |
 | Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Wrap a label in `.wide` to drop it on phones. |
 | Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |
-| Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value`. |
-| Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label>Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>` |
+| A value to try by hand | `<input class="range" type="range" min="0" max="6000" value="1800">` with the result beside it. Listen to `input`, not `change`, so the result follows the hand. |
+| Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value`. From code: `kit.select(button)`. |
+| Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label>Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>`. An `aria-label="Room"` on the button is read out with the choice: "Room: Bar". |
 | Menu | `<button class="btn" popovertarget="more">` and `<div class="menu" id="more" popover role="menu">` with `.menu-item`, `<hr>` |
 | A button with a second question | `<div data-unfold><button class="btn">Tell a server</button><div class="unfolds" hidden><button data-value="leo">Leo</button>…</div></div>` sends `change` with `detail.value` |
 | Dialog, side panel | `<dialog class="dialog">` or `<dialog class="sheet">` with `.grab .sheet-head .sheet-body .sheet-foot`. Open with `data-open="id"`, close with `data-close`. A sheet rises from the bottom on phones. |
 | Status | `.chip` or `.dot` with `data-tone="good|warn|bad|info|accent"`, `.notice` |
 | Records | `<table class="table" data-stack>` with `data-num`, `data-hide="phone"`, `tr[data-open][tabindex=0]`, `aria-selected`; `.list` |
+| A name and what it does | `<label><span class="lines"><strong>Take bookings online</strong><small>Guests see free tables on your site.</small></span><input class="switch" type="checkbox" role="switch"></label>` inside `.list`: the whole row is the target, and long text wraps |
 | Who or what | `<div class="item"><span class="tile" data-person="Ada Osei"></span><div><strong>Ada Osei</strong><small>Party of 4</small></div></div>`, `.stackup` |
 | Quantity | `.meter > i[style="--v:78"]`, `data-split` for parts of a whole, `.ranks`, `.legend`, `.steps` |
 | Chart | `<div class="chart" aria-label="Covers per day" data-chart='{"kind":"area","labels":[…],"series":[{"name":"This week","values":[…]},{"name":"Last week","values":[…],"past":true}]}'></div>`; kinds `area`, `line`, `bars` |
@@ -117,5 +119,7 @@ Which one to use, and when: [moments](moments.md).
 - Mix widths. A row of small figures, one wide working area, one narrow column. Four equal cards twice in a row reads as a template.
 - Write the interface as if it had shipped. No "demo", "sample data" or "saved locally" labels. Say what is invented in your report to the person, not on the screen.
 - Show the parts working on the page you deliver: one item selected, one menu that opens, one change that lasts.
+
+Two whole pages made only of these parts, to open and take apart: [a price that follows a slider](../assets/examples/pricing.html) and [settings that save, say so and can be undone](../assets/examples/settings.html). Their subject and layout are theirs. Take the behaviour.
 
 Then build the piece this file cannot give you: the floor plan, the waveform, the route, the fitting. Draw it with these tokens so it belongs.
