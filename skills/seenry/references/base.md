@@ -11,6 +11,8 @@ Ordinary parts decide whether a page looks finished, and they are where first dr
 | React and nothing else | Generate the kit, import `base.css`, turn the parts you use into components. `base.js` works on plain DOM. Change state first (`flushSync`), then call the move. |
 | Nothing yet, or one HTML file | Generate the kit and write markup with the classes below. |
 
+Use product-specific names for your own parts. Check the names in `base.css` first. For example, `.frame` scales its children to a desktop width, `.switch` draws a toggle and `.copy` limits the line length. A photograph, a filter group or a full-width section can inherit these rules by accident.
+
 ## 2. Choose the settings from the product
 
 ```sh

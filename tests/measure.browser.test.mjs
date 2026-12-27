@@ -9,7 +9,7 @@ import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
-import {measureUrl, loadPlaywright, outcomeStatus, probeKeyboard} from '../skills/seenry/scripts/measure.mjs';
+import {collectStudioTelemetry, measureUrl, loadPlaywright, outcomeStatus, probeKeyboard} from '../skills/seenry/scripts/measure.mjs';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
@@ -886,4 +886,30 @@ test('a built file is measured with its own assets, and a decided shape is not a
   const cut=run(join(dir,'pages/cut.html'));
   assert.equal(read(cut).clipped,1);assert.match(cut.stderr,/Text cut off at 390px.*\n?.*h3/s);
   const none=run(join(dir,'absent.html'));assert.equal(none.status,2);assert.match(none.stderr,/No file at/);
+});
+
+test('a programme or labelled editable specimen can lead without inflating the page title', {skip}, async () => {
+  const pw = await loadPlaywright(playwright);
+  const browser = await pw.chromium.launch({headless:true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath:process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    const inspect = async (content, archetype = 'landing') => {
+      await page.setContent('<style>body{font:16px Arial}h1{font-size:24px}h2,[contenteditable]{font-size:80px}</style>' +
+        '<header><h1>Press</h1></header><main><p>Browse the new editions in the collection.</p>' + content + '</main>');
+      return page.evaluate(collectStudioTelemetry, {archetype});
+    };
+    const work = '<article><h2>River crossing</h2><button>Choose</button></article>';
+    const edit = '<div role="textbox" contenteditable="plaintext-only" aria-label="Your sample">Pomelo</div>';
+    for (const body of [work + work, edit]) {
+      const result = await inspect(body);
+      assert.equal(result.hierarchy, 'clear');
+      assert.equal(result.typography.timidDisplayTension, false);
+      assert.equal(result.typography.h1Size, 24);
+      assert.equal((await inspect('<div style="height:1100px"></div>'+body)).hierarchy, 'unclear');
+      assert.equal((await inspect(body,'docs')).hierarchy, 'unclear');
+    }
+    for (const body of [work, '<form>'+edit+'</form>', edit.replace('Pomelo',''), edit.replace('plaintext-only','false'), '<aside>'+edit+'</aside>']) {
+      assert.equal((await inspect(body)).hierarchy, 'unclear', body);
+    }
+  } finally { await browser.close(); }
 });

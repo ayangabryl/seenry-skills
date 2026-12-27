@@ -556,7 +556,34 @@ export function collectStudioTelemetry(opts = {}) {
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
   const dashboardMarketingHero = appSurface && h1Size > 48;
-  const hierarchyClear = !!h1 && !dashboardMarketingHero && (isMonoscale || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
+  // A compact page title can introduce a programme or a live specimen.
+  // Keep actual H1 measurements intact. Only credit an identifiable display
+  // in the opening, never an arbitrary large heading later down the page.
+  let contentDisplaySize = 0;
+  if (h1?.matches('h1') && mainWorkspace && !appSurface && ['','landing','marketing','ecommerce','studio'].includes(docArchetype)) {
+    const openingSize = el => {
+      if (!isVis(el) || !el.textContent.trim() || el.closest('nav,footer,aside,dialog,[hidden]')) return 0;
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.top >= vh * .8 || r.left >= vw || r.right <= 0 || r.width < vw * .2) return 0;
+      return parseFloat(getComputedStyle(el).fontSize) || 0;
+    };
+    if (topHeader?.contains(h1) && h2 && mainWorkspace.contains(h2)) {
+      const item = h2.closest('article,li');
+      const repeated = item && [...item.parentElement.children].some(sibling => {
+        if (sibling === item || sibling.tagName !== item.tagName) return false;
+        const title = sibling.querySelector('h2');
+        return title && isVis(title) && title.textContent.trim() && parseFloat(getComputedStyle(title).fontSize) === h2Size;
+      });
+      if (repeated) contentDisplaySize = openingSize(h2);
+    }
+    for (const el of mainWorkspace.querySelectorAll('[contenteditable][role="textbox"]')) {
+      if (el.isContentEditable && el.matches('[aria-label],[aria-labelledby]') && !el.closest('form')) {
+        contentDisplaySize = Math.max(contentDisplaySize, openingSize(el));
+      }
+    }
+  }
+  const contentLeads = contentDisplaySize > h1Size && contentDisplaySize >= h2Size && contentDisplaySize >= bodySize * minRatioForWidth;
+  const hierarchyClear = !!h1 && !dashboardMarketingHero && (isMonoscale || contentLeads || (displayToBodyRatio >= minRatioForWidth && (!h2Size || h1Size >= h2Size)));
   const hierarchy = hierarchyClear ? 'clear' : 'unclear';
 
   // 4. Color telemetry: distinct saturated hues, default Tailwind blue/indigo, polarity, gradients
@@ -1056,7 +1083,8 @@ export function collectStudioTelemetry(opts = {}) {
   const heavyBoldElementRatio = totalWeightText ? +(heavyBoldText / totalWeightText).toFixed(4) : 0;
   const pctWeightLe500 = totalWeightText ? +(weightLe500Text / totalWeightText).toFixed(4) : 1;
   const pctAtOrBelow500 = pctWeightLe500;
-  const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && (h1Size < 56 || displayToBodyRatio < 3.4);
+  const timidScale = contentLeads ? contentDisplaySize < 56 || contentDisplaySize / bodySize < 3.4 : h1Size < 56 || displayToBodyRatio < 3.4;
+  const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && timidScale;
   const structuralRadiiValues = distinctRadii.filter((rad) => rad > 0 && rad < 500);
   const structuralRadiiCount = structuralRadiiValues.length;
   const distinctStructuralRadii = structuralRadiiCount;

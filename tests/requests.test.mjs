@@ -75,3 +75,35 @@ test('a tool and the business that uses it lead to different first actions', () 
   assert.equal(firstPass('a cost calculator for a cafe', 'landing', 'campaign'), null);
   assert.equal(firstPass('pottery with a size calculator', 'ecommerce').kind, 'goods');
 });
+
+test('website openings follow the comparison, including two tools for different kinds of work', () => {
+  const changes = new Set();
+  for (const [kind, terms, lead, phone] of [
+    ['routes', ['walking route planner', 'compare coastal walks', 'a cycling map'], /diverge/, /stretch/],
+    ['proofing', ['image culling tool', 'photography proofing software', 'contact sheet for client picks'], /frames/, /position/],
+    ['specimen', ['type foundry', 'a font tester', 'a variable typeface'], /reading size/, /keyboard/],
+    ['screenings', ['arthouse cinema', 'movie showtimes', 'film screenings'], /times/, /date/],
+    ['monitor', ['kiln tracker', 'energy monitoring tool'], /time/, /time/],
+    ['calculator', ['ingredient cost calculator', 'rent estimator'], /input/, /editing/]
+  ]) {
+    for (const term of terms) {
+      const {decision,page} = read('website for ' + term);
+      assert.equal(decision?.kind, kind, term);
+      assert.match(decision.lead, lead);
+      assert.match(decision.phone, phone);
+      changes.add(momentPlan({archetype:page,kind}).change);
+    }
+  }
+  assert.equal(changes.size, 6);
+});
+
+test('the product outranks incidental content, typography instructions and negated requests', () => {
+  for (const [brief, kind] of [
+    ['delivery route planning software', 'software'], ['cinema booking software', 'software'], ['a bakery using a variable font', 'dining'],
+    ['a guest house with film screenings', 'stay'], ['a clinic without a trail map', 'visit'],
+    ['a restaurant with a variable typeface', 'dining'], ['photo editing software', 'software'],
+    ['font size calculator', 'calculator'], ['a medical screening clinic', 'visit']
+  ]) assert.equal(firstPass(brief)?.kind, kind, brief);
+  assert.equal(firstPass('photo proofing software', 'landing', 'campaign'), null);
+  assert.equal(firstPass('movie showtimes', 'docs'), null);
+});

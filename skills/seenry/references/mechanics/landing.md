@@ -28,17 +28,23 @@ Open two or three real ones at full size. Then hold yours against this list.
 
 | Opening | Use it for | How |
 | --- | --- | --- |
-| **The product, working** | Software with a screen worth showing | Headline and action, then the real app in a frame 1100–1280px wide, usable on the page. [The base](../base.md) scales it for you. |
+| **The product, working** | Software with a screen worth showing | Use the part that explains the product at reading size. Frame the whole interface when its surroundings explain how to use it. [The base](../base.md) supplies the controls. |
+| **The set** | Comparing work, variants or editions | Keep the differences visible at a common scale. Let one item take over for inspection and return to its place. |
+| **The sequence** | A schedule, journey or changing condition | Use the order people follow. Anchor the choice in its surroundings, then reveal what changes there. |
 | **The question, answered** | A calculator, finder, checker or planner | The input is the first screen and the answer is the pitch |
 | **The place or the object** | Hotels, food, goods, venues | One large photograph that belongs to it, beside the choice that matters |
 | **The copyable start** | APIs, command lines, packages | The install line, a real request and its real reply |
 | **Words alone** | A strong position and nothing to show yet | One sentence set very well. No filler art (`SYNTHETIC_CANVAS_CRUTCH`). |
 
-A phone app opens as one live `.phone` beside the claim, at real size. On a visitor's phone it takes the full width without the phone around it.
+When a phone frame helps explain the product, show it at real size. Drop the frame on a visitor's phone.
 
 ## 4. The picture, then the order
 
-**Decide what the visitor should see before choosing the layout.** What can the visitor recognise or change here that belongs to this product? Compare two openings using the actual content. For a tide planner, try drawing the departure window across the chart itself. For a restaurant tool, try letting someone change a price on the invoice and see the affected dishes beside it. If both pages still start with a wide headline above a dark panel, check whether that arrangement helps both tasks.
+**Try two reading orders before styling.** Sketch the first decision and the one after it. Try a wide view that leads to a detail, then the detail that explains the whole. Which one lets a visitor understand and act sooner with the actual content? Build that one. Follow an explicit composition or an existing design system first.
+
+**Check for repetition.** At phone and desktop size, replace images, text and controls with plain shapes in place. Compare with a recent page or the other sketch. If the same large rectangle leads to the same smaller ones, ask what the task needs. A price change may belong in a single line of an invoice. A tide window needs the length of the day. Change the dominant shape and what follows it when this makes the decision clearer. Keep a repeated pattern that earns its place.
+
+For a local build, run `node scripts/silhouette.mjs index.html --out review/current` and repeat with the comparison page and a different output folder. Open the two PNGs at each width side by side. They show the first two viewports at 390px and 1440px. Dark bars mark text and controls, grey rectangles mark media and filled areas. This is a rough guide to order and scale. It cannot see inside a canvas or judge quality.
 
 Choose the strongest material available.
 
@@ -63,8 +69,8 @@ Choose the strongest material available.
 
 ## 5. Floors
 
-- 12–55 words of copy on the first screen, 4–12 in the headline. A working product can carry more of its own.
-- Desktop headline 56–88px (`TIMID_DISPLAY_TENSION`), 36–44px on phones, regular or medium, tracked tight. A whole page at one text size is the exception, chosen on purpose.
+- For a copy-led opening, try 12–55 words with 4–12 in the headline. When people can already see or use the product, a clear name and action may be enough.
+- When a headline carries the opening, try 56–88px on desktop (`TIMID_DISPLAY_TENSION`), 36–44px on phones, regular or medium, tracked tight. A whole page at one text size is the exception, chosen on purpose.
 - On a phone the subject shows in the first 844px, the main action is at least 48px tall and nothing scrolls sideways.
 - Prices as plain values. Show what changes between plans and what is not included. No `Most popular` ribbon.
 - Copy says what happens to whom, in the customer's words. Every fact is true or listed as assumed in your report.
@@ -72,7 +78,7 @@ Choose the strongest material available.
 
 ## 6. Real pages to open
 
-Open first: Granola `s3fa05ed3` and Stripe `sd28e9cb9`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
+Choose the closest comparison for the material. For a photograph beside a product try Granola `s3fa05ed3`. For type crossing an illustration try Stripe `sd28e9cb9`. Pass that `section` to `get_screenshot`, because a whole page arrives as a thin strip. [How to cut any other part](index.md).
 
 - **Product led:** Stripe `page:edbb225b221e486abb324e54280b4933` · Granola `page:163318f1eaf84d0a8218e1ddd3d4e9ca` · Clerk `page:41a7a1ff195a4bdfa6f12bf5ebf4298b`
 - **Tools for makers:** Linear `page:51936621b48340b3af54ddd41d9496c7` · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Vercel `page:157690cfadcb49e5be01e6b2e5402966` · Raycast `page:f303204a97564b5ebacbb6c483693be8`

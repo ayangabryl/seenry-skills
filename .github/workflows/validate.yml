@@ -73,6 +73,7 @@ jobs:
           node tests/execution-bar.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/journey.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/confirmation-burst.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/silhouette.browser.mjs
           node tests/ink-compare.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/pointer-tilt.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/image-reveal.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"

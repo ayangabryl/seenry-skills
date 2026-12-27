@@ -134,8 +134,28 @@ const decisions = {
     'Keep the selected time, value and status together on a phone. Offer a control that works without dragging.',
     'Move across a change of state in both directions. Check the time, reading, explanation and available action together. Show missing readings as unknown.'
   ],
+  routes: [
+    'Let the shape of the journey set the scale. Show where alternatives diverge and connect one difficult stretch to the distance, time or climb that makes it matter.',
+    'Keep the selected stretch in view with its reading. Let a tap or a key step along the path without dragging the map.',
+    'Select a different route and inspect its hardest stretch. Check the point, distance and route identity together, then return to the original route.'
+  ],
+  proofing: [
+    'Let people judge neighbouring frames at equal scale. Keep captions quiet, let one image take the full viewing area for inspection and carry its identity back into the set.',
+    'Give one frame enough room to judge it. Keep the pick control, position and route back to the set in thumb reach.',
+    'Pick two frames, inspect one closely, remove it and return. Verify the remaining file IDs, count and position in the set.'
+  ],
+  specimen: [
+    'Let a line the visitor can edit be the display type. Put the same words at reading size nearby so the effect of a change is visible at two scales.',
+    'Wrap a long sample without squeezing the controls. Keep a distinctive letter and the changed value visible above the keyboard.',
+    'Type a long name, change a supported setting and check both sizes. Verify the actual font loaded, reset and follow the specimen or licence action.'
+  ],
+  screenings: [
+    'Use the rhythm of a programme. Let people scan times in a steady position while the title, still and running time identify each film. Carry one performance into the ticket choice.',
+    'Keep the date and film attached to each time. Reveal details in place or return to the same performance after choosing seats.',
+    'Change the date, pick a later show and check the ticket against its film and time. Go back and check the original date and selection.'
+  ],
   software: [
-    'Demonstrate one real operation in the product with its input and resulting state. Show it inside the product’s own frame, large enough to read and to use.',
+    'Demonstrate one real operation with its input and result at reading size. Give the work itself the space it needs. Include the surrounding interface when it helps people act.',
     'Use the product’s own phone layout, or frame the control and its result at reading size. Never shrink a whole desktop screen.',
     'Follow the example through the primary action. Check that the promised feature and destination agree.'
   ]
@@ -150,6 +170,11 @@ function productTask(t) {
   if (/\b(?:calculators?|estimators?|costing tools?)\b/.test(subject) ||
       /\b(?:invoices?|supplier prices?|ingredient costs?)\b.{0,65}\b(?:margins?|profits?|profitability|food costs?)\b/.test(subject)) return 'calculator';
   if (/\b(?:trackers?|monitoring (?:for|tool|system|app|service)|(?:equipment|temperature|energy|condition|uptime|remote) monitoring)\b/.test(subject)) return 'monitor';
+  const logistics = /\b(?:delivery|fleet|freight|dispatch|logistics|courier)\b/.test(subject);
+  if (!logistics && (/\b(?:route|trail|hike|hiking|cycle|cycling|walking) (?:planners?|planning|maps?)\b|\b(?:hiking|walking|cycling|trail) routes? (?:app|software|tool)\b/.test(subject) ||
+      /\b(?:compare|plan|explore|map)\b.{0,45}\b(?:trails?|hikes?|walks?|bike routes?|cycle routes?)\b/.test(subject))) return 'routes';
+  if (/\b(?:photo(?:graphy)?|image|gallery|photographer) (?:proofing|culling|selection)\b|\b(?:proofing|culling) (?:photos?|images?|galleries|for photographers)\b/.test(subject) ||
+      (/\b(?:contact sheet|photo gallery|photo shoot)\b/.test(subject) && /\b(?:shortlist|picks?|proofs?|select|cull)\b/.test(subject))) return 'proofing';
   if (screen.test(subject) || /\b(?:pos|point of sale|booking (?:system|service)|reservation system|(?:sales|business|web|product) analytics|analytics for)\b/.test(subject)) return 'software';
   if (/\b(?:tracking|scheduling|invoicing|reporting) tool\b/.test(subject) ||
       /\btool (?:to|that|for)\b.{0,55}\b(?:track|manage|compare|schedule|plan|forecast|analyse|analyze)\w*/.test(subject)) return 'software';
@@ -188,6 +213,9 @@ function subject(t, surface) {
   const task = productTask(t);
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;
+  const offer = t.split(/\b(?:with|using|featuring|styled in)\b/, 1)[0];
+  if (/\b(?:type (?:shop|foundr(?:y|ies)|specimens?)|font (?:shop|store|specimens?|tester)|typeface (?:shop|specimens?|tester)|variable (?:fonts?|typefaces?))\b/.test(offer)) return 'specimen';
+  if (/\b(?:(?:independent|repertory|arthouse) cinema|cinema (?:programme?|listings?|tickets?|showtimes?|screenings?|schedule|website)|(?:film|movie) (?:screenings?|showtimes?|listings?)|movie theat(?:er|re))\b/.test(offer)) return 'screenings';
   if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t)) return 'print';
   if (surface !== 'ecommerce' && /\bworkshops?\b/.test(t) && /\b(?:teaches|classes|lessons?|weekends?|schedules?|timetable|every|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/.test(t)
       && !/\b(?:repair|mechanic) workshops?\b/.test(t)) return 'timetable';
@@ -207,6 +235,10 @@ function subject(t, surface) {
 // A website needs a reason for its form. These are prompts to examine actual
 // source material, never requirements to add an effect or invent a fact.
 const material = {
+  routes: 'Where does the route change enough to affect the choice? Try following the path into that detail, then try starting at the obstacle and revealing the whole journey.',
+  proofing: 'Which difference decides the pick? Compare scanning a run of images with starting from a close pair and pulling back to the set.',
+  specimen: 'Which letter or pair best reveals the cut? Compare one editable word with a passage showing the same cut at two sizes.',
+  screenings: 'Does the visitor know the film or the time first? Compare a schedule that opens into a still with a still that reveals its available performances.',
   outing: 'What changes along this particular route that the traveller needs to see?',
   stay: 'Which sightline, ritual or detail of the room clarifies this stay?',
   visit: 'Which uncertainty about arriving can the service or place itself resolve?',
@@ -217,22 +249,26 @@ const material = {
   goods: 'What detail in the making changes how this object feels or fits?',
   coffee: 'Which trace of the producer, roast or package helps distinguish this batch?',
   work: 'What constraint shaped this project, and where can a visitor see the decision in the result?',
-  calculator: 'Which real input changes the decision, and what could someone see move when it does?',
-  monitor: 'Which visible detail of the subject changes at the same time as the reading?',
-  software: 'What changes in the actual work after one use of this product?'
+  calculator: 'Which real input changes the decision? Try editing the figure inside the working document, then try a large result that opens into its contributing amounts.',
+  monitor: 'Which visible detail changes with the reading? Compare following an interval across the page with inspecting the subject at the instant something changed.',
+  software: 'What changes in the actual work? Try opening inside that work, then try starting with the finished output and tracing it back to one editable input.'
 };
 
 export function websiteIdea(surface, kind) {
   if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
   const question = Object.hasOwn(material, kind) ? material[kind]
     : 'What could a visitor recognise about this particular offering without the logo?';
-  return question + ' Find the answer in the supplied material and let it shape two linked choices, such as the crop and how the next page reveals a detail. If a competitor could use the page unchanged, rethink it.';
+  return question + ' Use real material. Vary what fills the frame and how it leads to the next decision. If a competitor could use both unchanged, rethink the sequence.';
 }
 
 // The one change a person causes and can follow with their eyes. Each entry is
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
+  proofing: ['The object travels', 'Picking a frame puts that same image in the selection. Removing it restores its place in the set.', 'Let the person inspect just their picks and return to the last frame.', 'travel, reflow'],
+  specimen: ['The number follows the hand', 'Adjusting the type changes the same letters in the display and reading sample together.', 'Let the visitor restore the original cut or keep this setting.', 'count, swap'],
+  screenings: ['The button opens into its next step', 'Choosing a time reveals that performance and its available seats. Each choice changes the ticket total.', 'Show the date, film and seats together with a way to change them.', 'unfold, count'],
   workflow: ['The object travels', 'Changing the rule sends the sample record down the other path. It leaves its old outcome, the path it takes becomes the strong one and both counts follow.', 'Offer to run the rule on the last ten real records.', 'travel, swap, count'],
   breakdown: ['Change spreads from the touch', 'Changing one share moves that part of the whole first, then its neighbours, then every amount that depends on it. The parts still add up.', 'Offer to keep it for this period or for all later ones.', 'radiate, count'],
   allocation: ['The object travels', 'Moving a booking carries the block itself to the free slot. The clash it leaves behind clears, both rows and the totals follow, and Undo sends it back the same way.', 'Ask the second question in the same spot: who needs to know?', 'drag, travel, reflow, unfold'],
@@ -293,7 +329,7 @@ export function firstPass(brief, surface = 'landing', journey) {
   const kind = subject(text, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
-      && !(journey === 'product' && kind === 'flowers')) return null;
+      && !(journey === 'product' && ['flowers','specimen'].includes(kind))) return null;
   if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)) {
     return {kind,
       lead:'Show what is distinctive about the work with an actual piece, material or process. Choose a detail that supports the launch promise.',
@@ -373,7 +409,7 @@ const studies = {
   landing: 'Show a specific outcome in the opening. Use a different scale to explain the decision behind it, then carry that evidence to the action. Check the full scroll without the logo. Repeated claims and interchangeable bands need stronger material.',
   calculator: 'Try the result first and the editable source first. Keep the version where people can tell which input changed the outcome. Align the units and show the previous figure without moving the control.',
   monitor: 'Build the subject and its reading from one record. Compare two moments on either side of a change. Make the difference readable without colour, motion or a tooltip.',
-  software: 'Build a working slice of the product at reading size. Start with an actual input and let a visitor change it. Carry the resulting artifact into the next section as evidence. Recompose that proof for the phone. Connect the demonstration to the setup step.',
+  software: 'Build one operation with an actual input and a working result. Compare what visitors can recognise from the whole workspace and from the changed detail. Keep the better entry point on each device and carry the result into setup.',
   timetable: 'Compare two real sessions where the choice is difficult. Carry a relevant detail of the activity from its introduction to its time, cost and place. Check whether the person can recognise their choice in the confirmation.',
   product: 'Study one real variant at two useful scales. Link the detail that distinguishes it to the precise change in fit, price, proof or availability. Keep the choice recognisable in the next step.',
   video: 'Study the decisive frame, its written equivalent and the next action. Verify the same evidence survives a blocked player, captions and phone controls.'
@@ -398,7 +434,7 @@ const finish = {
   app: 'Give the product its whole frame: working navigation, an account, a view title and one main action. Give each screen one loudest thing, such as a large figure with a small unit or one card in inverted colour. Fill it like an ordinary Tuesday: 8 to 14 uneven rows, one long name, one missing value, one exception, and totals that agree.',
   phone: 'Design it for one hand first: the main action within reach of the thumb, safe areas kept, tabs only when there are three or more places to go, and otherwise one tray with the total and the next step. Give each screen one loudest thing, such as a large figure with a small unit. Fill it like an ordinary Tuesday: uneven rows, one long name, one missing value, one exception, and totals that agree. In a wide window show it at phone size, or put the list and the detail side by side. Never draw a handset around it.',
   docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
-  site: 'Open with one claim only this offer can make. Try two arrangements with the real subject at reading size. Hide the logo. Could another product use the same opening and next section? If so, let the most distinctive action shape them both. Show software working. Give each section a new question and use real prices, times and terms.'
+  site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Show software working. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Use real prices, times and terms.'
 };
 export function finishPass(archetype) {
   if (archetype === 'docs') return finish.docs;
