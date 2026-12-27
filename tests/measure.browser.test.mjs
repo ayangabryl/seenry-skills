@@ -289,6 +289,24 @@ test('measure.mjs computes real WCAG contrast, keyboard reachability, hierarchy,
   }
 });
 
+test('a scrollbar that takes width does not hide overflow or turn a flush image into an inset one', {skip}, async () => {
+  // The styled scrollbar takes space on every system, also where the default one floats over the page.
+  const page = (extra) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>Edge</title><style>
+    ::-webkit-scrollbar { width: 15px; background: #ddd } ::-webkit-scrollbar-thumb { background: #888 }
+    body { margin: 0; font: 400 17px/1.6 system-ui; min-height: 2400px } h1 { font-size: 88px; line-height: 1; margin: 0 }
+    .hero { display: grid; grid-template-columns: 43% 57%; min-height: 760px } .hero img { width: 100%; height: 760px; object-fit: cover; display: block }
+    ${extra}</style><main><section class="hero"><div><h1>Edge to edge</h1><p>One picture reaches the side of the page.</p><a href="#more">Look closer</a></div>
+    <img alt="A plain field" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='800'%3E%3Crect width='900' height='800' fill='%23738'/%3E%3C/svg%3E"></section>
+    <section id="more"><h2>More</h2><p class="wide">Text</p></section></main></html>`;
+  await withServer({'/flush': page(''), '/wide': page('.wide { width: calc(100% + 10px) }')}, async (base) => {
+    const [flush] = await measureUrl({url: `${base}/flush`, widths: [1440], themes: ['light'], screenshots: false, playwright, archetype: 'landing'});
+    assert.equal(flush.overflow, 0);
+    assert.ok(flush.hero.heroBleedRatio >= 0.85, `the image touches the page edge, got ${flush.hero.heroBleedRatio}`);
+    const [wide] = await measureUrl({url: `${base}/wide`, widths: [1440], themes: ['light'], screenshots: false, playwright, archetype: 'landing'});
+    assert.equal(wide.overflow, 10);
+  });
+});
+
 test('measure.mjs rejects non-localhost URLs', async () => {
   await assert.rejects(
     () => measureUrl({url: 'https://example.com/', widths: [1440], screenshots: false}),

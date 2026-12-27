@@ -60,6 +60,8 @@ export function collectStudioTelemetry(opts = {}) {
     : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const vw = window.innerWidth, vh = window.innerHeight;
+  // A classic scrollbar takes its width out of the page. Edges and overflow are judged on what the page can fill.
+  const pageW = document.documentElement.clientWidth || vw;
   const paintCanvas = document.createElement('canvas');
   paintCanvas.width = paintCanvas.height = 1;
   const pctx = paintCanvas.getContext('2d', {willReadFrequently: true});
@@ -304,7 +306,7 @@ export function collectStudioTelemetry(opts = {}) {
   }).length;
   const brokenImage = [...document.images].some(i => isVis(i) && i.complete && i.naturalWidth === 0 &&
     (i.currentSrc || i.getAttribute('src') || i.getAttribute('srcset')));
-  const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - vw));
+  const overflow = Math.max(0, Math.round(document.documentElement.scrollWidth - pageW));
 
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
   const contrastIssues = [];
@@ -3136,9 +3138,9 @@ export function collectStudioTelemetry(opts = {}) {
   let boxedPhotoUnderHeaderTrap = false;
   if (primaryHeroMedia) {
     const {el, r} = primaryHeroMedia;
-    const widthSpan = Math.min(1, r.width / Math.max(1, vw));
+    const widthSpan = Math.min(1, r.width / Math.max(1, pageW));
     const touchesLeft = r.left <= 4;
-    const touchesRight = (vw - r.right) <= 4;
+    const touchesRight = (pageW - r.right) <= 4;
     const elCs = getComputedStyle(el);
     const parentEl = el.parentElement;
     const parentCs = parentEl ? getComputedStyle(parentEl) : null;
@@ -3162,7 +3164,7 @@ export function collectStudioTelemetry(opts = {}) {
         ? hBgRaw
         : (!['fixed', 'absolute'].includes(hCs.position) ? resolveEffectiveBg(topHeader).bg : [0, 0, 0, 0]);
       const hasOpaqueHeaderAbove = hBgEff[3] >= 0.85 && hRect.height >= 44 && r.top >= hRect.bottom - 4;
-      const insetBothSides = r.left >= 24 && (vw - r.right) >= 24;
+      const insetBothSides = r.left >= 24 && (pageW - r.right) >= 24;
       const belowFoldH1 = !!(foldH1 && r.top >= foldH1.getBoundingClientRect().bottom - 4);
       const roundedOrBoxed = rad >= 8 || hasAll4Borders(elCs) || (parentMatchesWidth && parentCs ? hasAll4Borders(parentCs) : false);
       if (hasOpaqueHeaderAbove && insetBothSides && heroBleedRatio < 0.85 && (roundedOrBoxed || belowFoldH1)) {
@@ -4066,7 +4068,7 @@ export async function probeArchetype(page, archetype = '') {
   } else if (detected === 'mobile-app') {
     checks.push(await tryClick('bottom-tab-switch', ['[data-tab-bar] button', '[data-tab-bar] a', '.tab-bar button', '.tab-bar a', '.capsule-tabs button', '[role="tablist"] [role="tab"]']));
     checks.push(await tryClick('detent-sheet-open', ['[data-sheet-open]', 'button:has-text("Boarding")', 'button:has-text("Details")', 'button:has-text("Add Stop")', 'button:has-text("Edit")', '[data-primary-cta]', 'button[aria-expanded]']));
-    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
     checks.push({name: 'mobile-no-overflow', tested: true, changed: noOverflow});
   } else if (detected === 'ecommerce') {
     checks.push(await tryClick('variant-swatch', ['[data-variant]', '[data-finish]', '[role="radio"]', 'button[aria-pressed]', '[role="tab"]']));

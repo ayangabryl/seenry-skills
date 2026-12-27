@@ -157,7 +157,7 @@ def token_roles(css):
             background = (reference.group(1).lower(), values.get(reference.group(1).lower())) if reference else ('body' if rule is body else 'html' if rule is html else ':root', value)
             break
     used = set()
-    for selector, declarations in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+    for selector, declarations in re.findall(r'(?<![^{}])([^{}]+)\{([^{}]*)\}', css):
         foreground = re.search(r'(?:^|;)\s*color\s*:\s*var\(\s*(--[\w-]+)\s*\)', declarations, flags=re.I)
         if not foreground:
             continue
@@ -178,7 +178,7 @@ def direct_colors(css, background, values, nodes=None):
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     checks = []
     rules = [(selector.strip(), declarations) for selector, declarations
-             in re.findall(r'([^{}]+)\{([^{}]*)\}', css)]
+             in re.findall(r'(?<![^{}])([^{}]+)\{([^{}]*)\}', css)]
     fills = {}
     for selector, declarations in rules:
         local = re.search(r'(?:^|;)\s*background(?:-color)?\s*:\s*([^;{}]+)', declarations, flags=re.I)
@@ -219,7 +219,7 @@ def direct_colors(css, background, values, nodes=None):
                 scope = 'DOM ancestor approximation'
         # --on-* tokens usually belong to a surface expressed elsewhere;
         # guessing the page canvas for them creates distracting false alarms.
-        if foreground_reference and foreground_reference.group(1).lower().startswith('--on-') and scope == 'page background approximation':
+        if foreground_reference and foreground_reference.group(1).lower().startswith(('--on-', '--color-on-')) and scope == 'page background approximation':
             continue
         try:
             bg = color(chosen[1])

@@ -14,5 +14,8 @@ const lines = () => (known ??= new Set(['base.css', 'base.js', 'marks.js', 'icon
 /** True when this line is an unchanged line of the parts. */
 export const isKitLine = line => lines().has(line.trim());
 
+/** The same text with embedded fonts and images emptied. A 400KB payload is no design decision and only costs time. */
+export const withoutPayloads = text => text.replace(/(data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*,)[A-Za-z0-9+/=%_-]{200,}/gi, '$1');
+
 /** The same text with unchanged parts blanked. Line numbers stay the same. */
 export const withoutKit = text => text.split('\n').map(l => (l.length > 24 && isKitLine(l) ? ' ' : l)).join('\n');

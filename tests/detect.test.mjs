@@ -253,3 +253,22 @@ test('brand identity is advisory and text wordmarks need no SVG', () => {
   assert.deepEqual(scan('<img class="logo" src="mark.svg" alt="Tandem">'), []);
   assert.deepEqual(scan('<a href="/">Tandem</a>').map(f=>f.severity), ['warn']);
 });
+
+test('an embedded font costs no time, and findings point at the line they are on', () => {
+  const font = 'A'.repeat(420000), page = `<!doctype html><html lang="en" data-seenry-archetype="landing"><head><!-- one
+    two --><style>
+    /* three
+       four */
+    @font-face { font-family: Test; src: url(data:font/woff2;base64,${font}) format('woff2'); }
+    .panel { border: 3px solid #cccccc; width: 400px; }
+    .faces i { inline-size: var(--space-6); border-radius: var(--radius-full); border: 2px solid white; }
+  </style></head><body><h1>Tide times for Porthleven</h1></body></html>`;
+  const started = Date.now(), found = scanSource(page, 'big.html');
+  assert.ok(Date.now() - started < 3000, `took ${Date.now() - started}ms`);
+  assert.deepEqual(found.filter(f => f.code === 'HARSH_BORDER_SLOP').map(f => f.line), [6]);
+});
+
+test('a headline is judged by the kind of page', () => {
+  const at = (kind, size) => scanSource(`<html data-seenry-archetype="${kind}"><style>h1 { font-size: ${size}px; }</style><h1>Rooms by the harbour</h1></html>`, 'h.html').filter(f => f.code === 'TIMID_DISPLAY_TENSION').map(f => f.severity);
+  assert.deepEqual([at('landing', 34), at('landing', 48), at('landing', 64), at('pricing', 40), at('pricing', 24)], [['high'], ['warn'], [], [], ['high']]);
+});
