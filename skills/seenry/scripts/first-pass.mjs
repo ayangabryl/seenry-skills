@@ -85,8 +85,8 @@ const decisions = {
     'Change the range and check the summary against its underlying values, including an empty interval.'
   ],
   software: [
-    'Demonstrate one real operation in the product with its input and resulting state. Use the smallest working excerpt that proves the claim.',
-    'Frame the relevant control and its result at reading size instead of shrinking a whole desktop screen.',
+    'Demonstrate one real operation in the product with its input and resulting state. Show it inside the product’s own frame, large enough to read and to use.',
+    'Use the product’s own phone layout, or frame the control and its result at reading size. Never shrink a whole desktop screen.',
     'Follow the example through the primary action. Check that the promised feature and destination agree.'
   ]
 };
@@ -144,7 +144,53 @@ export function websiteIdea(surface, kind) {
   if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
   const question = Object.hasOwn(material, kind) ? material[kind]
     : 'What could a visitor recognise about this particular offering without the logo?';
-  return question + ' Find the answer in the supplied material. Let it shape two linked choices, such as the crop and how the next page reveals a detail. Hide the name. If a competitor could use the page unchanged, rethink the idea. Add motion only if it explains a change.';
+  return question + ' Find the answer in the supplied material and let it shape two linked choices, such as the crop and how the next page reveals a detail. If a competitor could use the page unchanged, rethink it.';
+}
+
+// The one change a person causes and can follow with their eyes. Each entry is
+// fixed: the pattern in references/moments.md, what moves, the next step to
+// offer in the same place and the base moves that do it. Never a layout.
+const moments = {
+  workflow: ['The object travels', 'Changing the rule sends the sample record down the other path. It leaves its old outcome, the path it takes becomes the strong one and both counts follow.', 'Offer to run the rule on the last ten real records.', 'travel, swap, count'],
+  breakdown: ['Change spreads from the touch', 'Changing one share moves that part of the whole first, then its neighbours, then every amount that depends on it. The parts still add up.', 'Offer to keep it for this period or for all later ones.', 'radiate, count'],
+  allocation: ['The object travels', 'Moving a booking carries the block itself to the free slot. The clash it leaves behind clears, both rows and the totals follow, and Undo sends it back the same way.', 'Ask the second question in the same spot: who needs to know?', 'drag, travel, reflow, unfold'],
+  inventory: ['The object travels', 'Moving stock empties one shelf and fills the other. Both levels, the total and the reorder flag follow the amount that moved.', 'Offer the order or the transfer note on the same row.', 'travel, count, toast'],
+  meter: ['The number follows the hand', 'Dragging across the readings selects a stretch of time. Usage, cost and the comparison follow while the hand still moves.', 'Offer to compare that stretch or set an alert there.', 'chart, count, swap'],
+  series: ['The number follows the hand', 'Moving along the line changes the value, the comparison and the records behind that point. A new range moves the same line into its new shape.', 'Offer to pin the point and write down why it happened.', 'chart, swap'],
+  dashboard: ['The object travels', 'Dealing with the item that needs a person sends it to the place it now belongs. The queue closes the gap and the total follows.', 'Show the result, the next item and Undo in one place.', 'hold, travel, reflow, count'],
+  crm: ['The object travels', 'Moving a deal carries its card to the next stage. Both totals change and its next step opens on the card.', 'Offer to write the follow-up or set the date right there.', 'drag, travel, count, unfold'],
+  outing: ['The page is the stage', 'Choosing a departure moves along the drawn route. The stop, the conditions and the time back change together.', 'Offer the places left and what to bring for that departure.', 'radiate, swap'],
+  stay: ['The page is the stage', 'Choosing a room or dates changes the view itself: the picture, what the window looks out on and the price of the whole stay.', 'Offer to hold it and say what that costs.', 'swap, count'],
+  visit: ['The choice becomes the control', 'Choosing a reason folds the list into one line that already says who, where and when.', 'Offer the two nearest times in that line.', 'data-pick, data-unfold, swap'],
+  dining: ['The object travels', 'Choosing a time and a party size seats the party on a plan of the real room, and the sentence above it now says where and when.', 'Offer the menu for that evening or a note for the kitchen.', 'travel, swap'],
+  timetable: ['The object travels', 'Choosing a session carries it from the programme into the visitor’s own day. A clash shows before it lands.', 'Offer the nearest session that fits.', 'drag, travel, reflow'],
+  print: ['The number follows the hand', 'Changing the size grows the sheet at true scale beside something people know the size of. The price follows.', 'Offer a second ink or a frame on the same sheet.', 'count, swap'],
+  flowers: ['The number follows the hand', 'Choosing a size adds stems to the same arrangement at the same scale. The price follows.', 'Offer the delivery window and a card.', 'radiate, count'],
+  goods: ['One identity everywhere', 'Changing the finish or size changes the object itself, and adding it carries that exact one into the bag.', 'Offer the piece that belongs with it inside the bag.', 'swap, travel, count'],
+  coffee: ['One identity everywhere', 'Choosing a weight and grind rewrites the label on the bag, and adding it carries that bag to the order.', 'Offer how often it should come.', 'swap, travel'],
+  work: ['The page is the stage', 'Opening a project grows its picture from the index into the page. Closing it returns the picture to the same place.', 'Offer the next project that answers the same constraint.', 'morph'],
+  software: ['The object travels', 'The visitor does the product’s main job once, inside the real interface on the page. What they changed is still changed further down.', 'Offer to keep that result when they start.', 'the product in a .frame, travel, count'],
+  landing: ['The number follows the hand', 'The visitor tries one real part of the offer and sees what it would mean for them.', 'Put the next step where the result appears.', 'swap, count'],
+  video: ['Change spreads from the touch', 'Choosing a chapter moves the poster, the transcript and the written offer to the same point, with or without sound.', 'Keep the next step beside whatever they are reading.', 'swap'],
+  pricing: ['The number follows the hand', 'Dragging real usage changes the total on every plan, and the plan that fits best comes forward.', 'Say what happens at the next step up.', 'count, swap'],
+  docs: ['Change spreads from the touch', 'Running the example shows its real reply, and every later step fills in the value it returned.', 'Offer the next request with that value already in it.', 'swap']
+};
+const momentAlias = {ecommerce:'goods', vsl:'video', studio:'work', marketing:'landing'};
+
+export function momentPlan({archetype, kind, settings = false}) {
+  if (settings) return null;
+  const key = Object.hasOwn(moments, kind) ? kind : momentAlias[archetype] || archetype;
+  if (!Object.hasOwn(moments, key)) return null;
+  const [pattern, change, next, moves] = moments[key];
+  return {pattern, change, next, moves};
+}
+
+// Finished ordinary parts for a project that has none. The answers to the open
+// settings belong to the product, so they stay blanks here.
+export function basePlan(archetype) {
+  const app = ['dashboard','crm','docs'].includes(archetype);
+  if (archetype === 'mobile-app') return null;
+  return `node scripts/base.mjs --out base --mode ${app ? 'app' : 'site'} --theme <dark, light or both> --accent "<colour from the product>" --tone <…> --radius <…> --surface <…> --density <…>`;
 }
 
 // Resolve aliases before reading the subject. An explicit task or an approved
@@ -172,7 +218,7 @@ const paths = {
   landing: {
     layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
-    motion: 'Show the promise and action immediately. If a demo changes, update its result with the input. Keep the action still and skip entrance delays.',
+    motion: 'Show the promise and action immediately. Let the demonstration be what moves, and update its result with the input. Keep the action still and skip entrance delays.',
     verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. Correct an error without losing valid fields.',
     measure: 'Test one uncertainty at a time. Compare qualified completions per eligible visitor and cancellations. Clicks alone cannot show a lift.'
   },
@@ -186,7 +232,7 @@ const paths = {
   product: {
     layout: 'Compare variants at the same scale. Identify which option the image shows when it cannot change. Edit a single choice in place. Use a bag panel when there is a collection to review.',
     choice: 'Can the shopper tell what changes? Show the selected option, matching price and availability together on the phone. Keep image controls clear of the subject.',
-    motion: 'Update image, total and availability from one selection. Keep targets fixed. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
+    motion: 'Update image, total and availability from one selection. Keep targets fixed. The chosen item may travel to the bag. A detail zoom may reverse from its current position. Skip travel with keys or reduced motion.',
     verify: 'Use arrow keys to change the option. Keep one visible focus ring on the selected option. Check the total at the destination, then use browser Back and verify the exact trigger, scroll and choice.',
     measure: 'Compare correct completed orders per eligible shopper. Check corrections, returns and cancellations before interpreting a higher order rate.'
   },
@@ -200,7 +246,7 @@ const paths = {
   dashboard: {
     layout: 'Keep the comparison visible while acting. Anchor short desktop filters to their trigger after scroll lock. Use one content-sized sheet for grouped phone filters. Reserve a side panel for detail read alongside the work.',
     choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
-    motion: 'Acknowledge filters immediately. Update related rows and totals together. Ignore stale responses. Keep reading positions stable and skip count-ups and row staggers.',
+    motion: 'Answer filters at once and update related rows and totals together. Ignore stale responses and keep reading positions stable. Save travel for the change that matters. Skip row staggers and numbers that count up on load.',
     verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Where records can change, remove the last match from the result. Keep active filters, date and a useful focus target when the list empties. Reopen saved views and verify those values.',
     measure: 'Compare correct decisions per attempt, time to a correct answer and recovery errors. Faster wrong answers are a regression.'
   }
@@ -224,7 +270,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
 
 // Shared by local start and the MCP director. Keep these choices upstream of
 // layout so a design kit cannot silently add an unnecessary third family.
-export const identityPass = 'Preserve brand tokens. For new work, compare two licensed faces separately on real copy, numbers and the smallest label. Start with one family, regular and emphasis. Use tabular figures. Add a face only for a distinct job. Try quieter controls beside the artwork. Pair a restrained selection tint with a shape or label. Check text on every fill.';
+export const identityPass = 'Preserve brand tokens. For new work, start with one family, regular and emphasis, on one short scale of sizes with tabular figures. Compare a second candidate on the real headline, a number and the smallest label before you settle. Try quieter controls beside the artwork and give the accent three to five small jobs. Check text on every fill.';
 
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
@@ -245,10 +291,17 @@ export function componentStudy(interaction, kind) {
     (interaction.kind === 'landing' && ['software', 'timetable'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],
-    craft: 'Before assembly, prototype the 3–5 parts carrying the task. Map essential facts, states and recovery. Make one visual explanation from the actual content. Compare 2× crops to a relevant reference, then inspect real size. Check ink alignment, nested edges, contrast, hit areas, focus and whether accessible names include the visible wording.',
-    refine: 'Name up to three visible weaknesses. Patch and retest only those states, up to three focused passes. Stop when the evidence holds. If no reference fits, compare the two arrangements and explain the gap.'
+    craft: 'Take ordinary parts finished from the project or the base. Build the one to three custom pieces first, with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
+    refine: 'Name up to three visible weaknesses, fix the worst first and compare again. Keep the better version.'
   };
 }
 
 // Keep this common build step in the default path, even with no references.
-export const firstBuild = 'Before styling, trace one choice through the result and Back. Name what changes and what must survive. Pick a detail from the work to shape both the opening and the next state. Across briefs, compare unbranded silhouettes and marks for accidental reuse. Try the longest label at 320px and double text in the open panel. Shrink grid tracks, stack actions and cap sheet height with internal scrolling. Keep short numbers, times and paired navigation intact. Avoid global break-anywhere rules. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
+export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
+
+// What separates a finished first draft from a wireframe. Things to count, not taste.
+const finish = {
+  app: 'Give the product its whole frame: working navigation, an account, a view title and one main action. Give each screen one loudest thing, such as a large figure with a small unit or one card in inverted colour. Fill it like an ordinary Tuesday: 8 to 14 uneven rows, one long name, one missing value, one exception, and totals that agree.',
+  site: 'Open with one claim only this offer can make and the thing itself at real size. Show software working in a frame, never drawn. Give each section one new question and one loudest thing, and change the arrangement when the content changes. Use real names, prices, times and terms.'
+};
+export const finishPass = archetype => (['dashboard','crm','mobile-app'].includes(archetype) ? finish.app : finish.site) + ' Write it as if it had shipped and list what you invented in your report.';

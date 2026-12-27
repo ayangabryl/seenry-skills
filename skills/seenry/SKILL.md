@@ -13,27 +13,29 @@ Build directly in the project's own stack, components and tokens. Use Canvas onl
 
 Worked example: [Waterline](assets/examples/waterline/README.md). Copy its discipline, never the page.
 
-## Design the important parts first
+## The loop
 
-1. **Understand the job.** Read the brief, tokens, real content and states. Call `design_direction` with [public terms](references/mcp-routing.md). Use saved preferences in open choices. Offline, run `node scripts/start.mjs "<brief>"`.
-2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. Check the subject, crop, task and state. [Keep one decision](references/level-bar.md) you can see. Skip weak matches. Ratings and AI notes prove nothing.
-3. **Build the key components.** Follow the returned `study` and [component pass](references/components.md). Try two arrangements with real data. Build 3–5 decisive pieces in isolation for a full screen. For a small edit, stay with the affected component.
-4. **Give the work an identity.** Make one visual explanation specific to the product. Change a real input. Its effect should be visible where someone decides. Hide the brand and compare unrelated briefs. Replace recycled structures.
-5. **Inspect and refine.** Compare 2× crops beside a suitable reference. Name up to three concrete weaknesses, correct the shared cause and retest. Use up to three focused passes while the evidence improves. Keep the better version. Assemble and inspect the entire scroll at real size.
-6. **Verify delivery.** Render at 320px, 390px and 1440px in supported themes. Check actual fonts, keyboard, selection, interruption, destination and recovery. Compare short and long pages with classic scrollbars. Use [local checks](references/outcome-checks.md) and `design_review`. Audit portable HTML in Chromium and WebKit. Fix demonstrated faults and report gaps.
+1. **Understand the job.** Read the brief, project, tokens and real content. Call `design_direction` with [public terms](references/mcp-routing.md). Follow what the person says now, then their saved preferences. Offline, run `node scripts/start.mjs "<brief>"`.
+2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing.
+3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back ([moments](references/moments.md)). Only this product has it.
+4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs` writes tuned tokens, parts and moves ([base](references/base.md)). Decide its settings from the product. Never rebuild an ordinary button, menu, table or chart.
+5. **Build the whole product.** Give it its real frame, a view behind every link and a believable day of data. Spend your effort on the moment and its [key components](references/components.md). A page that sells software shows it working, never drawn.
+6. **Compare and refine.** Put 2× crops beside the reference. Fix the weakest thing first and retest, at most three times. Keep the better version.
+7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md) and `design_review`, and open it in WebKit. Report gaps.
 
-**Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md), [playbooks](references/mechanics/index.md) and `start.mjs --studio` are for exploration. Inspect `detect.mjs` suggestions.
+A small edit needs steps 1, 6 and 7 on the affected part only.
 
-**Thin brief?** State useful assumptions. Label provisional copy and [avoid invented brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`). Never fabricate proof or claims.
+**Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md), [playbooks](references/mechanics/index.md) and `start.mjs --studio` are for exploration.
+
+**Thin brief?** State assumptions, [avoid generated-sounding brands](references/brief-expansion.md) (`AI_SLOP_BRAND_NAME`) and never fabricate proof.
 
 ## Practical checks ([UX Science](references/ux-science.md))
 
-- Use consistent SVG icons. Avoid emoji and typed symbol controls.
-- Enlarge long labels. Check contrast, hit areas and persistent labels. Tab through fields and errors. Keep one focus indicator, including after arrow keys. Test clearing.
-- Check empty, loading, error and reduced-motion states. [Test the decision](references/ux-science.md#test-the-decision-before-styling). Never infer conversion from a mockup.
-- [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface). Try inline editing before a dialog. Avoid detail-to-edit dialog chains. Compare an anchored menu on desktop with a bottom sheet for grouped phone filters. Check Back, focus, stable targets and reload. Keep private values out of links.
-- Preserve brand tokens. Start with one family, regular and emphasis. Test real copy and numbers. Compare accents against quieter controls. Check dialogs too.
-- Read new subtitles aloud. Use a direct sentence. Skip em dashes and lines beside labels. Preserve supplied wording. Use boundaries for scanning or state. Check [type and separators](references/outcome-checks.md#type-and-separators) before handoff.
+- **One family, two weights, one short scale.** Preserve brand tokens. Test long labels and numbers. Quiet every accent but the one that matters.
+- **Every state.** Empty, loading, error, selected, reduced motion. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
+- **Act in place.** [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface): edit in the row before opening a dialog, and never open a dialog from a dialog. Check Back, focus and reload. Keep private values out of links.
+- **Reachable.** Visible labels, contrast, hit areas and one focus indicator, also after arrow keys. SVG icons from one set, never emoji or typed symbols.
+- **Plain words.** Read new subtitles aloud. Skip em dashes and lines beside labels. Preserve supplied wording. Check [type and separators](references/outcome-checks.md#type-and-separators).
 
 ## Routing
 
@@ -70,10 +72,10 @@ Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teard
 1. **Order of say.** Current request, accessibility and the existing project; then this person's taste; then references.
 2. **Carry the same hierarchy and visual decisions through all states.**
 3. **The product determines the design.** Copy a layout only when asked.
-4. **Show the real thing.** Media that belongs to this product, never filler canvas, fake OS chrome or icon boxes.
+4. **Show the real thing.** The working product or media that belongs to it, never filler canvas, drawn mockups or fake window buttons.
 5. **Show relationships.** Use layers for parent, child and selection. Align nested curves and preserve contrast. Remove wrappers without a job. Zero `data-seenry-*`.
-6. **Human voice, true proof.** No buzzwords, fake scarcity, invented customers or decorative coordinates. Mark fiction.
-7. **Everything works.** Wire or delete every control, link and state.
+6. **Human voice, true proof.** No buzzwords, fake scarcity or invented endorsements. Write the screen as if it shipped. Admit what is made up in the report, not on the page.
+7. **Everything works.** Wire or delete every control, link and state. No dead rail items.
 8. **Patch, never regenerate** approved screens.
 9. Check [common mistakes](references/bans.md) against the brief and project.
 10. **Trust pixels, never self-score.**

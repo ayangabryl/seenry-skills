@@ -22,7 +22,7 @@ Typefaces worth reaching for, by job, with where they come from and their licens
 
 The full method, with the quality checks and the research behind it, is in [choosing type](choosing.md). In short:
 
-A product usually needs two voices: a **UI face** people read for hours (forms, tables, buttons, body) and an **identity face** people remember (the name, headlines, numbers that matter). They can be the same family, used at two different sizes and weights, or two families that differ in one way only.
+A product has two jobs for type: text people read for hours (forms, tables, buttons, body) and the lines they remember (the name, headlines, numbers that matter). Start with **one family** for both, at two sizes and two weights. Add an identity face when that family cannot carry the idea, and make it differ in one way only. Many families is the most common way a page starts to look cheap.
 
 Pick the identity face from the idea in one line, not from the category. "A Lisbon studio that designs signs for the city" points to a face drawn for signage or public lettering; "a calm sleep app" to soft, open forms with quiet numerals. Write three adjectives the face must carry, then set the real headline in four candidates on the canvas. The one that makes the real line sound like this product wins, not the one that looks most designed.
 
@@ -187,7 +187,7 @@ A curated open face is still judged by the same test: the real headline set in i
 
 ## Recipes by product
 
-Starting pairs, each a different reading. Set at least three of them with the real copy before choosing; none is an answer on its own.
+Starting points, each a different reading. Set at least three of them with the real copy before choosing; none is an answer on its own. Try the UI face alone for everything before you accept a second family.
 
 | Product | Identity face | UI and text face | Mono | Why it works |
 | --- | --- | --- | --- | --- |

@@ -19,11 +19,17 @@ node scripts/audit_page.mjs index.html --json chromium.json
 node scripts/audit_page.mjs index.html --browser webkit --json webkit.json
 ```
 
-The audit checks 320, 390 and 1440 px by default. Install the selected Playwright browser or report the missing engine. Each width includes `missingFonts` and `layout` for double root text. A zero error count cannot prove the intended typeface was declared or used. Keep the report local. It contains paths and element details.
+The audit checks 320, 390 and 1440 px by default. Read its answer from the top:
+
+1. **Fix.** Something is broken: overflow, clipped text, contrast, a missing font, a small target.
+2. **One scale.** A size, radius, control height or gap that left the system, with the value it should join. Move it there. This is what makes a first draft look finished, so clear the list before you add anything.
+3. **Look closely.** Measurements that can be right or wrong. Zoom in and decide.
+
+`--grid 4` sets the spacing step, `--all` prints every line and `--json` keeps them as `findings`. Install the selected Playwright browser or report the missing engine. Each width includes `missingFonts` and `layout` for double root text. A zero error count cannot prove the intended typeface was declared or used, and a clean list does not mean the design is good. Keep the report local. It contains paths and element details.
 
 ## Local web checks
 
-Run from the installed Seenry skill with Playwright available and your development site running.
+Run from the installed Seenry skill with Playwright available. Give it a running development site or an HTML file.
 
 ```sh
 node scripts/measure.mjs http://localhost:3000 --widths 320,390,1440 --outcomes checks.json --json

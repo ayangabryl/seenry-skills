@@ -14,7 +14,7 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {explicitEdit} from './design-guard.mjs';
-import {identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,componentStudy} from './first-pass.mjs';
+import {identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
 import {intent,buildMode,requestedText,pagePurpose,pricingQuery} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -725,10 +725,9 @@ async function main(args) {
   const action=buildMode(args,brief,mine);
   const directSteps=[
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
-      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.'
-        : 'Try two arrangements with a real object or record, the longest label and a changed state. Leave room for the longest whole word when text grows. Keep the primary action reachable at 320px. Discard details that could belong to any competitor.'),
-    identityPass + ' Preserve components, approved copy, routes and data. Prefer space to dividers. Keep illustrations only if they reveal something or define the identity. Use one consistent SVG icon set for web controls and accessible names for icon buttons. Avoid emoji and typed symbol icons. Write direct subtitles without em dashes or decorative lines.',
-    'Render phone and desktop. Check wrapping at 320px with larger text. For local HTML, open the delivered file in Chromium and WebKit. Check actual font loads before measuring. Compare shared controls on short and long pages with classic scrollbars. Test scroll lock and Back. Try a non-default value, verify its destination and test recovery locally. Run design_review with observations only. Recheck repairs.'
+      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
+    identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
+    'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix what is broken, then move every value it says left the scale. Open the delivered file in Chromium and WebKit. Try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
   ];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
@@ -758,20 +757,26 @@ async function main(args) {
         : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode:projectMode()};
+    const building = !account && !edit && action === 'build' && brief;
+    const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
+    const mode = projectMode(), parts = building ? basePlan(archetype) : null;
+    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
     if (!brief) out.push('No brief yet. Use the project or pass a few public terms.');
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-    if (decision) out.push(decision.lead, decision.phone);
-    if (idea) out.push(idea);
-    if (study) out.push(study.content, study.craft, study.refine);
-    if (interaction) out.push(interaction.choice, interaction.layout, interaction.motion, interaction.verify, interaction.measure);
-    if (brief) out.push('Check for this task',test);
-    if (plan.length) out.push(...plan);
+    // Short labelled blocks, in the order the work happens. Everything else stays in --json.
+    const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
+    if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
+    if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
+    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts);
+    if (study) block('Build', study.content, study.craft, interaction.motion);
+    if (brief) block('Check for this task', test, interaction?.verify);
+    if (plan.length && action !== 'options') block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
+    else if (plan.length) out.push(...plan);
     if (plan.length && action==='options') out.push(...modeLines());
-    console.log(out.join('\n'));
+    console.log(out.join('\n').trimStart());
     return 0;
   }
   const dials=defaultDialsFor(archetype,brief);

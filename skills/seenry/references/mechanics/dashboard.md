@@ -1,94 +1,88 @@
-# Operational Dashboard & Data-Viz Mechanics (`dashboard`)
+# Product screens: dashboards, tools and workspaces (`dashboard`)
 
-> **Primary [Studio Lineages](../studio-lineages.md):** `sculptural-gallery` (calm light fintech, treasury, AI workspaces — ElevenLabs / Mercury / Family lineage) · `precision-obsidian-tool` (dark ops, devtools, SRE, issue trackers — Linear / Midday) · `swiss-architectural-grid` (industrial telemetry, scientific, customs ledgers).
+The screen somebody works in all day. A finished one shows a whole product, gives one or two things real presence and keeps everything else quiet.
 
 ## 1. Start with the decision
 
-What decision changes if this value is wrong? Keep the unit, selected range, comparison and source together. Preserve the selected row through detail and Back. Never animate the data into view on every filter. Ignore older replies and update related summaries and rows together. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success. The following design examples are optional. Adapt them to the project.
+What decision changes if this value is wrong? Keep the unit, selected range, comparison and source together. Preserve the selected row through detail and Back. Never animate the data into view on every filter. Ignore older replies and update related summaries and rows together. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success.
 
-## 2. Simplicity ↔ Richness Dial Calibration
+Then choose [the moment](../moments.md): what the person changes here, and where the effect shows on the same screen.
 
-| Dial Band | Visual Character | Density & Chrome | Live Seenry Benchmark |
-| --- | --- | --- | --- |
-| **`R1–2` Quiet Sculptural / Obsidian** *(Default)* | `#fafafa` rail + unified `#ffffff` sheet (or `#0a0a0b` / `#0f0f11` dark), `0` resting card shadows, `1px` whisper hairlines (`0.065–0.075α`), `400/500` weights | High density (`D4`, `38–48%` ws), `0ms` keyboard-first nav, bespoke `<canvas>` hairline curves | Linear (`page:51936621b48340b3af54ddd41d9496c7`), Midday (`page:4758c441259e4b2d86e7d49174c766bf`), Mercury (`page:959fef28230b4a05a8112ae66730c9ea`) |
-| **`R3` Precision Ops Workbench** | Crisp monochrome shell, hairline-divided panes (`nestedCardDepth <= 1`), tactile micro-ring triggers & popovers | Structured (`D4`), inline facet strip + slide-over detail inspector | Ramp (`page:afc880a278ed422c858395a9785d583b`), Attio (`page:f73e4f74639e472a8eb81c1757d74891`), Dub (`page:0c8a59f3c9b947d095e335036557ff79`) |
-| **`R4–5` Dense Telemetry / Observability** | High-contrast architectural hairline grid, sharp `0–4px` cells, surgical semantic breach indicators | Compact (`D4–5`, `34–46%` ws), multi-channel `<canvas>` trace & ledger | Spiral (`page:aaa89096b73645088c5cfaf0fd6e258`), PostHog (`page:075293b02c6e4f57a4f931d3825e507a`), Sentry (`page:8eca28b7dc144fd490ab7dfc4feedecb`), Datadog (`page:5fcaf837fed24874a944c2f852b0e5ed`) |
+## 2. What finished screens share
 
-## 3. Level-3 Structural & UX Mechanics (Kill Card Soup)
-1. **Compact Sculptural Decision Header (No Marketing Hero):** Quiet `20–32px` view title (or `44–48px` weight-`400/500` `-0.035em` primary balance with `tabular-nums`, NEVER `> 48px` marketing H1!), tonal segmented range switcher, `⌘K` search trigger, and 1 calm obsidian/ink primary action (NEVER a screaming neon emerald pill!).
-2. **Monolithic Edge-to-Edge Bespoke `<canvas>` Instrument (Kills 4-Card Row + Default BI Charts):** Render the primary time-series on a **high-DPI `<canvas>`** directly on the workspace sheet (`1.5px` crisp obsidian/titanium curve + `2px–4px` monochrome architectural ticks + `1px` vertical scrub crosshair live-updating the headline balance above!).
-3. **Flat Architectural Strip + `4px` Hairline Allocation Track (Kills Icon-Box KPI Cards & 4-Color Donuts):** Place accounts/metrics in an open `1px`-hairline horizontal strip (`0` rounded card boxes, `0` tinted icon-in-squares, `0` drop shadows!) paired with a single `4px`-tall segmented monochrome allocation track + right-aligned `tabular-nums` figures.
-4. **Ghost-First Ledger & Tactile Authorization Rail (`nestedCardDepth <= 1`):** Separate ledger and approval rail with a single `1px` hairline (`0` nested card-in-card boxes!). Keep table rows `40–48px` at `font-weight: 400`, `tabular-nums` amounts, `6px` semantic dot + muted word (no pastel pills!), ghost actions revealed on hover, and tactile **hold-to-authorize** or quiet micro-ring controls instead of bright 50%-width solid `✓ Approve` slabs.
-5. **Complete Operational States & Tactile Materiality:** Structural `loading` skeletons, calm `empty` & `filtered-empty` reset states, `error` retry, `⌘K` command palette, slide-over detail drawer, and anodized matte card surfaces (zero glossy purple-gradient Visa cards!). Strip `data-seenry-*` before shipping.
+Open two or three real ones at full size. Then hold yours against this list.
 
-## 4. 25-Pattern Chart & Data-Viz Grammar Matrix
-Rule: build **bespoke hairline `<canvas>` / `<svg>` instruments** with **1 monochrome/brand ink + subtle tonal steps** (semantic red/amber/green strictly for breach/variance), `1–1.5px` curves, `2–4px` sharp vertical ticks, `4px` segmented allocation tracks, scrubbable crosshairs, and **zero chunky rounded-top BI bars (`>= 14px`) or multi-hue Tremor donuts**.
-
-| # | Pattern | Analytical Job | Anti-Slop Rule |
-| :-: | --- | --- | --- |
-| 1 | **Hairline curve** | Continuous trend over uniform time | `1.25–1.5px` crisp `<canvas>`/`<svg>` path + pointer scrub crosshair; no blurry neon fills |
-| 2 | **Multi-series line** | Compare `<= 4` series on one unit axis | Highlight 1 focus series; keep peers muted neutral hairlines |
-| 3 | **Stepped line** | Discrete rate, quota, or tariff step changes | Never smooth-interpolate diagonals between discrete steps |
-| 4 | **Area / range band** | Confidence interval, forecast band, min–max | Ultra-subtle `6–12%` monochrome fade under `1.5px` stroke; no neon gradients |
-| 5 | **Sparkline** | Inline trend inside strip or table cell | `1.25px` stroke, omit axes, mark latest dot, align baselines |
-| 6 | **Small multiples** | Compare `5–16` cohorts/regions cleanly | Shared Y-scale across every tile; beats spaghetti lines |
-| 7 | **Architectural tick bar** | Discrete period totals or daily yield | `2–4px` sharp `0px`-radius monochrome vertical stems; ban `>= 14px` rounded-top BI bars |
-| 8 | **Horizontal hairline bar** | Ranked categories with long labels | Sort descending; `3–6px` sharp stems, values right-aligned `tabular-nums` |
-| 9 | **Grouped stem bar** | `2–3` sub-series per category (Actual vs Plan) | Max 3 stems per group; clear inter-group whitespace |
-| 10 | **Segmented allocation track** | Part-to-whole composition (`<= 4` slices) | Single `4px`-tall horizontal hairline bar (`gap: 2px`) + tabular legend; replaces clunky donuts |
-| 11 | **100% normalized bar** | Share shift over time regardless of volume | Pair with exact total readout so magnitude stays visible |
-| 12 | **Diverging / variance bar** | Net cashflow, over/under budget, +/- delta | Anchor explicit `0` hairline spine; 2 quiet poles only |
-| 13 | **Bullet chart** | Actual vs target + qualitative range bands | Compact hairline replacement for bloated radial gauges |
-| 14 | **Waterfall / span trace** | Additive bridge or request latency breakdown | `2px` monochrome baseline spans + 1 surgical fault accent |
-| 15 | **Lollipop / dot plot** | High-ink-ratio ranked comparison | `1px` stem + `4px` crisp endpoint dot reduces bar ink clutter |
-| 16 | **Scatter / latency field** | Distribution & tail correlation across samples | High-DPI `<canvas>` particle/trajectory field; cap alpha at `0.7` |
-| 17 | **Matrix heatmap** | Intensity across 2 dimensions (day × hour, FX) | Single perceptual OKLCH lightness ramp + numeric legend |
-| 18 | **Calendar grid** | Daily cadence, uptime, or commit density | 5 quantized tonal steps; exact date scrub readout |
-| 19 | **Histogram** | Latency/amount distribution & tail skew | Contiguous `0px`-radius bins; mark p50 / p95 / p99 hairline rules |
-| 20 | **Box / whisker plot** | Median, IQR, and outlier spread across groups | Show sample size `n=` alongside each group |
-| 21 | **Funnel / stage track** | Sequential drop-off conversion rates | Hairline proportional bars + step-to-step `%` delta |
-| 22 | **Cohort retention table** | Longitudinal retention (`M0..M12`) | Tonal single-hue cell fill + `>= 4.5:1` tabular `%` |
-| 23 | **Sankey / flow diagram** | Multi-stage budget, traffic, or fund routing | Keep `<= 4` columns; highlight linked path on hover |
-| 24 | **Treemap** | Hierarchical share of `>= 8` weighted parts | `1px` crisp cell seams; show value + label only when legible |
-| 25 | **Slopegraph / bounded arc** | Before→After rank shift or single `%` metric | Ban multi-slice rainbow pies & 4-color Tremor donuts unconditionally |
-
-## 2b. Workspace Shell Architecture Matrix
-
-| Shell Architecture | When to Use | Spatial Grammar |
+| Look at | In finished screens | In first drafts |
 | --- | --- | --- |
-| **Slim Quiet Rail + Monolithic Sheet** *(ElevenLabs / Linear / Midday)* | Corporate treasury, fintech, multi-view workspaces | `216–232px` `#fafafa`/`#0a0a0b` rail + single unified `#ffffff`/`#0f0f11` sheet (`0` outer card wrapper!) + edge-to-edge `<canvas>` curve + flat hairline strip + split ledger |
-| **Top-Tab Analytical Workbench** *(Dub / PostHog / Vercel)* | Analytics, observability, attribution, usage billing | Single-row horizontal tab bar + date/filter toolbar + hairline signal grid + sortable drilldown table |
-| **Master-Detail Split Canvas** *(Attio / Clay / Linear)* | CRM, triage queues, inbox, approval workflows | Persistent filterable queue left + `1px` hairline divider + full contextual inspector right (`nestedCardDepth <= 1`) |
+| **Frame** | The whole product: working navigation, an account, a view title, one main action | One panel on an empty page |
+| **Loudest thing** | One of them: a large figure, the plan, the chosen card in inverted colours | Nothing, or four equal cards |
+| **Numbers** | A large figure, a small quiet unit, a comparison with a direction | Label and value at the same size |
+| **Quantity** | Bars and meters show their track, so a part reads against its whole | A line with no scale |
+| **Subject** | Something from the product's own world: the room, the route, the garment, the waveform | Only cards of text |
+| **Identity** | People, companies and files are recognised before they are read | Grey circles with initials |
+| **Colour** | Grey surfaces, one accent in three to five small places, status colour only for status | A tint for every card |
+| **Data** | 8 to 14 uneven rows, one long name, one missing value, one exception that needs a person | Three tidy rows |
+| **Response** | Press something and see what changed, and where | Buttons that do nothing |
 
-## 5. Ergonomic Floors & Zero Tier-3 Template Clichés (`DASHBOARD_MARKETING_SLOP`)
-- **Floors:** Whitespace `36–52%` (`D4–5`), H1 `20–36px` (`<= 48px` balance figure; NEVER a marketing hero!), `>= 75%` of UI text at `400–500` (`0` weight-600/700 obesity across labels/tables/KPIs!), `<= 2–3` structural radii, `0` resting card drop shadows, `nestedCardDepth <= 1`, `>= 6` functional interactive instruments (nav, tabs, search/filter, table, scrubbable canvas/chart, overlay/drawer, command palette — NEVER pad with cards or badges!), `0ms` keyboard/filter transitions, `0px` phone overflow.
-- **Kill:** 4-up tinted icon-in-square KPI cards (`TIER3_ICON_BOX_BENTO`), card-inside-card approval boxes (`CARD_SOUP_NESTING`), repeated solid green `✓ Approve` slabs (`REPEATED_ROW_ACTION_SLAB`), 4-color Tremor donuts & fat rounded ECharts bars (`CHUNKY_BI_CHART`), glossy purple-gradient Visa cards, `> 4` radii (`RADIUS_SPRAWL`), and recycled personas (`Maya Chen`, `David Okafor` — `LLM_PERSONA_CLICHE`).
+An empty wireframe fails this list as surely as a crowded one. Take the ordinary parts from [the base](../base.md) and spend the effort on the subject and the moment.
 
-## 5b. Quiet Utility Specification (`ELEVENLABS_CLASS_SPEC` — Default Light/Dark Reference)
+## 3. Choose the layout by the work
 
-```css
-/* ELEVENLABS_CLASS_SPEC — Zero Resting Card Shadows, 0.065α Hairlines, 400/500 Weight Ceiling */
-:root {
-  --ui-bg: #fafafa; --ui-surface: #ffffff; --ui-surface-subtle: #f5f5f5;
-  --ui-surface-hover: rgba(0, 0, 0, 0.03); --ui-surface-active: rgba(0, 0, 0, 0.055);
-  --ui-ink: #09090b; --ui-ink-secondary: #52525b; --ui-ink-muted: #6e6e76;
-  --ui-border-subtle: rgba(9, 9, 11, 0.05); --ui-border: rgba(9, 9, 11, 0.065); --ui-border-strong: rgba(9, 9, 11, 0.12);
-  --ui-ring-control: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.03);
-  --ui-ring-popover: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px -8px rgba(0, 0, 0, 0.08);
-  --ui-radius-panel: 10px; --ui-radius-control: 8px; --ui-radius-item: 6px;
-}
-[data-theme="dark"], .dark {
-  --ui-bg: #0a0a0b; --ui-surface: #0f0f11; --ui-surface-subtle: #18181b;
-  --ui-surface-hover: rgba(255, 255, 255, 0.04); --ui-surface-active: rgba(255, 255, 255, 0.07);
-  --ui-ink: #fafafa; --ui-ink-secondary: #a1a1aa; --ui-ink-muted: #8b8b93;
-  --ui-border-subtle: rgba(255, 255, 255, 0.055); --ui-border: rgba(255, 255, 255, 0.075); --ui-border-strong: rgba(255, 255, 255, 0.12);
-  --ui-ring-control: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --ui-ring-popover: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.65);
-}
-```
+| Layout | Use it for | Shape |
+| --- | --- | --- |
+| **Rail and sheet** | Several views, used all day | 232–260px rail; a header with title, range and one action; one wide working area; a 300–360px side column |
+| **List and detail** | Triage, inbox, approvals, records | The list on the left, the chosen one on the right, each keeping its scroll |
+| **Canvas and inspector** | Plans, maps, flows, editors | The subject fills the screen, tools float over it, details open beside it |
+| **Tabs across the top** | Analytics, usage, billing | One row of tabs, one of filters, a large chart and the table that explains it |
+| **One job at a time** | A till, a kitchen pass, a check-in desk | What is next, large targets and little else |
 
-## 6. Verified Live Seenry Reference Anchors
-- **ElevenLabs / Linear / Midday / Mercury:** `ELEVENLABS_CLASS_SPEC` · `page:51936621b48340b3af54ddd41d9496c7` (`design:5166c2848788fda700f09eba3451c1f6`) · `page:4758c441259e4b2d86e7d49174c766bf` · `page:959fef28230b4a05a8112ae66730c9ea`.
-- **Ramp / Attio / Dub / Spiral:** `page:afc880a278ed422c858395a9785d583b` · `page:f73e4f74639e472a8eb81c1757d74891` (`design:7cb9f930cf272947583c79bc1df60ad1`) · `page:0c8a59f3c9b947d095e335036557ff79` · `page:aaa89096b73645088c5cfaf0fd6e258`.
-- **PostHog / Visitors / Sentry / Datadog:** `page:075293b02c6e4f57a4f931d3825e507a` · `page:d66dde9668d34a2b81fb8e201aa12bf0` · `page:8eca28b7dc144fd490ab7dfc4feedecb` · `page:5fcaf837fed24874a944c2f852b0e5ed`.
-- **Verify:** `node scripts/detect.mjs <src> --archetype dashboard` + `node scripts/measure.mjs <url> --archetype dashboard --app --probe`.
+Mix widths in the first view: small figures, one wide area, one narrow column. Four equal cards twice in a row reads as a template.
+
+## 4. 25-Pattern Chart Guide
+
+Pick by the question. Every chart needs a scale with units, a readable value at every point by pointer and by keyboard, one series that matters and the rest quiet. Start bars at zero. Keep red, amber and green for status.
+
+| # | Pattern | Answers | Get it right |
+| :-: | --- | --- | --- |
+| 1 | **Line** | How has it moved over even time? | 1.75–2px, at most one soft fill, value and date at the pointer |
+| 2 | **Several lines** | How do up to four compare in one unit? | One strong, the others grey, names at the line ends |
+| 3 | **Stepped line** | When did the rate, quota or price change? | Never smooth between steps |
+| 4 | **Range band** | How sure is this forecast? | A band at 8–14% of the line colour and a mark where known becomes expected |
+| 5 | **Sparkline** | Which way is this row going? | No axes, last point marked, one scale down the column |
+| 6 | **Small multiples** | How do 5 to 16 groups differ? | The same scale in every tile |
+| 7 | **Bars** | How much in each period? | Rounded tops are fine; gaps near half a bar; emphasise one |
+| 8 | **Ranked bars** | Which are largest? | Sorted, name left, value right, a track behind each bar |
+| 9 | **Grouped bars** | Actual or plan? | Two or three to a group, the plan lighter or outlined |
+| 10 | **Split bar** | What is the whole made of? | Up to five parts, 8–12px tall, 2px gaps, values in the legend |
+| 11 | **100% bars** | How did the share shift? | Give the total in words |
+| 12 | **Up and down bars** | Over or under? | A visible zero line and two calm colours |
+| 13 | **Bullet** | Did it reach the target? | Track, fill and a marked target |
+| 14 | **Waterfall or trace** | How was the total reached? Where did time go? | Connect the steps, one colour for the fault |
+| 15 | **Dot plot** | How small are the differences? | A thin line to each dot, sorted |
+| 16 | **Scatter** | Do two things move together? | Opacity under 0.7, name the outliers |
+| 17 | **Heatmap** | When and where is it busiest? | One hue from light to dark and a legend with values |
+| 18 | **Calendar** | What is the daily rhythm? | Five steps, the exact value on hover and focus |
+| 19 | **Histogram** | How is it spread? | Touching bins, median and tail marked |
+| 20 | **Box plot** | How do the spreads compare? | Show each sample size |
+| 21 | **Funnel** | Where do people leave? | Proportional bars, the share lost between steps |
+| 22 | **Retention table** | Do they come back? | Tinted cells with readable figures |
+| 23 | **Flow** | Where does it go? | Four columns at most, highlight one path |
+| 24 | **Treemap** | What dominates many parts? | Label what fits, list the rest |
+| 25 | **Arc or gauge** | How close is one value to its limit? | A visible track, the value inside, the limit named |
+
+## 5. Floors
+
+- View title 18–28px. A main figure can reach 48px. Never a marketing headline inside a tool (`DASHBOARD_MARKETING_SLOP`).
+- Rows 40–52px for a mouse, 44px targets for touch. Interface text 13px or more, 12px only for small metadata.
+- Filters answer at once. Loading keeps the shape, empty says why and what to do, and an error keeps what was typed.
+- At 390px a row becomes a readable line, the rail becomes a drawer and the page never scrolls sideways.
+- Check the [habits to avoid](../bans.md): the same icon tile on every figure (`TIER3_ICON_BOX_BENTO`), boxes in boxes (`CARD_SOUP_NESTING`), a solid approve button on every row (`REPEATED_ROW_ACTION_SLAB`), library-default charts (`CHUNKY_BI_CHART`).
+
+## 6. Real screens to open
+
+- **Calm, precise:** Linear `page:51936621b48340b3af54ddd41d9496c7` (`design:5166c2848788fda700f09eba3451c1f6`) · Midday `page:4758c441259e4b2d86e7d49174c766bf` · Mercury `page:959fef28230b4a05a8112ae66730c9ea`
+- **Records and work:** Ramp `page:afc880a278ed422c858395a9785d583b` · Attio `page:f73e4f74639e472a8eb81c1757d74891` (`design:7cb9f930cf272947583c79bc1df60ad1`) · Dub `page:0c8a59f3c9b947d095e335036557ff79`
+- **Dense monitoring:** PostHog `page:075293b02c6e4f57a4f931d3825e507a` · Sentry `page:8eca28b7dc144fd490ab7dfc4feedecb` · Datadog `page:5fcaf837fed24874a944c2f852b0e5ed`
+- **Check:** `node scripts/audit_page.mjs <file>`, then `node scripts/measure.mjs <url> --archetype dashboard --app --probe`
+
+[Studio lineages](../studio-lineages.md) are an optional way to explore a different visual direction.

@@ -134,17 +134,30 @@ def pick(candidates, ok):
     return next((c for c in candidates if ok(c)), candidates[-1])
 
 
+def settle(tone, start, surface, kind, step=0.005):
+    """The quietest grey of this hue that still reads: from lightness `start`, move away from the surface until it
+    passes. The ramp's steps are too far apart for this. Picking from them gave secondary and tertiary text the same
+    grey on dark and drew every control edge too loud."""
+    _, C, H = rgb_to_oklch(hex_to_rgb(tone))
+    L = start
+    while 0.05 < L < 0.98 and not passes(oklch_to_hex(L, C, H)[0], surface, kind):
+        L += step
+    return oklch_to_hex(L, C, H)[0]
+
+
 def semantic(accent, neutral, accent_anchor):
     ink_light, ink_dark = '#ffffff', neutral[950]
+    grey_brand = rgb_to_oklch(hex_to_rgb(accent[500]))[1] < 0.02
     # Keep the brand's own step as the solid fill when some text color passes on it; otherwise move inward.
     order = [accent_anchor] + [s for s in (500, 600, 400, 700, 300, 800) if s != accent_anchor]
     solid = pick(order, lambda s: passes(best_on(accent[s], ink_light, ink_dark), accent[s], 'label'))
-    hover = STEPS[min(STEPS.index(solid) + 1, 10)] if best_on(accent[solid], ink_light, ink_dark) == ink_light else STEPS[max(STEPS.index(solid) - 1, 0)]
+    deeper, lighter = STEPS[min(STEPS.index(solid) + 1, 10)], STEPS[max(STEPS.index(solid) - 1, 0)]
+    hover = deeper if best_on(accent[solid], ink_light, ink_dark) == ink_light and deeper != solid else lighter
     light = {
         'bg': neutral[50], 'bg-surface': '#ffffff', 'bg-sunken': neutral[100], 'bg-hover': neutral[100],
         'text': neutral[950], 'text-secondary': pick([neutral[600], neutral[700]], lambda c: passes(c, '#ffffff', 'body')),
         'text-tertiary': pick([neutral[500], neutral[600]], lambda c: passes(c, '#ffffff', 'label')), 'text-disabled': neutral[400],
-        'border': neutral[200], 'border-control': pick([neutral[400], neutral[500], neutral[600]], lambda c: passes(c, '#ffffff', 'ui')),
+        'border': neutral[200], 'border-control': settle(neutral[400], 0.72, '#ffffff', 'ui', -0.005),
         'separator': neutral[200],
         'accent-subtle': accent[100], 'accent-border': accent[300], 'accent-solid': accent[solid], 'accent-solid-hover': accent[hover],
         'accent-text': pick([accent[600], accent[700], accent[800]], lambda c: passes(c, '#ffffff', 'label')),
@@ -152,12 +165,12 @@ def semantic(accent, neutral, accent_anchor):
         'focus': pick([accent[500], accent[600], accent[700]], lambda c: passes(c, '#ffffff', 'ui')),
     }
     surface = neutral[900]
-    dsolid = pick([400, 300, 500, 200], lambda s: passes(best_on(accent[s], ink_light, ink_dark), accent[s], 'label'))
+    dsolid = pick([100] if grey_brand else [400, 300, 500, 200], lambda s: passes(best_on(accent[s], ink_light, ink_dark), accent[s], 'label'))
     dark = {
         'bg': neutral[950], 'bg-surface': surface, 'bg-sunken': neutral[950], 'bg-hover': neutral[800],
-        'text': neutral[50], 'text-secondary': pick([neutral[300], neutral[200], neutral[100]], lambda c: passes(c, surface, 'body')),
-        'text-tertiary': pick([neutral[400], neutral[300]], lambda c: passes(c, surface, 'label')), 'text-disabled': neutral[600],
-        'border': neutral[800], 'border-control': pick([neutral[600], neutral[500], neutral[400]], lambda c: passes(c, surface, 'ui')),
+        'text': neutral[50], 'text-secondary': settle(neutral[300], 0.78, surface, 'body'),
+        'text-tertiary': settle(neutral[400], 0.66, surface, 'label'), 'text-disabled': neutral[600],
+        'border': neutral[800], 'border-control': settle(neutral[500], 0.5, surface, 'ui'),
         'separator': neutral[800],
         'accent-subtle': accent[950], 'accent-border': accent[800], 'accent-solid': accent[dsolid],
         'accent-solid-hover': accent[STEPS[max(STEPS.index(dsolid) - 1, 0)]],

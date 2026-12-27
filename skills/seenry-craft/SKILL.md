@@ -21,7 +21,7 @@ This skill holds the values that make an interface look finished. It applies to 
 
 Where the project has tokens, a component library or a density, use them and match them. A deliberate, consistent project choice is not a fault. The same detail done two ways in one project is.
 
-The examples below help when the project has no established values. Check the result with the actual content, density, typeface and input method. Keep accessibility and functional requirements intact.
+With neither, start from [the base](../seenry/references/base.md). `base.mjs` writes a scale, radii, colours and parts that already agree, so the values below come built in. Use this page to tune the custom piece and to judge the result with the actual content, typeface and input method. Keep accessibility and functional requirements intact.
 
 ## Few sizes, few weights
 
@@ -35,7 +35,7 @@ Reuse project type tokens. For new work, start with a regular weight for reading
 | Body, long-form | 16–18px | 1.48–1.60 | Regular | -0.006 to -0.010em |
 | Inputs, menus, rows | 14–16px | 1.42–1.48 | Regular, emphasis for selection | 0 to -0.005em |
 | Caption, table header, meta | 13px (body meta) | 1.40 | Regular | 0 to +0.004em |
-| Archival index, colophon, telemetry | 11–12.5px tabular mono (provenance/codes only) | 1.35 | Regular | +0.01 to +0.04em |
+| Real codes, coordinates, versions | 12px, tabular, mono only if the project has one | 1.35 | Regular | 0 to +0.02em |
 
 - Line height is unitless. Text that can wrap to three lines gets 1.4 or more.
 - Compare weights in the loaded typeface. Emphasize the next decision and check small labels for legibility in both themes.
@@ -72,8 +72,8 @@ A card of radius 16 with 8px padding holds a child of radius 8. The same radius 
 
 ## Shadows for elevation, whisper hairlines for structure
 
-- A surface that floats (menu, dialog, toast) gets a layered, transparent shadow (`4–12%` alpha). A surface in the flow gets **none** (`0` muddy blur shadows) — use flat tonal stepping (`#fafafa` / `#fff` / `#f5f5f5` light · `#09090b` / `#111113` / `#18181b` dark) or a `1px` micro-ring (`0 0 0 1px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03)`) on interactive triggers only.
-- Whisper borders are `1px` max at **`rgba(0,0,0,0.06–0.08)`** light / **`rgba(255,255,255,0.07–0.09)`** dark — never `>= 1.5px` strokes or opaque `#ccc`/`#999`/`#000`/`#cbd5e1` (`ELEVENLABS_CLASS_SPEC`).
+- A surface that floats (menu, dialog, toast) gets a layered, transparent shadow (`4–12%` alpha). A surface in the flow gets a step of tone or a fine ring instead. One raised object per screen can cast a soft shadow, and so can the thing being dragged. Never the same shadow on every card.
+- Panel edges are `1px` at 6–10% ink on light and 7–11% white on dark. A control's edge is a little stronger than the panel it sits on. Never `>= 1.5px` strokes or an opaque `#ccc`, `#999` or `#000` around resting content.
 - A content image gets a 1px inset outline: `oklch(0 0 0 / 0.1)` on light, `oklch(1 0 0 / 0.1)` on dark. Never a tinted or accent outline.
 - Keep `border: 1px solid transparent` under a shadow ring, so forced-colors mode still draws an edge.
 
@@ -84,7 +84,7 @@ A card of radius 16 with 8px padding holds a child of radius 8. The same radius 
 - One accent, used only for the primary action, selection and focus. One color carries one meaning across the product.
 - Exactly one filled action per view. The color goes on the background, not the label.
 - Body text measures 4.5:1 on the surface it renders on; large text and control edges 3:1. Measure it; never estimate.
-- Dark mode is its own palette: canvas lightness 0.14–0.17 in OKLCH and never `#000`, surfaces step up by 0.03–0.04, accent chroma lowered.
+- Dark mode is its own palette: canvas lightness 0.14–0.21 in OKLCH and never `#000`, surfaces step up by 0.03–0.04, accent chroma lowered. Secondary and tertiary text stay two different greys.
 - Color is never the only carrier of a state. Pair it with an icon or a label.
 
 ## Icons match the text beside them
@@ -127,16 +127,16 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | `<input>` under 16px with no phone override | 16px on phones |
 | `height:` fixed on a box that holds text | `min-height` |
 | `width: 100vw`, or `100vh` on a phone pane | `100%`, `100dvh` |
-| More than nine font sizes or four radii on one screen | Collapse to the scale |
+| More than eight text sizes or four radii on one screen | Move each stray value to the neighbour the audit names |
 | A motion with no `prefers-reduced-motion` branch | Add the resting state |
 | A raw number, amount or ISO date in the interface (`54000`, `2027-02-12`) | `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.PluralRules`; a word for zero and for missing ("Unpaid", "No date") |
 | Data written into the page as HTML (`innerHTML` with a name or title) | Escape it, or set `textContent` |
 | A flex or grid child holding text without `min-width: 0` | Add it, then choose wrap, clamp or truncate with the full value in `title` |
-| Decorative pill eyebrows or all-caps labels on ordinary UI fields | Sentence case in body face (reserve `11–12.5px` tabular mono strictly for real archival indices, colophons or telemetry) |
+| Decorative pill eyebrows or all-caps labels on ordinary UI fields | Sentence case in body face (mono is for real codes) |
 | Lines in both directions, or a rule wider than its content | [lines](references/lines.md) |
 | A list, table, card or profile only ever seen with tidy demo data | Run `seenry-break` |
 
-`node ../seenry/scripts/audit_page.mjs <url or file> --widths 1440,390` counts the sizes, weights, radii and colors a page really renders and lists off-grid spacing, radius mismatches and near-miss edges. It needs Playwright in the project.
+`node ../seenry/scripts/audit_page.mjs <url or file> --widths 1440,390` reads the page as rendered and answers in order: what is broken, which sizes, radii, heights and gaps left the scale and the value each should join, then what to look at closely. Fix from the top. `--grid 4` sets another step, `--all` prints every line. It needs Playwright in the project.
 
 ## Deeper files
 
