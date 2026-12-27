@@ -6,6 +6,7 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {collectOpticalAudit} from '../skills/seenry/scripts/optical_audit.mjs';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
 const index = process.argv.indexOf('--playwright');
@@ -137,6 +138,17 @@ try {
   for (const [covers, plan, answer, total] of [[300, 'counter', 'Counter fits best', '$0'], [1200, 'house', 'House fits best', '$39'], [6000, 'group', 'Group fits best', '$119']]) {
     await at(covers); assert.equal(await best(), plan); assert.equal(await price.locator('#answer').textContent(), answer);
     assert.equal(await price.locator(`[data-plan="${plan}"] [data-price]`).textContent(), total); assert.equal(await price.locator('[data-kind="primary"]').count(), 1);
+  }
+  // A system font with a deep descent used to lift all three labels above the button centre.
+  await price.addStyleTag({content: `
+    @font-face { font-family: TallDescent; src: local(Arial), local("Liberation Sans"), local("DejaVu Sans"); ascent-override: 80%; descent-override: 40%; }
+    .plan .btn { font-family: TallDescent, sans-serif; }
+  `});
+  await price.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 390]) {
+    await price.setViewportSize({width, height: 900});
+    const optics = await price.evaluate(collectOpticalAudit, {root: '[aria-label="Plans"]'});
+    assert.deepEqual(optics.controlText, [], 'plan labels at ' + width);
   }
   await price.close();
   const rules = await example('settings.html'), note = () => rules.locator('.toast > span').textContent(), undo = async () => { await rules.locator('.toast button').click(); await settled(rules); };

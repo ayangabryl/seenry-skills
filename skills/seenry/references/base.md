@@ -109,7 +109,7 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Layout | `.stack .row .between .wrap .push`, `.grid` with `--min:220px` (`data-pair` keeps two across on phones), `.split` with `--aside:340px`, `.section-head` |
 | Surface | `.card` (`data-flush` for tables), `.inset` inside a card, `.facts` for label and value pairs, `.divide`, `.media` for a picture |
 | Loudest card | `data-invert` flips one card to the opposite theme. Use it once per screen, for the selected or most urgent thing. |
-| Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Wrap a label in `.wide` to drop it on phones. |
+| Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Use `<span class="btn-label">Save</span>` inside a button or segment to centre its text by cap height across fonts. Add `.wide` to hide it on phones. |
 | Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |
 | A value to try by hand | `<input class="range" type="range" min="0" max="6000" value="1800">` with the result beside it. Listen to `input`, not `change`, so the result follows the hand. It fills with ink; `data-kind="accent"` fills it with the brand colour. |
 | Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value` (`data-value`, else the words). |

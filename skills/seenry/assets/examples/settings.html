@@ -26,7 +26,7 @@
     <div class="card" data-flush><div class="list">
       <label for="online"><span class="lines"><strong>Take bookings online</strong><small>Guests see free tables on your site.</small></span><input class="switch" type="checkbox" role="switch" id="online" data-name="Online bookings" checked></label>
       <div><div class="lines"><label class="strong" for="party">Largest party</label><small>Bigger groups are asked to call.</small></div><div class="party"><input class="range" type="range" id="party" min="2" max="20" value="8"><output class="num" for="party" id="size">8 guests</output></div></div>
-      <div><div class="lines"><strong id="ahead-label">How far ahead</strong><small>The last day a guest can choose.</small></div><div class="segmented" role="group" aria-labelledby="ahead-label" id="ahead"><button aria-pressed="false" data-value="2 weeks">2 weeks</button><button aria-pressed="true" data-value="1 month">1 month</button><button aria-pressed="false" data-value="3 months">3 months</button></div></div>
+      <div><div class="lines"><strong id="ahead-label">How far ahead</strong><small>The last day a guest can choose.</small></div><div class="segmented" role="group" aria-labelledby="ahead-label" id="ahead"><button aria-pressed="false" data-value="2 weeks"><span class="btn-label">2 weeks</span></button><button aria-pressed="true" data-value="1 month"><span class="btn-label">1 month</span></button><button aria-pressed="false" data-value="3 months"><span class="btn-label">3 months</span></button></div></div>
     </div></div>
   </section>
   <section>
@@ -38,10 +38,10 @@
   </section>
   <section>
     <div class="section-head"><h2 class="heading">Closing</h2></div>
-    <div class="card" data-flush><div class="list"><div><div class="lines"><strong>Close for a while</strong><small>Stops new bookings and tells the 14 parties you have this week.</small></div><button class="btn" data-kind="danger" data-open="close">Close…</button></div></div></div>
+    <div class="card" data-flush><div class="list"><div><div class="lines"><strong>Close for a while</strong><small>Stops new bookings and tells the 14 parties you have this week.</small></div><button class="btn" data-kind="danger" data-open="close"><span class="btn-label">Close…</span></button></div></div></div>
   </section>
 </main>
-<dialog class="dialog" id="close" aria-labelledby="close-title"><h2 class="heading" id="close-title">Close the restaurant?</h2><p class="muted">14 parties with a table this week get a message now. You can open again at any time.</p><div class="field" style="margin-block-start:16px"><label for="until">Open again on</label><input class="input" type="date" id="until" autofocus></div><div class="actions"><button class="btn" data-close>Keep it open</button><button class="btn" data-kind="danger" data-close id="confirm">Close and tell guests</button></div></dialog>
+<dialog class="dialog" id="close" aria-labelledby="close-title"><h2 class="heading" id="close-title">Close the restaurant?</h2><p class="muted">14 parties with a table this week get a message now. You can open again at any time.</p><div class="field" style="margin-block-start:16px"><label for="until">Open again on</label><input class="input" type="date" id="until" autofocus></div><div class="actions"><button class="btn" data-close><span class="btn-label">Keep it open</span></button><button class="btn" data-kind="danger" data-close id="confirm"><span class="btn-label">Close and tell guests</span></button></div></dialog>
 <script>
   // The change is already saved when the note appears. Undo puts the old value back and says so.
   const by = id => document.getElementById(id), saved = {online: true, text: true, late: '15 minutes', party: '8', ahead: '1 month'};
