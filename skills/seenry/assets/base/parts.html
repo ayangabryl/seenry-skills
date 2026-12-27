@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-site="Parts">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parts</title>
+<link rel="stylesheet" href="base.css">
+<script src="icons.js" defer></script>
+<script src="marks.js" defer></script>
+<script src="base.js" defer></script>
+<style>
+  .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .shelf { display: flex; gap: 6px; min-block-size: 44px; align-items: center; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="app">
+  <aside class="rail" id="rail" popover aria-label="Main">
+    <div class="rail-head"><a class="brand" href="#/today"><span class="tile" style="--size:22px" data-mark="Covers" data-look="3"></span>Covers</a><button class="btn push" data-icon data-kind="ghost" data-tip="Notifications" popovertarget="alerts"><svg class="icon"><use href="#i-bell"/></svg></button></div>
+    <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Search" aria-label="Search guests and bookings" data-key="/"><kbd>/</kbd></label>
+    <nav class="nav" aria-label="Service">
+      <a class="nav-item" href="#/today"><svg class="icon" aria-hidden="true"><use href="#i-utensils"/></svg>Today<span class="count">64</span></a>
+      <a class="nav-item" href="#/bookings"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Bookings</a>
+      <a class="nav-item" href="#/guests"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Guests</a>
+      <a class="nav-item" href="#/inbox"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>Inbox<span class="count" data-new>3</span></a>
+    </nav>
+    <nav class="nav" aria-label="House">
+      <h2 class="nav-title">House</h2>
+      <a class="nav-item" href="#/menu"><svg class="icon" aria-hidden="true"><use href="#i-book-open"/></svg>Menu</a>
+      <a class="nav-item" href="#/team"><svg class="icon" aria-hidden="true"><use href="#i-contact"/></svg>Team</a>
+      <a class="nav-item" href="#/reports"><svg class="icon" aria-hidden="true"><use href="#i-chart-column"/></svg>Reports</a>
+    </nav>
+    <div class="rail-foot">
+      <div class="inset"><div class="between"><span class="strong">Set up the floor</span><span class="meta">3 of 4</span></div><div class="steps" style="margin-top:6px" role="img" aria-label="3 of 4 steps done"><i data-done></i><i data-done></i><i data-done></i><i></i></div></div>
+      <button class="nav-item item" popovertarget="account" style="min-block-size:44px"><span class="tile" data-person="Ines Duarte"></span><span><strong>Ines Duarte</strong><small>Floor manager</small></span><svg class="icon push" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg></button>
+    </div>
+  </aside>
+  <div class="menu" id="account" popover role="menu"><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-settings"/></svg>Settings</button><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-users"/></svg>Switch restaurant</button><hr><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-log-out"/></svg>Sign out</button></div>
+  <div class="popover" id="alerts" popover style="inline-size:280px"><p class="heading">Notifications</p><p class="muted">Two tables changed their time.</p></div>
+  <main class="main" id="content" tabindex="-1">
+    <header class="bar">
+      <button class="btn rail-toggle" data-icon data-kind="ghost" popovertarget="rail" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <h1 class="heading">Friday service</h1>
+      <div class="row push"><div data-pick data-align="end"><button class="btn" aria-haspopup="listbox" aria-label="Room"><span data-label>Main room</span><svg class="icon"><use href="#i-chevrons-up-down"/></svg></button><div class="menu" popover role="listbox" aria-label="Room"><div class="menu-item" role="option" aria-selected="true">Main room<svg class="icon tick"><use href="#i-check"/></svg></div><div class="menu-item" role="option" aria-selected="false">Terrace<svg class="icon tick"><use href="#i-check"/></svg></div><div class="menu-item" role="option" aria-selected="false">Bar<svg class="icon tick"><use href="#i-check"/></svg></div><div class="menu-item" role="option" aria-selected="false">Private dining<svg class="icon tick"><use href="#i-check"/></svg></div></div></div>
+      <button class="btn" data-kind="primary" data-open="new"><svg class="icon"><use href="#i-plus"/></svg><span class="wide">New booking</span></button></div>
+    </header>
+    <div class="page">
+      <section>
+        <div class="grid" data-pair style="--min:220px">
+          <div class="card"><div class="between"><span class="muted">Covers tonight</span><span class="delta" data-tone="good" data-dir="up">12%</span></div><div><p class="figure">64<small>of 82 seats</small></p></div><div class="meter" role="img" aria-label="78 percent full"><i style="--v:78"></i></div></div>
+          <div class="card"><div class="between"><span class="muted">Expected spend</span><span class="delta" data-tone="bad" data-dir="down">3%</span></div><div><p class="figure">$4,180<small>.50</small></p></div><div><div class="meter" data-split role="img" aria-label="Food 62, wine 28, other 10 percent"><i style="--v:62;--c:var(--color-data-1)"></i><i style="--v:28;--c:var(--color-data-2)"></i><i style="--v:10;--c:var(--color-data-3)"></i></div></div></div>
+          <div class="card"><div class="between"><span class="muted">Average stay</span></div><div><p class="figure">1<small style="margin-inline:2px 6px">h</small>42<small style="margin-inline-start:2px">min</small></p></div><p class="meta">8 min longer than last Friday</p></div>
+          <div class="card" data-invert><div class="between"><span class="muted">Waiting list</span><span class="chip" data-tone="accent">Open</span></div><p class="figure">7<small>parties</small></p><p class="meta">Longest wait 14 min</p></div>
+        </div>
+      </section>
+      <section>
+        <div class="section-head"><div><h2 class="title">Next to arrive</h2><p class="muted">Four parties in the next hour</p></div><div class="segmented" role="group" aria-label="Sort"><button aria-pressed="true">Time</button><button aria-pressed="false">Party</button><button aria-pressed="false">Status</button></div></div>
+        <div class="card" data-flush>
+          <table class="table" data-stack>
+            <thead><tr><th scope="col">Guest</th><th scope="col">Table</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col" data-num>Time</th></tr></thead>
+            <tbody>
+              <tr tabindex="0"><td><div class="item"><span class="tile" data-person="Tomas Lind"></span><div><strong>Tomas Lind</strong><small>Party of 4</small></div></div></td><td data-hide="phone">12</td><td data-hide="phone" class="muted">Window, birthday</td><td data-hide="phone"><span class="chip" data-tone="good">Confirmed</span></td><td data-num>19:15</td></tr>
+              <tr tabindex="0" aria-selected="true"><td><div class="item"><span class="tile" data-person="Priya Nair"></span><div><strong>Priya Nair</strong><small>Party of 2</small></div></div></td><td data-hide="phone">4</td><td data-hide="phone" class="muted">Nut allergy</td><td data-hide="phone"><span class="chip" data-tone="warn">Running late</span></td><td data-num>19:30</td></tr>
+              <tr tabindex="0"><td><div class="item"><span class="tile" data-person="Joan Ferrer"></span><div><strong>Joan Ferrer</strong><small>Party of 6</small></div></div></td><td data-hide="phone"><span class="faint">Not set</span></td><td data-hide="phone" class="muted">High chair</td><td data-hide="phone"><span class="chip" data-tone="info">New</span></td><td data-num>19:45</td></tr>
+              <tr tabindex="0"><td><div class="item"><span class="tile" data-person="Yusuf Demir"></span><div><strong>Yusuf Demir</strong><small>Party of 3</small></div></div></td><td data-hide="phone">9</td><td data-hide="phone" class="muted">None</td><td data-hide="phone"><span class="chip" data-tone="bad">Cancelled</span></td><td data-num>20:00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="split" style="--aside:340px">
+        <div class="card"><div class="between"><h3 class="heading">This week</h3><div class="segmented" data-size="sm" role="group" aria-label="Measure" id="measure"><button aria-pressed="true" data-value="covers">Covers</button><button aria-pressed="false" data-value="spend">Spend</button></div></div><div class="chart" id="week" aria-label="Covers per day, this week and last week"></div></div>
+        <div class="card"><h3 class="heading">Food and wine</h3><div class="chart" aria-label="Food and wine per day" data-chart='{"kind":"bars","labels":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],"series":[{"name":"Food","values":[12,18,16,24,38,44,30]},{"name":"Wine","values":[4,7,6,11,19,22,12]}]}'></div></div>
+      </section>
+      <section class="card" id="floor"><div class="between"><h3 class="heading">Drag a guest to a table</h3><span class="meta">Or focus one and press Space</span></div>
+        <div class="row wrap" id="waiting" style="gap:12px;min-block-size:48px"><button class="inset item" data-drag style="inline-size:auto;padding:8px 14px 8px 8px" data-name="Mei Tan"><span class="tile" data-person="Mei Tan"></span><span><strong>Mei Tan</strong><small>Party of 2</small></span></button><button class="inset item" data-drag style="inline-size:auto;padding:8px 14px 8px 8px" data-name="Omar Aziz"><span class="tile" data-person="Omar Aziz"></span><span><strong>Omar Aziz</strong><small>Party of 4</small></span></button></div>
+        <div class="grid" style="--min:140px"><div class="inset" data-drop aria-label="Table 1" style="min-block-size:84px"><small>Table 1</small></div><div class="inset" data-drop aria-label="Table 2" style="min-block-size:84px"><small>Table 2</small></div><div class="inset" data-drop aria-label="Table 3" style="min-block-size:84px"><small>Table 3</small></div><div class="inset" data-drop aria-label="Table 4" style="min-block-size:84px"><small>Table 4</small></div></div>
+      </section>
+      <section class="split" style="--aside:340px">
+        <div class="card"><h3 class="heading">Covers by hour</h3>
+          <div class="ranks"><div><span>18:00</span><i style="--v:34"></i><b>14</b></div><div><span>19:00</span><i style="--v:78"></i><b>31</b></div><div><span>20:00</span><i style="--v:100;--c:var(--color-data-1)"></i><b>40</b></div><div><span>21:00</span><i style="--v:52"></i><b>21</b></div></div>
+          <div class="legend"><span style="--c:var(--color-data-1)">Food <b>62%</b></span><span style="--c:var(--color-data-2)">Wine <b>28%</b></span><span style="--c:var(--color-data-3)">Other <b>10%</b></span></div>
+        </div>
+        <div class="card"><h3 class="heading">Table 12</h3><div class="facts"><div class="inset"><small>Seats</small><b>4</b></div><div class="inset"><small>Turns tonight</small><b>2</b></div><div class="inset"><small>Server</small><b>Leo</b></div><div class="inset"><small>Next free</small><b class="faint">Not yet</b></div></div><div class="between"><span class="stackup"><span class="tile" style="--size:24px" data-person="Leo Marsh"></span><span class="tile" style="--size:24px" data-person="Mina Park"></span><span class="tile" style="--size:24px" data-person="Tola Ade"></span></span><button class="btn" data-size="sm" data-open="record">Open</button></div></div>
+      </section>
+      <section class="card"><h3 class="heading">Controls</h3>
+        <div class="demo"><button class="btn" data-kind="primary">Save changes</button><button class="btn">Duplicate</button><button class="btn" data-kind="ghost">Cancel</button><button class="btn" data-kind="danger">Remove</button><button class="btn" disabled>Not ready</button><button class="btn" data-kind="primary" aria-busy="true">Saving now</button><button class="btn" data-icon data-tip="Copy link"><svg class="icon"><use href="#i-link"/></svg></button><button class="btn" popovertarget="more" data-icon aria-label="More"><svg class="icon"><use href="#i-ellipsis"/></svg></button></div>
+        <div class="menu" id="more" popover role="menu"><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-pencil"/></svg>Edit</button><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-copy"/></svg>Duplicate</button><button class="menu-item" role="menuitem"><svg class="icon"><use href="#i-share-2"/></svg>Share</button><hr><button class="menu-item" role="menuitem" data-tone="bad"><svg class="icon"><use href="#i-trash-2"/></svg>Remove</button></div>
+        <div class="grid" style="--min:200px"><div class="field"><label for="f1">Guest name</label><input class="input" id="f1" placeholder="Ada Osei"><p class="hint">As it appears on the card</p></div><div class="field"><label for="f2">Phone</label><input class="input" id="f2" value="555 01" aria-invalid="true" aria-describedby="e2"><p class="error" id="e2">Add the rest of the number.</p></div><div class="field"><label for="f3">Room</label><select class="input" id="f3"><option>Main room</option><option>Terrace</option></select></div></div>
+        <div class="demo"><label class="check"><input type="checkbox" checked>Send a reminder</label><label class="check"><input type="checkbox">Repeat weekly</label><label class="check"><input type="radio" name="r" checked>Lunch</label><label class="check"><input type="radio" name="r">Dinner</label><label class="row"><input class="switch" type="checkbox" role="switch" checked>Walk-ins</label><div class="segmented" data-kind="strong" role="radiogroup" aria-label="Range"><label><input type="radio" name="range" checked>Day</label><label><input type="radio" name="range">Week</label><label><input type="radio" name="range">Month</label></div></div>
+        <div class="tabs" role="tablist"><button role="tab" aria-selected="true" aria-controls="p1">Overview</button><button role="tab" aria-selected="false" aria-controls="p2" tabindex="-1">Activity</button><button role="tab" aria-selected="false" aria-controls="p3" tabindex="-1">Notes</button></div><p id="p1" role="tabpanel" class="muted">Overview panel</p><p id="p2" role="tabpanel" class="muted" hidden>Activity panel</p><p id="p3" role="tabpanel" class="muted" hidden>Notes panel</p>
+        <div class="demo"><span class="chip">Draft</span><span class="chip" data-tone="good" data-dot>Active</span><span class="chip" data-tone="warn">Partial</span><span class="chip" data-tone="bad">Offline</span><span class="chip" data-tone="info">Sold</span><span class="chip" data-tone="accent">Selected</span><span class="dot" data-tone="good">Online</span><span class="dot" data-tone="bad">Offline</span><kbd>⌘K</kbd></div>
+        <div class="notice" data-tone="warn"><svg class="icon"><use href="#i-triangle-alert"/></svg><div><p class="strong">Two bookings share table 9</p><p class="muted">Move one of them before 20:00.</p></div></div>
+      </section>
+      <section class="split" style="--aside:340px"><div class="card"><div class="empty"><span class="tile" style="--size:40px"><svg class="icon"><use href="#i-calendar"/></svg></span><p class="heading">No bookings on Monday</p><p>The restaurant is closed. Open the day to take bookings.</p><button class="btn">Open Monday</button></div></div>
+        <div class="card"><div class="item"><span class="skeleton" style="inline-size:32px;block-size:32px;border-radius:50%"></span><div style="display:grid;gap:6px;flex:1"><span class="skeleton" style="block-size:10px;inline-size:60%"></span><span class="skeleton" style="block-size:10px;inline-size:36%"></span></div></div></div></section>
+      <section class="card"><h3 class="heading">Moves</h3><div class="between wrap"><div class="shelf" id="shelf"><button class="tile" style="--size:44px" data-person="Ada Osei" aria-label="Seat Ada Osei"></button><button class="tile" style="--size:44px" data-person="Callum Reid" aria-label="Seat Callum Reid"></button><button class="tile" style="--size:44px" data-person="Hana Sato" aria-label="Seat Hana Sato"></button></div><div data-unfold id="tell"><button class="btn"><svg class="icon"><use href="#i-send"/></svg><span>Tell a server</span></button><div class="unfolds" hidden><button class="tile" style="--size:28px" data-person="Leo Marsh" data-value="Leo" aria-label="Leo"></button><button class="tile" style="--size:28px" data-person="Mina Park" data-value="Mina" aria-label="Mina"></button><button class="tile" style="--size:28px" data-person="Tola Ade" data-value="Tola" aria-label="Tola"></button><button class="tile" style="--size:28px" data-person="Ines Duarte" data-value="Ines" aria-label="Ines"></button></div></div><div class="row"><span class="muted" id="line">Nobody seated</span><span class="stackup" id="seat"></span></div></div></section>
+    </div>
+  </main>
+</div>
+<dialog class="dialog" id="new" aria-labelledby="new-title"><h2 class="heading" id="new-title">New booking</h2><p class="muted">Main room, Friday 12 June</p><div class="stack" style="margin-block-start:16px"><div class="field"><label for="n1">Guest</label><input class="input" id="n1" autofocus></div><div class="field"><label for="n2">Party size</label><input class="input" id="n2" inputmode="numeric" value="2"></div></div><div class="actions"><button class="btn" data-close>Cancel</button><button class="btn" data-kind="primary" data-close id="add">Add booking</button></div></dialog>
+<dialog class="sheet" id="record" aria-labelledby="rec-title"><div class="grab"></div><div class="sheet-head"><span class="tile" style="--size:36px" data-person="Tomas Lind"></span><div><h2 class="heading" id="rec-title">Tomas Lind</h2><p class="meta">Table 12, party of 4</p></div><button class="btn push" data-icon data-kind="ghost" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div><div class="sheet-body"><div class="facts"><div class="inset"><small>Arrives</small><b>19:15</b></div><div class="inset"><small>Visits</small><b>8</b></div></div><div class="list"><div>First visit in March</div><div>Prefers the window</div></div></div><div class="sheet-foot"><button class="btn">Move table</button><button class="btn" data-kind="primary">Seat now</button></div></dialog>
+<script>
+  addEventListener('DOMContentLoaded', () => {
+    const shelf = document.getElementById('shelf'), seat = document.getElementById('seat'), line = document.getElementById('line');
+    shelf.addEventListener('click', e => {
+      const face = e.target.closest('[data-person]'); if (!face) return;
+      const held = kit.hold(face), name = face.dataset.person, spot = document.createElement('span');
+      spot.className = 'tile'; spot.dataset.person = name; spot.style.setProperty('--size', '28px');
+      kit.reflow(shelf, () => face.remove()); seat.append(spot); marks.fill(seat);
+      kit.travel(held, spot, {spin: 1, ring: true}); kit.swap(line, name.split(' ')[0] + ' is seated');
+      kit.toast(name + ' is at table 12', {action: 'Undo', run: () => { kit.reflow(shelf, () => shelf.append(face)); kit.travel(spot, face); spot.remove(); kit.swap(line, 'Nobody seated'); }});
+    });
+    const week = {covers: [[42, 51, 48, 64, 82, 88, 57], [38, 44, 52, 58, 70, 81, 60]], spend: [[1900, 2350, 2210, 3100, 4180, 4620, 2700], [1750, 2000, 2400, 2800, 3600, 4300, 2900]]};
+    const draw = key => kit.chart(document.getElementById('week'), {labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], format: n => (key === 'spend' ? '$' : '') + Math.round(n).toLocaleString(), series: [{name: 'This week', values: week[key][0]}, {name: 'Last week', values: week[key][1], past: true}]});
+    draw('covers'); document.getElementById('measure').addEventListener('change', e => draw(e.detail.value));
+    kit.drag(document.getElementById('floor'), {can: (guest, table) => !table.querySelector('.tile'), drop: (guest, table, held) => { const spot = document.createElement('span'); spot.className = 'tile'; spot.style.marginBlockStart = '6px'; spot.dataset.person = guest.dataset.name; table.append(spot); marks.fill(table); kit.reflow(document.getElementById('waiting'), () => guest.remove()); kit.travel(held, spot); kit.toast(guest.dataset.name + ' is at ' + table.getAttribute('aria-label')); }});
+    document.getElementById('tell').addEventListener('change', e => kit.swap(document.querySelector('#tell > button span'), 'Told ' + e.detail.value));
+    document.getElementById('add').addEventListener('click', () => kit.toast('Booking added'));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+// The parts in a real browser: every control works by mouse and keyboard, moves land in plain DOM, and Seenry's own
+// audit finds no fault in them. Run: node tests/base.browser.mjs --playwright /path/to/playwright/index.mjs
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
+
+const index = process.argv.indexOf('--playwright');
+if (index < 0) throw new Error('Pass --playwright /absolute/path/to/playwright/index.mjs');
+const {chromium} = await import(pathToFileURL(process.argv[index + 1]).href);
+const suite = resolve('skills/seenry'), dir = mkdtempSync(join(tmpdir(), 'seenry-parts-'));
+const looks = {dark: ['--theme', 'dark', '--accent', '#0f7b5f'], light: ['--theme', 'light', '--accent', '#c2552d', '--tone', 'warm', '--radius', 'round', '--surface', 'open', '--density', 'roomy']};
+const pages = {};
+for (const [name, options] of Object.entries(looks)) {
+  const made = spawnSync(process.execPath, [join(suite, 'scripts/base.mjs'), '--out', join(dir, name), ...options], {encoding: 'utf8'});
+  assert.equal(made.status, 0, made.stderr);
+  writeFileSync(join(dir, name, 'index.html'), readFileSync(join(suite, 'assets/base/parts.html'), 'utf8'));
+  pages[name] = pathToFileURL(join(dir, name, 'index.html')).href;
+}
+const browser = await chromium.launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+const errors = [], open = async (url, options = {}) => { const page = await browser.newPage({viewport: {width: 1440, height: 900}, ...options}); page.on('pageerror', e => errors.push(e.message)); await page.goto(url); await page.waitForTimeout(500); return page; };
+const settled = page => page.waitForFunction(() => !document.querySelector('.flight > *') && !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity), null, {timeout: 10000});
+try {
+  const page = await open(pages.dark), focus = () => page.evaluate(() => (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent).trim());
+
+  // Picker: named after its field and its value, by mouse and by keyboard. It sends one change.
+  const pick = page.locator('[data-pick]').first(), button = pick.locator('> button');
+  assert.equal(await button.getAttribute('aria-label'), 'Room: Main room');
+  await pick.evaluate(el => { window.sent = []; el.addEventListener('change', e => window.sent.push(e.detail.value)); });
+  await button.click(); await settled(page); assert.equal(await button.getAttribute('aria-expanded'), 'true');
+  await pick.locator('[role=option]').nth(1).click(); await settled(page);
+  assert.equal(await pick.locator('[data-label]').textContent(), 'Terrace'); assert.equal(await button.getAttribute('aria-label'), 'Room: Terrace');
+  await button.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[data-pick] [data-label]').textContent === 'Bar');
+  assert.equal(await button.getAttribute('aria-expanded'), 'false'); assert.equal(await focus(), 'Room: Bar');
+  assert.deepEqual(await page.evaluate(() => window.sent), ['Terrace', 'Bar']);
+
+  // Menu: arrows, first letter, Escape, focus back.
+  await page.locator('[popovertarget=more]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(80); assert.equal(await focus(), 'Edit');
+  await page.keyboard.press('ArrowDown'); assert.equal(await focus(), 'Duplicate'); await page.keyboard.press('s'); assert.equal(await focus(), 'Share');
+  await page.keyboard.press('Escape'); assert.equal(await page.locator('#more').evaluate(n => n.matches(':popover-open')), false); assert.equal(await focus(), 'More');
+
+  // Dialog: focus goes in and comes back. Slash reaches the search field.
+  await page.locator('[data-open=new]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'n1'); await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.open), 'new');
+  await page.keyboard.press('/'); assert.equal(await page.evaluate(() => document.activeElement.type), 'search');
+
+  // An object travels: real state first, one copy in flight, nothing left behind, and Undo runs it back.
+  await page.locator('#shelf [data-person]').first().click();
+  assert.equal(await page.locator('#seat .tile').count(), 1, 'the state changes before the animation ends');
+  assert.equal(await page.locator('.flight > *').count() >= 1, true);
+  await settled(page); assert.equal(await page.locator('#line').textContent(), 'Ada is seated'); assert.equal(await page.locator('#line > *').count(), 0, 'the words end as plain text');
+  await page.locator('.toast button').click(); await settled(page); assert.equal(await page.locator('#shelf [data-person]').count(), 3); assert.equal(await page.locator('#line').textContent(), 'Nobody seated');
+
+  // A button opens into its next step, by keyboard, and Escape folds it back.
+  await page.locator('#tell > button').focus(); await page.keyboard.press('Enter'); assert.equal(await focus(), 'Leo'); await page.keyboard.press('ArrowRight'); assert.equal(await focus(), 'Mina');
+  await page.keyboard.press('Escape'); assert.equal(await page.locator('#tell .unfolds').evaluate(n => n.hidden), true);
+  await page.locator('#tell > button').click(); await settled(page); await page.locator('#tell .unfolds button').nth(1).click(); await settled(page); assert.equal((await page.locator('#tell > button').innerText()).trim(), 'Told Mina');
+
+  // Drag by keyboard and by pointer end in the same place.
+  await page.locator('#waiting [data-drag]').first().focus(); await page.keyboard.press(' '); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press(' '); await settled(page);
+  assert.equal(await page.locator('[data-drop]').nth(1).locator('.tile').count(), 1);
+  await page.locator('#floor').scrollIntoViewIfNeeded(); const from = await page.locator('#waiting [data-drag]').first().boundingBox(), to = await page.locator('[data-drop]').nth(3).boundingBox();
+  await page.mouse.move(from.x + 30, from.y + 20); await page.mouse.down(); await page.mouse.move(from.x + 60, from.y + 50, {steps: 4}); await page.mouse.move(to.x + 60, to.y + 40, {steps: 8}); await page.mouse.up(); await settled(page);
+  assert.equal(await page.locator('[data-drop]').nth(3).locator('.tile').count(), 1); assert.equal(await page.locator('#waiting [data-drag]').count(), 0);
+
+  // A chart answers a change with the same chart, and says its values in a real table.
+  await page.locator('#measure button').nth(1).click(); await page.waitForTimeout(700);
+  assert.match(await page.locator('#week table').textContent(), /\$4,180/); await page.locator('#week').focus(); await page.keyboard.press('ArrowRight'); assert.match(await page.locator('#week .readout').textContent(), /Mon.*\$1,900/);
+  await page.close();
+
+  // Less motion: the same result, at once, with nothing flying.
+  const calm = await open(pages.dark, {reducedMotion: 'reduce'});
+  await calm.locator('#shelf [data-person]').first().click(); await calm.waitForTimeout(40);
+  assert.equal(await calm.locator('#line').textContent(), 'Ada is seated'); assert.equal(await calm.locator('.flight > *').count(), 0); await calm.close();
+
+  // Every look, at three widths, passes the audit the suite gives to other people's pages.
+  for (const [name, url] of Object.entries(pages)) for (const width of [1440, 390, 320]) {
+    const view = await open(url, {viewport: {width, height: 900}, hasTouch: width < 500, isMobile: width < 500});
+    const audit = await view.evaluate(collectSystemAudit, {base: 2}), at = `${name} ${width}`;
+    assert.equal(audit.horizontalOverflow, false, at); assert.deepEqual(audit.scaleChecks.flatMap(c => c.merges), [], at); assert.deepEqual(audit.unevenControls, [], at); assert.deepEqual(audit.weightChecks, [], at); assert.deepEqual(audit.wrappedControls, [], at);
+    if (width < 500) {
+      const small = await view.evaluate(() => [...document.querySelectorAll('button, a, input, select')].filter(e => e.offsetWidth && !e.closest('.rail')).map(e => { const box = (e.closest('label') || e).getBoundingClientRect(), more = ['::before', '::after'].map(p => getComputedStyle(e, p)).filter(s => s.position === 'absolute' && s.content !== 'none').map(s => -2 * Math.min(0, parseFloat(s.top) || 0)); return [e.textContent.trim().slice(0, 20) || e.id, Math.round(box.height + Math.max(0, ...more))]; }).filter(([, tall]) => tall < 32));
+      assert.deepEqual(small, [], `${at}: small touch targets`);
+    }
+    await view.close();
+  }
+  assert.deepEqual(errors, []);
+  console.log('base parts: ok');
+} finally { await browser.close(); rmSync(dir, {recursive: true, force: true}); }

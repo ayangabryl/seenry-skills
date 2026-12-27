@@ -1,0 +1,121 @@
+# The base: finished parts and working moves
+
+Ordinary parts decide whether a page looks finished, and they are where first drafts drift. Take them from here, already tuned to work together. Spend your own effort on the one piece only this product needs.
+
+## 1. Who owns the parts
+
+| The project has | Do this |
+| --- | --- |
+| Its own components or tokens | Use them. They win. Take a move or a missing part from here and restyle it with their tokens. |
+| shadcn/ui or Tailwind | `node scripts/base.mjs --format shadcn --accent "#…" --theme both` writes its variables and one type scale. Keep its components. |
+| React and nothing else | Generate the kit, import `base.css`, turn the parts you use into components. `base.js` works on plain DOM. Change state first (`flushSync`), then call the move. |
+| Nothing yet, or one HTML file | Generate the kit and write markup with the classes below. |
+
+## 2. Choose the settings from the product
+
+```sh
+node scripts/base.mjs --out base --accent "#0f7b5f" --theme dark --tone neutral --radius soft --surface tonal --density regular
+node ../seenry-identity/scripts/identity.mjs fetch "Geist" --variable --out base/fonts     # the real font files
+```
+
+Answer each from the product, never by habit. Two unrelated products should not come out with the same row.
+
+| Setting | Decide by |
+| --- | --- |
+| `--mode` | `app` for a tool, `site` for a public page. A product shown inside a site keeps app sizes. |
+| `--theme` | Where it is used. A kitchen pass, a studio at night or a wall monitor is dark. Reading, paperwork and daylight are light. `both` when people switch. |
+| `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. |
+| `--tone` | `cool` for instruments, `warm` for hospitality and craft, `accent` when the brand owns its colour, otherwise `neutral`. |
+| `--radius` | `tight` for dense and technical, `soft` for most, `round` for consumer. |
+| `--surface` | `tonal` planes, `line` for records on white, `open` when a few numbers need air. |
+| `--density` | `compact` for all-day mouse work, `roomy` for occasional use. |
+| `--primary` | `ink` lets the content carry the colour. `accent` when the action is the brand. |
+
+One family, regular and medium. These were compared at 13, 16, 20 and 44px, and all load with the command above.
+
+| Voice | Family |
+| --- | --- |
+| Neutral, many figures, many languages | Inter |
+| Engineered | Geist, Mona Sans |
+| Compact, editorial | Instrument Sans, Switzer |
+| Warm, plain-spoken | Hanken Grotesk, Figtree |
+| Confident headlines | General Sans, Satoshi |
+| Soft, consumer | Open Runde |
+
+## 3. Frame
+
+```html
+<html lang="en" data-site="Covers"> <!-- head: fonts.css, base.css, then icons.js, marks.js, base.js, each with defer -->
+<div class="app">
+  <aside class="rail" id="rail" popover>
+    <div class="rail-head"><a class="brand" href="#/today"><span class="tile" style="--size:22px" data-mark="Covers"></span>Covers</a></div>
+    <label class="search"><svg class="icon"><use href="#i-search"/></svg><input type="search" placeholder="Search" aria-label="Search guests" data-key="/"><kbd>/</kbd></label>
+    <nav class="nav" aria-label="Main"><a class="nav-item" href="#/today"><svg class="icon"><use href="#i-calendar"/></svg>Today<span class="count">64</span></a></nav>
+    <div class="rail-foot">…account…</div>
+  </aside>
+  <main class="main">
+    <header class="bar"><button class="btn rail-toggle" data-icon data-kind="ghost" popovertarget="rail" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button><h1 class="heading">Friday service</h1><div class="row push">…actions…</div></header>
+    <section class="page" data-view="today">…</section> <!-- one per nav link: href="#/today" shows it -->
+  </main>
+</div>
+```
+
+Every link in the rail opens a real view with its own content. Leave out any you will not build. `data-frame="flush"` on `.app` removes the inset panel. On phones the rail becomes a drawer, or add `<nav class="dock">` for three to five destinations.
+
+A public page uses `.site-head > .shell`, `.display`, `.lead`, `.band` and `.site-foot`. Put the working product inside `<div class="frame" data-theme="dark"><div class="app">…</div></div>`: it scales to fit, stays usable, and takes its phone layout on phones. That beats any drawn mockup.
+
+## 4. Parts
+
+Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed in `icons.js`).
+
+| Need | Markup |
+| --- | --- |
+| Type | `.display .headline .title .heading .copy .meta`, `.muted .faint .strong .num .clip` |
+| Number | `<p class="figure">64<small>of 82 seats</small></p>` and `<span class="delta" data-tone="good" data-dir="up">12%</span>` |
+| Layout | `.stack .row .between .wrap .push`, `.grid` with `--min:220px` (`data-pair` keeps two across on phones), `.split` with `--aside:340px`, `.section-head` |
+| Surface | `.card` (`data-flush` for tables), `.inset` inside a card, `.facts` for label and value pairs, `.divide`, `.media` for a picture |
+| Loudest card | `data-invert` flips one card to the opposite theme. Use it once per screen, for the selected or most urgent thing. |
+| Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Wrap a label in `.wide` to drop it on phones. |
+| Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |
+| Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value`. |
+| Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label>Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>` |
+| Menu | `<button class="btn" popovertarget="more">` and `<div class="menu" id="more" popover role="menu">` with `.menu-item`, `<hr>` |
+| A button with a second question | `<div data-unfold><button class="btn">Tell a server</button><div class="unfolds" hidden><button data-value="leo">Leo</button>…</div></div>` sends `change` with `detail.value` |
+| Dialog, side panel | `<dialog class="dialog">` or `<dialog class="sheet">` with `.grab .sheet-head .sheet-body .sheet-foot`. Open with `data-open="id"`, close with `data-close`. A sheet rises from the bottom on phones. |
+| Status | `.chip` or `.dot` with `data-tone="good|warn|bad|info|accent"`, `.notice` |
+| Records | `<table class="table" data-stack>` with `data-num`, `data-hide="phone"`, `tr[data-open][tabindex=0]`, `aria-selected`; `.list` |
+| Who or what | `<div class="item"><span class="tile" data-person="Ada Osei"></span><div><strong>Ada Osei</strong><small>Party of 4</small></div></div>`, `.stackup` |
+| Quantity | `.meter > i[style="--v:78"]`, `data-split` for parts of a whole, `.ranks`, `.legend`, `.steps` |
+| Chart | `<div class="chart" aria-label="Covers per day" data-chart='{"kind":"area","labels":[…],"series":[{"name":"This week","values":[…]},{"name":"Last week","values":[…],"past":true}]}'></div>`; kinds `area`, `line`, `bars` |
+| Nothing there | `.empty` with a reason and the next action, `.skeleton` |
+
+`data-person` and `data-mark` draw a portrait or logo from a name, the same one every time. Use them for people and companies you invented for a demo. Real people keep their own photo or initials, real companies their own logo.
+
+## 5. Moves
+
+Change the real state first, then let the move explain it. All of them survive interruption and become a short fade under reduced motion.
+
+```js
+const held = kit.hold(card);                       // before the change removes it
+kit.reflow(shelf, () => card.remove());            // the neighbours close the gap
+kit.travel(held, seat, {spin: 1, ring: true});     // it flies to where it now lives
+kit.swap(label, 'Callum is seated');               // words change letter by letter
+kit.count(total, 65);                              // a number runs to its value
+kit.radiate(button, rows, (row, ms) => …);         // nearest first
+kit.chart(el, {series: next});                     // same chart, new data, it moves there
+kit.drag(board, {can, drop: (el, place, held) => …}); // data-drag, data-drop, pointer, touch and keyboard
+kit.toast('Moved to table 12', {action: 'Undo', run});
+```
+
+Which one to use, and when: [moments](moments.md).
+
+## 6. Put together
+
+- Page CSS holds layout and the custom piece. A new `font-size`, weight, radius, shadow or hex value there usually means a class was missed. Need another size? Pick another class.
+- Give each screen one loudest thing. The rest stays grey, with the accent in three to five small places and status colour only for status.
+- Fill it like a Tuesday: 8 to 14 rows, one long name, one missing value, one late, one done. Totals agree with the rows.
+- Mix widths. A row of small figures, one wide working area, one narrow column. Four equal cards twice in a row reads as a template.
+- Write the interface as if it had shipped. No "demo", "sample data" or "saved locally" labels. Say what is invented in your report to the person, not on the screen.
+- Show the parts working on the page you deliver: one item selected, one menu that opens, one change that lasts.
+
+Then build the piece this file cannot give you: the floor plan, the waveform, the route, the fitting. Draw it with these tokens so it belongs.
