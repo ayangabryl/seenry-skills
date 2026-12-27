@@ -94,6 +94,26 @@ try {
     }
     await view.close();
   }
+  // A phone app: one live screen in a wide window, the whole window on a phone. Messages and sheets stay clear of the tray.
+  const made = spawnSync(process.execPath, [join(suite, 'scripts/base.mjs'), '--out', join(dir, 'phone'), '--mode', 'phone', '--accent', '#ffe600', '--theme', 'light'], {encoding: 'utf8'}); assert.equal(made.status, 0, made.stderr);
+  writeFileSync(join(dir, 'phone/index.html'), `<!doctype html><html lang="en" data-theme="light"><meta name="viewport" content="width=device-width, viewport-fit=cover"><title>Bill</title><link rel="stylesheet" href="base.css"><body>
+    <div class="phone"><header class="bar"><h1 class="title">Cantina Lupo</h1></header>
+    <section class="page"><div class="segmented" role="group" aria-label="View"><button aria-pressed="true">Items</button><button aria-pressed="false" data-value="owes">Who owes</button><button aria-pressed="false">Tip</button></div>
+      <div class="list"><button>Tagliatelle</button><button>Carafe of red</button></div></section>
+    <footer class="tray"><strong>$84.20 left</strong><button class="btn" data-kind="primary" data-open="add">Add</button></footer></div>
+    <dialog class="sheet" id="add" aria-label="Add an item"><div class="grab"></div><div class="sheet-body"><label class="field">Item<input class="input"></label></div></dialog>
+    <script src="icons.js"></script><script src="marks.js"></script><script src="base.js"></script></body></html>`);
+  for (const [width, height] of [[1200, 940], [390, 844]]) {
+    const phone = await open(pathToFileURL(join(dir, 'phone/index.html')).href, {viewport: {width, height}}), at = `phone app at ${width}`;
+    const box = css => phone.locator(css).evaluate(n => { const r = n.getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom}; });
+    const stage = await box('.phone'); assert.equal(Math.round(stage.right - stage.left), width > 600 ? 402 : width, at);
+    await phone.evaluate(() => kit.toast('Added')); await settled(phone); assert.ok((await box('.toast')).bottom <= (await box('.tray')).top - 8, `${at}: a message covers the tray`);
+    const sent = await phone.evaluate(() => { const group = document.querySelector('.segmented'), sent = []; group.addEventListener('change', e => sent.push(e.detail.value)); kit.select(group, 'Tip'); kit.select(group, 'owes', {quiet: true}); try { kit.select(group, 'Nobody'); } catch (e) { sent.push(e.message); } return [...sent, group.querySelector('[aria-pressed=true]').textContent]; });
+    assert.deepEqual(sent, ['Tip', 'No choice "Nobody". Choices: Items, owes, Tip', 'Who owes'], at);
+    await phone.locator('[data-open=add]').click(); await settled(phone); const sheet = await box('dialog.sheet');
+    assert.ok(Math.abs(sheet.left - stage.left) <= 1 && Math.abs(sheet.right - stage.right) <= 1 && Math.abs(sheet.bottom - stage.bottom) <= 1, `${at}: the sheet leaves the phone`);
+    const audit = await phone.evaluate(collectSystemAudit, {base: 2}); assert.equal(audit.horizontalOverflow, false, at); assert.deepEqual(audit.scaleChecks.flatMap(c => c.merges), [], at); await phone.close();
+  }
   // The two whole pages: a price that follows the hand, and settings that save, say so and can be taken back.
   const example = name => open(pathToFileURL(resolve(suite, 'assets/examples', name)).href);
   const price = await example('pricing.html'), best = () => price.locator('[data-invert]').getAttribute('data-plan'), at = async covers => { await price.locator('#covers').fill(String(covers)); await settled(price); };

@@ -2,8 +2,8 @@
 // One vote per rendered pair per project. Reimports replace a previous choice.
 import {readFileSync,existsSync,mkdirSync,writeFileSync,renameSync} from 'node:fs';
 import {resolve,join} from 'node:path';
-import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {runDirectly} from './workdir.mjs';
 
 export const digest=buf=>createHash('sha256').update(buf).digest('hex');
 const names={'one-family':'the heading in the body face','no-rule':'the version without the top divider','natural':'normal heading tracking','weight-400':'the 400 headline','weight-500':'the 500 headline'};
@@ -71,7 +71,7 @@ export function guidance(dir,available){
   }
   return lines.slice(0,3);
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+if(runDirectly(import.meta.url)){
   const args=process.argv.slice(2);
   const flag=(k,d)=>args.includes(k)?args[args.indexOf(k)+1]:d;
   const dir=resolve(flag('--dir','.seenry')),folder=resolve(flag('--review',join(dir,'review')));

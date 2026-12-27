@@ -52,6 +52,24 @@ test('one type scale: eight sizes or fewer, two weights, and no typed size in th
   assert.doesNotMatch(body, /#[0-9a-f]{6}\b/i, 'parts take colour from tokens');
 });
 
+test('each mode brings one scale of its own, and a site carries the product sizes for what it frames', () => {
+  const read = (mode, options = {}) => tokensCss({mode, theme: 'dark', ...options}).css, px = (text, name) => Number(text.match(new RegExp(`--${name}: (\\d+)px`))?.[1]);
+  const phone = read('phone'), app = read('app'), site = read('site');
+  assert.deepEqual(['text-base', 'text-sm', 'text-xs', 'control-lg'].map(name => px(phone, name)), [17, 15, 13, 52]);
+  for (const density of CHOICES.density) { const held = read('phone', {density}); assert.ok(px(held, 'control-md') >= 44, density); assert.ok(px(held, 'inset') >= 16, density); }
+  for (const held of [phone, app]) assert.doesNotMatch(held, /\[data-scale/);
+  assert.match(site, /\.frame, \[data-scale="app"\] \{[^}]*--text-base: 14px/); assert.match(site, /\.phone, \[data-scale="phone"\] \{[^}]*--text-base: 17px/);
+});
+
+test('a bright brand colour keeps its fills, while thin marks and links stay readable', () => {
+  for (const accent of ['#ffe600', '#00ff66', '#c6f135']) {
+    const {css: text, notes, pairs} = tokensCss({accent, theme: 'light'}), of = name => text.match(new RegExp(`--color-${name}: (#[0-9a-f]{6})`))[1];
+    assert.equal(of('accent-solid'), accent); assert.ok(contrast(of('accent-mark'), of('bg')) >= 3); assert.ok(contrast(of('accent-text'), of('bg')) >= 4.5);
+    assert.ok(pairs.every(p => p.ok)); assert.match(notes.join(), new RegExp(`^${accent} is too close to the page`));
+  }
+  assert.deepEqual(tokensCss({accent: '#0f7b5f', theme: 'both'}).notes, []);
+});
+
 test('every variable a part reads is defined somewhere', () => {
   const defined = new Set([...css.matchAll(/--([\w-]+)\s*:/g), ...js.matchAll(/setProperty\('--([\w-]+)'/g), ...parts.matchAll(/--([\w-]+)\s*:/g)].map(m => m[1]));
   const read = [...css.matchAll(/var\(--([\w-]+)(\s*,)?/g), ...js.matchAll(/var\(--([\w-]+)(\s*,)?/g)];
@@ -85,6 +103,8 @@ test('the command writes a kit, keeps chosen icons and refuses to overwrite', ()
     assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
     assert.match(readFileSync(join(out, 'base.css'), 'utf8'), /--color-accent-solid: #0f7b5f;/);
     writeFileSync(join(out, 'base.css'), 'mine');
+    const held = run(['--out', join(dir, 'phone'), '--mode', 'phone', '--accent', '#ffe600', '--theme', 'light', '--font', 'Onest']);
+    assert.equal(held.status, 0, held.stderr); assert.match(held.stdout, /too close to the page/); assert.match(readFileSync(join(dir, 'phone/base.css'), 'utf8'), /"Onest Variable", "Onest"[\s\S]*--text-base: 17px|--text-base: 17px[\s\S]*"Onest Variable", "Onest"/);
     const again = run(['--out', out]);
     assert.equal(again.status, 2); assert.match(again.stderr, /already has/);
     assert.equal(readFileSync(join(out, 'base.css'), 'utf8'), 'mine');

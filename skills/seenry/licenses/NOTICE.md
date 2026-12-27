@@ -4,4 +4,4 @@ The [craft](../../seenry-craft/references/craft.md) and [components](../../seenr
 
 Their copyright and permission notices are retained in [jakub-LICENSE](jakub-LICENSE) and [emil-LICENSE](emil-LICENSE). Neither author endorses Seenry.
 
-The icon sprite in `assets/base/icons.js` holds 179 icons from Lucide 0.468.0 under the ISC licence, with portions from Feather under MIT. The notice is retained in [lucide-LICENSE](lucide-LICENSE) and at the top of the file; keep it there when you ship the sprite. Lucide does not endorse Seenry.
+The icon sprite in `assets/base/icons.js` holds 252 icons from Lucide 0.468.0 under the ISC licence, with portions from Feather under MIT. The notice is retained in [lucide-LICENSE](lucide-LICENSE) and at the top of the file; keep it there when you ship the sprite. Lucide does not endorse Seenry.

@@ -10,7 +10,8 @@
  *  kit.unfold(box)                      a button opens into its next step; data-unfold does it on click
  *  kit.drag(box, {item, target, drop})  pick up, carry and drop, by pointer, touch or keyboard
  *  kit.chart(el, {kind, labels, series}) a finished chart; call it again with new data and it moves there
- *  kit.toast('Archived', {action: 'Undo', run})
+ *  kit.toast('Archived', {action: 'Undo', run})  it sits above a tab bar or tray by itself
+ *  kit.select(control, 'week')          set a segmented control, tabs or picker from code
  *
  *  Change the real state first, then call a move to explain it. Every move can be interrupted, ends in plain DOM and
  *  becomes a short fade when the person prefers reduced motion. */
@@ -331,10 +332,17 @@
   document.addEventListener('keydown', e => { const el = e.target, c = el.chart; if (!c) return; const n = c.spec.labels.length, go = {ArrowRight: c.at === null ? 0 : Math.min(n - 1, c.at + 1), ArrowLeft: c.at === null ? n - 1 : Math.max(0, c.at - 1), Home: 0, End: n - 1}[e.key]; if (go !== undefined) { e.preventDefault(); show(el, go); } else if (e.key === 'Escape') rest(el); });
 
   let quiet;
+  /** How much of the bottom of the screen is taken by a tab bar, a total or a tray, in pixels. */
+  function clearance() {
+    const stage = one('.phone')?.getBoundingClientRect(), floor = Math.min(innerHeight, stage?.bottom ?? innerHeight), middle = stage ? stage.x + stage.width / 2 : innerWidth / 2; let top = floor;
+    for (const hit of document.elementsFromPoint(middle, floor - 4)) for (let n = hit; n && n !== document.body; n = n.parentElement) { if (!/fixed|sticky/.test(getComputedStyle(n).position) || n.matches('dialog, [popover]')) continue; const r = n.getBoundingClientRect(); if (r.height < innerHeight * 0.6) top = Math.min(top, r.top); }
+    return Math.max(0, innerHeight - top);
+  }
   function toast(message, {action, run, duration = 5000} = {}) {
     let el = one('body > .toast');
     if (!el) { el = document.createElement('div'); el.className = 'toast'; el.popover = 'manual'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span>'; el.addEventListener('pointerenter', () => clearTimeout(quiet)); el.addEventListener('pointerleave', () => hush(2500)); document.body.append(el); }
     if (el.matches(':popover-open')) el.hidePopover();
+    el.style.setProperty('--lift', clearance() + 'px');
     el.showPopover(); el.firstChild.textContent = message; one('button', el)?.remove();
     if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.size = 'sm'; b.textContent = action; b.onclick = () => { hush(0); run?.(); }; el.append(b); }
     el.offsetWidth; el.dataset.on = ''; hush(duration);
@@ -362,7 +370,7 @@
   const picker = box => ({button: one('button', box), list: one('.menu', box), label: one('[data-label]', box)});
   const choice = list => one('[role="option"][aria-selected="true"]', list) || one('[role="option"]', list);
   /** A picker is named after its field and says its value: aria-label="Room" becomes "Room: Main room". */
-  function speak(box) { const {button, label} = picker(box); if (!button) return; const field = button.dataset.field ??= button.getAttribute('aria-label') || ''; if (field) button.setAttribute('aria-label', `${field}: ${(label || button).textContent.trim()}`); }
+  function speak(box, text) { const {button, label} = picker(box); if (!button) return; const field = button.dataset.field ??= button.getAttribute('aria-label') || ''; if (field) button.setAttribute('aria-label', `${field}: ${text ?? (label || button).textContent.trim()}`); }
   function boxFor(row, list, button, label) {
     const z = zoom(list), rect = el => { const q = el.getBoundingClientRect(); return {x: q.x / z, y: q.y / z, width: q.width / z, height: q.height / z}; };
     const L = rect(list), r = rect(row), b = rect(button), pad = rect(label || button).x - b.x;
@@ -457,12 +465,24 @@
     group.dataset.ready = '';
     if (!animate) { el.offsetWidth; el.style.transition = ''; }
   }
-  function select(item) {
+  /** kit.select(button), or kit.select(control, 'week') for a segmented control, tabs or picker. It sends `change` when the
+   *  choice changed. Pass {quiet: true} when your own state already knows, as in Undo. */
+  function select(item, value, {quiet = false} = {}) {
+    if (value !== undefined) {
+      const of = n => n.dataset.value ?? (n.value || (one('[data-text]', n) || n).textContent.trim()), rows = all(item.matches('[data-pick]') ? '[role="option"]' : ':scope > button, :scope > [role="tab"]', item), next = rows.find(n => of(n) === String(value));
+      if (!next) throw new Error(`No choice "${value}". Choices: ${rows.map(of).join(', ')}`);
+      if (!item.matches('[data-pick]')) return select(next, undefined, {quiet});
+      const {label} = picker(item), text = (one('[data-text]', next) || next).textContent.trim(), moved = next.getAttribute('aria-selected') !== 'true';
+      for (const o of rows) o.setAttribute('aria-selected', String(o === next));
+      if (label && label.textContent.trim() !== text) swap(label, text); speak(item, text);
+      if (moved && !quiet) item.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {value: of(next), label: text}}));
+      return;
+    }
     const group = item.parentElement, attr = item.getAttribute('role') === 'tab' ? 'aria-selected' : item.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed', was = chosen(group);
     if (was === item && attr !== 'aria-pressed') return;
     for (const n of group.children) if (n.matches('button, [role="tab"]')) { n.setAttribute(attr, String(n === item)); if (attr === 'aria-selected') { n.tabIndex = n === item ? 0 : -1; const panel = document.getElementById(n.getAttribute('aria-controls')); if (panel) panel.hidden = n !== item; } }
     thumb(group);
-    if (was !== item) group.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {value: item.dataset.value ?? item.value ?? item.textContent.trim()}}));
+    if (was !== item && !quiet) group.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {value: item.dataset.value ?? (item.value || item.textContent.trim())}}));
   }
   document.addEventListener('change', e => { const g = e.target.closest?.('.segmented'); if (g && e.target.matches('input')) thumb(g); });
 
