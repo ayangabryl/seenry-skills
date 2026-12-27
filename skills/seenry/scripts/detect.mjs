@@ -10,7 +10,7 @@
  *  - 1px zero-shadow architectural hairline grids
  *  - Deliberate Swiss 1.0× monoscale (data-seenry-monoscale) */
 import {existsSync, readFileSync, readdirSync, statSync, realpathSync} from 'node:fs';
-import {resolve, join, extname, relative} from 'node:path';
+import {resolve, join, dirname, extname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {withoutKit, withoutPayloads} from './kit_lines.mjs';
 
@@ -1204,11 +1204,24 @@ function collectFiles(targets) {
   return [...new Set(files)];
 }
 
+/** One file on its own still answers to the stylesheets beside it. */
+function handledNearby(targets) {
+  for (const t of targets) {
+    const path = resolve(t); if (!existsSync(path) || !statSync(path).isFile()) continue;
+    const here = dirname(path), folders = [here, ...readdirSync(here, {withFileTypes: true}).filter(d => d.isDirectory() && !/^\.|^node_modules$/.test(d.name)).slice(0, 40).map(d => join(here, d.name))];
+    for (const dir of folders) for (const name of readdirSync(dir)) {
+      if (!name.endsWith('.css')) continue;
+      try { if (/prefers-reduced-motion/.test(readFileSync(join(dir, name), 'utf8'))) return true; } catch {}
+    }
+  }
+  return false;
+}
+
 export function detectPaths(targets, opts = {}) {
   const t0 = Date.now();
   const files = collectFiles(targets.length ? targets : ['.']);
   const loaded = [];
-  let projectHasReducedMotion = Boolean(opts.projectHasReducedMotion);
+  let projectHasReducedMotion = Boolean(opts.projectHasReducedMotion) || handledNearby(targets);
   for (const file of files) {
     try {
       const content = readFileSync(file, 'utf8');

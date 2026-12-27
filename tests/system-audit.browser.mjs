@@ -75,5 +75,15 @@ try {
   await page.addStyleTag({content:'i{font-size:14px}.odd{border-radius:8px}.tall{height:32px}'});
   const steady=await page.evaluate(collectSystemAudit,{base:2});
   assert.deepEqual(steady.scaleChecks,[]);assert.deepEqual(steady.unevenControls,[]);
+  // A product shown inside a page keeps its own sizes: each is read against itself, and drift inside it is still named.
+  await page.setContent(`<style>body{margin:0;font:16px/24px Arial}h1{font-size:64px;line-height:72px}.frame{font-size:13px;line-height:20px}.frame b{font-size:14px}.frame i{font-size:14.5px}</style>
+    <h1>Name</h1><p>One</p><p>Two</p><div class="frame"><span>Row</span><span>Row</span><b>Head</b><b>Head</b><i>Odd</i></div>`);
+  const shown=await page.evaluate(collectSystemAudit,{base:2});
+  assert.deepEqual(shown.scaleChecks.map(c=>[c.kind,c.values,c.merges.map(m=>[m.from,m.into])]),[['text sizes in the product',[13,14,14.5],[[14.5,14]]]]);
+  // Each corner answers to the corner around it: a header flush with the top shares its two, a footer its own.
+  await page.setContent(`<style>body{margin:0}.p{position:relative;width:300px;height:200px;margin:20px;border-radius:20px;background:#eee}.p div{position:absolute;left:0;right:0;height:60px;background:#ccc}
+    .top{top:0;border-radius:20px 20px 0 0}.foot{bottom:0;border-radius:4px 4px 20px 20px}.bad .foot{border-radius:4px 4px 8px 8px}</style>
+    <div class="p"><div class="top"></div><div class="foot"></div></div><div class="p bad"><div class="top"></div><div class="foot"></div></div>`);
+  assert.deepEqual((await page.evaluate(collectSystemAudit,{base:2})).nestedRadius.map(n=>[n.parent,n.child,n.childRadius,n.expected]),[['div.p.bad','div.foot',8,20]]);
   console.log('system audit: ok');
 } finally { await browser.close(); }

@@ -61,7 +61,7 @@ function checkNames(root) {
     let visible = '';
     while (walker.nextNode()) {
       const node = walker.currentNode, parent = node.parentElement;
-      if (!node.data.trim() || parent.closest('svg,script,style')) continue;
+      if (!node.data.trim() || parent.closest('svg,script,style,[aria-hidden=true]')) continue;
       if (parent.checkVisibility && !parent.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
       const box = parent.getBoundingClientRect();
       if (box.width <= 2 && box.height <= 2 && getComputedStyle(parent).display !== 'contents') continue;
@@ -126,14 +126,15 @@ try {
     // Keep the ordinary capture intact. A font request can fail on file: even
     // when its HTTP preview looks correct, particularly with cross-origin preloads.
     const layout = await page.evaluate(measureLargeText);
-    const labelChecks = {before: await page.evaluate(checkNames, options.root)};
+    const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
     const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks};
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
       // same document so the records pictured match the ones just measured.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       entry.crops = {before: await capture(page, width, 'before', before)};
-      if (activate.length) {
+      if (activate.length && !(await page.locator(activate[0]).first().isVisible())) skipped = `${activate[0].slice(4)} is hidden at this width, so it was not pressed.`;
+      else if (activate.length) {
         await page.locator(activate[0]).click({timeout: 5000});
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
@@ -144,7 +145,7 @@ try {
     const t = system.totals, seen = new Map(), faults = [], scale = [], close = [];
     const put = (list, text) => { if (seen.has(text)) { seen.set(text, seen.get(text) + 1); return; } seen.set(text, 1); problems++; list.push(text); };
     const fault = text => put(faults, text), drift = text => put(scale, text), look = text => put(close, text);
-    const unchecked = [], notes = [];
+    const unchecked = skipped ? [skipped] : [], notes = [];
     for (const [state, controls] of Object.entries(labelChecks)) {
       if (!controls) unchecked.push(`Label check (${state}) could not find the audit root.`);
       else for (const control of controls) fault(`label      ${control} (${state}): check that the accessible name includes the visible words in order`);
@@ -168,7 +169,7 @@ try {
       const roles = steps.slice(0, 8).map(s => `${s.value} (${s.examples[0]})`);
       drift(`type       ${family}: ${roles.join(', ')}. Compare roles and merge weights serving the same job.`);
     }
-    const typeIsOff = system.weightChecks.length > 0 || system.scaleChecks.some(c => c.kind === 'text sizes');
+    const typeIsOff = system.weightChecks.length > 0 || system.scaleChecks.some(c => c.kind.startsWith('text sizes'));
     for (const o of system.offGrid.slice(0, 12)) look(`off-grid   ${o.element} ${o.property} ${o.value}`);
     for (const n of system.nestedRadius) look(`radius     ${n.child} r${n.childRadius} inside ${n.parent} r${n.parentRadius} (inset ${n.inset}) → r${n.expected}`);
     for (const c of system.perComponent) {

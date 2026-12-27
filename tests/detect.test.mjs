@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -49,6 +49,16 @@ test('detect.mjs catches Tier 1 & Tier 2 AI slop, scam VSL copy, and decorative 
   ]) {
     assert.ok(out.codes.includes(code), `missing ${code} in ${JSON.stringify(out.codes)}`);
   }
+});
+
+test('one file is read with the stylesheets beside it, so its still state counts', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-detect-near-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const file = join(dir, 'index.html'), codes = () => JSON.parse(spawnSync(process.execPath, [script, file, '--json'], {encoding: 'utf8'}).stdout).findings.filter(f => /motion/i.test(f.code + f.message)).map(f => f.code);
+  writeFileSync(file, '<!doctype html><html lang="en"><head><title>Board</title><link rel="stylesheet" href="base/base.css"><style>.card { transition: transform 200ms ease; } @keyframes rise { from { transform: translateY(8px); } } .in { animation: rise 200ms; }</style></head><body><h1>On the stands</h1></body></html>');
+  const alone = codes(); assert.ok(alone.length, 'a page with no still state is reported');
+  mkdirSync(join(dir, 'base')); writeFileSync(join(dir, 'base/base.css'), '@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }');
+  assert.deepEqual(codes(), []);
 });
 
 test('detect.mjs protects authentic studio idioms (11px tabular mono indices, >80px mastheads, 1px hairline ledgers, rich ecommerce)', (t) => {

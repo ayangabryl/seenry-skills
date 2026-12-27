@@ -36,6 +36,12 @@ try {
   const changed = run(...valid, '--activate', '#line', '--after', '#total.active');
   assert.equal(changed.status, 0, changed.stderr);
   assert.equal(JSON.parse(readFileSync(report)).widths[320].crops.after[0].selector, '#total.active');
+  // A control that only exists at another width is reported, not fatal. Text hidden from assistive tech is not part of a name.
+  const narrow = join(work, 'narrow.html');
+  writeFileSync(narrow, '<!DOCTYPE html><style>@media (max-width: 400px) { #wide { display: none } }</style><button id="wide">Panel</button><button aria-label="Ada, host"><span aria-hidden="true">AO</span> Ada, host</button>');
+  const hidden = run(narrow, '--widths', '320', '--shots', work, '--json', report, '--crop', 'button[aria-label]', '--activate', '#wide');
+  assert.equal(hidden.status, 0, hidden.stderr); assert.match(hidden.stdout, /#wide is hidden at this width/);
+  assert.deepEqual(JSON.parse(readFileSync(report)).widths[320].labelChecks.before, []);
   assert.match(run('https://example.invalid', '--shots', work, '--activate', 'button', '--after', '.result').stderr, /local HTML file/);
   assert.match(run(file, '--crop', 'button').stderr, /--shots DIR/);
   assert.match(run(...valid, '--after', 'button').stderr, /--activate CSS/);
