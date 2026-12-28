@@ -233,14 +233,14 @@ test('detect.mjs emits warn-only (exit 0) brand-landing checks strictly on iconi
   const file = join(dir, 'index.html');
   writeFileSync(file, boutiqueHtml);
 
-  // On iconic landing archetype -> BOTH warnings fire, exit code stays 0!
+  // On iconic landing archetype -> warn about missing media alone, exit code stays 0!
   const landingRun = spawnSync(process.execPath, [detectScript, file, '--archetype', 'landing', '--json'], {encoding: 'utf8'});
   assert.equal(landingRun.status, 0, `warn-only iconic checks must exit 0, got ${landingRun.status}: ${landingRun.stdout}`);
   const landingJson = JSON.parse(landingRun.stdout);
   assert.equal(landingJson.blockers, 0);
   assert.ok(landingJson.codes.includes('ICONIC_ZERO_PHOTO_PLACEHOLDER'), JSON.stringify(landingJson.codes));
-  assert.ok(landingJson.codes.includes('ICONIC_SCALE_TENSION'), JSON.stringify(landingJson.codes));
-  for (const code of ['ICONIC_ZERO_PHOTO_PLACEHOLDER', 'ICONIC_SCALE_TENSION']) {
+  assert.ok(!landingJson.codes.includes('ICONIC_SCALE_TENSION'), JSON.stringify(landingJson.codes));
+  for (const code of ['ICONIC_ZERO_PHOTO_PLACEHOLDER']) {
     const f = landingJson.findings.find((x) => x.code === code);
     assert.equal(f.severity, 'warn');
   }

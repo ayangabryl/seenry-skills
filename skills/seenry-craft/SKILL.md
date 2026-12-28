@@ -4,7 +4,7 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.6.0"
+  version: "10.7.0"
 ---
 
 # Seenry Craft
@@ -67,7 +67,7 @@ Reuse project type tokens. For new work, start with a regular weight for reading
 A card of radius 16 with 8px padding holds a child of radius 8. The same radius on a parent and its inset child looks swollen. Past 24px of padding, treat them as separate surfaces.
 
 - A control's radius is at most a quarter of its height, or a full pill. 40px tall takes 8–10px.
-- A button beside an input shares its radius and height.
+- A button beside an input shares its radius and height. Compare the painted area with the label and nearby work. Start at content width with padding. Reserve a broad fill for a step that benefits from reach or emphasis. Keep the whole target focusable.
 - An edge that touches its container is square on that side.
 
 ## Shadows for elevation, whisper hairlines for structure

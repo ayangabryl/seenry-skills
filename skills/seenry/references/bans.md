@@ -80,7 +80,7 @@ Landing, shop, studio, pricing and sales pages. Everything above applies too.
 ### The first screen
 
 - **`TIER3_ANNOUNCEMENT_PILL`**: rounded pill or pulsing-dot badge above the headline, even inside a link. Let the headline open the page. A real announcement can be a plain link.
-- **`TIMID_DISPLAY_TENSION`**: a desktop headline under `56px` or `< 3.4×` the reading size. Commit to the size, or set the whole page in one small size on purpose.
+- **`TIMID_DISPLAY_TENSION`**. Check that readers can find the title. Give the work room before increasing the type.
 - **`FIRST_SCREEN_WORD_BLOAT`**: more than 55 marketing words above the fold, 110 with the product's own words, or a headline over 14.
 - **`HERO_ELEMENT_CLUTTER`**: more than three unrelated widgets in the first screen. Stage one thing.
 - **`HERO_TEMPLATE_CLICHE`**: a full-bleed stock photo with white text at the bottom left, whatever the subject.

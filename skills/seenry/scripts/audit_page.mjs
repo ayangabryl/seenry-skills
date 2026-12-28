@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
- *  node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
+ *  node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
  *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright <folder or index.mjs>] [--strict]
  *
  *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright: from the project, a
@@ -14,6 +14,7 @@ import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadPlaywright, openBrowser} from './browser.mjs';
+import {measureDecisions, decisionChecks} from './decision-check.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
@@ -21,9 +22,9 @@ import {collectOpticalAudit} from './optical_audit.mjs';
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--strict', '--all'].includes(args[i - 1])));
-if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
+if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
-const widths = flag('widths', '1440,390,320').split(',').map(Number).filter(Boolean);
+const widths = flag('widths', '1440,1280,390,320').split(',').map(Number).filter(Boolean);
 
 const shots = flag('shots');
 const selectors = name => args.flatMap((arg, i) => {
@@ -98,7 +99,7 @@ const report = {url, engine, widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
-    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : 900}, deviceScaleFactor: 2, offline: !!activate.length});
+    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : width === 1280 ? 720 : 900}, deviceScaleFactor: 2, offline: !!activate.length});
     await page.goto(url, {waitUntil: 'networkidle'});
     const missingFonts = await page.evaluate(async () => {
       if (!document.fonts) return null;
@@ -111,7 +112,9 @@ try {
     if (shots) await page.screenshot({path: join(shots, `page-${width}.png`), fullPage: true});
     // Keep the ordinary capture intact. A font request can fail on file: even
     // when its HTTP preview looks correct, particularly with cross-origin preloads.
+    const decisions = await page.evaluate(measureDecisions);
     const layout = await page.evaluate(measureLargeText);
+    if (layout) Object.assign(layout, decisions);
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
     const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks};
     if (before.length || activate.length) {
@@ -175,6 +178,9 @@ try {
     for (const f of optical.iconText) look(`optical    icon beside "${f.control}": ${f.fix}`);
     for (const f of optical.controlText) look(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);
     for (const f of optical.sideBearing) look(`optical    "${f.text}": ${f.fix}`);
+    // A generous submit button or a poster can be right. Keep these out of --strict.
+    const questions = Object.entries(decisionChecks).filter(([key]) => decisions[key]).map(([key, tip]) => tip + ' (' + decisions[key] + ')');
+    entry.questions = questions;
     entry.findings = {faults, scale, close};
     const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;
     const lines = [`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
@@ -183,7 +189,8 @@ try {
     if (scale.length) lines.push(' One scale', ...scale.map(times));
     if (close.length) lines.push(' Look closely', ...close.slice(0, shown).map(times), ...(close.length > shown ? [`  … ${close.length - shown} more with --all or in the JSON report`] : []));
     if (args.includes('--all')) for (const text of notes) lines.push('  ' + text);
-    if (!faults.length && !scale.length && !close.length) lines.push('  Nothing to fix.');
+    if (questions.length) lines.push(' Compare', ...questions.map(s => '  ' + s));
+    if (!questions.length && !faults.length && !scale.length && !close.length) lines.push('  Nothing to fix.');
     console.log(lines.join('\n'));
   }
 } finally { await browser.close(); }

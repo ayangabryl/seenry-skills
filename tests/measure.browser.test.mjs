@@ -10,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {collectStudioTelemetry, measureUrl, loadPlaywright, outcomeStatus, probeKeyboard} from '../skills/seenry/scripts/measure.mjs';
+import {measureDecisions} from '../skills/seenry/scripts/decision-check.mjs';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
 let playwright = process.env.SEENRY_PLAYWRIGHT;
@@ -241,12 +242,12 @@ test('measure.mjs computes real WCAG contrast, keyboard reachability, hierarchy,
   const dir = mkdtempSync(join(tmpdir(), 'seenry-measure-'));
   try {
     await withServer({'/slop': SLOP_HTML, '/studio': STUDIO_HTML}, async (base) => {
-      // 1. Slop fixture MUST report real non-null contrastFailures, keyboard fail, unclear hierarchy, and all slop telemetry
+      // 1. Slop fixture MUST report real non-null contrastFailures, keyboard fail, distinct title, and all slop telemetry
       const [slop] = await measureUrl({url: `${base}/slop`, widths: [1440], themes: ['light'], dir, browser, screenshots: false});
       assert.equal(typeof slop.contrastFailures, 'number');
       assert.ok(slop.contrastFailures >= 2, `expected >= 2 contrast failures (light gray + composited translucent), got ${slop.contrastFailures}`);
       assert.equal(slop.keyboard, 'fail', 'inert .btn without native link/button must fail keyboard');
-      assert.equal(slop.hierarchy, 'unclear', '32px H1 / 16px body (2.0x) without monoscale must be unclear');
+      assert.equal(slop.hierarchy, 'clear', 'a compact 32px title can lead 16px text despite unrelated faults');
       assert.equal(slop.typography.h1Size, 32);
       assert.equal(slop.typography.displayToBodyRatio, 2);
       assert.equal(slop.typography.isMonoscale, false);
@@ -900,6 +901,17 @@ test('a programme or labelled editable specimen can lead without inflating the p
     };
     const work = '<article><h2>River crossing</h2><button>Choose</button></article>';
     const edit = '<div role="textbox" contenteditable="plaintext-only" aria-label="Your sample">Pomelo</div>';
+    await page.setContent(`<main>
+      <div style="border-top:1px solid"><div><h1>New issue</h1></div></div>
+      <div style="border-block:1px solid"><button>Set</button><button>Reset</button></div>
+      <div style="border-bottom:1px solid"><input></div>
+      <div role="row" style="border-top:1px solid"><button>Edit</button><button>Undo</button></div>
+    </main>`);
+    assert.equal((await page.evaluate(collectStudioTelemetry)).surfaces.sectionRuleCount, 3);
+    const short = '<article><h2 style="font-size:64px;width:222px">Low tide</h2></article>';
+    assert.equal((await inspect(short + short)).hierarchy, 'clear');
+    const tiny = short.replace('222px', '75px');
+    assert.equal((await inspect(tiny + tiny)).hierarchy, 'unclear');
     for (const body of [work + work, edit]) {
       const result = await inspect(body);
       assert.equal(result.hierarchy, 'clear');
@@ -936,5 +948,30 @@ test('brand evidence distinguishes the product name, a one-path mark, navigation
     const single = await examine('<svg data-wordmark width="90" height="24"><path d="M0 0h90v24H0z"/></svg>');
     assert.equal(single.hasSvgLogoMark, true);
     assert.equal(single.demoMarkCount, 0);
+  } finally { await browser.close(); }
+});
+
+test('compare crowded choices, painted controls and charts without penalising a specimen, hit box or labelled graph', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const browser = await (mod.chromium || mod.default.chromium).launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    const page = await browser.newPage({viewport:{width:1280,height:720}});
+    await page.setContent(`<main><h1 style="font:80px/1 sans-serif;margin:0">Choose<br>one</h1><div style="height:580px"></div>
+      <form><button aria-pressed="false" style="font-size:16px;width:340px;height:56px;background:navy">Save</button></form>
+      <section style="border-bottom:1px solid">From</section><section style="border-top:1px solid">To</section>
+      <figure><svg data-chart width="360" height="160"><path d="M0 80L200 5"/></svg></figure>
+      <button hidden style="width:340px;height:60px">Invisible</button>
+      <svg role="img" width="300" height="200"></svg></main>`);
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:1,broadActionCount:1,pairedRuleCount:1,unlabelledChartCount:1});
+    await page.setViewportSize({width:1280,height:960});
+    assert.equal((await page.evaluate(measureDecisions)).displacedChoiceCount, 0);
+    await page.setViewportSize({width:1280,height:720});
+    await page.evaluate(() => {
+      document.querySelector('section').style.border = '1px solid';
+      document.querySelector('button').style.background = 'transparent';
+      document.querySelector('h1').setAttribute('data-seenry-hero-visual','');
+      document.querySelector('figure').insertAdjacentHTML('beforeend','<figcaption>From 8 to 10 cents per kWh</figcaption>');
+    });
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,unlabelledChartCount:0});
   } finally { await browser.close(); }
 });

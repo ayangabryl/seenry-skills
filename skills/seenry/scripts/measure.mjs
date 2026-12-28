@@ -13,6 +13,7 @@ import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
+import {measureDecisions} from './decision-check.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {measureScrollbar} from './scrollbar.mjs';
 import {measurePhotoText, validatePhotoText} from './photo-text.mjs';
@@ -552,7 +553,7 @@ export function collectStudioTelemetry(opts = {}) {
   const isMonoscale = explicitMonoscale || inferredMonoscale;
 
   // Hierarchy check ("clear" vs "unclear") — calibrated to archetype so dense dashboards never false-positive
-  const minRatioForWidth = appSurface ? 1.35 : (docArchetype === 'docs' || docArchetype === 'mobile-app' ? 1.6 : (vw < 768 ? 1.75 : 2.2));
+  const minRatioForWidth = appSurface ? 1.35 : 1.6;
   const h2 = [...document.querySelectorAll('h2')].find(isVis);
   const h2Size = h2 ? parseFloat(getComputedStyle(h2).fontSize) || 0 : 0;
   const dashboardMarketingHero = appSurface && h1Size > 48;
@@ -561,10 +562,10 @@ export function collectStudioTelemetry(opts = {}) {
   // in the opening, never an arbitrary large heading later down the page.
   let contentDisplaySize = 0;
   if (h1?.matches('h1') && mainWorkspace && !appSurface && ['','landing','marketing','ecommerce','studio'].includes(docArchetype)) {
-    const openingSize = el => {
+    const openingSize = (el, minWidth = vw * .2) => {
       if (!isVis(el) || !el.textContent.trim() || el.closest('nav,footer,aside,dialog,[hidden]')) return 0;
       const r = el.getBoundingClientRect();
-      if (r.top < 0 || r.top >= vh * .8 || r.left >= vw || r.right <= 0 || r.width < vw * .2) return 0;
+      if (r.top < 0 || r.top >= vh * .8 || r.left >= vw || r.right <= 0 || r.width < minWidth) return 0;
       return parseFloat(getComputedStyle(el).fontSize) || 0;
     };
     if (topHeader?.contains(h1) && h2 && mainWorkspace.contains(h2)) {
@@ -574,7 +575,9 @@ export function collectStudioTelemetry(opts = {}) {
         const title = sibling.querySelector('h2');
         return title && isVis(title) && title.textContent.trim() && parseFloat(getComputedStyle(title).fontSize) === h2Size;
       });
-      if (repeated) contentDisplaySize = openingSize(h2);
+      // A short film name can be prominent in a narrow text column on a
+      // wide image. Keep the width guard for tiny labels and lone headings.
+      if (repeated) contentDisplaySize = openingSize(h2, Math.min(vw * .2, 3 * h2Size));
     }
     for (const el of mainWorkspace.querySelectorAll('[contenteditable][role="textbox"]')) {
       if (el.isContentEditable && el.matches('[aria-label],[aria-labelledby]') && !el.closest('form')) {
@@ -828,6 +831,9 @@ export function collectStudioTelemetry(opts = {}) {
   const structuredRows = 'table,[role=table],[role=grid],[role=row],[role=listbox],[role=menu],[data-seenry-ledger],[data-seenry-grid],[data-hairline-grid]';
   const sectionSelector = [
     'main,header,footer,article,section,aside,details,dl,fieldset,[role=region],.section,.divider',
+    // A page band can contain a nested heading or a group of controls.
+    // Ignore the edges of individual fields, selected rows and buttons.
+    ':is(main,[role=main],article) > div:not([role],[aria-selected],[aria-pressed]):has(:is(h1,h2,h3), > button ~ button)',
     'div:has(> :is(h1,h2,h3,[role=heading],button[aria-expanded][aria-controls]))',
   ].join(',');
   const isTextRule = (s, width, height) => {
@@ -1083,7 +1089,8 @@ export function collectStudioTelemetry(opts = {}) {
   const heavyBoldElementRatio = totalWeightText ? +(heavyBoldText / totalWeightText).toFixed(4) : 0;
   const pctWeightLe500 = totalWeightText ? +(weightLe500Text / totalWeightText).toFixed(4) : 1;
   const pctAtOrBelow500 = pctWeightLe500;
-  const timidScale = contentLeads ? contentDisplaySize < 56 || contentDisplaySize / bodySize < 3.4 : h1Size < 56 || displayToBodyRatio < 3.4;
+  // A pixel size alone says nothing about prominence.
+  const timidScale = !hierarchyClear && displayToBodyRatio < 1.25;
   const timidDisplayTension = !appSurface && docArchetype !== 'docs' && docArchetype !== 'mobile-app' && !isMonoscale && vw >= 1024 && h1Size > 0 && timidScale;
   const structuralRadiiValues = distinctRadii.filter((rad) => rad > 0 && rad < 500);
   const structuralRadiiCount = structuralRadiiValues.length;
@@ -4234,7 +4241,7 @@ export async function measureUrl({
     for (const theme of themes) {
       const darkScheme = theme === 'dark';
       for (const width of widths) {
-        const height = width < 768 ? 844 : width <= 1024 ? 768 : 900;
+        const height = width < 768 ? 844 : width <= 1024 ? 768 : width === 1280 ? 720 : 900;
         const options = {viewport:{width,height}, colorScheme:darkScheme ? 'dark' : 'light', reducedMotion:'reduce'};
         const context = await browser.newContext(options);
         const page = await context.newPage();
@@ -4248,6 +4255,7 @@ export async function measureUrl({
         const renderedUrl = page.url();
 
         const raw = await page.evaluate(collectStudioTelemetry, {darkScheme, app, archetype, lineage});
+        Object.assign(raw.layout, await page.evaluate(measureDecisions));
         if (outcomes.photoText) Object.assign(raw.color, await measurePhotoText(page,outcomes.photoText));
         const kb = await probeKeyboard(page);
         const {_diagnostics, ...data} = raw;

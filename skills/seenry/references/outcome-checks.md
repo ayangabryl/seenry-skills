@@ -93,6 +93,17 @@ Inspect `copy.glyphIconCount` for controls that use a typed symbol or emoji as a
 
 On widths up to 480px, the local measurement also doubles the computed root font size and restores it. `layout.enlargedOverflowPx` counts additional horizontal document overflow. `layout.enlargedClippedCount` counts newly clipped controls and labels with hidden overflow. `layout.enlargedSplitCount` samples for elements that start breaking Latin words across lines. Check the screenshot for intentional breaks and give the text more space before shrinking it. Include observed counts in `design_review`. Check for intentional truncation and test the affected state with device text settings too. Root-relative sizes respond to this test. Fixed pixel text and some custom controls need separate inspection.
 
+## Second pass
+
+Before delivery, compare the full scroll and the first screen on a phone and a short laptop (1280×720). Use the same content, then try the longest label and a changed selection. What can the person decide at a glance? Point to the answer and what they can do next. For a targeted edit, limit the check to the requested change.
+
+1. Set reading text and dense labels at actual size first. Compare a quieter heading and less space above the work. Which version shows useful options together? Preserve a large specimen, artwork or editorial title when it carries meaning. Check later headings, paragraphs, captions, prices and footer at the same zoom.
+2. Try a label-width button with padding, or a plain secondary action. A quiet fill can sit inside a generous focusable hit area. Keep a full-width next step where it helps reach or alignment. Check touch, keyboard focus, disabled and pending states. Never shrink the target just to lighten the paint.
+3. Hide the rules together. Restore a boundary only where adjacent groups become ambiguous or a reader loses a row. Preserve selection, focus and input affordances.
+4. Cover each graph. Say which choice changes when it returns. If the job is lookup, a direct answer or ordered list may finish it. If shape, timing or uncertainty matters, show the conclusion outside the graph, name units, range and baseline, and make exact values available without hover. Check the arithmetic on a changed input. A total climb and the sharpest short climb can rank the same walks differently.
+
+Run `node scripts/audit_page.mjs <file> --widths 1440,1280,390,320`. The layout observations count a tall title before offscreen choices, large fills around short labels and marked charts without visible values or captions. They cannot tell whether the content is useful. Compare the changed render, keep the better version and report a concrete difference.
+
 ## Type and separators
 
 Compare the same role across the page, menu and dialog. Inspect the narrowest layout too. Start with the project's own tokens. Where the design is new, try regular text and one emphasis weight. If labels use 540, 545 and 575 for the same job, pick one. A variable font's available range says nothing about how many weights the reader actually sees.
@@ -107,6 +118,10 @@ Include these measurements from each render in `design_review`. They prompt a vi
 | `typography.distinctWeightsCount` and `typography.weightsUsed` (first 16 values) | Computed CSS on visible text and populated controls. Compare the loaded face and any weight-axis override. Use `audit_page.mjs` to locate the elements. |
 | `copy.subtitleDashCount` | Check short supporting lines near headings. Rewrite generated subtitles as direct sentences. Preserve exact customer copy, quotations, translations and time ranges. |
 | `surfaces.textRuleCount` | Inspect short lines drawn next to labels, including generated CSS content and empty spans. Remove ornamental strokes. Inspect SVG artwork separately. |
+| `layout.displacedChoiceCount` | Compare the first usable choice and heading at the same height. A large title alone is no finding. |
+| `layout.broadActionCount` | Compare the short label with its visible fill. Preserve touch targets when trying less paint. |
+| `layout.pairedRuleCount` | Two adjacent sections have lines on both sides of one gap. Try removing them together. |
+| `layout.unlabelledChartCount` | Inspect marked plots and figures. Check the answer, units and range even when a caption is present. |
 | `surfaces.sectionRuleCount` | Hide separators at the section level. If spacing already groups the content, leave them out. Preserve useful table structure, selection, focus, progress and field boundaries. |
 
 These are samples of the rendered DOM. Check any additional states, images, canvases and embedded content directly. A missing count is unknown. Recheck after changes.

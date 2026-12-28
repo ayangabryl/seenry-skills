@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.7.0
+
+- Review the whole page a second time. Compare what fits on a phone and a short laptop. Keep type large when it carries the work and reduce competing controls and dividers while preserving touch targets.
+- Ask which choice a chart changes. Show the answer in words and verify the numbers. Use a direct value or list for simple lookups.
+- Flag a tall title before offscreen choices, a large fill around a short label, adjacent section rules and a chart without visible values or a caption for inspection. These observations are advisory. A CSS headline size alone no longer fails a review.
+
 ## 10.6.0
 
 - Start route guides, photo proofing, type specimens and cinema listings with the work someone came to do. Give each a phone layout and an interaction to verify.
