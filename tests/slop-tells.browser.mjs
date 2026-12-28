@@ -64,6 +64,9 @@ function runBoard(html, extraArgs = []) {
   body { margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5; background: #ffffff; color: #111827; }
   .hero { background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%); color: #ffffff; padding: 80px 48px; text-align: center; }
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); font-size: 13px; }
+  /* Keep the 32px heading on phones as a clear hierarchy control.
+     On desktop the heading barely exceeds body text and trails the 28px section title. */
+  @media (min-width: 1000px) { .hero h1 { font-size: 20px; } }
   h1 { font-size: 32px; line-height: 1.35; letter-spacing: 0em; font-weight: 600; margin: 12px auto 16px; max-width: 640px; }
   .cta { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 10px; background: #2563eb; color: #ffffff; text-decoration: none; font-size: 16px; }
   .section { padding: 72px 48px; max-width: 1200px; margin: 0 auto; text-align: center; }
@@ -94,6 +97,11 @@ function runBoard(html, extraArgs = []) {
 </html>`, ['--strict', '--widths', '1440,390']);
 
   assert.equal(status, 1, 'slop fixture must exit 1 under --strict');
+  const desktop = report.widths[1440], phone = report.widths[390];
+  assert.equal(desktop.telemetry.hierarchy, 'unclear');
+  assert.ok(desktop.findings.flatScale.length > 0);
+  assert.equal(phone.telemetry.hierarchy, 'clear');
+  assert.equal(phone.findings.flatScale.length, 0, 'a 32px title over 16px text can lead clearly');
   const expectedCodes = [
     'AI_PURPLE_GRADIENT',
     'AI_ICON_CARD_GRID',
