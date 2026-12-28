@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.6.0"
+  version: "10.7.0"
 ---
 
 # Seenry
@@ -20,7 +20,7 @@ Build directly in the project's own stack, components and tokens. Use Canvas onl
 3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Only this product has it.
 4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
 5. **Build the whole product.** Give it its real frame, a view behind every link and a believable day of data. Spend your effort on the moment and its [key components](references/components.md). A page that sells software shows it working. Real data decides a drawing's lines.
-6. **Compare and refine.** Put 2× crops beside the reference, or the playbook's table. Fix the weakest thing first and retest, at most three times. Keep the better version.
+6. **Compare and refine.** Compare 2× crops. [Recheck the whole page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest, at most three times.
 7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
 A small edit needs steps 1, 6 and 7 on the affected part.

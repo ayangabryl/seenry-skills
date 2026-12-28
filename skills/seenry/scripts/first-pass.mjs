@@ -426,6 +426,9 @@ export function componentStudy(interaction, kind) {
   };
 }
 
+// Review a complete render even when the project needs no custom parts.
+export const decisionPass = 'Second pass on the whole page, phone and short laptop (1280×720). Name the decision and its answer. Try smaller titles, content-width buttons with comfortable targets, and no dividers. Restore what aids scanning or action. Keep large type when it is the work. Hide each chart. If a value or list answers as well, use it. Otherwise label the pattern, units and range.';
+
 // Keep this common build step in the default path, even with no references.
 export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
 

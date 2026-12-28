@@ -86,7 +86,7 @@ Choose `.dock` when people move between places, `.tray` when they work towards o
 
 Views that need different bars bring their own: put `.bar`, `.page` and `.tray` inside each `[data-view]`. A board with columns becomes one list at a time behind a `.segmented`, with the count beside each name.
 
-**A public page** (`--mode site`) uses `.site-head > .shell`, `.display`, `.lead`, `.band` and `.site-foot`. Put the working product inside `<div class="frame" data-theme="dark"><div class="app">…</div></div>`: it scales to fit, stays usable, and takes its phone layout on phones. A phone product goes in `.phone` the same way.
+**A public page** (`--mode site`) uses `.site-head > .shell`, `.lead`, `.band` and `.site-foot`. Try `.title` for a working view and `.headline` for a page introduction. Reserve `.display` for type that carries the opening. Compare how many choices remain visible on a short screen. Put the working product inside `<div class="frame" data-theme="dark"><div class="app">…</div></div>`: it scales to fit, stays usable, and takes its phone layout on phones. A phone product goes in `.phone` the same way.
 
 Between the opening and the end, change the arrangement when the content changes. These are the ones finished pages use most.
 

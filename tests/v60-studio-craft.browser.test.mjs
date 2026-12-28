@@ -2,7 +2,7 @@
 // 1. Proves real Playwright execution against scratch/head-to-head-v5/{kestrel-v5,meridian-v5,sable-v5}
 //    CATCHES their Tier-3 v0/Tailwind/Tremor tells: TIER3_ANNOUNCEMENT_PILL, TIER3_FAKE_WINDOW_CHROME,
 //    TIER3_ICON_BOX_BENTO, TIER3_SAAS_PRICING_CLONE, TIER3_BADGE_SOUP, CARD_SOUP_NESTING,
-//    TIMID_DISPLAY_TENSION, RADIUS_SPRAWL, CHUNKY_BI_CHART, REPEATED_ROW_ACTION_SLAB, LLM_PERSONA_CLICHE.
+//    RADIUS_SPRAWL, CHUNKY_BI_CHART, REPEATED_ROW_ACTION_SLAB, LLM_PERSONA_CLICHE.
 // 2. Proves all 4 v5.0 Track A / Track B contradictions are resolved in measure.mjs:
 //    - surfaces.layeredElevationCount, surfaces.restingCardShadowCount, surfaces.distinctStructuralRadii
 //    - typography.heavyBoldElementRatio (>=700 only) + typography.pctWeightLe500
@@ -83,7 +83,7 @@ test('v6.0 catches ALL Tier-3 Tailwind/v0 template tells on kestrel-v5 via real 
   assert.ok(t.tier3.badgeSoupCount >= 8, `expected badgeSoupCount >= 8, got ${t.tier3.badgeSoupCount}`);
   assert.ok(t.surfaces.nestedCardDepth >= 2, `expected nestedCardDepth >= 2, got ${t.surfaces.nestedCardDepth}`);
   assert.ok(t.surfaces.distinctStructuralRadii > 4, `expected distinctStructuralRadii > 4, got ${t.surfaces.distinctStructuralRadii}`);
-  assert.equal(t.typography.timidDisplayTension, true, `expected timidDisplayTension on 44px H1, got h1=${t.typography.h1Size} ratio=${t.typography.displayToBodyRatio}`);
+  assert.equal(t.typography.timidDisplayTension, false);
   assert.ok(t.tier3.llmPersonaClicheHits.includes('Maya Chen'), `expected Maya Chen in ${JSON.stringify(t.tier3.llmPersonaClicheHits)}`);
   assert.ok(typeof t.surfaces.layeredElevationCount === 'number');
   assert.ok(typeof t.surfaces.restingCardShadowCount === 'number');
@@ -98,7 +98,6 @@ test('v6.0 catches ALL Tier-3 Tailwind/v0 template tells on kestrel-v5 via real 
     'TIER3_SAAS_PRICING_CLONE',
     'TIER3_BADGE_SOUP',
     'CARD_SOUP_NESTING',
-    'TIMID_DISPLAY_TENSION',
     'RADIUS_SPRAWL',
     'LLM_PERSONA_CLICHE',
   ]) {
@@ -148,7 +147,7 @@ test('v6.0 catches Tier-3 Framer/v0 dark-template tells on sable-v5 via real Pla
   assert.ok(t.surfaces.maxBadgesInSingleCard >= 3 || t.tier3.badgeSoupCount >= 8, `expected badge soup caught (maxCard=${t.surfaces.maxBadgesInSingleCard}, total=${t.tier3.badgeSoupCount})`);
   assert.ok(t.surfaces.nestedCardDepth >= 2, `expected nestedCardDepth >= 2, got ${t.surfaces.nestedCardDepth}`);
   assert.ok(t.surfaces.distinctStructuralRadii > 4, `expected distinctStructuralRadii > 4, got ${t.surfaces.distinctStructuralRadii}`);
-  assert.equal(t.typography.timidDisplayTension, true, `expected timidDisplayTension on 53.6px H1, got h1=${t.typography.h1Size} ratio=${t.typography.displayToBodyRatio}`);
+  assert.equal(t.typography.timidDisplayTension, false);
   assert.ok(t.tier3.llmPersonaClicheHits.includes('David Okafor'), `expected David Okafor in ${JSON.stringify(t.tier3.llmPersonaClicheHits)}`);
   assert.ok(t.tier3.llmPersonaClicheHits.includes('Kitepay'), `expected Kitepay in ${JSON.stringify(t.tier3.llmPersonaClicheHits)}`);
   assert.ok(t.tier3.llmPersonaClicheHits.includes('Vektor'), `expected Vektor in ${JSON.stringify(t.tier3.llmPersonaClicheHits)}`);
@@ -159,7 +158,6 @@ test('v6.0 catches Tier-3 Framer/v0 dark-template tells on sable-v5 via real Pla
     'TIER3_ICON_BOX_BENTO',
     'TIER3_BADGE_SOUP',
     'CARD_SOUP_NESTING',
-    'TIMID_DISPLAY_TENSION',
     'RADIUS_SPRAWL',
     'LLM_PERSONA_CLICHE',
   ]) {

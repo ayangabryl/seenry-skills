@@ -124,90 +124,6 @@ const hexToOklch = (hex) => {
 // naturally sit at lower OKLCH chroma than mid-tone accents while pure charcoals sit at C < 0.010.
 const isMonochromeOklch = (L, C) => (L < 0.36 ? C < 0.020 : C < 0.045);
 
-const splitTopLevelComma = (str) => {
-  const parts = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
-    if (ch === '(') depth++;
-    else if (ch === ')') depth = Math.max(0, depth - 1);
-    else if (ch === ',' && depth === 0) {
-      parts.push(str.slice(start, i).trim());
-      start = i + 1;
-    }
-  }
-  parts.push(str.slice(start).trim());
-  return parts;
-};
-
-const extractBalancedFnArgs = (val, fnName) => {
-  const re = new RegExp(`\\b${fnName}\\s*\\(`, 'i');
-  const m = re.exec(val);
-  if (!m) return null;
-  let depth = 1;
-  const bodyStart = m.index + m[0].length;
-  for (let i = bodyStart; i < val.length; i++) {
-    if (val[i] === '(') depth++;
-    else if (val[i] === ')') {
-      depth--;
-      if (depth === 0) return val.slice(bodyStart, i);
-    }
-  }
-  return null;
-};
-
-const parseDesktopFontSizePx = (rawVal) => {
-  const val = String(rawVal || '').trim();
-  if (!val) return NaN;
-  const clampInner = extractBalancedFnArgs(val, 'clamp');
-  if (clampInner !== null) {
-    const args = splitTopLevelComma(clampInner);
-    if (args.length >= 3) return parseDesktopFontSizePx(args[2]);
-    return NaN;
-  }
-  const minInner = extractBalancedFnArgs(val, 'min');
-  if (minInner !== null) {
-    const nums = splitTopLevelComma(minInner).map(parseDesktopFontSizePx).filter(Number.isFinite);
-    return nums.length ? Math.min(...nums) : NaN;
-  }
-  const maxInner = extractBalancedFnArgs(val, 'max');
-  if (maxInner !== null) {
-    const nums = splitTopLevelComma(maxInner).map(parseDesktopFontSizePx).filter(Number.isFinite);
-    return nums.length ? Math.max(...nums) : NaN;
-  }
-  const plainM = val.match(/^([\d.]+)(px|rem|em)$/i);
-  if (!plainM) return NaN;
-  const unit = plainM[2].toLowerCase();
-  return unit === 'px' ? parseFloat(plainM[1]) : parseFloat(plainM[1]) * 16;
-};
-
-const maskMobileMediaBlocks = (source) => {
-  const masked = source.replace(/\/\*[\s\S]*?\*\//g, s => s.replace(/[^\n]/g, ' '));
-  const chars = [...masked];
-  const mediaRe = /@media\b([^{;]+)\{/gi;
-  let m;
-  while ((m = mediaRe.exec(masked))) {
-    const cond = m[1] || '';
-    const maxM = cond.match(/(?:max-width\s*:\s*|width\s*<=?\s*)([\d.]+)(px|rem|em)/i);
-    if (!maxM) continue;
-    const maxPx = maxM[2].toLowerCase() === 'px' ? parseFloat(maxM[1]) : parseFloat(maxM[1]) * 16;
-    if (!(maxPx < 1024)) continue;
-    const openIdx = m.index + m[0].length - 1;
-    let depth = 1;
-    let endIdx = openIdx + 1;
-    while (endIdx < masked.length && depth > 0) {
-      if (masked[endIdx] === '{') depth++;
-      else if (masked[endIdx] === '}') depth--;
-      endIdx++;
-    }
-    for (let i = m.index; i < endIdx; i++) {
-      if (chars[i] !== '\n') chars[i] = ' ';
-    }
-  }
-  return chars.join('');
-};
-
 const isArchivalMonoContext = (snippet) => {
   const s = String(snippet || '');
   return /data-seenry-index|data-seenry-colophon|tabular-nums|font-variant-numeric\s*:\s*tabular|figcaption|<time\b/i.test(s);
@@ -368,8 +284,6 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const policy = STUDIO_ARCHETYPE_DEFAULTS[effArch] || STUDIO_ARCHETYPE_DEFAULTS.landing;
   const maxShadows = effRich >= 4 ? Math.max(policy.maxShadows, 4) : effRich <= 2 ? 0 : policy.maxShadows;
   const hasMonoscale = /data-seenry-monoscale/i.test(raw);
-  const isQuietMonographSource = /data-bezier-wordmark|data-timezone-dock|data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|live-timezone-dock)["']|data-concept\s*=\s*["']quiet-monograph(?:-column)?["']/i.test(raw);
-  const isHorizontalReelSource = /data-horizontal-reel|data-craft-toy\s*=\s*["']horizontal-exhibition-strip["']|data-concept\s*=\s*["']horizontal-(?:gallery-)?reel["']/i.test(raw);
   // A page with its own navigation rail beside the main area is a tool, whatever the caller forgot to say.
   const looksLikeApp = !archetype && !archAttr && /<main\b/i.test(raw) && /<(?:aside|nav|div)\b[^>]*class(?:Name)?\s*=\s*["'][^"']*\b(?:rail|side-?bar|app-nav|side-?nav)\b/i.test(raw);
   const isDashboard = effArch === 'dashboard' || effArch === 'crm' || looksLikeApp || /data-seenry-surface\s*=\s*["']app["']/i.test(raw);
@@ -886,30 +800,6 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
     }
   }
 
-  // 28. TIMID_DISPLAY_TENSION: desktop marketing H1 max font-size < 56px (< 3.5rem)
-  //     Parses the desktop max (3rd arg) of clamp(min, pref, max) and ignores mobile @media (max-width) overrides.
-  if (!isDashboard && effArch !== 'docs' && effArch !== 'mobile-app' && !hasMonoscale) {
-    const desktopCss = maskMobileMediaBlocks(raw);
-    let maxDesktopPx = NaN;
-    let maxRuleIdx = 0;
-    for (const m of desktopCss.matchAll(/(?:^|[},;>\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
-      const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
-      if (!fzM) continue;
-      const px = parseDesktopFontSizePx(fzM[1]);
-      if (Number.isFinite(px) && px > 16) {
-        if (!Number.isFinite(maxDesktopPx) || px > maxDesktopPx) {
-          maxDesktopPx = px;
-          maxRuleIdx = m.index || 0;
-        }
-      }
-    }
-    // A price list or a product page leads with figures or a photograph, so its headline may stay smaller.
-    const floor = ['pricing', 'ecommerce'].includes(effArch) ? 32 : 56;
-    if (Number.isFinite(maxDesktopPx) && maxDesktopPx < floor && !isHorizontalReelSource && !(isQuietMonographSource && maxDesktopPx <= 24)) {
-      push('TIMID_DISPLAY_TENSION', maxDesktopPx < Math.min(floor, 40) ? 'high' : 'warn', `The desktop headline reaches ${Math.round(maxDesktopPx)}px, close to the text around it.`, maxRuleIdx, `Most finished pages of this kind use ${floor}px or more, regular or medium, tracked tight. Keep it smaller only when the picture or the product carries the first screen.`);
-    }
-  }
-
   // 29. RADIUS_SPRAWL: > 4 distinct structural border-radius px values (1..48px, excluding 0, 50%, 999px)
   {
     const structuralRadii = new Set();
@@ -1095,33 +985,6 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         `Placeholder photo hook or unverified stock hotlink detected on ${effArch} surface (${hit[0].slice(0, 56)}).`,
         hit.index || 0,
         'Remove placeholder boxes/stock links; either generate real plates via seenry-assets or switch to the monumental-poster-zero-photo blueprint (references/iconic-direction.md).',
-      );
-    }
-  }
-
-  // 38. ICONIC_SCALE_TENSION (warn-only, exit 0): polite 8/10 boutique desktop H1 (56–67px) on brand/landing surfaces (spares quiet-monograph & horizontal-reel)
-  if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && !isDashboard && !hasMonoscale && !isQuietMonographSource && !isHorizontalReelSource) {
-    const desktopCss = maskMobileMediaBlocks(raw);
-    let maxDesktopPx = NaN;
-    let maxRuleIdx = 0;
-    for (const m of desktopCss.matchAll(/(?:^|[},;>\s])(?:h1|\.hero-title|\.display-title)\s*\{([^{}]+)\}/gi)) {
-      const fzM = m[1].match(/font-size\s*:\s*([^;!}]+)/i);
-      if (!fzM) continue;
-      const px = parseDesktopFontSizePx(fzM[1]);
-      if (Number.isFinite(px) && px > 16) {
-        if (!Number.isFinite(maxDesktopPx) || px > maxDesktopPx) {
-          maxDesktopPx = px;
-          maxRuleIdx = m.index || 0;
-        }
-      }
-    }
-    if (Number.isFinite(maxDesktopPx) && maxDesktopPx >= 56 && maxDesktopPx < 68) {
-      push(
-        'ICONIC_SCALE_TENSION',
-        'warn',
-        `Polite boutique desktop H1 max size ${Math.round(maxDesktopPx)}px on ${effArch} (passes 56px floor but sits below Iconic >= 72px / 5.0× tension).`,
-        maxRuleIdx,
-        'Elevate desktop display H1 to clamp(3.25rem, 7.5vw, 8.25rem) (>= 72–136px, >= 4.5–5.0× body, tracking -0.045em, leading 0.90–0.96) or commit to 1.0× Swiss monoscale (references/iconic-direction.md).',
       );
     }
   }

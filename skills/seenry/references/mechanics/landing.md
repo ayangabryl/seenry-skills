@@ -70,8 +70,8 @@ Choose the strongest material available.
 ## 5. Floors
 
 - For a copy-led opening, try 12–55 words with 4–12 in the headline. When people can already see or use the product, a clear name and action may be enough.
-- When a headline carries the opening, try 56–88px on desktop (`TIMID_DISPLAY_TENSION`), 36–44px on phones, regular or medium, tracked tight. A whole page at one text size is the exception, chosen on purpose.
-- On a phone the subject shows in the first 844px, the main action is at least 48px tall and nothing scrolls sideways.
+- Size a heading beside the work. Compare the first useful choice on a phone and a short laptop. A headline that is the artwork can stay large.
+- On a phone show the subject in the opening, leave a comfortable 44px touch target and prevent horizontal overflow. A compact label can sit inside that target.
 - Prices as plain values. Show what changes between plans and what is not included. No `Most popular` ribbon.
 - Copy says what happens to whom, in the customer's words. Every fact is true or listed as assumed in your report.
 - Check the [habits to avoid](../bans.md), above all announcement pills, fake window dots, badge rows, decorative icon tiles and invented names.

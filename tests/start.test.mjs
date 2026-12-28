@@ -172,6 +172,7 @@ test('with no words it reads .seenry/brief.md, and says so when there is none', 
   assert.ok(json.check && !json.matches);
   assert.equal(json.action, 'build');
   assert.equal(json.steps.length, 3);
+  assert.match(json.steps[2], /Second pass.*1280×720.*buttons.*dividers.*Hide each chart/);
   assert.match(json.steps[1], /regular and emphasis/);
   assert.match(json.steps[1], /subtitles without em dashes or decorative lines/);
   assert.equal(JSON.parse(run(['--json','--options','restaurant booking'],dir).stdout).steps.length,9);

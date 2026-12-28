@@ -40,7 +40,7 @@ Mix widths in the first view: small figures, one wide area, one narrow column. F
 
 ## 4. 25-Pattern Chart Guide
 
-Pick by the question. Every chart needs a scale with units, a readable value at every point by pointer and by keyboard, one series that matters and the rest quiet. Start bars at zero. Keep red, amber and green for status.
+First answer the question in words. Use a value, a ranked list or a table for lookups. Keep a graph when timing, spread or shape changes a decision. Show the answer outside it and check the calculation against a changed record. Every chart needs a scale with units, a readable value at every point by pointer and by keyboard, one series that matters and the rest quiet. Start bars at zero. Keep red, amber and green for status.
 
 | # | Pattern | Answers | Get it right |
 | :-: | --- | --- | --- |

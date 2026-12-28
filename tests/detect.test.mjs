@@ -232,7 +232,6 @@ test('detect.mjs v6.0 catches Tier-3 v0/Tailwind/Tremor template tells while pas
     'TIER3_SAAS_PRICING_CLONE',
     'TIER3_BADGE_SOUP',
     'CARD_SOUP_NESTING',
-    'TIMID_DISPLAY_TENSION',
     'RADIUS_SPRAWL',
     'CHUNKY_BI_CHART',
     'LLM_PERSONA_CLICHE',
@@ -281,7 +280,7 @@ test('an embedded font costs no time, and findings point at the line they are on
   assert.deepEqual(found.filter(f => f.code === 'HARSH_BORDER_SLOP').map(f => f.line), [6]);
 });
 
-test('a headline is judged by the kind of page', () => {
-  const at = (kind, size) => scanSource(`<html data-seenry-archetype="${kind}"><style>h1 { font-size: ${size}px; }</style><h1>Rooms by the harbour</h1></html>`, 'h.html').filter(f => f.code === 'TIMID_DISPLAY_TENSION').map(f => f.severity);
-  assert.deepEqual([at('landing', 34), at('landing', 48), at('landing', 64), at('pricing', 40), at('pricing', 24)], [['high'], ['warn'], [], [], ['high']]);
+test('a CSS size alone cannot diagnose hierarchy', () => {
+  const at = (kind, size) => scanSource(`<html data-seenry-archetype="${kind}"><style>h1 { font-size: ${size}px; }</style><h1>Rooms by the harbour</h1></html>`, 'h.html').filter(f => ['TIMID_DISPLAY_TENSION','ICONIC_SCALE_TENSION'].includes(f.code)).map(f => f.severity);
+  assert.deepEqual([at('landing', 34), at('landing', 48), at('landing', 64), at('pricing', 40), at('pricing', 24)], [[], [], [], [], []]);
 });
