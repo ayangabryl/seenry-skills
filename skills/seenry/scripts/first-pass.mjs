@@ -210,6 +210,9 @@ function subject(t, surface) {
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
+  if (surface !== 'ecommerce' && /\b(?:railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
+      && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
+      && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const task = productTask(t);
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;
@@ -243,6 +246,7 @@ const material = {
   stay: 'Which sightline, ritual or detail of the room clarifies this stay?',
   visit: 'Which uncertainty about arriving can the service or place itself resolve?',
   dining: 'Which detail of service or preparation explains the experience at this table?',
+  journey: 'What connects the places riders recognise and the departures they can take? Try using the landscape or line itself to explain the stops.',
   timetable: 'What rhythm or sequence in the programme helps people choose?',
   print: 'Which change in process or material is visible in the finished piece?',
   flowers: 'What distinguishes these arrangements at arm’s length, and how will the same difference survive in a thumbnail?',

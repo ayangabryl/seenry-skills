@@ -4,7 +4,7 @@ description: "Audits a whole app or site (motion, visual craft, accessibility, p
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.7.0"
+  version: "10.8.0"
 ---
 
 # Seenry Audit
@@ -58,13 +58,15 @@ Map before judging:
 - **Where the system lives:** tokens (`--ease-*`, `--duration-*`, colors, spacing, type), Tailwind config, keyframes, `DESIGN.md`. Plans extend these, never invent parallel ones.
 - **Personality:** playful consumer app or crisp tool; it sets how much motion and decoration fit.
 - **Frequency map:** what people hit 100+ times a day, tens of times, occasionally, rarely. It drives severity.
-- **Screens:** render the main screens at 390 and 1440 (`node ../seenry/scripts/system_audit.mjs <url>` and `canvas.mjs verify` where screens exist).
+- **Screens:** map the main routes and the states they share. Run `node ../seenry/scripts/audit_page.mjs <page> --widths 390,1440` on each. For each repeated part, identify its source component and a working example. Include an untouched route that uses it.
 
 **Done when** the recon facts and frequency map are written at the top of `plans/README.md`.
 
 ### 2. Audit by category
 
 Use the [categories](references/categories.md): motion purpose and frequency; easing and duration; origin and physics; interruption; performance; accessibility; visual craft (type, spacing, radius, color roles, states); consistency and tokens; generated-looking design; missed opportunities.
+
+Compare shared controls, headings and containers against their working example on each relevant route. [Match the same variant and state](../seenry/references/existing-project.md#compare-shared-parts) at each width and theme. Record the routes covered and missing comparisons. Trace repeated differences to their shared implementation before counting findings.
 
 For anything beyond a small app, split the work across read-only helpers, one per category or app area, if your environment has them. Give each: the path to `references/categories.md` and its section, the recon facts, "return findings only, with `file:line` and evidence, no fixes", and hard rule 6 word for word.
 

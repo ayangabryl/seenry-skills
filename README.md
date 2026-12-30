@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.7.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.8.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
@@ -38,6 +38,19 @@ node skills/seenry/scripts/base.mjs --mode app --theme dark --out base
 ```
 
 Choose the accent and typeface from the product. Use [the interaction guide](skills/seenry/references/moments.md) to plan what changes, how to undo it and what the person sees next.
+
+### Editing a control or a whole project
+
+The starter distinguishes an edit, a component, a page and a project. Use `--scope` to override it. Compare the [same control across views](skills/seenry/references/existing-project.md#compare-shared-parts) at matching widths. For an overlay, [measure visible movement and scroll return](skills/seenry/references/stability.md) through the whole interaction.
+
+```sh
+node skills/seenry/scripts/start.mjs --scope edit "Fix the shift when opening the filters"
+node skills/seenry/scripts/component_compare.mjs settings.html --against profile.html --match 'save=footer .primary' --widths 390,1440
+```
+
+The comparison needs trusted local pages and Playwright. It checks the selected components at rest. Verify focus, actions and intentional differences separately.
+
+For a release trial, [keep the first build and check what changes](evals/continuity/README.md) before and after a revision.
 
 ### When you request options (Canvas)
 

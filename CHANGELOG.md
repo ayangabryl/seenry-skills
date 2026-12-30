@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.8.0
+
+- Scope the first build to the requested edit, component, page or project. Compare repeated controls across routes, themes or a local before snapshot.
+- Verify touch input on the actual mark and check its saved result. Check the computed typeface where a label changes. Scroll the page and an inner list, then measure a stationary neighbour through the interaction and both offsets on return.
+- Keep the page still under a modal, preserve the sheet layout during dismissal and reverse a picker or disclosure from its current position. Exercise cancellation, focus and reduced motion in the browser tests.
+
 ## 10.7.0
 
 - Review the whole page a second time. Compare what fits on a phone and a short laptop. Keep type large when it carries the work and reduce competing controls and dividers while preserving touch targets.

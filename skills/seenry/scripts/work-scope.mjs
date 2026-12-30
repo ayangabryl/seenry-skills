@@ -1,0 +1,64 @@
+// Shared by the offline starter and the compact design direction.
+// Return a fixed plan only. The brief may be private.
+import {requestedText} from './intent.mjs';
+
+export const scopes = ['edit','component','page','project'];
+
+export function workScope(brief, {edit, surface, override} = {}) {
+  if (override && scopes.includes(override)) return override;
+  if (edit) return 'edit';
+  const text = requestedText(brief).trim().replace(/^(?:(?:can|could|would) you |please |just |only )+/, '');
+  const project = /\b(?:project[- ]wide|app[- ]wide|site[- ]wide|multi[- ]?(?:page|screen|route|view)|(?:across|throughout|all|multiple|every|several) (?:the |our |this |entire |whole )*(?:app|project|site|pages?|screens?|routes?|views?)|(?:list|queue|inbox|search|browse)\b.{0,45}\bdetails?\b.{0,45}\b(?:edit|back|save|return))\b/.test(text);
+  // Read the requested object before its host ("a picker for a dashboard")
+  // or its contents ("a dashboard with a picker").
+  const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
+  const part = /\b(?:widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
+  const noun = head.trim();
+  const partFirst = part.test(noun) && !whole.test(noun)
+    && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
+  const localChange = /^(?:fix|repair|prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|animate|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|add)\b/.test(text)
+    || /^(?:make|keep)\b.*\b(?:responsive|smaller|bigger|larger|sticky|aligned|scrollable|stable|consistent|accessible|still|fixed|work)\b/.test(text)
+    || /\b(?:layout shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|jumps? when|shifts? when|loses? (?:my |its )?(?:place|focus|position))\b/.test(text) && !/^(?:build|create|design)\b/.test(text);
+  if (localChange && (part.test(text) || /^animate\b/.test(text) || /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margin|padding|font|weight|color|colour|focus|width|height|alignment|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|label|form|logo|icon|responsive|breakpoint|wrap\w*)\b/.test(text))) return 'edit';
+  if (surface === 'component' || (partFirst && !project)) return 'component';
+  return project ? 'project' : 'page';
+}
+
+export const continuity = 'Use one shared component and data source for each repeated role. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
+export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
+export const projectCheck = 'Follow the same record into another view and back. Verify filters, saved value, focus and position. Compare shared controls with scripts/component_compare.mjs at matching widths and themes.';
+const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
+const scopedPlans = {
+  edit: {
+    job: 'Preserve the approved structure, content and unrelated choices. Reproduce the problem in the smallest affected state.',
+    build: 'Use the approved component and tokens. Compare an unchanged sibling before and after with scripts/component_compare.mjs. Fix the cause at the narrowest shared owner. Keep the original focus and reading order.',
+    check: 'Check adjacent states, the longest label and the nearest breakpoint. ' + stable,
+    delivery
+  },
+  component: {
+    job: 'Build just the requested component in its real context. Match the nearest sibling. Without one, choose type, scale and material from the object being handled.',
+    build: 'Make one detail explain the value or action. Bind the readout, accessible value and motion to the same state. Reserve space for the widest value. Anchor movement at the point of input and keep adjacent targets still.',
+    check: 'Try the main action beside a real sibling. Verify a changed result beyond the control, cancellation and recovery. Repeat with a second input mid-motion and with reduced motion.',
+    delivery
+  }
+};
+
+// A cue can belong to one control inside a larger project. Preserve the
+// project task and append only the specific check the brief warrants.
+export function inputCheck(brief) {
+  const text = requestedText(brief);
+  if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
+    return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
+    return 'Tap a visible mark near each end and one in the middle. Check the exact downstream value, keyboard steps and a cancelled drag. Avoid a second native thumb mapping. Use the tap action in references/outcome-checks.md.';
+  return '';
+}
+
+export function scopedPlan(scope, brief) {
+  const plan = scopedPlans[scope];
+  if (!plan) return null;
+  const cue = inputCheck(brief);
+  if (!cue) return plan;
+  return {...plan, check:scope === 'edit' ? cue + ' ' + stable : cue};
+}

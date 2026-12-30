@@ -210,19 +210,31 @@ Marketing pages only, once per element, never on product screens.
 
 ```css
 @media (prefers-reduced-motion: no-preference) {
-  .reveal { opacity: 0; translate: 0 16px; transition: opacity 600ms var(--ease-out), translate 600ms var(--ease-out); }
-  .reveal[data-seen] { opacity: 1; translate: 0 0; }
+  .reveal[data-enter]:not(:focus-within, :target) { animation: arrive 480ms var(--ease-out); }
+  @keyframes arrive { from { opacity: 0; translate: 0 12px; } }
 }
 ```
 
 ```js
-const seen = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) { e.target.dataset.seen = ''; seen.unobserve(e.target); }
-}, { threshold: 0.2 });
-document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const seen = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting, boundingClientRect} of entries) {
+      if (!isIntersecting) continue;
+      seen.unobserve(target);
+      // Skip a restored position, a jump to an anchor or a fast scroll past the entrance.
+      if (boundingClientRect.top < innerHeight * 0.8 || target.matches(':focus-within, :target')) continue;
+      const clear = () => delete target.dataset.enter;
+      target.dataset.enter = '';
+      const arrival = target.getAnimations().find(a => a.animationName === 'arrive');
+      if (arrival) arrival.finished.then(clear, clear);
+      else clear();
+    }
+  }, {rootMargin: '0px 0px 24px'});
+  for (const el of document.querySelectorAll('.reveal')) if (el.getBoundingClientRect().top >= innerHeight) seen.observe(el);
+}
 ```
 
-Content above the fold never waits for scroll. A scene scrubbed by scroll position is in [expressive](expressive.md).
+Leave content visible by default. Reserve image dimensions and observe only material below the fold. The observer runs just before an element enters so even a tall section can reveal. For a scene that tracks scrolling, use [one reversible playhead](expressive.md#scroll-rules).
 
 ## Hold to confirm
 

@@ -52,6 +52,12 @@ The optional `checks.json` is authored by the project. Use trusted selectors and
 }
 ```
 
+**Real input.** For a touch case use `{"type":"tap","selector":"#save"}`. For a scale such as a chart or dial, use `{"type":"tap","selector":"#seek","at":"#four-am"}`. The centre of that unique, stationary mark must hit the stated control or its descendant. Check the exact saved time, including after reload. Try first, interior and last choices and the equivalent keyboard action. The group runs with touch enabled in a local browser. Test on a device for physical reach, momentum or gesture conflicts.
+
+**Type.** Add `{"selector":"#save","property":"fontFamily","expected":"DM Sans"}` to `keep` or `after`. Check the first computed CSS family, with its exact name and no surrounding quotes. A loaded file can go unused when a shorthand is invalid or a control inherits a browser default. Check the file and rendered glyphs separately. Family alone cannot establish a task result.
+
+**Position.** [Check scroll return and moving neighbours](stability.md) through the whole change. Intentional movement belongs in the result assertions.
+
 Add `recovery` in the same format. Each group starts fresh at each width and theme. Cases within a group run in order. Check a real change to the same result property before and after. Select a dependent output separate from the control you operate. Allow asynchronous updates to settle in a project test if the fixture cannot do this. A click, animation, selected tab or unchanged assertion alone cannot establish completion. For asynchronous saves, cross-origin sign-in or server changes use your own integration tests. The local outcome probe restricts HTTP requests to same-origin reads.
 
 ## Preserving a choice

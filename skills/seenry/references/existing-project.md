@@ -11,6 +11,24 @@ Use this route when the request adds or changes something in an app with its own
 - Bring Seenry's craft inside that system. Never import Seenry's tokens, fonts or palette over it.
 - Where the app's values have drifted (a 9px padding beside its 8 and 16), the screens you touch snap to its scale. The app gets more consistent, never a second system. See [one token system](../../seenry-craft/references/system.md#one-token-system-everywhere).
 
+### Compare shared parts
+
+For a small edit, name the intended change. Find where its component or token is used. Before editing, save the parts that should stay the same on a neighbouring route. After editing, repeat the check against that file. For new work, compare the same variant with a working peer.
+
+```sh
+before="$(mktemp -d)/before.json"
+node scripts/component_compare.mjs profile.html --save "$before" --match 'title=main h1' --match 'save=footer .primary'
+# After the edit
+node scripts/component_compare.mjs profile.html --against "$before" --match 'title=main h1' --match 'save=footer .primary'
+node scripts/component_compare.mjs settings.html --against profile.html --match 'save=footer .primary'
+```
+
+Use trusted, self-contained local HTML or a local development URL with same-origin assets. Give each part a short, non-sensitive name and a selector for one visible element. Match a nested label separately when it owns the type. Target the same state, size and intent. Keep compact, destructive, selected and disabled variants separate. The defaults are `--widths 390,1440 --themes light`. Add `--widths 320,390,1440 --themes light,dark` for projects supporting both themes.
+
+The local command stores names, viewports, theme, computed styling and control state. It omits selectors, text, field values, URLs and screenshots. Exit 0 means saved or matched. Exit 1 lists measured differences from reference to target. Check state differences first, then compare styles again. Exit 2 means unverified, including missing or ambiguous parts and incompatible snapshots. Keep the same names, widths and themes on both runs.
+
+Check the surrounding layout and [exercise the real action](stability.md) too. The comparison samples the named elements at rest, including CSS timing. It cannot prove focus behavior, motion quality, task completion or the absence of changes elsewhere. If running the broader model-assisted \`existing_check.mjs\` review, pass the same \`--against\` and \`--match\` arguments to check shared parts first.
+
 ## 2. Keep the behavior
 
 Every action, field, setting and piece of information architecture keeps working the way it did.
@@ -80,7 +98,7 @@ Use the app's motion library if it has one, or the recipes in [seenry-motion](..
 
 ## 8. Verify the way a reviewer would
 
-1. Build. Render the changed screen at 1440 and 390, check every state you touched, and render one untouched screen to confirm nothing else moved.
+1. Build. Render the changed screen at 1440 and 390, check every state you touched, then [compare shared parts](#compare-shared-parts) on the untouched route. For a shared change, check every affected variant and its immediate neighbours.
 2. Run `node scripts/audit_page.mjs <url> --widths 1440,390` and `node scripts/token_lint.mjs <changed files>`. Both are fast and use no model.
 3. Clear what your change introduced. In a project with a token scale, clear every typed value in the files you changed; in a legacy stylesheet, use the values it already has and do not convert unless asked.
 4. Check the change against the "Before you finish" table in `seenry-craft`, once, and stop.

@@ -1,0 +1,131 @@
+// Only check positions explicitly promised by this case. A disclosure can move
+// its content, and a link to a section is supposed to move the viewport.
+export function validateStability(spec) {
+  const valid = list => Array.isArray(list) && list.length <= 8 && new Set(list).size === list.length
+    && list.every(s => typeof s === 'string' && s.trim());
+  if (!spec || Object.keys(spec).some(k => !['anchors', 'scroll'].includes(k)) ||
+      !Object.values(spec).every(valid) || !(spec.anchors?.length || spec.scroll?.length)) {
+    throw new TypeError('Give stability anchors and/or scroll as lists of up to eight distinct CSS selectors');
+  }
+}
+
+// Position the fixture before the baseline. A clamped request on a short page
+// must not count as evidence of restoring a long page.
+export async function setupScroll(page, {selector, top, left}) {
+  const reached = await page.evaluate(async ({selector, top, left}) => {
+    const matches = document.querySelectorAll(selector);
+    if (matches.length !== 1) return false;
+    const el = matches[0] === document.documentElement ? document.scrollingElement : matches[0];
+    if (!el) return false;
+    el.scrollTo({top, left, behavior:'instant'});
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return el.isConnected && (top === undefined || Math.abs(top - el.scrollTop) <= 1)
+      && (left === undefined || Math.abs(left - el.scrollLeft) <= 1);
+  }, {selector, top, left});
+  if (!reached) throw Error('Scroll setup did not reach the requested position');
+}
+
+// Runs in the page. Keep node identity through the whole interaction. A
+// replacement with the same selector is not evidence about the original.
+function watch({anchors = [], scroll = []}) {
+  const root = document.scrollingElement;
+  const resolve = selector => {
+    const matches = document.querySelectorAll(selector);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const scroller = selector => {
+    const el = resolve(selector);
+    return el === document.documentElement ? root : el;
+  };
+  const edges = el => {
+    const r = el.getBoundingClientRect();
+    return [r.left, r.right, r.top, r.bottom];
+  };
+  const position = el => [el.scrollLeft, el.scrollTop];
+  const bars = el => {
+    if (el === root) return [Math.max(0, innerWidth - root.clientWidth), Math.max(0, innerHeight - root.clientHeight)];
+    const s = getComputedStyle(el);
+    return [el.offsetWidth - el.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth),
+      el.offsetHeight - el.clientHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth)];
+  };
+  const track = (el, read) => {
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (el !== root && (!rect.width || !rect.height)) return null;
+    if (read === edges && (rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight)) return null;
+    const start = read(el);
+    let peak = 0, end = 0;
+    return {
+      el,
+      sample() {
+        if (!el.isConnected || (el !== root && !el.checkVisibility({visibilityProperty:true, opacityProperty:true}))) return false;
+        const values = read(el);
+        if (!values.every(Number.isFinite)) return false;
+        end = Math.max(...values.map((v, i) => Math.abs(v - start[i])));
+        peak = Math.max(peak, end);
+        return true;
+      },
+      result: () => ({peak, end}),
+      hasBar: () => start.some(x => x > 0) || peak > 0
+    };
+  };
+  const boxes = anchors.map(s => track(resolve(s), edges));
+  const offsets = scroll.map(s => track(scroller(s), position));
+  const gutters = [...new Set([root, ...offsets.map(o => o?.el)])].map(el => track(el, bars));
+  const all = [...boxes, ...offsets, ...gutters];
+  const sample = () => all.every(t => t?.sample());
+  if (!sample()) return null;
+  let frame, frames = 0, valid = true;
+  function tick() {
+    frames++;
+    valid = sample();
+    if (valid) frame = requestAnimationFrame(tick);
+  }
+  frame = requestAnimationFrame(tick);
+  return {
+    async finish() {
+      const previous = frames;
+      // Keep sampling through the usual close transition and deferred focus.
+      await new Promise(done => setTimeout(done, 400));
+      if (!valid || frames < previous + 2 || !sample() ||
+          boxes.some((t, i) => resolve(anchors[i]) !== t.el) ||
+          offsets.some((t, i) => scroller(scroll[i]) !== t.el)) return null;
+      return {
+        anchors: boxes.map(t => t.result()), scroll: offsets.map(t => t.result()), frames,
+        // Overlay scrollbars don't exercise a physical gutter.
+        gutters: gutters.filter(t => t.hasBar()).map(t => t.result())
+      };
+    },
+    stop() { cancelAnimationFrame(frame); }
+  };
+}
+
+// Wrap only the actions already requested by the project. A fixed-body lock
+// may reset scrollTop temporarily without moving anything on screen. Compare
+// scroll offsets on return, but check the visible anchors on every frame.
+export async function observeStability(page, spec, perform) {
+  validateStability(spec);
+  const handle = await page.evaluateHandle(watch, spec).catch(() => null);
+  try {
+    await perform();
+    const result = await handle?.evaluate(w => w?.finish()).catch(() => null);
+    if (!result) return {status:'unchecked'};
+    const {anchors, scroll} = result;
+    const failed = anchors.some(t => t.peak > 1) || scroll.some(t => t.end > 1);
+    return {status:failed ? 'fail' : 'pass', ...result};
+  } finally {
+    await handle?.evaluate(w => w?.stop()).catch(() => {});
+    await handle?.dispose().catch(() => {});
+  }
+}
+
+export function recordStability(stats, result) {
+  stats.stabilityUnchecked = (stats.stabilityUnchecked ?? 0) + Number(result.status === 'unchecked');
+  if (result.status === 'unchecked') return;
+  const peak = (key, values) => {
+    if (values.length) stats[key] = Math.max(stats[key] ?? 0, ...values);
+  };
+  peak('anchorShiftPx', result.anchors.map(t => t.peak));
+  peak('scrollDriftPx', result.scroll.map(t => t.end));
+  peak('gutterChangePx', result.gutters.map(t => t.peak));
+}

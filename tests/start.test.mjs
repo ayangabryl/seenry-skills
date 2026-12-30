@@ -346,3 +346,40 @@ test('a named workflow editor outranks sample records and their outcomes', () =>
     ['Workflow editor for iOS','mobile-app']
   ]) assert.equal(start(brief).archetype,expected,brief);
 });
+
+test('scope keeps a local change or component out of page design and preserves token edits', () => {
+  const start = (...args) => JSON.parse(run(['--no-taste','--json',...args]).stdout);
+  for (const [brief,scope] of [
+    ['Fix the layout shift when opening the filter drawer','edit'],
+    ['Animate this button on our landing page','edit'],
+    ['Make the existing table responsive','edit'],
+    ['Tighten spacing','edit'],
+    ['A tactile timer widget for a tea site','component'],
+    ['Build a language switcher for the booking page','component']
+  ]) {
+    const result = start(brief);
+    assert.equal(result.scope,scope,brief);
+    assert.equal(result.steps.length,3);
+    for (const key of ['idea','playbook','moment','base','decision','study','interaction']) assert.equal(result[key],undefined);
+    assert.doesNotMatch(result.steps.join(' '),/hero|brand mark|headline|logo/i);
+    assert.match(result.check,scope==='component'?/exact downstream value|Switch language/:/scroll positions/);
+  }
+  const rail = start('A railway website with a trip finder and a language selector');
+  assert.equal(rail.decision.kind,'journey');
+  assert.match(rail.check,/connection.*Switch language/);
+  assert.equal(start('A trail card for the trip overview').scope,'component');
+  assert.equal(start('A gift card site').scope,'page');
+  assert.deepEqual(start('Tighten spacing').edit,{rhythm:'tight'});
+  assert.deepEqual(start('--no-steps','A timer widget').steps,[]);
+  for(const brief of ['Website with a timer widget','A dashboard for managing filters','A component library','A tea timer landing page']) {
+    const result=start(brief);
+    assert.equal(result.scope,'page',brief);
+    assert.ok(result.playbook);
+  }
+  const product = start('A multi-screen order dashboard with filters');
+  assert.equal(product.scope,'project');
+  assert.match(product.check,/component_compare.*scroll positions/);
+  assert.match(product.steps[1],/breakpoint/);
+  assert.equal(start('--scope','component','Website with a timer widget').scope,'component');
+  assert.equal(run(['--scope','guess','a widget']).status,2);
+});

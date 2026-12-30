@@ -7,6 +7,7 @@
  *  node start.mjs                                     reads .seenry/brief.md when it exists
  *
  *  --options          sketch two or three directions instead of building one
+ *  --scope <kind>     override the task size (edit, component, page or project)
  *  --no-steps         leaves out the steps
  *  --no-taste         leaves out the saved taste, so nothing is read from the account
  *  --json             the same plan as data
@@ -17,6 +18,7 @@
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
+import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, projectCheck} from './work-scope.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
 import {intent,buildMode,requestedText,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
@@ -712,7 +714,7 @@ export function decisionTest(brief) {
   return best ? 'Test inspired by ' + best.project + ' (' + best.source + '). ' + best.test : '';
 }
 
-const FLAGS = new Set(['--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
+const FLAGS = new Set(['--scope', '--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
 
 async function main(args) {
   // Asking how to use it is not a brief. Answer before any file or account is read.
@@ -723,7 +725,8 @@ async function main(args) {
     return unknown && !help ? 2 : 0;
   }
   const flag = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
-  const valued = new Set(['--style','--suggested']);
+  if (args.includes('--scope') && !scopes.includes(flag('scope'))) { console.error('Use --scope edit, component, page or project.'); return 2; }
+  const valued = new Set(['--style','--suggested','--scope']);
   const free = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1])).join(' ').trim();
   const index = loadIndex(), slug = flag('style');
   let brief = free;
@@ -739,12 +742,15 @@ async function main(args) {
   const visitor=intent(brief,flag('suggested'));
   const archetype=detectArchetype(brief);
   const action=buildMode(args,brief,mine);
-  const directSteps=[
+  const scope=workScope(brief,{edit,override:flag('scope')});
+  const local=action==='build' && scopedPlan(scope, brief);
+  const directSteps=local ? [local.job, local.build, local.delivery] : [
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
     identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
     (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix what is broken, then move every value it says left the scale. Open the delivered file in Chromium and WebKit. Try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
   ];
+  if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
   const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
@@ -752,16 +758,16 @@ async function main(args) {
     const subject = requestedText(brief);
     const account = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
       && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
-    const decision = account || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
-    const interaction = !account && !edit && action === 'build' && brief ? interactionPlan({
+    const decision = local || account || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+    const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
       archetype, journey:visitor.journey, kind:decision?.kind,
       settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
     }) : null;
     const study = componentStudy(interaction, decision?.kind);
     if (interaction && plan.length) plan[0] += ' ' + firstBuild;
-    const idea = !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+    const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
-    const test = account ? 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.' : decision?.check || {
+    let test = local ? local.check : account ? 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.' : decision?.check || {
       pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
       dashboard:'Find an exception, filter the actual records and return without losing the selection.',
       crm:'Edit one record, verify persistence and recover from a failed save.',
@@ -773,10 +779,13 @@ async function main(args) {
         : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const building = !account && !edit && action === 'build' && brief;
+    const cue = !local && action==='build' && inputCheck(brief);
+    if (cue) test += ' ' + cue;
+    if (scope==='project' && action==='build') test += ' ' + projectCheck + ' ' + stable;
+    const building = !local && !account && !edit && action === 'build' && brief;
     const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
     const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
-    const report = {taste:mine,edit,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
+    const report = {taste:mine,edit,scope,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);

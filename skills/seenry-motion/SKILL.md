@@ -4,12 +4,12 @@ description: "Builds and fixes interface animation, and decides when nothing sho
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.7.0"
+  version: "10.8.0"
 ---
 
 # Seenry Motion
 
-Motion explains a change: where something came from, that input was heard, or what state changed. Everything else stays still. People remember one change they caused and could follow with their eyes. Choose it first with [moments](../seenry/references/moments.md).
+Choose the [moment](../seenry/references/moments.md) people cause and follow. A press confirms input, a menu shows origin, a changed value explains state. Keep its surroundings still.
 
 ## Hand-off
 
@@ -76,7 +76,7 @@ Reuse project tokens holding these curves; never invent one.
 2. **Pick the recipe:** [recipes](references/recipes.md) (surfaces/nav) and [recipes-state](references/recipes-state.md) (feedback, numbers, lists, loading, AI text, stagger, scroll).
 3. **Pick the tool:** Framework projects use maintained libraries via `seenry-libraries` (Base UI, Sonner, Vaul, NumberFlow, Motion); zero-build pages use recipe CSS. Never install a second animation library.
 4. **Coordinate groups.** [Write the timeline first](references/choreography.md#choreograph-a-decision). Keep actions reachable. One entrance per container. Attached content rides with its panel.
-5. **Keep it interruptible:** Transitions or springs for repeatable triggers; keyframes only for one-shot entrances, error shakes and loops. Latest input wins immediately.
+5. **Make it reversible.** Retarget transitions or springs from the current frame. Cancel stale work. Keep the [page and trigger still](references/recipes.md#keep-the-page-still).
 6. **Ship keyboard & reduced motion:** Apply [setup block](references/recipes.md#setup-tokens-keyboard-reduced-motion): key presses resolve in 0ms, `prefers-reduced-motion` drops travel/blur to a 100ms fade, hover motion sits inside `@media (hover: hover) and (pointer: fine)`, at most one idle loop (stopped when work stops).
 7. **Write `MOTION.md`, then pass the stop gate.**
 
@@ -101,6 +101,7 @@ Delete any row with no "Explains". Write reduced motion in words (`Same`, `100ms
 - [ ] node scripts/motion_score.mjs <page or src dir>   → 0 errors, score >= 80
 - [ ] MOTION.md covers every moving element with reason + reduced-motion state
 - [ ] Rapid repeat (<150ms): reverse & re-trigger cleanly without flash, stack or stick
+- [ ] [Scroll and reverse](references/verification.md#check-the-anchor) with real content. No drift or focus theft.
 - [ ] Keyboard: 0ms on keypress, Escape closes and returns focus to trigger
 - [ ] prefers-reduced-motion: zero travel/scale/blur, every state clear
 - [ ] Verified at 10% speed (DevTools → Animations) and on mobile viewport

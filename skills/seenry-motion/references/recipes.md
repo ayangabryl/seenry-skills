@@ -8,6 +8,7 @@ Every value comes from the table at the top of `SKILL.md`. Each recipe is plain 
 
 - Setup: tokens, keyboard, reduced motion
 - Interruption rules for every recipe
+- [Keep the page still](#keep-the-page-still)
 - Press feedback
 - Menu, dropdown, popover
 - Tooltip
@@ -34,13 +35,17 @@ Paste once per project. Reuse the project's own tokens when it has them.
 /* A key press gets the result at once: transitions end in zero time while the keyboard is the input. */
 :root[data-input="keyboard"] *,
 :root[data-input="keyboard"] *::before,
-:root[data-input="keyboard"] *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+:root[data-input="keyboard"] *::after,
+:root[data-input="keyboard"] dialog::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; }
 
 /* Reduced motion: keep a 100ms fade, drop travel and scale. Add each moving class to this list. */
 @media (prefers-reduced-motion: reduce) {
-  .menu, .tooltip, dialog, .toast, .tabs-indicator, .tabpanel {
+  .menu, .tooltip, dialog, dialog::backdrop, .toast, .tabs-indicator, .tabpanel {
     transition-property: opacity, display, overlay !important; transition-duration: 100ms !important;
   }
+  .menu, .tooltip, dialog, .toast { translate: none !important; scale: none !important; }
+  dialog.sheet:not([open]) { opacity: 0 !important; }
+  @starting-style { dialog.sheet[open] { opacity: 0 !important; } }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 ```
@@ -61,17 +66,34 @@ React with Motion: `<MotionConfig reducedMotion="user" transition={keyboard ? { 
 4. Focus and hit-testing are valid from the first frame, before the motion settles.
 5. Clear timers and listeners with the element. A finished or cancelled animation must not write a stale state.
 
+## Keep the page still
+
+Choose a stationary neighbour before you animate. For a button this might be the adjacent price. For a side panel it might be the selected row and sticky header. Reserve space for loaded images, changing counts and the longest action label. Keep the hit area in place and animate the mark inside.
+
+For a page with a native modal or views of different lengths, reserve the scrollbar gutter on the actual scrolling element **before** anything opens. When the document scrolls, use this once.
+
+```css
+html { scrollbar-gutter: stable; }
+html:has(dialog:modal) { overflow: hidden; }
+dialog { overscroll-behavior: contain; }
+dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+```
+
+Keep the project's existing scroll lock if it already handles this. Double compensation moves the page. Menus and non-modal panels leave scrolling alone. Let the dialog own long content. Keep its internal layout in the base rule so closing it cannot rearrange children mid-exit. Return focus with `preventScroll` when the opener is still visible. If a new action moved focus, leave it there.
+
+During a drag, capture one pointer and take the starting offset from the painted sheet. Only a deliberate release can commit. On cancellation, lost capture or close, release all listeners for that gesture together. Let the sheet return from its current position. [Check the anchor](verification.md#check-the-anchor) through both directions.
+
 ## Press feedback
 
 Use on every button. Not on table rows, inputs or large cards (step the background instead).
 
 ```css
 .btn { transition: scale 120ms var(--ease-out), background-color 120ms var(--ease-fade); }
-.btn:active { scale: 0.97; transition-duration: 80ms; }
+@media (prefers-reduced-motion: no-preference) { .btn:active { scale: 0.97; transition-duration: 80ms; } }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background-color: var(--btn-hover, #e9e9e7); } }
 ```
 
-Hover changes tint only, never position or size. Reduced motion: keep it, the scale is 3% and under 100ms.
+Hover changes tint only. Keep colour feedback under reduced motion and omit the scale.
 
 ## Menu, dropdown, popover
 

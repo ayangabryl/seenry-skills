@@ -4,7 +4,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {collectScrollEvidence} from './scroll_evidence.mjs';
 import {captureTransition} from './transition_evidence.mjs';
-import {probeInteractions,validateProbe} from './interaction_probe.mjs';
+import {needsTouch,probeInteractions,validateProbe} from './interaction_probe.mjs';
 import decisionChecks from './decision_check.cjs';
 import {collectTextCollisions} from './text_collisions.mjs';
 async function performAction(page,action){
@@ -28,7 +28,7 @@ const browser=await chromium.launch({headless:true,...(flags['executable-path']?
 try{
   for(const [name,width,reduced] of [['wide',1440,false],['intermediate',1000,false],['narrow',390,false],['reflow',320,true]]){
     const folder=path.join(out,name);await mkdir(folder,{recursive:true});
-    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height:900}},acceptDownloads:true});
+    const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height:900},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height:900}},acceptDownloads:true});
     const page=await context.newPage();const errors=[],responses=[],steps=[];
     page.on('pageerror',e=>errors.push(String(e)));page.on('requestfailed',r=>responses.push({url:r.url(),error:r.failure()?.errorText}));
     page.on('response',r=>{if(r.status()>=400)responses.push({url:r.url(),status:r.status()});});

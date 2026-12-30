@@ -160,11 +160,14 @@
    *  The choices come out from under the finger. Escape or a press elsewhere folds them back. */
   function unfold(box, open = true, x) {
     const button = one(':scope > button', box), set = one(':scope > .unfolds', box); if (!button || !set || set.hidden === !open) return;
-    const still = instant(), items = [...set.children], from = button.getBoundingClientRect(), z = zoom(box);
+    // The browser reverses an unfinished fade. Only a fresh opening needs the entrance choreography.
+    const fresh = open && !set.getClientRects().length, held = set.contains(document.activeElement);
     button.setAttribute('aria-expanded', String(open));
+    button.inert = open; set.inert = !open;
     if (open) {
-      set.style.minInlineSize = from.width / z + 'px'; set.hidden = false; button.inert = true; box.dataset.open = '';
-      if (!still) {
+      const items = [...set.children], from = button.getBoundingClientRect(), z = zoom(box);
+      set.style.minInlineSize = from.width / z + 'px'; set.hidden = false; box.dataset.open = '';
+      if (fresh && !instant()) {
         const at = x ?? from.x + from.width / 2, now = set.getBoundingClientRect();
         if (now.width - from.width > 1) set.animate([{clipPath: `inset(0 ${(now.width - from.width) / z}px 0 0 round 10px)`}, {clipPath: 'inset(0 round 10px)'}], {duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)'});
         for (const el of items) { const r = el.getBoundingClientRect(), off = at - r.x - r.width / 2; el.animate([{translate: `${off / z}px 0`, scale: '0.5', opacity: 0}, {opacity: 1, offset: 0.4}, {translate: '0 0', scale: '1', opacity: 1}], {...spring(330, 0.14), delay: Math.min(60, Math.abs(off) * 0.2), fill: 'backwards'}); }
@@ -172,10 +175,8 @@
       if (typed) items.find(n => n.matches('button, a'))?.focus({preventScroll: true});
       return;
     }
-    const back = () => { set.hidden = true; button.inert = false; delete box.dataset.open; };
-    const held = set.contains(document.activeElement);
-    if (still) back(); else done(set.animate([{opacity: 1}, {opacity: 0}], {duration: 110, easing: 'ease-out'})).then(back), button.inert = false;
-    if (held) { button.inert = false; button.focus({preventScroll: true}); }
+    set.hidden = true; delete box.dataset.open;
+    if (held) button.focus({preventScroll: true});
   }
   document.addEventListener('click', e => {
     const box = e.target.closest?.('[data-unfold]');
@@ -377,37 +378,55 @@
     const left = Math.max(0, rect(one('[data-text]', row) || row).x + (one('[data-text]', row) ? 0 : parseFloat(getComputedStyle(row).paddingLeft)) - pad - L.x), mid = r.y + r.height / 2 - L.y;
     return {clip: `inset(${Math.max(0, mid - b.height / 2)}px ${Math.max(0, L.width - left - b.width)}px ${Math.max(0, L.height - mid - b.height / 2)}px ${left}px round ${getComputedStyle(button).borderRadius})`, x: b.x - L.x - left, y: b.y + b.height / 2 - L.y - mid};
   }
+  // Sample the live fold before measuring the resting list. Leave unrelated animations alone.
+  function interruptPicker(list) {
+    const moves = list.getAnimations({subtree: true}).filter(a => a.id === 'picker');
+    if (!moves.length) return;
+    const {clipPath, translate, opacity} = getComputedStyle(list);
+    for (const move of moves) move.cancel();
+    if (list.getClientRects().length) return {clipPath, translate, opacity};
+  }
   function openPicker(box) {
     const {button, list, label} = picker(box);
     if (list.matches(':popover-open')) return;
+    const painted = list.getBoundingClientRect(), start = interruptPicker(list);
     list.style.transition = 'none'; list.showPopover(); button.setAttribute('aria-expanded', 'true');
     const z = zoom(list), b = button.getBoundingClientRect(), row = choice(list), w = list.offsetWidth * z, h = list.offsetHeight * z, end = b.x + w > root.clientWidth - 8 || box.dataset.align === 'end';
     list.style.left = Math.max(8, end ? b.right - w : b.x) / z + 'px';
     list.style.top = Math.max(8, Math.min(b.y + b.height / 2 - (row.offsetTop + row.offsetHeight / 2) * z, innerHeight - h - 8)) / z + 'px';
     for (const o of all('[role="option"]', list)) o.tabIndex = -1;
     row.focus({preventScroll: true});
-    if (!instant()) { const from = boxFor(row, list, button, label); list.animate([{clipPath: from.clip, translate: `${from.x}px ${from.y}px`}, {clipPath: 'inset(-60px round 12px)', translate: '0 0'}], {duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)'}); for (const o of all('[role="option"]', list)) if (o !== row) o.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: 'ease-out'}); }
+    if (!instant()) {
+      // A different row now lines up with the button. Rebase the live translation on the new origin.
+      const from = boxFor(row, list, button, label), now = list.getBoundingClientRect();
+      if (start) start.translate = `${(painted.x - now.x) / z}px ${(painted.y - now.y) / z}px`;
+      list.animate([start || {clipPath: from.clip, translate: `${from.x}px ${from.y}px`, opacity: 1}, {clipPath: 'inset(-60px round 12px)', translate: '0 0', opacity: 1}], {id: 'picker', duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)'});
+      if (!start) for (const o of all('[role="option"]', list)) if (o !== row) o.animate([{opacity: 0}, {opacity: 1}], {id: 'picker', duration: 180, easing: 'ease-out'});
+    }
   }
-  async function choose(box, row) {
+  function choose(box, row) {
     const {button, list, label} = picker(box), changed = row.getAttribute('aria-selected') !== 'true', text = (one('[data-text]', row) || row).textContent.trim();
+    if (!list.matches(':popover-open')) return;
+    const start = interruptPicker(list);
     for (const o of all('[role="option"]', list)) o.setAttribute('aria-selected', String(o === row));
-    const end = boxFor(row, list, button, label), still = instant();
     if (label) label.textContent = text;
     speak(box); button.setAttribute('aria-expanded', 'false');
-    if (changed) box.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {value: row.dataset.value ?? text, label: text}}));
-    if (!still) {
-      const moves = [list.animate([{clipPath: 'inset(0 round 12px)', translate: '0 0', opacity: 1}, {opacity: 1, offset: 0.7}, {clipPath: end.clip, translate: `${end.x}px ${end.y}px`, opacity: 0}], {duration: 190, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', fill: 'forwards'})];
-      for (const n of all('[role="option"], .glide', list)) if (n !== row) moves.push(n.animate([{opacity: 1}, {opacity: 0}], {duration: 90, fill: 'forwards'}));
-      await done(moves[0]); for (const m of moves) m.cancel();
+    // Native close and focus happen now. Only the paint stays in the top layer for the exit.
+    if (!instant() && CSS.supports('transition-behavior', 'allow-discrete')) {
+      const end = boxFor(row, list, button, label);
+      list.style.transition = 'display 190ms allow-discrete, overlay 190ms allow-discrete';
+      list.animate([start || {clipPath: 'inset(0 round 12px)', translate: '0 0', opacity: 1}, {opacity: 1, offset: 0.7}, {clipPath: end.clip, translate: `${end.x}px ${end.y}px`, opacity: 0}], {id: 'picker', duration: 190, easing: 'cubic-bezier(0.3, 0, 0.1, 1)'});
+      for (const n of all('[role="option"], .glide', list)) if (n !== row) n.animate([{opacity: 1}, {opacity: 0}, {opacity: 0}], {id: 'picker', duration: 190});
     }
-    if (list.matches(':popover-open')) list.hidePopover();
+    list.hidePopover();
     button.focus({preventScroll: true});
+    if (changed) box.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {value: row.dataset.value ?? text, label: text}}));
   }
 
   document.addEventListener('click', e => {
     const t = e.target, box = t.closest?.('[data-pick]');
     if (box) { const row = t.closest('[role="option"]'); if (row) { choose(box, row); return; } if (t.closest('button') === picker(box).button) { const {list} = picker(box); if (box.shut) { box.shut = false; return; } if (list.matches(':popover-open')) list.hidePopover(); else openPicker(box); return; } }
-    const open = t.closest?.('[data-open]'); if (open) { const d = document.getElementById(open.dataset.open); if (d?.showModal && !d.open) { if (document.activeElement !== open) open.focus({preventScroll: true}); d.showModal(); if (!one('[autofocus]', d)) { d.tabIndex = -1; d.focus(); } } return; }
+    const open = t.closest?.('[data-open]'); if (open) { const d = document.getElementById(open.dataset.open); if (d?.showModal && !d.open) { if (document.activeElement !== open) open.focus({preventScroll: true}); d.showModal(); if (!one('[autofocus]', d)) { d.tabIndex = -1; d.focus({preventScroll: true}); } } return; }
     const shut = t.closest?.('[data-close]'); if (shut) { shut.closest('dialog')?.close(shut.value); return; }
     if (t.matches?.('dialog.sheet, dialog[data-light]') && t.open) { const r = t.getBoundingClientRect(); if (e.clientX < r.x || e.clientX > r.right || e.clientY < r.y || e.clientY > r.bottom) t.close(); return; }
     const item = t.closest?.('.menu-item'), menu = item?.closest('.menu[popover]'); if (menu && !item.matches('[role="menuitemcheckbox"], [data-stay]')) menu.hidePopover();
@@ -488,18 +507,32 @@
 
   // --- Sheets follow the finger ----------------------------------------------------------------------------------
   document.addEventListener('pointerdown', e => {
-    const grip = e.target.closest?.('.grab'), sheet = grip?.closest('dialog.sheet'); if (!sheet) return;
-    const start = e.clientY; let y = 0, last = e.clientY, then = e.timeStamp, speed = 0;
-    grip.setPointerCapture(e.pointerId); sheet.style.transition = 'none';
-    const move = m => { y = m.clientY - start; if (y < 0) y = -Math.sqrt(-y) * 2; speed = 0.6 * speed + 0.4 * (m.clientY - last) / Math.max(1, m.timeStamp - then); last = m.clientY; then = m.timeStamp; sheet.style.translate = `0 ${y}px`; };
-    const up = async () => {
-      grip.removeEventListener('pointermove', move); sheet.style.translate = '';
-      const leave = speed > 0.5 || y > sheet.offsetHeight * 0.35, from = {translate: `0 ${y}px`};
-      if (reduce.matches) { sheet.style.transition = ''; if (leave) sheet.close(); return; }
-      await done(sheet.animate(leave ? [from, {translate: '0 100%'}] : [from, {translate: '0 0'}], leave ? {duration: Math.max(120, Math.min(260, (sheet.offsetHeight - y) / Math.max(speed, 1.4))), easing: 'ease-out'} : spring(380)));
-      if (leave) sheet.close(); requestAnimationFrame(() => { sheet.style.transition = ''; });
+    const grip = e.target.closest?.('.grab'), sheet = grip?.closest('dialog.sheet[open]');
+    if (!sheet || e.button || !e.isPrimary) return;
+    // Catch a moving sheet at its painted position, including a second grab during the return.
+    const drag = new AbortController(), options = {signal: drag.signal}, z = zoom(sheet);
+    const offset = sheet.getBoundingClientRect().top / z - sheet.offsetTop;
+    const {transition, translate} = sheet.style;
+    let y = offset, last = e.clientY, then = e.timeStamp, speed = 0;
+    grip.setPointerCapture(e.pointerId);
+    sheet.style.transition = 'none'; sheet.style.translate = `0 ${offset}px`;
+    const move = m => {
+      if (m.pointerId !== e.pointerId) return;
+      y = offset + (m.clientY - e.clientY) / z;
+      if (y < 0) y = -Math.sqrt(-y) * 2;
+      speed = 0.6 * speed + 0.4 * (m.clientY - last) / Math.max(1, m.timeStamp - then);
+      last = m.clientY; then = m.timeStamp; sheet.style.translate = `0 ${y}px`;
     };
-    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, {once: true}); grip.addEventListener('pointercancel', up, {once: true});
+    const release = p => {
+      if (p.type !== 'beforetoggle' && p.pointerId !== e.pointerId) return;
+      drag.abort();
+      const height = sheet.offsetHeight; // flush the last drag position before restoring transitions
+      sheet.style.transition = transition; sheet.style.translate = translate;
+      if (p.type === 'pointerup' && (y > height * 0.35 || (speed > 0.5 && p.timeStamp - then < 100))) sheet.close();
+    };
+    grip.addEventListener('pointermove', move, options);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(type, release, options);
+    sheet.addEventListener('beforetoggle', release, options);
   });
 
   // --- Tooltips: a short wait on hover, none on focus -------------------------------------------------------------

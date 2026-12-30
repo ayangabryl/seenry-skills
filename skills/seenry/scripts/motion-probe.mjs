@@ -9,7 +9,7 @@ export function validateMotion(spec) {
   if (!['repeat','Escape'].includes(spec.reverse)) throw new TypeError('Reverse with repeat or Escape');
   for (const list of [spec.before,spec.after,spec.restored]) assertions(list);
   const same = (a,b) => a.selector === b.selector && a.property === b.property && a.name === b.name;
-  const roundTrip = spec.before.some(a => a.property !== 'focused' &&
+  const roundTrip = spec.before.some(a => !['focused','fontFamily'].includes(a.property) &&
     spec.after.some(b => same(a,b) && b.expected !== a.expected) &&
     spec.restored.some(c => same(a,c) && c.expected === a.expected));
   if (!roundTrip) throw new TypeError('Assert one state that changes and returns to its original value');

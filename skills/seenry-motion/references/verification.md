@@ -43,6 +43,14 @@ Run it from the `seenry-motion` directory. It reads source or a built page and p
 
 **Timing claims.** Schedule rapid inputs independently of screenshots; awaiting an image between clicks turns 50ms into something much slower. A 25fps recording samples every 40ms and cannot certify a 50ms reversal.
 
+## Check the anchor
+
+1. Scroll halfway down a long page. Record the viewport position of a stationary neighbour and a fixed control, plus the scroll offset of the document or inner pane. Use a browser with visible classic scrollbars as well as a phone.
+2. Open a short panel and a tall one. Scroll the panel to its edge, reverse halfway through dismissal, then close with Escape. Inspect the first, middle and last frames. The neighbour, control and background offset should hold. Check the focus target and confirm the page scrolls again.
+3. Switch from a short tab to a long one, insert data above the reading position and try Back. After any intended navigation, check where the reader lands. For a scroll scene, revisit one position from both directions and compare the picture, then leave the pinned section. Test a deep link and reduced motion.
+
+Compare the actual rectangles. A layout-shift score can miss changes after input, transforms and scroll jumps. Record intentional movement separately.
+
 ## The model judge (optional)
 
 When the sibling `seenry` skill and model access are available:

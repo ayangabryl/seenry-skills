@@ -100,7 +100,7 @@ Against [seenry-craft](../../seenry-craft/SKILL.md): few type sizes and weights,
 - Motion and decoration match the product's personality; one bouncy component in a crisp app is a finding.
 - A group that enters all at once where a 30–80ms stagger belongs (on an occasional surface only; staggers never block interaction).
 - A crossfade that double-exposes can be masked with `filter: blur(2px)` during the change.
-- The same component drawn differently across screens (`canvas.mjs verify` reports drift).
+- For working pages run `node ../seenry/scripts/component_compare.mjs settings.html --against profile.html --match 'save=footer .primary'`. Repeat for each route using that variant. Check the component, token and local override behind each difference. Separate intentional variants, responsive layouts and selected states. For sketches use `canvas.mjs verify`.
 
 ## 9. Generated-looking design
 

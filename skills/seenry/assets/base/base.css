@@ -272,6 +272,9 @@
 
 @layer parts {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+  /* Keep the reading position and the width of the page. A non-modal dialog or a menu leaves the page scrollable. */
+  html:has(dialog, .app, [data-view], .tabs, .segmented) { scrollbar-gutter: stable; }
+  html:has(dialog:modal) { overflow: hidden; }
   body {
     min-block-size: 100dvh; background: var(--color-bg); color: var(--color-text);
     font: var(--weight-regular) var(--text-body) / 1.5 var(--font-sans); letter-spacing: -0.003em;
@@ -349,7 +352,9 @@
   .btn[data-size="lg"] { min-block-size: var(--control-lg); padding: 6px 18px; font-size: var(--text-base); }
   .btn[data-icon] { flex: none; inline-size: var(--control-md); padding: 0; }
   .btn[data-icon][data-size="sm"] { inline-size: var(--control-sm); }
-  .btn:not(:disabled, [aria-disabled="true"]):active { scale: 0.97; transition-duration: 80ms; }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:not(:disabled, [aria-disabled="true"]):active { scale: 0.97; transition-duration: 80ms; }
+  }
   .btn:disabled, .btn[aria-disabled="true"] { color: var(--color-text-tertiary); cursor: not-allowed; box-shadow: none; --fill: var(--color-bg-hover); }
   .btn[aria-busy="true"] { color: transparent !important; pointer-events: none; }
   .btn[aria-busy="true"]::after { content: ""; position: absolute; inline-size: 14px; block-size: 14px; border: 1.5px solid var(--color-text-secondary); border-block-start-color: transparent; border-radius: 50%; animation: turn 700ms linear infinite; }
@@ -360,6 +365,8 @@
   [data-unfold] > * { grid-area: 1 / 1; }
   [data-unfold] > button { transition: opacity 90ms var(--ease-fade), background-color var(--dur-1) var(--ease-fade), scale var(--dur-1) var(--ease-out); }
   [data-unfold][data-open] > button { opacity: 0; }
+  .unfolds { transition: opacity 110ms var(--ease-fade), display 110ms allow-discrete; }
+  .unfolds[hidden] { opacity: 0; }
   .unfolds { display: flex; align-items: center; justify-content: space-evenly; gap: 2px; min-block-size: var(--control-md); padding: 2px; border-radius: var(--radius-control); background: var(--color-bg-control); box-shadow: var(--shadow-control); }
   .unfolds > :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-inline-size: 28px; min-block-size: calc(var(--control-md) - 4px); padding-inline: 8px; border-radius: max(calc(var(--radius-control) - 2px), var(--radius-xs)); font-size: var(--text-sm); line-height: var(--line-label); font-weight: var(--weight-medium); white-space: nowrap; }
   .unfolds > .tile { min-inline-size: 0; min-block-size: 0; padding: 0; margin-inline: 2px; border-radius: 50%; }
@@ -406,7 +413,7 @@
   .range::-moz-range-track { block-size: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--way), var(--fill) var(--at), var(--color-bg-active) var(--at)); }
   .range::-webkit-slider-thumb { appearance: none; inline-size: 20px; block-size: 20px; margin-block-start: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); transition: scale var(--dur-1) var(--ease-out); }
   .range::-moz-range-thumb { inline-size: 20px; block-size: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.28); }
-  .range:active::-webkit-slider-thumb { scale: 1.12; }
+  @media (prefers-reduced-motion: no-preference) { .range:active::-webkit-slider-thumb { scale: 1.12; } }
   .range:focus-visible { outline: none; }
   .range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .range:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -474,7 +481,7 @@
   .card[data-flush]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--card-ring); pointer-events: none; }
   .card[data-invert] { padding: var(--inset); }
   :is(a, button).card { inline-size: 100%; cursor: pointer; transition: background-color var(--dur-1) var(--ease-fade), scale var(--dur-1) var(--ease-out); }
-  :is(a, button).card:active { scale: 0.99; }
+  @media (prefers-reduced-motion: no-preference) { :is(a, button).card:active { scale: 0.99; } }
   .inset { display: grid; gap: 2px; padding: 10px 12px; border-radius: max(calc(var(--radius-lg) - 4px), var(--radius-xs)); background: var(--color-bg-raised); --under: var(--color-bg-raised); }
   .inset > small, .facts small { font-size: var(--text-xs); color: var(--color-text-secondary); }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 132px)), 1fr)); gap: 8px; }
@@ -560,8 +567,9 @@
   .menu[popover], .popover[popover] { position: fixed; inset: auto; margin: 0; min-inline-size: 176px; max-inline-size: min(320px, calc(100vw - 16px)); max-block-size: min(420px, calc(100dvh - 16px)); padding: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: var(--radius-lg); background: var(--color-bg-float); box-shadow: var(--shadow-float); color: var(--color-text); font-size: var(--text-sm);
     transition: opacity var(--dur-2) var(--ease-out), scale var(--dur-2) var(--ease-out), display var(--dur-2) allow-discrete, overlay var(--dur-2) allow-discrete; }
   .popover[popover] { padding: 12px; }
-  :is(.menu, .popover)[popover]:not(:popover-open) { opacity: 0; scale: 0.96; transition-duration: 100ms; }
+  :is(.menu, .popover)[popover]:not(:popover-open) { opacity: 0; scale: 0.96; transition-duration: 100ms; pointer-events: none; }
   @starting-style { :is(.menu, .popover)[popover]:popover-open { opacity: 0; scale: 0.96; } }
+  [data-pick] .menu[popover]:not(:popover-open) { scale: none; }
   .menu-item { position: relative; display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 32px; padding: 4px 8px; border-radius: max(calc(var(--radius-lg) - 4px), var(--radius-xs)); text-align: start; cursor: pointer; }
   .menu-item > .icon { color: var(--color-text-secondary); }
   .menu-item:focus-visible { outline-offset: -2px; }
@@ -578,14 +586,17 @@
   dialog.dialog:not([open]) { opacity: 0; scale: 0.97; transition-duration: 140ms; }
   @starting-style { dialog.dialog[open] { opacity: 0; scale: 0.97; } }
   dialog::backdrop { background: var(--scrim); transition: opacity var(--dur-2) var(--ease-fade), display var(--dur-3) allow-discrete, overlay var(--dur-3) allow-discrete; }
-  dialog:not([open])::backdrop { opacity: 0; }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+  dialog:not([open])::backdrop { opacity: 0; transition-duration: 140ms; }
   @starting-style { dialog[open]::backdrop { opacity: 0; } }
   dialog:focus-visible { outline: none; }
   .actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 20px; }
   dialog.sheet { position: fixed; inset: 8px 8px 8px auto; inline-size: min(var(--sheet, 420px), calc(100vw - 16px)); max-inline-size: none; block-size: auto; max-block-size: none; margin: 0; overflow: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); background: var(--color-bg-float); box-shadow: var(--shadow-float); color: var(--color-text);
     transition: translate var(--dur-sheet) var(--ease-out), opacity var(--dur-2) var(--ease-fade), display var(--dur-sheet) allow-discrete, overlay var(--dur-sheet) allow-discrete; }
-  dialog.sheet[open] { display: flex; flex-direction: column; }
-  dialog.sheet:not([open]) { translate: calc(100% + 16px) 0; transition-duration: 200ms; }
+  /* The top layer keeps display:flex through the exit. Its children must stay in the same column too. */
+  dialog.sheet { flex-direction: column; }
+  dialog.sheet[open] { display: flex; }
+  dialog.sheet:not([open]) { translate: calc(100% + 16px) 0; transition-duration: 180ms; }
   @starting-style { dialog.sheet[open] { translate: calc(100% + 16px) 0; } }
   .sheet-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 20px; background: inherit; }
   .sheet-body { display: grid; align-content: start; gap: 20px; flex: 1 0 auto; padding: 4px 20px 20px; }
@@ -687,6 +698,7 @@
     body:has(> .phone) .grab { display: block; }
   }
   @media (max-width: 600px) {
+    html:has(> body > .phone) { scrollbar-gutter: auto; }
     body:has(> .phone) { display: block; background: var(--color-bg); }
     body > .phone { inline-size: 100%; block-size: auto; min-block-size: 100dvh; overflow: visible; border-radius: 0; box-shadow: none; }
   }
@@ -704,7 +716,6 @@
     .table tbody tr:is([data-link], [tabindex]):not([aria-selected="true"]):hover { --fill: color-mix(in srgb, var(--under, var(--color-bg)), var(--color-text) 3%); }
     .list > :is(a, button):not([aria-current], [aria-selected="true"], [aria-pressed="true"]):hover { background: var(--color-bg-hover); }
     .unfolds > :is(button, a):not(.tile):hover { background: var(--color-bg-active); }
-    .unfolds > .tile:hover { scale: 1.08; }
     .menu:not(:has(.glide)) > .menu-item:hover { background: var(--color-bg-active); }
   }
   .rail-toggle, .dock { display: none; }
@@ -769,10 +780,15 @@
   }
   @keyframes turn { to { rotate: 1turn; } }
   @keyframes breathe { to { opacity: 0.55; } }
-  :root[data-input="keyboard"] :is(.menu, .popover, .dialog, .sheet, .thumb, .glide, .segmented, .tabs) { transition-duration: 0s !important; }
+  :root[data-input="keyboard"] :is(.menu, .popover, .dialog, .sheet, .rail, .thumb, .glide, .segmented, .tabs, .unfolds, .btn, .switch),
+  :root[data-input="keyboard"] :is(.switch, .check > input)::before,
+  :root[data-input="keyboard"] dialog::backdrop { transition-duration: 0s !important; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
-    .btn, .card, .thumb, .glide, .menu, .popover, .dialog, .sheet, .toast, .rail, .switch::before, .meter > i, .ranks i::before, .readout { transition-property: opacity, background-color, color, display, overlay !important; transition-duration: 100ms !important; }
+    .btn, .card, .thumb, .glide, .menu, .popover, .dialog, dialog::backdrop, .sheet, .toast, .rail, .switch::before, .check > input::before, .meter > i, .ranks i::before, .readout { transition-property: opacity, background-color, color, display, overlay !important; transition-duration: 100ms !important; }
+    /* A fading exit stays at its settled geometry for the entire fade. */
+    .menu[popover], .popover[popover], dialog.dialog, .toast, .check > input::before { scale: none !important; }
+    dialog.sheet:not([open]), .rail[popover]:not(:popover-open), .toast { translate: none !important; }
     dialog.sheet:not([open]), .rail[popover]:not(:popover-open) { opacity: 0; }
     .chapters > nav > a { transition-duration: 1ms; }
   }

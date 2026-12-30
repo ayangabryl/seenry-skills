@@ -8,7 +8,7 @@
  *  Computes real WCAG 2.1 contrast ratios (with ancestor alpha compositing), keyboard Tab
  *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
  *  Telemetry compatible with Seenry MCP `design_review`. */
-import {probeInteractions, validateProbe} from './interaction_probe.mjs';
+import {needsTouch, probeInteractions, validateProbe} from './interaction_probe.mjs';
 import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
@@ -4118,13 +4118,14 @@ export async function probeArchetype(page, archetype = '') {
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
 export function outcomeStatus(report) {
+  if (report.cases.some(c => c.stability?.status === 'fail')) return 'fail';
   if (report.cases.some(c => c.status === 'failed-result' && [...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
   const changed = report.cases.every(c => c.after.some(after => {
     // A press, focus ring, selected tab or typed input alone says nothing about
     // what reached the result. Assert the dependent output or a saved state.
-    if (after.property === 'focused' || c.actions.some(({action}) => action.selector === after.selector)) return false;
+    if (['focused','fontFamily'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
     return c.before.some(before => before.selector === after.selector && before.property === after.property
       && before.name === after.name && !Object.is(before.actual, after.actual));
@@ -4133,7 +4134,8 @@ export function outcomeStatus(report) {
 }
 
 async function testOutcome(browser, url, options, spec, kind, observations, enlarged = false) {
-  const context = await browser.newContext({...options, serviceWorkers:'block'});
+  const touch = kind !== 'motion' && needsTouch(spec);
+  const context = await browser.newContext({...options, ...(touch ? {hasTouch:true} : {}), serviceWorkers:'block'});
   try {
     // Keep these probes on a local fixture. Never send an order, sign up or contact a service.
     let blockedAction = false;
@@ -4195,6 +4197,9 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
     if (status !== 'pass') {
       const notes = report.cases.map(c => ({id:c.id,status:c.status,after:[...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
       console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
+      for (const c of report.cases) {
+        if (c.stability && c.stability.status !== 'pass') console.error('  Stability for', c.id, c.stability);
+      }
     }
     return status;
   } finally {
