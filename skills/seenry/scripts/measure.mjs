@@ -281,8 +281,16 @@ export function collectStudioTelemetry(opts = {}) {
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) overlaps++;
     }
   }
+  // A styled label can delegate to a native control. Keep this predicate in sync
+  // with the separately serialized keyboard probe. Opacity alone does not prevent Tab.
+  const nativeLabel = el => {
+    const control = el?.matches('label:not([role=button])') && el.control;
+    return control && control.matches('input:enabled,select:enabled,textarea:enabled') && control.tabIndex >= 0
+      && !control.closest('[inert],[aria-hidden="true"]') && control.getClientRects().length > 0
+      && getComputedStyle(control).visibility === 'visible';
+  };
   const inertActions = [...document.querySelectorAll('.cta,.btn,[role=button]')]
-    .filter((el) => el.getClientRects().length && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0).length;
+    .filter((el) => el.getClientRects().length && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0 && !nativeLabel(el)).length;
   // A script may handle a fragment. Report the missing static target as a question, never
   // assume a broken control or mark an action as working from the markup alone.
   const unresolvedLinks = [...document.querySelectorAll('a[href]')].filter((a) => {
@@ -3850,8 +3858,16 @@ export async function probeKeyboard(page) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el);
       return r.width > 1 && r.height > 1 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05 && !el.closest('[aria-hidden="true"]');
     };
-    const interactive = [...document.querySelectorAll('a[href],button:not(:disabled),input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role=button]:not([aria-disabled=true]),[role=tab],[tabindex]:not([tabindex="-1"])')].filter(vis);
-    const inert = [...document.querySelectorAll('.cta,.btn,[role=button]')].filter((el) => vis(el) && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0).length;
+    const nativeLabel = el => {
+      const control = el?.matches('label:not([role=button])') && el.control;
+      return control && control.matches('input:enabled,select:enabled,textarea:enabled') && control.tabIndex >= 0
+        && !control.closest('[inert],[aria-hidden="true"]') && control.getClientRects().length > 0
+        && getComputedStyle(control).visibility === 'visible';
+    };
+    const proxyLabel = el => el.parentElement?.control === el && nativeLabel(el.parentElement) && vis(el.parentElement);
+    const interactive = [...document.querySelectorAll('a[href],button:not(:disabled),input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role=button]:not([aria-disabled=true]),[role=tab],[tabindex]:not([tabindex="-1"])')]
+      .filter(el => vis(el) || proxyLabel(el));
+    const inert = [...document.querySelectorAll('.cta,.btn,[role=button]')].filter((el) => vis(el) && !el.closest('button,a[href]') && !el.querySelector('button,a[href]') && el.tabIndex < 0 && !nativeLabel(el)).length;
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     window.__seenryFocusLog = [];
     // Snapshot unfocused border/shadow/bg for interactive elements to detect focus style changes.
@@ -3860,6 +3876,7 @@ export async function probeKeyboard(page) {
       const wrapper = el.parentElement && getComputedStyle(el.parentElement);
       el.dataset.seenryTabIdx = String(idx);
       window.__seenryFocusLog[idx] = {
+        proxy: proxyLabel(el),
         wrapperOutline: wrapper?.outline,
         wrapperShadow: wrapper?.boxShadow,
         bg: cs.backgroundColor,
@@ -3903,7 +3920,9 @@ export async function probeKeyboard(page) {
       const wrapper = el.parentElement && getComputedStyle(el.parentElement);
       const wrapperChanged = prev && (prev.wrapperOutline !== wrapper?.outline || prev.wrapperShadow !== wrapper?.boxShadow);
       const key = `${el.tagName}:${idx ?? ''}:${(el.textContent || '').trim().slice(0, 24)}`;
-      return {key, visible, wrapperChanged, hasFocusIndicator: outlineVisible || !!styleChanged};
+      // A transparent control's own browser outline is invisible. Only its
+      // visible label can provide a focus cue, and only if it changed on Tab.
+      return {key, visible: visible || prev?.proxy, wrapperChanged, hasFocusIndicator: visible && (outlineVisible || !!styleChanged)};
     });
     if (!step) continue;
     if (step.key === lastKey) {

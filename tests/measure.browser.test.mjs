@@ -630,6 +630,40 @@ test('published field CSS keeps one stable focus cue on invalid fields and in fo
   } finally { await browser.close(); }
 });
 
+test('keyboard follows styled labels to native controls and requires a visible focus cue', {skip}, async () => {
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage();
+    const inspect = async (control, css = '') => {
+      await page.setContent(`<style>label {position:relative;display:inline-flex;padding:8px}
+        select {position:absolute;inset:0;width:100%;height:100%;opacity:0} ${css}</style>
+        <label class="btn">Sort queue ${control}</label>`);
+      const {inertActions} = await page.evaluate(collectStudioTelemetry, {});
+      return {inertActions, ...await probeKeyboard(page)};
+    };
+    const select = '<select><option>Due first</option><option>Newest</option></select>';
+    const ring = 'label:focus-within {outline:2px solid teal}';
+    const proxy = await inspect(select, ring);
+    assert.equal(proxy.inertActions, 0);
+    assert.equal(proxy.status, 'pass');
+    assert.equal(proxy.interactiveCount, 1);
+    assert.equal(proxy.reachableCount, 1);
+    assert.equal(proxy.visibleFocusCount, 1);
+    for (const css of ['', 'label {outline:2px solid teal}', 'label:focus-within {outline:2px solid transparent}']) {
+      const missing = await inspect(select, css);
+      assert.equal(missing.status, 'fail');
+      assert.equal(missing.visibleFocusCount, 0);
+    }
+    for (const control of ['', '<select disabled></select>', '<select tabindex="-1"></select>',
+      '<select hidden></select>', '<select inert></select>', '<input type="hidden">']) {
+      const inert = await inspect(control, ring);
+      assert.equal(inert.inertActions, 1, control);
+      assert.equal(inert.status, 'fail', control);
+    }
+  } finally { await browser.close(); }
+});
+
 test('keyboard distinguishes a single wrapper focus cue from multiple field strokes and static elevation', {skip}, async () => {
   const {chromium} = await loadPlaywright(playwright);
   const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});

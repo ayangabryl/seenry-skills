@@ -68,9 +68,8 @@ function trackDialogs(target) {
 function fieldFocus() {
   const field = document.activeElement;
   if (!field?.matches('input,textarea,select,[role="textbox"],[contenteditable="true"],[contenteditable=""]')) return null;
-  if (field.localName === 'input' && !/^(text|search|password|email|tel|url|number|date|time|datetime-local|month|week)$/.test(field.type)) return null;
   const box = field.getBoundingClientRect(), style = getComputedStyle(field);
-  if (!box.width || !box.height || style.visibility !== 'visible' || Number(style.opacity) < .1) return null;
+  if (!box.width || !box.height || style.visibility !== 'visible') return null;
   const visible = value => !/transparent|rgba\([^)]*,\s*0\)|\/\s*0%?\)/.test(value);
   const edges = css => {
     const outline = !['none', 'auto'].includes(css.outlineStyle) && parseFloat(css.outlineWidth) > 0 && visible(css.outlineColor);
@@ -81,6 +80,13 @@ function fieldFocus() {
     const gap = parseFloat(css.outlineOffset);
     return {outline, border, shadow: spread >= 1, layered: outline && gap - spread >= 1 && (border || spread >= 1)};
   };
+  if (Number(style.opacity) < .1) {
+    const label = field.parentElement;
+    if (!label?.matches('label') || label.control !== field) return null;
+    const edge = edges(getComputedStyle(label));
+    return {layered: null, wrapperIndicator: edge.outline || edge.shadow};
+  }
+  if (field.localName === 'input' && !/^(text|search|password|email|tel|url|number|date|time|datetime-local|month|week)$/.test(field.type)) return null;
   const inner = edges(style);
   let layered = inner.layered, wrapperIndicator = false;
   const parent = field.parentElement;
