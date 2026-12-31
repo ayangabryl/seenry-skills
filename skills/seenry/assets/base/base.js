@@ -131,10 +131,13 @@
   function count(el, to, format = n => Math.round(n).toLocaleString(), {duration = 560} = {}) {
     cancelAnimationFrame(el.counting);
     const from = el.countAt ?? (Number(el.dataset.value ?? el.textContent.replace(/[^\d.-]/g, '')) || 0);
+    // A second input can arrive before the first frame has stored a value.
+    // Keep the rendered starting value while publishing the new destination.
+    el.countAt = from;
     el.dataset.value = to;
-    if (reduce.matches || from === to) { el.countAt = to; el.textContent = format(to); return; }
+    if (reduce.matches || from === to || duration <= 0) { el.countAt = to; el.textContent = format(to); return; }
     const start = performance.now(), step = now => {
-      const t = Math.min(1, (now - start) / duration), v = from + (to - from) * (1 - (1 - t) ** 4);
+      const t = Math.max(0, Math.min(1, (now - start) / duration)), v = from + (to - from) * (1 - (1 - t) ** 4);
       el.countAt = v; el.textContent = format(t === 1 ? to : v);
       if (t < 1) el.counting = requestAnimationFrame(step); else el.countAt = to;
     };

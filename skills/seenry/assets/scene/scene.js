@@ -28,7 +28,7 @@
   const io = new IntersectionObserver(entries => entries.forEach(e => {
     if (!e.isIntersecting) return;
     e.target.classList.add('is-in'); io.unobserve(e.target);
-    if (e.target.matches('[data-count]') && !e.target.closest('[data-scene]')) { const t0 = performance.now(), dur = 1200; const f = now => { const k = Math.min(1, (now - t0) / dur); fmt(e.target, 1 - Math.pow(1 - k, 4)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    if (e.target.matches('[data-count]') && !e.target.closest('[data-scene]')) { const t0 = performance.now(), dur = 1200; const f = now => { const k = Math.max(0, Math.min(1, (now - t0) / dur)); fmt(e.target, 1 - Math.pow(1 - k, 4)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
   }), {rootMargin: '0px 0px -12% 0px'});
   const start = () => {
     if (reduce.matches) { html.dataset.motion = 'reduce'; scenes.forEach(s => s.style.setProperty('--p', 1)); document.querySelectorAll('[data-count]').forEach(el => fmt(el, 1)); return; }
