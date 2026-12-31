@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:abac(?:us|uses|i)|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -20,7 +20,8 @@ export function workScope(brief, {edit, surface, override} = {}) {
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
   // A preservation request can name its existing host before the edit verb.
   const changeText = text.replace(/^(?:on|in|within) (?:an? |the |our |this )?(?:existing|approved|current)\b[^,;:\n]{0,120}[,;:]\s*/, '');
-  const preserve = /^(?:keep|preserve) (?:the |our |this )?(?:existing|approved|current)\b.*\b(?:except|only|just)\b/.test(text);
+  const preserve = /^(?:keep|preserve) (?:the |our |this )?(?:existing|approved|current)\b.*\b(?:except|only|just)\b/.test(text)
+    || /^keep\b.{1,140}\bunchanged\s+(?:except|apart from)\b/.test(text);
   const localChange = preserve || /^(?:fix|repair|prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|animate|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|add)\b/.test(changeText)
     || /^(?:make|keep)\b.*\b(?:responsive|smaller|bigger|larger|sticky|aligned|scrollable|stable|consistent|accessible|still|fixed|work)\b/.test(changeText)
     || /\b(?:layout shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|jumps? when|shifts? when|loses? (?:my |its )?(?:place|focus|position))\b/.test(text) && !/^(?:build|create|design)\b/.test(text);
@@ -54,6 +55,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\blegend visibility\b/.test(text) && /\b(?:map|chart|diagram)\b/.test(text))
+    return 'Toggle the actual legend twice. Check that its visible and accessible state agrees with the control, while the map or chart, selected mark, neighboring controls and reading position stay stable.';
+  if (/\babac(?:us|uses|i)\b/.test(text) && /\b(?:decimal|carr(?:y|ies)|place value)\b/.test(text))
+    return 'Cross 9→10 and 99→100, borrow backwards, and check both bounds. Derive each bead position, place value and total from one number. Reverse while moving, verify exact save/reload and reset, and keep keys reachable at enlarged text.';
+  if (/\b(?:rights clearance|licen[cs]e clearance)\b/.test(text) && /\b(?:grant|usage|publication)\b/.test(text))
+    return 'Compare requested channels with the explicit granted channels. Check a full match, an ungranted channel and no requested use; only a nonempty fully covered request qualifies. Verify the same record, filter counts, handoff eligibility and Undo.';
   if (/\b(?:calendar[- ]file|calendar export|icalendar|ics file)\b/.test(text))
     return 'Download the actual local calendar file. Parse its event, start/end and timezone against the displayed session, including daylight-saving offset, and check escaped venue text and stable event identity.';
   if (/\btare\b/.test(text) && /\b(?:scale|gross|net)\b/.test(text))

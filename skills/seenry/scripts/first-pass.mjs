@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\b(?:rights clearance|licen[cs]e clearance)\b/.test(t) && /\b(?:grant|usage|publication)\b/.test(t)) return 'workflow';
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(?:workbenches?|benches?|resources?|equipment|machines?)\b/.test(t) && /\b(?:booking|reservation)s?\b/.test(t)
         && /\b(?:conflict|overlap|time interval)s?\b/.test(t)) return 'allocation';
@@ -235,14 +236,14 @@ function subject(t, surface) {
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
-  if (surface !== 'ecommerce' && /\b(?:railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
-      && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
-      && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
   if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript|information|checklist)s?\b/.test(t)
       && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)
       && !/\b(?:download|sales|landing page|marketing|campaign|signup|ebook)\b/.test(requested)) return 'guide';
+  if (surface !== 'ecommerce' && /\b(?:railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
+      && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
+      && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const task = productTask(t);
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;

@@ -527,3 +527,20 @@ test('calendar files, net tare and shared capacity check exact derived results',
  assert.match(circuit.check,/exact capacity, an excess/);
  assert.match(circuit.check,/same totals at handoff/);
 });
+
+
+test('map legends, decimal abacus, public transport guide and rights clearance stay outcome-led', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const map=start('Keep the fictional exhibition floor-plan card unchanged except add a tactile legend visibility toggle that preserves the illustrated map, selected gallery and reading position.');
+ assert.equal(map.scope,'edit');
+ assert.match(map.check,/visible and accessible state agrees/);
+ const abacus=start('Build a tactile wooden three-column decimal abacus with exact units, tens and hundreds carries, live total, save and reset.');
+ assert.equal(abacus.scope,'component');
+ assert.match(abacus.check,/99→100/);
+ const railway=start('Create a content-led fictional heritage railway visitor guide with the temporarily closed platform, alternative step-free route, departure windows and a preparation checklist.');
+ assert.equal(railway.decision.kind,'guide');
+ const rights=start('Build a dense multi-route fictional editorial image-rights clearance workspace for review queue, usage scope and publication handoff. Filter missing rights, amend permitted usage under a nonexclusive grant, verify eligibility and undo.');
+ assert.equal(rights.scope,'project');
+ assert.equal(rights.decision.kind,'workflow');
+ assert.match(rights.check,/nonempty fully covered request/);
+});
