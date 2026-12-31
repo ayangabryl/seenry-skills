@@ -14,7 +14,7 @@ Museum-grade silence and materiality: 80–85% untouched archival paper, warm iv
 - Ground: warm ivory, linen, celadon or espresso charcoal.
 - Ink: deep near-black or reversed cream at WCAG AA+.
 - Accent: none — photographs supply all chroma.
-- Rules: `1px` spine or hairlines; zero drop shadows.
+- Keep each caption close to its object and leave the surrounding paper clear.
 - Images: soft window light graded to ground; `0–2px` plate edges.
 
 ## Imagery
@@ -37,15 +37,15 @@ The house's own photographs come first; these stand-ins go under "Assumed".
 
 ## How image and interface meet
 
-Type rests directly on a calm area of the plate or across an open margin beside a `1px` vertical spine. Actions stay understated — one hairline link or single quiet pill.
+Set type in a quiet area of the photograph or in the open margin beside it. Use an underlined link for the action.
 
 ## Below the hero
 
-- **Vertical spine manifesto**: `1px` left spine with rotated colophon and asymmetrical indented serif prose.
+- **Vertical spine** aligns the rotated colophon with indented serif text. A fine rule can mark the fold of a book spread.
 - **Unequal museum plates**: two unbordered photos of distinct scales separated by wide paper.
 - **Edge-to-edge diptych**: two plates meeting flush without gutters, one quiet action each.
 - **Object baseline row**: pieces on open ground, name left and tabular price right.
-- **Hairline mosaic**: `1px`-ruled cells pairing a double-height macro beside single plates.
+- **Material study** aligns a double-height detail beside two smaller views with a narrow gutter.
 - **Full-width wordmark**: monumental house mark anchored across matte ink.
 
 ## Phone

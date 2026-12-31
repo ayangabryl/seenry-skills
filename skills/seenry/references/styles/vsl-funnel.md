@@ -2,7 +2,7 @@
 
 ## Identity
 
-A focal video briefing earns conviction before asking for commitment, staged like a calm studio screening room instead of a loud sales page. Disciplined typography, matte cinema or crisp paper ground, and ruled deliverables replace urgency chrome.
+Stage the briefing on a matte cinema or crisp paper ground. Give viewers room to watch, then show exactly what the offer includes and what it costs.
 
 ## Type
 
@@ -14,7 +14,7 @@ A focal video briefing earns conviction before asking for commitment, staged lik
 - Ground: matte charcoal or crisp white with zero glowing blur blobs.
 - Stage: dark 16:9 frame holding poster, play control and chapters.
 - Accent: one brand hue for active chapter, play focus and primary CTA.
-- Rules: sparse hairlines on deliverables; separate bands mainly by open whitespace.
+- Keep related deliverables close. Give the payment options a separate block of space.
 - Trust tone: quiet ink-on-paper signed letter for risk reversal.
 
 ## Imagery
@@ -42,7 +42,7 @@ The 16:9 poster sits flat under a two-line promise with zero nav leakage. Play, 
 - **Chaptered rail**: clickable timestamps switching active chapter and transcript live.
 - **Mechanism diagram**: three-part architectural view showing how the outcome works.
 - **Proof ledger**: concrete case rows with before, after and methodology footnotes.
-- **Ruled offer stack**: single-pay and split-pay totals in tabular figures with deliverables.
+- **Payment comparison** lists the shared deliverables once. Align the total due under each payment schedule so the difference is clear.
 - **Guarantee letter**: plain risk reversal beside objection disclosures and booking intake.
 
 ## Phone

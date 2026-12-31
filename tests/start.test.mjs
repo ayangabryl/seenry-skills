@@ -551,3 +551,24 @@ test('a component keeps the relevant checks from its host task', () => {
     assert.equal(result.playbook,undefined);
   }
 });
+
+test('the evidence in a homepage brief changes the composition even when the category is the same', () => {
+  const directions = new Set();
+  for (const [brief, detail] of [
+    ['Compare two lenses on the same night scene.', /framing and exposure/],
+    ['Compare summer and winter tree canopies.', /ground line.*landmark/],
+    ['Explain a payout timeline. Link to API docs.', /waiting interval.*time stamps/],
+    ['Compare an original passage and its translation.', /sentence or paragraph/],
+    ['Show a trail map with distance between checkpoints.', /stops.*distance/],
+    ['Compare the measured battery duration of two devices under load.', /test conditions.*reference point/],
+  ]) {
+    const result = run(['--json','--no-taste','Build a homepage for PRIVATE_CLIENT. ' + brief]);
+    assert.equal(result.status,0,result.stderr);
+    const plan = JSON.parse(result.stdout);
+    assert.equal(plan.scope,'page');
+    assert.match(plan.composition,detail,brief);
+    assert.doesNotMatch(plan.composition,/PRIVATE_CLIENT/i);
+    directions.add(plan.composition);
+  }
+  assert.equal(directions.size,6);
+});

@@ -127,6 +127,7 @@ Include these measurements from each render in `design_review`. They prompt a vi
 | `layout.displacedChoiceCount` | Compare the first usable choice and heading at the same height. A large title alone is no finding. |
 | `layout.broadActionCount` | Compare the short label with its visible fill. Preserve touch targets when trying less paint. |
 | `layout.pairedRuleCount` | Two adjacent sections have lines on both sides of one gap. Try removing them together. |
+| `layout.repeatedRuleGroupCount` | Sibling sections or rows repeat a boundary. Run `audit_page.mjs` with `--shots DIR` and compare the original with `page-WIDTH-without-rules.png`. Check the label and value farthest apart. Keep a line where losing it makes the wrong pairing plausible. The preview hides up to 300 detected edges and leaves their space intact. Check tables, artwork, pseudo-elements and gradients separately. |
 | `layout.smallFigureCount` | Compare a lone, large source image with its rendered figure. If it shrinks to icon size, inspect inherited thumbnail or tile styles. Keep intentional miniatures. |
 | `sections.maxRepeatedSkeletonCount`, `sections.consecutiveClonedSections`, `sections.list` | Inspect repeated public page sections together. Include the measured layout details to distinguish explanatory sections from tables and grids. Keep deliberate series. |
 | `layout.unlabelledChartCount` | Inspect marked plots and figures. Check the answer, units and range even when a caption is present. |

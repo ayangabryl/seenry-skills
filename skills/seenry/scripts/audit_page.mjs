@@ -226,7 +226,21 @@ try {
     if (shots) await page.screenshot({path: join(shots, `page-${width}.png`), fullPage: true});
     // Keep the ordinary capture intact. A font request can fail on file: even
     // when its HTTP preview looks correct, particularly with cross-origin preloads.
-    const decisions = await page.evaluate(measureDecisions);
+    // Compare the same content in place. Playwright applies these temporary
+    // paint-only styles for the capture and restores the page before input.
+    const rulePreviews = [];
+    const compareRules = async state => {
+      const {counts, style} = await page.evaluate(measureDecisions, {root:options.root, preview:true});
+      if (shots && style) {
+        const stem = `page-${width}${state === 'after' ? '-after' : ''}`;
+        if (state === 'after') await page.screenshot({path:join(shots, stem + '.png'), fullPage:true});
+        const file = stem + '-without-rules.png';
+        await page.screenshot({path:join(shots,file), fullPage:true, style});
+        rulePreviews.push({state, original:stem + '.png', comparison:file});
+      }
+      return counts;
+    };
+    const decisions = await compareRules('before');
     const layout = await page.evaluate(measureLargeText);
     if (layout) Object.assign(layout, decisions);
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
@@ -245,7 +259,9 @@ try {
         if (clipping.after) entry.opticalAfter = await page.evaluate(collectOpticalAudit, {root: options.root});
         // The activated panel may never have been visible at the first
         // measurement. Double the text only after capturing the normal crop.
+        const afterDecisions = await compareRules('after');
         entry.layoutAfter = await page.evaluate(measureLargeText);
+        if (entry.layoutAfter) Object.assign(entry.layoutAfter, afterDecisions);
       }
     }
     await page.close();
@@ -333,6 +349,12 @@ try {
     if (entry.opticalAfter) reportOptical(entry.opticalAfter, ' (after)');
     // A generous submit button or a poster can be right. Keep these out of --strict.
     const questions = Object.entries(decisionChecks).filter(([key]) => decisions[key]).map(([key, tip]) => tip + ' (' + decisions[key] + ')');
+    if (entry.layoutAfter?.repeatedRuleGroupCount && !decisions.repeatedRuleGroupCount)
+      questions.push(decisionChecks.repeatedRuleGroupCount + ' (after opening)');
+    if (rulePreviews.length) {
+      entry.rulePreviews = rulePreviews;
+      for (const pair of rulePreviews) questions.push(`Compare ${pair.original} with ${pair.comparison}`);
+    }
     entry.questions = questions;
     entry.findings = {faults, scale, close, unchecked};
     const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;

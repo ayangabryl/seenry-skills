@@ -92,7 +92,7 @@ export const screenJourneys = {
     lead:'What changed against the baseline, and which group explains the gap? Put the measure, period, unit and comparison together. Follow the largest meaningful difference into its source.',
     phone:'Keep the selected period and baseline visible above the ranked contributors. Pair each name with the signed difference. Put the exact values a tap away.',
     check:'Trace a variance from summary to a contributor and back. Reconcile the values, units and time window with the source. Check a zero baseline, missing data and a partial period separately.',
-    composition:'Align the total and its comparator on one baseline. If direction matters, anchor both gains and losses to the same zero. Let the largest contributor lead into the breakdown. Use a shared number column to compare rows.',
+    composition:'Align the total and its comparator on one baseline. If direction matters, anchor both gains and losses to the same zero. Let the largest contributor lead into the breakdown. Use a shared number column to compare rows. If the task is to explain a gap, give it more weight than the gross total. Show offsetting amounts with their signs.',
     change:'Selecting a period or contributor updates the heading, comparison and supporting records together.',
     next:'Return to the same period, filters, focus and scroll position. Show which data the comparison covers.',
     study:'Compare a small shortfall with a large gain. Separate percentage points from percent change. A lower cost can be favourable. Explain the direction in words before assigning colour.'
@@ -119,7 +119,7 @@ export const screenJourneys = {
     lead:'Which ticket risks a breach, who owns it and who has capacity? Keep the queue, ticket history and workload connected by the same ticket ID, owner and deadline.',
     phone:'Show urgency, requester, owner and remaining time in the queue. Carry the ticket title into detail. Keep an unsent reply with that ticket when inspecting another assignee.',
     check:'Filter to an at-risk ticket. Reassign it in a fixture and verify both workloads and the queue. Reject a second assignment and preserve the reply draft. Return to the same filtered queue and a reachable row.',
-    composition:'Read one column of deadlines without moving your eye sideways. Keep that edge fixed across a short subject, a wrapped one and an unassigned request. Group each subject with its sender. In detail, put the proposed change beside the current value before the reply.',
+    composition:'Read one column of deadlines without moving your eye sideways. Keep that edge fixed across a short subject, a wrapped one and an unassigned request. Group each subject with its sender. In detail, put the proposed change beside the current value before the reply. When names match, emphasize the differing identifiers beside the action.',
     change:'A confirmed reassignment changes the named owner and the two affected workload counts. A failed one leaves all three intact.',
     next:'Keep the active filter. If the ticket leaves the queue, focus its next neighbour or explain why the list is empty.',
     study:'Inspect the same ticket as a queue row, a conversation and an assignment. Match its identity and deadline across all three. Compare a breach with a long routine request.'

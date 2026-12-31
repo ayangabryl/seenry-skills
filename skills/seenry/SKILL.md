@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.17.2"
+  version: "10.18.0"
 ---
 
 # Seenry
@@ -18,11 +18,11 @@ Use project components and tokens. Use Canvas only when alternatives are request
 ## The loop for pages and projects
 
 1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). Current instructions beat saved preferences.
-2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Verify claims in the images.
-3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Let the material set the composition. Hide the name and check the opening, middle and changed state.
+2. **Study the evidence.** Inspect up to three relevant captures at full size, loved ones first. [Keep one visible decision](references/level-bar.md) from each.
+3. **Choose the moment.** Trace the change, consequence and return. Compose around the details people must compare. Group by proximity and alignment before drawing lines.
 4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Reuse ordinary controls.
 5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Apply the component pass to the main action.
-6. **Compare and refine.** Compare 2× crops. [Recheck the page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest.
+6. **Compare and refine.** Inspect 2× crops. [Recheck](references/outcome-checks.md#second-pass) competing type, buttons and charts. Audit with `--shots DIR` to compare repeated dividers with spacing alone. Keep guides that prevent misreading. Fix and retest.
 7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.

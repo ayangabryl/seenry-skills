@@ -360,11 +360,37 @@ const compositions = [
     'Use the object’s proportions to judge the space around it. Hold the camera still between variants. Come close enough to see what makes a difference, then show its size in use.']
 ];
 
-export function artDirection(archetype, kind) {
+// A subject bucket cannot tell a designer what must stay fixed between two
+// views. Look for the evidence and its relationship in the requested work.
+// Select authored directions only. Never quote private brief text into MCP.
+function visualEvidence(brief) {
+  const text = requestedText(brief);
+  const compare = /\b(?:compar\w+|difference|versus|vs|side by side|same|before and after|contrast|variants?)\b/.test(text);
+  if (compare && /\b(?:translations?|translated|bilingual|original text|rewrit\w*|revised text|redlines?)\b/.test(text))
+    return 'Pair one original passage with the corresponding revision or translation. Align by sentence or paragraph so different line lengths can breathe. On a phone alternate matched passages. Keep the changed words in view.';
+  if (compare && /\b(?:season\w*|spring|summer|autumn|winter|growth|maturity|over time|year by year)\b/.test(text)
+      && /\b(?:trees?|gardens?|landscap\w*|canop\w*|plants?|seedlings?|habitats?|forests?|orchards?)\b/.test(text))
+    return 'Use a fixed ground line and the same scale across dates. Let the changing silhouette show growth or seasonal cover. Pair each view with its date or stage and retain a landmark for scale in the phone crop.';
+  if (compare && /\b(?:lenses|lens|optics|camera\w*|exposure|photo\w*|scans?|restoration|retouch\w*|same scene)\b/.test(text))
+    return 'Register both views on the same detail. Match framing and exposure unless either is the variable under study. Pair the full scene with equal-size crops of the edge or texture that reveals the difference. Mark any unmatched conditions.';
+  if (/\b(?:payouts?|transactions?|payments?|settlements?|bank transfers?|refunds?)\b/.test(text)
+      && /\b(?:timeline|arrival|settles?|settlement|pending|delays?|processing time|cutoff|cut-off|clears?|cleared)\b/.test(text))
+    return 'Follow one amount from initiation to availability. Let the waiting interval occupy the space between time stamps. Distinguish estimated arrival from a recorded event. Carry the amount and status to the corresponding receipt or record.';
+  if (/\b(?:itinerary|checkpoints?|stops?|waypoints?)\b/.test(text) && /\b(?:map|distance|trail|route|elevation)\b/.test(text))
+    return 'Trace the route through its actual stops. Key a place in the list to its position on the map. Use distance or duration for spacing only when known. Keep the selected stop in frame when the map narrows.';
+  if (compare && /\b(?:thermal|insulation|performance|benchmark|speed|battery|duration|output|efficiency|energy)\b/.test(text)
+      && /\b(?:conditions?|measurements?|tested|samples?|test results?|under load|baseline)\b/.test(text))
+    return 'Put the test conditions next to the readings. Align units and the shared reference point so the difference is visible without switching panels. Mark where the conditions change before comparing any apparent advantage.';
+  if (compare && /\b(?:two|both|versions?|variants?|alternatives?|original|before and after)\b/.test(text))
+    return 'Put the two actual examples within one glance. Hold the common feature still while the differing feature changes. Label the difference where it occurs and test whether switching views on a phone preserves the reference point.';
+  return null;
+}
+
+export function artDirection(archetype, kind, brief = '') {
   if (Object.hasOwn(screenJourneys, kind)) return screenJourneys[kind].composition;
   if (!['landing', 'marketing', 'studio', 'ecommerce', 'vsl'].includes(archetype)) return null;
-  const compose = compositions.find(([kinds]) => kinds.includes(kind))?.[1]
-    || 'Find a shape, phrase or interval in the source material. Use it to set the crop, line breaks or spacing. If there is no useful image, compose the actual words or draw the process.';
+  const compose = (brief && visualEvidence(brief)) || compositions.find(([kinds]) => kinds.includes(kind))?.[1]
+    || 'Pick the actual line, object or record that would change a visitor’s choice. Set that first at reading size. Try the same content with its consequence first. Keep the arrangement that makes the connection easier to see.';
   return compose + ' Compare the opening, a later view and the result at actual size. Hide the brand. If another client could inherit the sequence, change the composition or the words. Keep a repeated grid when people compare peers.';
 }
 

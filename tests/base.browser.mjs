@@ -106,6 +106,30 @@ try {
       const small = await view.evaluate(() => [...document.querySelectorAll('button, a, input, select')].filter(e => e.offsetWidth && !e.closest('.rail')).map(e => { const box = (e.closest('label') || e).getBoundingClientRect(), more = ['::before', '::after'].map(p => getComputedStyle(e, p)).filter(s => s.position === 'absolute' && s.content !== 'none').map(s => -2 * Math.min(0, parseFloat(s.top) || 0)); return [e.textContent.trim().slice(0, 20) || e.id, Math.round(box.height + Math.max(0, ...more))]; }).filter(([, tall]) => tall < 32));
       assert.deepEqual(small, [], `${at}: small touch targets`);
     }
+    // Guides help trace the guest to the time across five columns. They never move a record.
+    const edges = await view.evaluate(() => {
+      const table = document.querySelector('table[data-stack]'), rows = [...table.tBodies[0].rows];
+      const list = document.querySelector('#record .list'), last = list.lastElementChild;
+      const guide = el => getComputedStyle(el).backgroundImage !== 'none';
+      const geometry = () => rows.map(row => row.getBoundingClientRect().toJSON());
+      const before = geometry(), ruled = rows.map(guide);
+      table.classList.remove('divide');
+      const plain = rows.some(row => guide(row) || getComputedStyle(row).borderBlockStartWidth !== '0px' ||
+        [...row.cells].some(cell => getComputedStyle(cell).boxShadow.includes('inset')));
+      const stable = JSON.stringify(before) === JSON.stringify(geometry());
+      const listDefault = guide(last);
+      list.classList.add('divide');
+      const listRuled = guide(last);
+      list.firstElementChild.setAttribute('aria-current', 'true');
+      const listSelected = guide(last);
+      const shadow = selector => getComputedStyle(document.querySelector(selector)).boxShadow;
+      const tabs = shadow('.tabs'), marker = document.querySelector('.tabs > .thumb').getBoundingClientRect();
+      const main = getComputedStyle(document.querySelector('.app > .main')).borderInlineStartWidth;
+      document.querySelector('.app').dataset.frame = 'flush';
+      const railEdge = getComputedStyle(document.querySelector('.rail')).position === 'sticky' && shadow('.rail') !== 'none';
+      return {ruled, plain, stable, listDefault, listRuled, listSelected, tabs, active: marker.width > 0 && marker.height > 0, main, railEdge};
+    });
+    assert.deepEqual(edges, {ruled: [false, false, false, width > 760], plain: false, stable: true, listDefault: false, listRuled: true, listSelected: false, tabs: 'none', active: true, main: '0px', railEdge: false}, at);
     await view.close();
   }
   // A phone app: one live screen in a wide window, the whole window on a phone. Messages and sheets stay clear of the tray.

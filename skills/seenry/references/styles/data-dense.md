@@ -2,7 +2,7 @@
 
 ## Identity
 
-Empirical evidence is the aesthetic: sharp `1px` laboratory grids, single-hue visualizations (sticks, tick scales, signal traces, blocks) and quiet footnotes replace vague claims. Every chart states one concrete finding with zero card-shadow clutter.
+Set a concrete finding above each chart. Plot related signals in one hue on a common scale so the reader can compare their timing and magnitude.
 
 ## Type
 
@@ -12,7 +12,7 @@ Empirical evidence is the aesthetic: sharp `1px` laboratory grids, single-hue vi
 ## Colour roles
 
 - Ground: crisp lab white or matte obsidian; zero muddy slate.
-- Structure: `1px` hairlines (`0–4px` radii) dividing telemetry cells cleanly; zero drop shadows.
+- A `1px` grid can carry a time or value across adjacent plots. Use spacing between unrelated measures.
 - Marks: one hue in tonal steps; time shown by opacity or hatching.
 - Signal: one highlight strictly for the active reading or breach.
 - Images: monochrome technical plates graded to the ground.
@@ -35,11 +35,11 @@ Empirical evidence is the aesthetic: sharp `1px` laboratory grids, single-hue vi
 
 ## How image and interface meet
 
-Live signal traces and tables sit in sharp `1px` cells under a 3-item header; photographic ground stays calm behind the headline or closing band, never under numerals.
+Align the table’s time labels with the corresponding samples in the trace. Keep photography behind the headline or closing band, clear of the numerals.
 
 ## Below the hero
 
-- **Live signal strip**: full-width `1px`-ruled telemetry bar streaming real ticks and units below navigation.
+- **Live signal strip** keeps units beside each reading. Reserve space for the widest value so updates leave neighbouring readings still.
 - **Finding-led chart cell**: one sentence stating the delta over a labeled single-hue chart.
 - **Empirical footnote rail**: quiet inline mono citations grounding every claim.
 - **Interactive parameter bench**: scrubbable values updating live chart state without jump.

@@ -14,7 +14,7 @@ A human practice felt through daylight, warm linen paper and calm editorial type
 - Ground: warm linen or stone paper; subtle tonal step for schedule sheets.
 - Deep: one botanical, mineral or espresso ink from the space — never amber/terracotta-on-cream unless owned.
 - Ink: dark neutral at WCAG AA+ contrast.
-- Elevation: zero shadows; ~70% void and `1px` hairlines.
+- Separate practitioner schedules with generous space. Keep each name near its first opening.
 - Images: natural daylight photos or ink-and-wash plates graded to paper.
 
 ## Imagery
@@ -40,8 +40,8 @@ The headline sits in open warm paper over a full-bleed plate or drawing, with bo
 ## Below the hero
 
 - **Practitioner letter**: one portrait plate beside a `55ch` plain practice note.
-- **Ruled schedule ledger**: availability and fees on `1px` rows, tabular times right-aligned.
-- **Unboxed treatment index**: two asymmetrical service columns under top rules, zero icon cards.
+- **Availability by day** keeps each fee beside its visit type and aligns times right.
+- **Treatment index** pairs each service name with its description. Leave more space between specialties.
 - **Location colophon**: address, transit note and hours set with architectural clarity.
 - **Closing booking row**: one direct action beside clear cancellation and deposit terms.
 

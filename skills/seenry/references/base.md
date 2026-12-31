@@ -33,7 +33,7 @@ Answer each from the product, never by habit. Two unrelated products should not 
 | `--accent` | The brand's colour. With no brand, take it from the material: the enamel, the wine, the field jacket. Avoid stock blue and violet. Left out, the interface stays neutral. A strong colour is deepened a little when white words need it. A bright yellow or lime keeps its colour on fills with dark text, and small marks turn to ink on white. The command says what it changed. |
 | `--tone` | `cool` for instruments, `warm` for hospitality and craft, `accent` when the brand owns its colour, otherwise `neutral`. |
 | `--radius` | `tight` for dense and technical, `soft` for most, `round` for consumer. |
-| `--surface` | `tonal` planes, `line` for records on white, `open` when a few numbers need air. |
+| `--surface` | Start with `open` for groups held together by spacing. Try `tonal` when a group needs its own ground or `line` when adjacent surfaces share the same colour. |
 | `--density` | `compact` for all-day mouse work, `roomy` for occasional use. |
 | `--primary` | `ink` lets the content carry the colour. `accent` when the action is the brand. |
 
@@ -100,9 +100,13 @@ Between the opening and the end, change the arrangement when the content changes
 | **Uneven tiles** | `<div class="mosaic">` with `data-span="2"`, `"3"`, `"4"` or `"6"` of six on each `.closeup`, which can start with a `<header>` | Several functions of different weight |
 | **Edge to edge** | `<section class="spread" data-theme="dark"><img …><div class="shell">…</div></section>` | A place or an object, with a few words in its calm corner |
 
-A coloured section needs `data-theme` (or `data-invert`) and a background. Its text, fields and hairlines take on that ground.
+A coloured section needs `data-theme` (or `data-invert`) and a background. Its text and fields take on that ground.
 
 ## 4. Parts
+
+Group related items by spacing and alignment. A change of background already separates a rail, tray or section from the work. Keep the active tab underline and keyboard focus visible.
+
+**Try following a row.** In the arrivals table in `parts.html`, the host reads a guest's name on the left and their time on the far right. If your eye slips into the next record, add `.divide` to that `.table` or `.list`. It paints a guide between plain rows. A selected row already has its own background. With `data-stack` the table drops the guides on narrow screens, where the name and time sit together.
 
 Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed in `icons.js`).
 
@@ -111,7 +115,7 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Type | `.display .headline .title .heading .copy .meta`, `.muted .faint .strong .num .clip` |
 | Number | `<p class="figure">64<small>of 82 seats</small></p>` and `<span class="delta" data-tone="good" data-dir="up">12%</span>` |
 | Layout | `.stack .row .between .wrap .push`, `.grid` with `--min:220px` (`data-pair` keeps two across on phones), `.split` with `--aside:340px`, `.section-head` |
-| Surface | `.card` (`data-flush` for tables), `.inset` inside a card, `.facts` for label and value pairs, `.divide`, `.media` for a picture |
+| Surface | `.card` (`data-flush` for tables), `.inset` inside a card, `.facts` for label and value pairs, `.media` for a picture |
 | Loudest card | `data-invert` flips one card to the opposite theme. Use it once per screen, for the selected or most urgent thing. |
 | Button | `.btn` with `data-kind="primary|ghost|danger"`, `data-size="sm|lg"`, `data-icon`, `aria-busy="true"`. Use `<span class="btn-label">Save</span>` inside a button or segment to centre its text by cap height across fonts. Add `.wide` to hide it on phones. |
 | Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |

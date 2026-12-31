@@ -815,7 +815,7 @@ async function main(args) {
   const building = !local && !account && !edit && action === 'build' && brief;
   const moment = building && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
   const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
-  const composition = building ? artDirection(archetype, decision?.kind) : null;
+  const composition = building ? artDirection(archetype, decision?.kind, brief) : null;
   const component = detail;
   const report = {taste:mine,edit,scope,...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
   // Studio adds optional references to the same task. A narrow change, component

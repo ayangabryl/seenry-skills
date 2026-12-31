@@ -2,7 +2,7 @@
 
 ## Identity
 
-Type is the architecture: either a fearless display masthead (`4×–16×` body) or disciplined Swiss monoscale drives hierarchy on crisp paper with ~75% open space. Zero card chrome and zero shadows let letterforms, `1px` hairlines and quiet plates read like print.
+Let a display masthead (`4×–16×` body) or a single Swiss type scale set the rhythm of the issue. Leave broad margins around the type and photographs.
 
 ## Type
 
@@ -13,7 +13,7 @@ Type is the architecture: either a fearless display masthead (`4×–16×` body)
 
 - Ground: crisp white, warm linen or matte obsidian; deep calibrated ink.
 - Accent: none, or one surgical vermilion signal for active links and marks.
-- Rules: `1px` structural hairlines marking columns and folio rows; zero drop shadows.
+- Set folios in the outer margin. Separate text columns with a gutter wide enough to keep the eye on its line.
 - Images: graded calmly to the ground; zero tinted wrappers.
 
 ## Imagery
@@ -41,8 +41,8 @@ The masthead spans full width over a sharp plate (`0–4px` radius), with a quie
 ## Below the hero
 
 - **Indented standfirst**: 40–52px paragraph indented behind a quiet mono index.
-- **Ruled index rows**: `1px` full-bleed rows pinning title left and sharp plate right.
-- **Exposed filter bar**: inline `View / Order / Topic` switches on a hairline, zero dropdowns.
+- **Story index** aligns each title with the top of its photograph. Keep the byline close to the title.
+- **Topic filters** sit above the stories. Underline the active topic so it remains clear in monochrome.
 - **Unequal specimen rail**: sideways strip of plates at varied widths.
 - **Bottom colophon dock**: compact dark pill eliminating top-bar clutter.
 

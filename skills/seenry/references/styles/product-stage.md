@@ -2,7 +2,7 @@
 
 ## Identity
 
-The working software owns the opening at true scale, staged dead-flat over a monochrome architectural plate or razor `1px` grid — never tilted with glowing shadows. Believable data and ~70% breathing room prove the product without generic feature-card fluff.
+Let the working software fill the opening at true scale. Leave enough quiet space around it to see where the product begins and which action changes the result.
 
 ## Type
 
@@ -14,7 +14,7 @@ The working software owns the opening at true scale, staged dead-flat over a mon
 - Ground: warm paper or matte obsidian on one neutral ramp.
 - Stage: monochrome sweep or paper step — never a gradient card.
 - Accent: zero or one razor hue for active state and primary action.
-- Elevation: `1px` hairlines replace drop shadows; `0–6px` or `12px` frames.
+- Use a narrow outline only where the product edge disappears into the backdrop.
 - Images: monochrome architectural textures graded to ground.
 
 ## Imagery
@@ -35,12 +35,12 @@ The working software owns the opening at true scale, staged dead-flat over a mon
 
 ## How image and interface meet
 
-The flat product surface spans 85–92% width inside a `1px` hairline frame over the quiet stage, or melts cleanly into the ground along its bottom edge. Live markup beats static screenshots.
+Give the live product 85–92% of the stage width. Let its bottom edge merge into the ground where the work continues below the fold.
 
 ## Below the hero
 
-- **Asymmetric specimen**: tight left statement beside a full-scale interactive panel on a `1px` grid.
-- **Ruled capability index**: two columns of plain actions under `1px` top rules, zero cards.
+- **Asymmetric specimen** aligns a short statement with the control it describes in a full-scale panel.
+- **Action index** groups related tasks under a shared heading, with space between groups.
 - **Empirical proof strip**: real measured numbers or footnotes in tabular mono beside live output.
 - **Contact-sheet workflow**: horizontal edge-to-edge sequence of real states ending in `+N`.
 - **Closing stage**: focused primary action anchored in generous negative space.

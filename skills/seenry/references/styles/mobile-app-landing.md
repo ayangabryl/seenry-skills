@@ -13,7 +13,7 @@ Show the lived human moment first, then stage crisp 1:1 app screens cleanly in t
 
 - Ground: warm archival paper or matte charcoal; zero stock gradient backdrops.
 - Accent: one signature hue sampled from the app or photography; zero rainbow pills.
-- Surfaces: `1px` hairlines or calm tonal wells (`0` heavy shadows) so real screens lead.
+- Give pale screens a slightly darker ground so their edges stay visible.
 - Controls: consistent pill or precision store actions with crisp contrast.
 - Images: candid natural photography of the real moment matching the ground's light.
 
@@ -42,7 +42,7 @@ The opening shows the lived moment or one straight-on real screen (`260–360px`
 
 - **Contact-sheet flow**: five consecutive real screens edge-to-edge with mono step indices (`01 → 05`).
 - **Moment + screen pair**: candid daylight photo beside one crisp flat app state in open paper.
-- **Ruled capability index**: plain answers separated by `1px` hairlines, zero icon cards.
+- **Screen notes** pair each action with the screen showing its result.
 - **Rating colophon**: real App Store score and review count in tabular type.
 - **Closing download anchor**: store button paired cleanly with a desktop QR code.
 

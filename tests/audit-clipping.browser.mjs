@@ -117,6 +117,28 @@ try {
   assert.equal(panelPages[390].layoutAfter.enlargedPanelOverflowPx, 0);
   assert.equal(panelPages[390].layoutAfter.enlargedClippedCount, 0);
   assert.ok(!panelPages[390].findings.faults.some(message => message.includes('Dialog overflows')));
+  // One declaration creates a whole column of lines. Removing their ink
+  // for comparison must leave the original in place for the next action.
+  writeFileSync(file, `<!doctype html><style>
+    body {margin:0;font:16px/24px Arial}
+    main section, dialog li {border-block-end:1px solid black;padding:12px}
+    dialog {width:240px}
+  </style>
+  <main><section>Monday</section><section>Tuesday</section><section>Wednesday</section></main>
+  <button id="show" onclick="if(getComputedStyle(document.querySelector('section')).borderBottomColor==='rgb(0, 0, 0)')document.querySelector('dialog').showModal()">Show times</button>
+  <dialog><ul><li>Morning</li><li>Afternoon</li><li>Evening</li></ul></dialog>`);
+  const comparison = audit('--widths','390','--shots',work,'--activate','#show','--after','dialog');
+  assert.ok([0,1].includes(comparison.status),comparison.stderr);
+  const row = read()[390];
+  assert.equal(row.layout.repeatedRuleGroupCount,1);
+  assert.ok(row.layoutAfter.repeatedRuleGroupCount >= 1);
+  assert.deepEqual(row.rulePreviews.map(pair=>pair.state),['before','after']);
+  for (const pair of row.rulePreviews) {
+    const original=readFileSync(join(work,pair.original)), alternate=readFileSync(join(work,pair.comparison));
+    assert.deepEqual(original.subarray(16,24),alternate.subarray(16,24),'image dimensions must stay fixed');
+    assert.notDeepEqual(original,alternate,'the comparison should change the visible lines');
+  }
+  assert.equal(JSON.stringify(row.layout).includes('Wednesday'),false);
   for (const widths of ['uh', '320,', '390,no', '-300', '0', '360.5']) {
     assert.equal(audit('--widths', widths).status, 2);
   }

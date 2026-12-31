@@ -2,7 +2,7 @@
 
 ## Identity
 
-A craft developer tool staged in a matte obsidian darkroom (`0` glow blobs, `0` purple gradients). One controlled light event or `1px` architectural grid frames the dead-flat working interface at true scale, where every line could be typed or run.
+Show the developer tool at working scale on matte charcoal. Set real commands and their output on the same left edge so a reader can follow a session.
 
 ## Type
 
@@ -12,7 +12,7 @@ A craft developer tool staged in a matte obsidian darkroom (`0` glow blobs, `0` 
 ## Colour roles
 
 - Ground: matte obsidian or warm charcoal (never navy-slate); two quiet surface steps.
-- Lines: `1px` low-alpha hairlines replacing drop shadows; zero glowing borders.
+- Distinguish editable code from read-only output with a small shift in tone.
 - Ink: ivory primary and WCAG AA+ titanium secondary.
 - Signal: zero or one razor accent for active focus; syntax stays inside code.
 - Images: monochrome architecture or duotone graded to ground.
@@ -35,19 +35,19 @@ A craft developer tool staged in a matte obsidian darkroom (`0` glow blobs, `0` 
 
 ## How image and interface meet
 
-The flat working interface spans 85–95% width inside `1px` hairlines over a quiet monochrome backdrop or lab grid, fading cleanly into the matte ground at its bottom edge.
+Let the working interface span 85–95% of the backdrop. Keep its edge visible where the code scrolls and let the surrounding matte show through the margins.
 
 ## Below the hero
 
-- **Architectural `1px` lab grid**: sharp `0–4px` cells holding live traces, diffs and footnotes.
+- **Lab grid** uses shared `1px` borders to line up simultaneous traces against one time scale.
 - **List and live diff**: working issue list beside a selectable code diff and real paths.
 - **Interactive workbench**: split prose left with clickable live parameter tokens right.
-- **Shipped log**: dated mono rows divided by hairlines, newest open.
+- **Release log** groups changes under each date, newest open. Indent the affected file paths together.
 - **Closing command bar**: tight statement beside a copyable install command.
 
 ## Phone
 
-Headline 36–44px; code panes keep 13px with inner horizontal scroll; grid cells collapse cleanly into ruled rows.
+Set the headline at 36–44px. Keep 13px code with local horizontal scrolling. Stack each trace with its label and time scale.
 
 ## Never
 

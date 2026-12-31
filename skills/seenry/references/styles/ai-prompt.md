@@ -2,7 +2,7 @@
 
 ## Identity
 
-The working prompt is the architecture: one crisp live input framed by calm void and one disciplined light seam or `1px` grid — never purple aura blobs or sparkle clichés. Real inspectable outputs immediately below prove what the system builds.
+Give the working prompt room to stand alone. Directly beneath it, pair each result with the exact request that produced it so a reader can inspect the difference.
 
 ## Type
 
@@ -13,7 +13,7 @@ The working prompt is the architecture: one crisp live input framed by calm void
 
 - Ground: warm archival paper or matte obsidian; zero cold navy-slate.
 - Input: solid or clean hairline surface (`0` heavy shadows), one filled send button.
-- Structure: `1px` hairlines dividing examples and traces; zero glassmorphism blur soup.
+- Keep each example closer to its trace than to the next example.
 - Accent: one disciplined hue on active execution state and primary action.
 - Images: monochrome or duotone plates graded to the ground.
 
@@ -40,9 +40,9 @@ The input spans 45–55% width in open space above a quiet light seam; live outp
 ## Below the hero
 
 - **Contact-sheet outputs**: real artifacts laid edge-to-edge with exact mono prompt captions.
-- **Input-to-result trace**: split `1px` grid pairing one prompt left with live output and diffs right.
+- **Input-to-result trace** aligns each prompt with its output and highlights the changed passage.
 - **Scrubbable parameter bench**: clickable constraints updating the preview without layout shift.
-- **Ruled capability index**: 2-column hairline list of real tools, zero icon cards.
+- **Tool index** groups tools by task, with each action beside its output format.
 - **Closing prompt**: the working input returned clean in open paper.
 
 ## Phone

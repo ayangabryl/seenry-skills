@@ -2,7 +2,7 @@
 
 ## Identity
 
-An architectural ledger that settles one question cleanly: what you pay and what you get. Plans share one `1px` hairline-divided container with zero drop shadows, CTA baselines align across columns, and the price is the dominant anchor.
+Make the price the first thing readers can compare. Align plans on a common surface so their costs, limits and actions can be read straight across.
 
 ## Type
 
@@ -12,7 +12,7 @@ An architectural ledger that settles one question cleanly: what you pay and what
 ## Colour roles
 
 - Ground: warm archival paper or matte charcoal; zero stock gradients behind plans.
-- Container: one unified surface split by `1px` hairlines (`0` shadows), optional subtle tonal tint on recommended tier.
+- Leave a gutter between plans. A subtle tint can identify the recommended tier.
 - Action: one filled primary CTA on the recommended tier; others crisp hairline outlines.
 - Accent: surgical hue strictly on annual saving note and primary focus.
 - Images: one calm monochrome object or none.
@@ -41,11 +41,11 @@ Columns use CSS subgrid so plan titles, tabular prices, copy and CTAs align on i
 
 ## Below the hero
 
-- **Unified hairline tier grid**: all plans inside one `1px`-divided architectural frame, zero floating cards.
+- **Plan grid** can use a shared `1px` column boundary when readers lose track of a plan down a long comparison.
 - **Comparison ledger**: grouped rows stating real limits plainly ("Unlimited", "50 credits", "OAuth 2.1").
 - **Inheritance line**: higher tiers open with "Everything in Free, plus:".
 - **Monochrome proof strip**: real customer marks in neutral ink at equal optical height.
-- **Ruled billing answers**: left heading beside open hairline-divided answers on billing and cancellation.
+- **Billing answers** keep each question close to its answer, with a larger gap before cancellation terms.
 
 ## Phone
 

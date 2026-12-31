@@ -57,7 +57,8 @@
       <section>
         <div class="section-head"><div><h2 class="title">Next to arrive</h2><p class="muted">Four parties in the next hour</p></div><div class="segmented" role="group" aria-label="Sort"><button aria-pressed="true">Time</button><button aria-pressed="false">Party</button><button aria-pressed="false">Status</button></div></div>
         <div class="card" data-flush>
-          <table class="table" data-stack>
+          <!-- Trace each guest to the time across five columns. Stacked rows put them side by side. -->
+          <table class="table divide" data-stack>
             <thead><tr><th scope="col">Guest</th><th scope="col">Table</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col" data-num>Time</th></tr></thead>
             <tbody>
               <tr tabindex="0"><td><div class="item"><span class="tile" data-person="Tomas Lind"></span><div><strong>Tomas Lind</strong><small>Party of 4</small></div></div></td><td data-hide="phone">12</td><td data-hide="phone" class="muted">Window, birthday</td><td data-hide="phone"><span class="chip" data-tone="good">Confirmed</span></td><td data-num>19:15</td></tr>

@@ -2,7 +2,7 @@
 
 ## Identity
 
-A precision working instrument, never a marketing page: the work (table, ledger, archive or record) opens inside screen one under a thin summary bar. Hierarchy relies on calm neutral paper/charcoal steps, `1px` hairlines and zero card-shadow soup.
+Open on the table, archive or record itself. Keep the summary compact and align it with the work below.
 
 ## Type
 
@@ -12,7 +12,7 @@ A precision working instrument, never a marketing page: the work (table, ledger,
 ## Colour roles
 
 - Surfaces: three neutral steps on one warm paper or matte charcoal ramp.
-- Lines: `1px` hairlines between panes and rows; zero shadows on in-flow panels.
+- A change of tone separates navigation from the work. Leave space between groups.
 - Accent: one razor hue for active focus, primary action and selection.
 - Status: word + mark; semantic color only for failure, warning or live state.
 - Controls: consistent `4–6px` or `8px` radii; images monochrome.
@@ -41,8 +41,8 @@ Imagery never sits behind live data; it holds empty regions cleanly and leaves o
 
 ## Below the hero
 
-- **Ruled work ledger**: identifying column first, right-aligned figures, word statuses, selection bar.
-- **Inline filter strip**: exposed text facets (`View / Status / Order`) above a `1px` rule.
+- **Work ledger** aligns names left and amounts right. Write statuses in words. Add a row guide only if readers lose the pairing across columns.
+- **Inline filters** sit close to the results they change. Mark the active choice and selected row.
 - **Split master-detail**: scannable row list left beside a full-height record dossier right.
 - **Command bar**: real search opened by button or `⌘K` with 0ms delay.
 - **Empty region**: full-height footprint with one sentence, primary action and secondary starter path.

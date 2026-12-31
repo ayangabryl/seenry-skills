@@ -12,7 +12,7 @@ A real place in its own natural light: one full-bleed photograph fills the openi
 ## Colour roles
 
 - Ground: ivory, linen or espresso charcoal sampled from the rooms.
-- Ink: dark neutral or one house ink carrying type and `1px` rules.
+- Set names, hours and prices in one house ink.
 - Accent: none (rooms own chroma), or one subtle hue for booking.
 - Elevation: zero shadows; `0–4px` plate edges and open paper.
 - Images: natural daylight or lamplight — never cinematic AI glow.
@@ -43,7 +43,7 @@ The venue name rests on the photograph's quiet third while booking (date, guests
 ## Below the hero
 
 - **Asymmetric room plates**: full-bleed and unequal paired photos separated by open paper.
-- **Typeset menu ledger**: `1px`-ruled rows with dish left and tabular price right, never PDF-only.
+- **Typeset menu** groups dishes by course. Align prices right and keep descriptions beneath names. Publish as HTML.
 - **Service hours colophon**: meal times, address and phone in crisp tabular columns.
 - **Proprietor's note**: one portrait plate beside a `52ch` plain letter on warm paper.
 - **Closing triptych**: three daylight plates meeting flush above the reservation link.

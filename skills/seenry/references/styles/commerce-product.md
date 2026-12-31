@@ -12,7 +12,7 @@ The physical object leads: photographed sharply in real light on clean paper or 
 ## Colour roles
 
 - Ground: gallery white, warm stone or matte charcoal.
-- Ink: deep neutral or one committed brand ink carrying type and `1px` rules.
+- Use one house ink for product names and prices.
 - Accent: none (products own chroma), or one razor signal for active variant/bag count.
 - Elevation: zero drop shadows; sharp `0–4px` plate edges.
 - Images: consistent key light across shots; zero shadowed white-box packshots.
@@ -43,7 +43,7 @@ Large unboxed plates (`0–4px` corners) anchor each view; name, material and ta
 
 - **Asymmetric plate wall**: alternate a large lead plate beside an offset vertical detail and open void.
 - **Contact-sheet variants**: edge-to-edge horizontal filmstrip of angles ending in a `+N` signal count.
-- **Ruled material dossier**: dimensions, lead time, care and shipping in `1px` tabular rows.
+- **Product details** align dimensions with units. Group care with materials and lead time with shipping.
 - **Macro split**: half full-bleed texture detail, half variant selector + price + Add to bag.
 - **House wordmark**: full-width brand mark anchored above a minimal colophon footer.
 

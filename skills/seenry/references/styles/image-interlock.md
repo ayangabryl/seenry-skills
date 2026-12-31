@@ -14,7 +14,7 @@ One commissioned-grade landscape owns the opening and interlocks physically with
 - Field: the plate's calm upper tone at full strength as the single hue.
 - Ground below: warm paper or matte obsidian — never a pale wash.
 - Interface: single hue in tonal steps plus neutral ink.
-- Elevation: `1px` hairlines; avoid stacked drop shadows.
+- The horizon separates foreground and interface.
 - Images: duotone or single-light grade locked to the field hue.
 
 ## Imagery
@@ -40,7 +40,7 @@ The plate renders twice: full-bleed behind the interface, and masked along its r
 ## Below the hero
 
 - **Asymmetric motif bands**: unequal frames returning the landscape in fresh crops behind live UI.
-- **Ruled source pipeline**: hairline-connected source rows ending in one live output frame.
+- **Source paths** connect each input to the part of the output it changes.
 - **Unboxed figure strip**: large tabular metrics on open paper with units in the field hue.
 - **Deep-field proof**: one verified quote and single before-and-after bar over a dark terrain crop.
 - **Closing landscape**: full plate returning behind the final headline and single CTA.

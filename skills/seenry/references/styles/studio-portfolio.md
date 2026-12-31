@@ -12,9 +12,9 @@ The work owns the viewport: sharp full-bleed or asymmetric plates sit on warm pa
 ## Colour roles
 
 - Ground: warm archival paper or matte charcoal; zero cold slate.
-- Ink: deep neutral for type and `1px` full-bleed rules.
+- Set project names and dates in a deep neutral.
 - Accent: none, or one surgical vermilion signal for live counts and filters.
-- Elevation: zero shadows; separate works with void or hairlines.
+- Leave more space between commissions than between views of the same work.
 - Images: natural color; zero tinted wrappers behind plates.
 
 ## Imagery
@@ -42,14 +42,14 @@ Sharp plates (`0–4px` radius) carry zero card chrome; captions sit beneath as 
 ## Below the hero
 
 - **Asymmetric plate cadence**: alternate 2-up, large-left + small-right with void, panoramic, and 3-up strips.
-- **Ruled work index**: full-bleed `1px` rows with oversized titles and pointer-intent previews.
+- **Work index** aligns titles with project years. Show the corresponding preview on hover or keyboard focus.
 - **Contact-sheet strips**: zero-gap horizontal filmstrips ending in a signal `+N` count.
 - **Indented manifesto**: one tight statement across ~65% measure beside empty paper.
 - **Monumental footer**: live clock, 3-column index and full-width wordmark.
 
 ## Phone
 
-Plates go full-bleed at 4:5 with captions below; statement scales to 36–48px; ruled rows stack cleanly.
+Use full-bleed 4:5 plates with captions below. Set the statement at 36–48px. Keep each project’s title and year together when the index stacks.
 
 ## Never
 

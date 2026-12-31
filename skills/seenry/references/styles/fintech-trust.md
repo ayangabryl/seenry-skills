@@ -2,7 +2,7 @@
 
 ## Identity
 
-Financial clarity through architectural precision: a dead-flat working ledger at real scale, exact tabular figures with dates and footnotes, and ~70% breathing room. Authority comes from zero-shadow hairline structure and verifiable numbers, never padlocks or neon gradients.
+Give the working ledger room at its actual reading size. A reader should be able to trace a balance back to the dated entries and the calculation behind it.
 
 ## Type
 
@@ -12,7 +12,7 @@ Financial clarity through architectural precision: a dead-flat working ledger at
 ## Colour roles
 
 - Ground: crisp white, warm paper or matte obsidian; one deep band holds key proof.
-- Structure: `1px` hairlines (`0` shadows) and sharp `2–6px` control corners.
+- Keep `2–6px` control corners. A rule above a subtotal can distinguish it from another transaction.
 - Accent: one disciplined hue strictly for primary action and active selection.
 - Figures: gains and outflows marked by sign, alignment and weight — never garish red/green.
 - Images: calm architectural or landscape plates graded to the neutral ground.
@@ -39,11 +39,11 @@ The flat working ledger sits over calm monochrome ground or architectural photog
 
 ## Below the hero
 
-- **Ruled live ledger**: full-width semantic accounts table with right-aligned currency and active detail.
-- **Empirical figure rail**: verified numbers between `1px` hairlines with inline methodology footnotes.
+- **Accounts table** aligns currency right and keeps the selected account’s details beside its balance.
+- **Verified figures** pair each number with its reporting period and a link to the calculation.
 - **Asymmetric workflow split**: editorial decision left beside an interactive reconciliation panel right.
 - **Founder letter**: `52–58ch` plain security and custody statement on open paper.
-- **Disclosure colophon**: superscript notes resolved into a ruled small-print block.
+- **Disclosures** align note numbers in the margin so readers can match them to superscripts.
 
 ## Phone
 

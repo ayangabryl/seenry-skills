@@ -14,7 +14,7 @@ An archival reading instrument: quiet navigation, a `60–70ch` prose column, a 
 - Ground: warm archival paper or matte obsidian; zero slate glare.
 - Ink: body text at 7:1+ contrast; secondary notes WCAG AA+.
 - Signal: one accent strictly for active links, current nav and scrubbable tokens.
-- Structure: `1px` hairlines dividing sidebar, prose and outline; zero card shadows.
+- Keep a clear gutter on each side of the prose. Indent nested links.
 - Code blocks: quiet sunken surface with copy button; single-ink diagrams.
 
 ## Imagery
@@ -43,9 +43,9 @@ Diagrams sit flush inside the `720–780px` column with selectable live text lab
 
 - **Quickstart command rail**: copyable install block on screen one with the next verification check.
 - **Interactive workbench**: split prose left with clickable live code tokens right.
-- **Ruled endpoint index**: grouped links divided by `1px` hairlines across three columns, zero cards.
+- **Endpoint index** groups routes by resource and aligns method names beside paths.
 - **Architectural stack diagram**: single-stroke SVG layers joined by arrows, active layer in signal ink.
-- **Colophon edit line**: provenance, version and "Edit this page" under one top rule.
+- **Page credits** group the version, source and “Edit this page” link after the last paragraph.
 
 ## Phone
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.18.0
+
+- Start lists, tables, tabs and workspace panes with spacing and alignment. Opt into row guides with `.divide` where a wide comparison needs them. Regenerated kits may gain 2 px of pane width and lose 1 px per stacked row. Recheck existing layouts.
+- With `audit_page.mjs --shots DIR`, compare repeated rules in sections and lists with the same layout without their ink. Inspect opened panels too. Treat the count as a prompt for visual review.
+- Compose around the relationship in the brief. Match a photo crop, align two translations, compare growth at a common scale or show the delay between a transaction and availability. Keep the brief private.
+- Make the source of a variance and the identifiers that distinguish similar records easy to find at the point of action.
+
 ## 10.17.2
 
 - Keep a request for a navigation bar, mega menu or shared site header focused on that component. A homepage with navigation still gets a full page plan.

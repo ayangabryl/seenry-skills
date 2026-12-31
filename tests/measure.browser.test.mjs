@@ -1079,6 +1079,43 @@ test('brand evidence distinguishes the product name, a one-path mark, navigation
   } finally { await browser.close(); }
 });
 
+test('repeated separators compare siblings in a narrow pane without erasing controls, tables or selection', {skip}, async () => {
+  const mod = await loadPlaywright(playwright);
+  const browser = await (mod.chromium || mod.default.chromium).launch({headless:true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath:process.env.SEENRY_CHROME_PATH} : {})});
+  try {
+    const page = await browser.newPage({viewport:{width:1200,height:760}});
+    await page.setContent(`<style>
+      aside {width:280px} li,section,div,button,td {border-bottom:1px solid}
+      .framed {border:1px solid} .shadow {box-shadow:inset 0 -1px 0 black;border:none}
+    </style><aside><ul>
+      <li>Account</li><li>Plan</li><li>Billing</li><li aria-selected="true">Selected</li>
+    </ul></aside><main>
+      ${'<section class="framed">Control</section>'.repeat(3)}
+      ${'<button>Save</button>'.repeat(3)}
+      ${'<div class="shadow">Private words</div>'.repeat(3)}
+      <table>${'<tr><td>Value</td></tr>'.repeat(4)}</table>
+      <div hidden>Hidden</div>
+    </main>`);
+    const sample = await page.evaluate(measureDecisions);
+    assert.equal(sample.repeatedRuleGroupCount,2);
+    assert.ok(Object.values(sample).every(Number.isInteger));
+    const {counts,style} = await page.evaluate(measureDecisions,{root:'aside',preview:true});
+    assert.equal(counts.repeatedRuleGroupCount,1);
+    assert.doesNotMatch(style,/account|private|li\b|selected/i);
+    await page.addStyleTag({content:style});
+    assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,1);
+    assert.equal(await page.locator('[aria-selected]').evaluate(el=>getComputedStyle(el).borderBottomColor), 'rgb(0, 0, 0)');
+    await page.locator('main').evaluate(el=>el.hidden=true);
+    assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,0);
+    const link = '<a href="#note"><strong>Observation</strong><span>July</span></a>';
+    await page.setContent(`<style>a{display:flex;height:52px;border-top:1px solid}</style>
+      <nav>${link.repeat(4)}</nav><main>${link.repeat(3)}</main>`);
+    assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,1);
+    await page.locator('main a').first().focus();
+    assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,0);
+  } finally { await browser.close(); }
+});
+
 test('compare crowded choices, painted controls and charts without penalising a specimen, hit box or labelled graph', {skip}, async () => {
   const mod = await loadPlaywright(playwright);
   const browser = await (mod.chromium || mod.default.chromium).launch({headless: true, ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})});
@@ -1090,7 +1127,7 @@ test('compare crowded choices, painted controls and charts without penalising a 
       <figure><svg data-chart width="360" height="160"><path d="M0 80L200 5"/></svg></figure>
       <button hidden style="width:340px;height:60px">Invisible</button>
       <svg role="img" width="300" height="200"></svg></main>`);
-    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:1,broadActionCount:1,pairedRuleCount:1,smallFigureCount:0,unlabelledChartCount:1});
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:1,broadActionCount:1,pairedRuleCount:1,repeatedRuleGroupCount:0,smallFigureCount:0,unlabelledChartCount:1});
     await page.setViewportSize({width:1280,height:960});
     assert.equal((await page.evaluate(measureDecisions)).displacedChoiceCount, 0);
     await page.setViewportSize({width:1280,height:720});
@@ -1100,7 +1137,7 @@ test('compare crowded choices, painted controls and charts without penalising a 
       document.querySelector('h1').setAttribute('data-seenry-hero-visual','');
       document.querySelector('figure').insertAdjacentHTML('beforeend','<figcaption>From 8 to 10 cents per kWh</figcaption>');
     });
-    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,smallFigureCount:0,unlabelledChartCount:0});
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,repeatedRuleGroupCount:0,smallFigureCount:0,unlabelledChartCount:0});
     // A generic tile class once reduced the only terrain plate to 32px.
     // Thumbnails in lists, icons, hidden layers and full-size plates are fine.
     const image = '<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22720%22 height=%22540%22/%3E" alt="Elevation">';

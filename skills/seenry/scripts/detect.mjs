@@ -473,9 +473,9 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   const ruleWarnThresh = isArchitecturalSwissGrid ? 36 : 5;
   if (!isDashboard && effArch !== 'docs' && !isLedger) {
     if (totalRules >= ruleHighThresh) {
-      push('AI_EXCESSIVE_HR_DIVIDERS', 'high', `${totalRules} horizontal divider rules detected (wireframe fatigue; 19/25 real studios use 0 section rules).`, ruleDecls[0]?.index || 0, 'Separate sections with 80–144px whitespace or borderless tonal surface shifts first.');
+      push('AI_EXCESSIVE_HR_DIVIDERS', 'high', `${totalRules} potential horizontal dividers in the source. Verify how often they repeat in the render.`, ruleDecls[0]?.index || 0, 'Try grouping related items by proximity and alignment. Check the narrowest view before restoring a guide.');
     } else if (totalRules >= ruleWarnThresh) {
-      push('AI_EXCESSIVE_HR_DIVIDERS', 'warn', `${totalRules} horizontal divider rules detected on an expressive surface.`, ruleDecls[0]?.index || 0, 'Ration 1px rules to 0–3 earned seams; use whitespace and tonal steps elsewhere.');
+      push('AI_EXCESSIVE_HR_DIVIDERS', 'warn', `${totalRules} horizontal divider rules detected on an expressive surface.`, ruleDecls[0]?.index || 0, 'Hide repeated separators. Keep a guide if a reader could otherwise pair a label with the wrong value.');
     }
   }
 
