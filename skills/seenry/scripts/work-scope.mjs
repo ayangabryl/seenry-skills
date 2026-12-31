@@ -55,6 +55,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:bilingual|translated) caption\b/.test(text) && /\b(?:toggle|switch)\b/.test(text))
+    return 'Switch to the longest translated caption and back. Keep the accession, artwork, nearby control positions and reading anchor intact. Verify the exact caption, its own language attribute, accessible selection and local reload.';
+  if (/\bpaper punch\b/.test(text) && /\b(?:guide|latch)\w*\b/.test(text))
+    return 'Move each guide independently and exercise all four combinations. Verify both hole centers from the two exact setbacks and a constant pitch, with matching visible guide positions and accessible values. Repeat, save/reload and reset.';
+  if (/\b(?:glossary|terminology)\b/.test(text) && /\b(?:localized equivalents?|terminology rule|translation glossary)\b/.test(text))
+    return 'Compare the exact localized equivalent with the approved term in its context, including accents and Unicode normalization. Reject empty and unapproved edits, keep the saved record, verify unresolved counts and actual UTF-8 export, then Undo.';
   if (/\blegend visibility\b/.test(text) && /\b(?:map|chart|diagram)\b/.test(text))
     return 'Toggle the actual legend twice. Check that its visible and accessible state agrees with the control, while the map or chart, selected mark, neighboring controls and reading position stay stable.';
   if (/\babac(?:us|uses|i)\b/.test(text) && /\b(?:decimal|carr(?:y|ies)|place value)\b/.test(text))

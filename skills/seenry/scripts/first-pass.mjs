@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\b(?:glossary|terminology)\b/.test(t) && /\b(?:localized equivalents?|terminology rule|translation glossary)\b/.test(t)) return 'workflow';
     if (/\b(?:rights clearance|licen[cs]e clearance)\b/.test(t) && /\b(?:grant|usage|publication)\b/.test(t)) return 'workflow';
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(?:workbenches?|benches?|resources?|equipment|machines?)\b/.test(t) && /\b(?:booking|reservation)s?\b/.test(t)

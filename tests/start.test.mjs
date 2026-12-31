@@ -544,3 +544,20 @@ test('map legends, decimal abacus, public transport guide and rights clearance s
  assert.equal(rights.decision.kind,'workflow');
  assert.match(rights.check,/nonempty fully covered request/);
 });
+
+
+test('bilingual fragments, independent guide coordinates and terminology export focus the task', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const label=start('Keep the existing fictional textile provenance label unchanged except add a bilingual caption toggle for English and Spanish, preserving the original motif, accession number and reading position.');
+ assert.equal(label.scope,'edit');
+ assert.match(label.check,/its own language attribute/);
+ const punch=start('Build a tactile paper punch registration control with two independent metal guide latches, a live sheet and exact two-hole preview, save and reset.');
+ assert.equal(punch.scope,'component');
+ assert.match(punch.check,/constant pitch/);
+ const archive=start('Create a content-led fictional municipal print archive reading room guide with access hours, permitted photography, document-handling information and a visit checklist.');
+ assert.equal(archive.decision.kind,'guide');
+ const glossary=start('Build a dense multi-route fictional translation glossary quality workspace for term review, localized equivalents and delivery export. Filter unresolved terms, amend one Spanish equivalent under a terminology rule, verify exact saved export and undo.');
+ assert.equal(glossary.decision.kind,'workflow');
+ assert.match(glossary.check,/Unicode normalization/);
+ assert.match(glossary.check,/actual UTF-8 export/);
+});
