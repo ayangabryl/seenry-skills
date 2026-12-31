@@ -15,6 +15,7 @@ import {printedIssues} from './printed-text.mjs';
 import {checkBrief} from './brief-check.mjs';
 import {measureDecisions} from './decision-check.mjs';
 import {measureLargeText} from './text-fit.mjs';
+import {applyRootEnlargement,readRootEnlargement} from './enlarged_root.mjs';
 import {measureScrollbar} from './scrollbar.mjs';
 import {measurePhotoText, validatePhotoText} from './photo-text.mjs';
 import {probeMotion, validateMotion} from './motion-probe.mjs';
@@ -4268,23 +4269,12 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
       } else if (result.moving !== undefined) observations.reversedWhileMoving = result.moving;
       return result.status;
     }
-    // A fresh context keeps this run separate from normal text. Reapply the
-    // same scale on document navigations, including explicitly requested reloads.
-    function enlarge() {
-      if (window !== window.top) return;
-      const apply = () => {
-        const root = document.documentElement;
-        const size = parseFloat(getComputedStyle(root).fontSize);
-        if (!(size > 0)) return false;
-        root.style.setProperty('font-size', size * 2 + 'px', 'important');
-        return Math.abs(parseFloat(getComputedStyle(root).fontSize) - size * 2) <= .5;
-      };
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, {once:true});
-      else return apply();
-    }
+    // The same enlargement protocol is used by durable evidence and re-applies
+    // on each new document, including the explicitly requested reload.
     if (enlarged) {
-      if (!await page.evaluate(enlarge)) return 'unchecked';
-      await page.addInitScript(enlarge);
+      await page.addInitScript(applyRootEnlargement);
+      await page.evaluate(applyRootEnlargement);
+      if ((await page.evaluate(readRootEnlargement)).status !== 'verified') return 'unchecked';
     }
     const reload = async () => {
       if (blockedAction || new URL(page.url()).origin !== url.origin) return false;
@@ -4293,7 +4283,9 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
       if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
       return true;
     };
-    const report = await probeInteractions(page, spec, {observations, reload});
+    const report = await probeInteractions(page, spec, {observations, reload,
+      onCase:enlarged?async record=>{record.enlargedScale=await page.evaluate(readRootEnlargement)}:undefined});
+    if(enlarged && report.cases.some(c=>c.enlargedScale?.status!=='verified')) return 'unchecked';
     if (!blockedAction) {
       for (const c of report.cases) {
         if (!c.actions.some(a => a.action.type === 'back')) continue;

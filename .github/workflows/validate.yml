@@ -86,6 +86,7 @@ jobs:
           node tests/mark-reach.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/contrast-roles.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/browser-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/enlarged-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/font-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/base-motion.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/stability.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"

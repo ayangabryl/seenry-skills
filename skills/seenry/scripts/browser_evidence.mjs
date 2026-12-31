@@ -10,6 +10,7 @@ import {collectTouchEvidence} from './touch_evidence.mjs';
 import {collectContrastEvidence} from './measure.mjs';
 import {collectFontEvidence} from './font_evidence.mjs';
 import {collectTextCollisions, collectScaledTextCollisions} from './text_collisions.mjs';
+import {applyRootEnlargement,readRootEnlargement} from './enlarged_root.mjs';
 async function performAction(page,action){
   const locator=action.selector?page.locator(action.selector):null;
   if(action.type==='click')await locator.click({timeout:4000});
@@ -26,6 +27,8 @@ const out=path.resolve(flags.out);await mkdir(path.dirname(out),{recursive:true}
 try{await mkdir(out);}catch(error){if(error.code==='EEXIST')throw new Error('Use a new output directory; preserve earlier captures and reports.');throw error;}
 const scenario=flags.scenario?JSON.parse(await readFile(flags.scenario,'utf8')):{actions:[]};
 if(scenario.probe)validateProbe(scenario.probe);
+if(scenario.enlargedProbe!==undefined&&typeof scenario.enlargedProbe!=='boolean')throw new Error('enlargedProbe must be a boolean');
+if(scenario.enlargedProbe&&!scenario.probe)throw new Error('enlargedProbe needs an explicit probe scenario');
 const engine=flags.browser||'chromium';
 if(!['chromium','webkit'].includes(engine))throw new Error('Choose --browser chromium or webkit');
 const viewports=scenario.viewports??[
@@ -39,6 +42,66 @@ if(!Array.isArray(viewports)||!viewports.length||viewports.length>12||new Set(vi
   throw new Error('Provide 1–12 distinct named viewports with positive integer width and height (up to 2560) and optional reduced boolean.');
 const source=new URL(flags.url);
 const local=['http:','https:'].includes(source.protocol)&&['localhost','127.0.0.1','[::1]'].includes(source.hostname);
+// Shared local read guard for both normal and fresh enlarged task replays.
+async function readGuard(context) {
+  let blockedAction=false;
+  if(local)await context.route('**/*',route=>{
+    const request=route.request();
+    if(new URL(request.url()).origin===source.origin&&['GET','HEAD'].includes(request.method()))return route.continue();
+    if(request.isNavigationRequest()||!['GET','HEAD'].includes(request.method()))blockedAction=true;
+    return route.abort();
+  });
+  return {
+    blocked:()=>blockedAction,
+    reload:local?async page=>{
+      if(blockedAction||new URL(page.url()).origin!==source.origin)return false;
+      const response=await page.reload({waitUntil:'networkidle',timeout:5000});
+      return !!response?.ok()&&!blockedAction&&new URL(page.url()).origin===source.origin;
+    }:undefined
+  };
+}
+async function stateGeometry(page) {
+  return {rootOverflowPx:await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)),
+    textCollisions:await page.evaluate(collectTextCollisions)};
+}
+async function captureProbe(page,folder,guard,enlarged=false) {
+  const report=await probeInteractions(page,scenario.probe,{reload:guard.reload?()=>guard.reload(page):undefined,onCase:async record=>{
+    await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
+    if(scenario.fontRoles)record.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
+    if(scenario.touchRoles)record.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);
+    if(scenario.contrastRoles)record.contrastRoles=await collectContrastEvidence(page,scenario.contrastRoles);
+    if(enlarged){
+      record.enlargedScale=await page.evaluate(readRootEnlargement);
+      record.geometry=await stateGeometry(page);
+    }
+  }});
+  if(guard.blocked()){report.status='unverified';report.blockedAction=true}
+  if(enlarged && report.cases.some(c=>c.enlargedScale?.status!=='verified')) {
+    report.status='unverified';report.scaleLost=true;
+  }
+  return report;
+}
+async function freshEnlargedProbe(browser,folder,{width,height,reduced}) {
+  if(!local)return {status:'unverified',reason:'Fresh enlarged task replay requires a local same-origin read fixture'};
+  const target=path.join(folder,'enlarged-probe');await mkdir(target);
+  const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height},
+    reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block',acceptDownloads:true});
+  try{
+    const guard=await readGuard(context),page=await context.newPage();
+    await page.addInitScript(applyRootEnlargement);
+    const response=await page.goto(flags.url,{waitUntil:'load',timeout:30000});
+    if(!response?.ok()||guard.blocked()||new URL(page.url()).origin!==source.origin)
+      return {status:'unverified',reason:'Local enlarged opening is unavailable'};
+    await page.evaluate(applyRootEnlargement);
+    await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]));
+    const openingScale=await page.evaluate(readRootEnlargement),openingGeometry=await stateGeometry(page);
+    await page.screenshot({path:path.join(target,'opening.png'),fullPage:true});
+    if(openingScale.status!=='verified')return {status:'unverified',openingScale,openingGeometry};
+    const report=await captureProbe(page,target,guard,true);
+    return {...report,openingScale,openingGeometry};
+  }catch(error){return {status:'unverified',reason:String(error)}}
+  finally{await context.close()}
+}
 const browser=await openBrowser(await loadPlaywright(flags.playwright),engine,{...(flags['executable-path']?{executablePath:flags['executable-path']}:{})});const results=[];
 try{
   for(const {name,width,height,reduced=false} of viewports){
@@ -119,33 +182,12 @@ try{
         }catch(error){steps.push({index,action,executed:false,error:String(error)});}
       }
       let interactionProbe=null;
-      if(scenario.probe){
-        let blockedAction=false;
-        // Reopening local fixtures is safe only in a same-origin read context.
-        // Keep the ordinary evidence capture above available for visual review.
-        if(local)await context.route('**/*',route=>{
-          const request=route.request();
-          if(new URL(request.url()).origin===source.origin&&['GET','HEAD'].includes(request.method()))return route.continue();
-          if(request.isNavigationRequest()||!['GET','HEAD'].includes(request.method()))blockedAction=true;
-          return route.abort();
-        });
-        const reload=local?async()=>{
-          if(blockedAction||new URL(page.url()).origin!==source.origin)return false;
-          const response=await page.reload({waitUntil:'networkidle',timeout:5000});
-          return !!response?.ok()&&!blockedAction&&new URL(page.url()).origin===source.origin;
-        }:undefined;
-        interactionProbe=await probeInteractions(page,scenario.probe,{reload,onCase:async record=>{
-          await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
-          if(scenario.fontRoles)record.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
-          if(scenario.touchRoles)record.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);
-          if(scenario.contrastRoles)record.contrastRoles=await collectContrastEvidence(page,scenario.contrastRoles);
-        }});
-        if(blockedAction){interactionProbe.status='unverified';interactionProbe.blockedAction=true;}
-      }
+      if(scenario.probe)interactionProbe=await captureProbe(page,folder,await readGuard(context));
+      const enlargedInteractionProbe=scenario.enlargedProbe?await freshEnlargedProbe(browser,folder,{width,height,reduced}):undefined;
       await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
       const spacing=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
       await page.screenshot({path:path.join(folder,'text-spacing.png'),fullPage:true});
-      results.push({name,measurements,traversal,textSpacing:spacing,interactionProbe,errors,responses,steps});
+      results.push({name,measurements,traversal,textSpacing:spacing,interactionProbe,...(enlargedInteractionProbe?{enlargedInteractionProbe}:{}),errors,responses,steps});
     }catch(error){results.push({name,error:String(error),errors,responses,steps});}
     finally{await context.close();}
   }
