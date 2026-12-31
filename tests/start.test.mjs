@@ -915,3 +915,19 @@ test('exact conversion, spirit-level geometry, rope crossings and resistance rec
  assert.doesNotMatch(start('Create a maritime museum website with photographs of ropes.').check,/ghost rope strokes/);
  assert.doesNotMatch(start('Build an electronics dashboard with current trends.').check,/exact fractions/);
 });
+
+
+test('overnight clocks, cam contact, geological boundaries and booking intervals stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional night railway departure register and its original route illustration unchanged except add a quiet reversible 12-hour/24-hour time format for the selected service, preserving the exact absolute minute, midnight/noon and next-day identity, both reading positions and reload.");
+ const component=start("Build a tactile eccentric cam teaching component with five exact signed angular detents from −90 to +90 degrees, a visible driven roller on a vertical guide, constant cam and roller radii, an exact declared contact model, a saved angle, reversal, native cancellation and reset.");
+ const page=start("Create a content-led fictional river geology museum stratigraphy field guide comparing horizontal deposition, an angular unconformity and a displaced fault in three original cross-section diagrams, with meaningful layer identities, actual shared boundary geometry, ordered geological interpretation, an accessible selector and local-font fallback.");
+ const project=start("Build a dense multi-route fictional community theatre costume inventory desk for garment intake, booking interval review and handoff. Change one exact booking window under a declared half-open interval collision rule, allow adjacent non-overlapping bookings, reject invalid input and overlapping exclusive use, retain the same garment and exact booking at handoff, then undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/midnight is 12 AM, noon is 12 PM/);assert.match(edit.check,/both scroll owners/);assert.match(edit.check,/latest visible focused and selected-row anchors/);
+ assert.equal(component.scope,'component');assert.match(component.check,/sum of both radii/);assert.match(component.check,/intermediate reversal frame/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual sampled layer coverage/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/strict overlap on both endpoints/);assert.match(project.check,/independent draft/);assert.match(project.check,/exact shared interval/);assert.match(project.check,/visible close action/);
+ assert.doesNotMatch(start('Create a railway holiday guide with a night train photo.').check,/absolute service minutes/);
+ assert.doesNotMatch(start('Design a geology museum homepage with sediment photos.').check,/actual sampled layer coverage/);
+ assert.doesNotMatch(start('Build a costume booking landing page.').check,/strict overlap/);
+});

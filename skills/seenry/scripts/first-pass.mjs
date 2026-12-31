@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bbooking interval review\b/.test(t) && /\b(?:half open interval|adjacent non overlapping)\b/.test(t)) return 'workflow';
     if (/\bresistance reconciliation\b/.test(t) && /\b(?:series parallel equivalent resistance|current limit)\b/.test(t)) return 'workflow';
     if (/\btwo side bevel review\b/.test(t) && /\b(?:included angle rule|edge directions)\b/.test(t)) return 'workflow';
     if (/\bingredient substitution review\b/.test(t) && /\b(?:declared allergen matrix|allergen identities)\b/.test(t)) return 'workflow';
