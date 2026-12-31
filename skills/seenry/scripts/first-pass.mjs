@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\btwo side bevel review\b/.test(t) && /\b(?:included angle rule|edge directions)\b/.test(t)) return 'workflow';
     if (/\bingredient substitution review\b/.test(t) && /\b(?:declared allergen matrix|allergen identities)\b/.test(t)) return 'workflow';
     if (/\bdilution review\b/.test(t) && /\b(?:fixed total|rational factor|proportional fill)\b/.test(t)) return 'workflow';
     if (/\bseam allowance review\b/.test(t) && /\b(?:uniform seam allowance|cut bounds)\b/.test(t)) return 'workflow';

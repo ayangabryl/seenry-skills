@@ -756,3 +756,15 @@ test('reversible pickup, independent latch ownership, form fields and ingredient
  const project=start("Build a dense multi-route fictional community meal preparation teaching workspace for meal queue, ingredient substitution review and handoff. Filter blocked meals, choose one exact substitute under a declared allergen matrix, verify the actual ingredient and allergen identities and the same meal at handoff and undo.");
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/union of declared allergens/);
 });
+
+test('roll identity, Geneva dwell, true drainage scale and exact included angles stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional independent photography contact-sheet viewer unchanged except add a compact accessible film-frame bookmark with exact roll and frame identity and Undo, preserving the original photographs, selected frame and independent scrolling position.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/exact roll-and-frame pair/);
+ const geneva=start("Build a tactile mechanical Geneva indexing drive with four exact quarter-turn indexed outputs, visible dwell and drive phases, an engaged drive pin, saved index, interruption, cancellation and reset.");
+ assert.equal(geneva.scope,'component');assert.match(geneva.check,/actual crank pin during its engagement arc/);
+ const page=start("Create a content-led fictional architecture exhibition guide explaining three roof drainage details with original annotated section diagrams, exact rise and run and slope percentages, a comparison selector and local-font fallback.");
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/rendered slope and its rise\/run dimension endpoints/);
+ const project=start("Build a dense multi-route fictional community tool sharpening teaching workspace for blade queue, two-side bevel review and release handoff. Filter mismatched bevels, edit one exact side angle under a required included-angle rule, verify actual edge directions and the same blade at handoff and undo.");
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/equality to the required included angle/);
+});
