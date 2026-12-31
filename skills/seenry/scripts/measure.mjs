@@ -4230,11 +4230,11 @@ export async function collectContrastEvidence(page,selectors) {
 }
 
 export function outcomeStatus(report) {
-  if (report.cases.some(c => c.stability?.status === 'fail' || c.blockingClip?.length)) return 'fail';
+  if (report.cases.some(c => c.stability?.status === 'fail' || c.blockingClip?.length || c.actions.some(step=>step.download && !step.download.passed))) return 'fail';
   if (report.cases.some(c => c.status === 'failed-result' && [...c.actions.flatMap(step => step.checks || []), ...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
-  const changed = report.cases.every(c => c.after.some(after => {
+  const changed = report.cases.every(c => c.actions.some(step=>step.download?.passed) || c.after.some(after => {
     // A press, focus ring, selected tab or typed input alone says nothing about
     // what reached the result. Assert the dependent output or a saved state.
     if (['focused','focusWithin','fontFamily','overflowX'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
@@ -4283,7 +4283,7 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
       if (options.colorScheme === 'dark') await activateDarkThemeIfDeclared(page);
       return true;
     };
-    const report = await probeInteractions(page, spec, {observations, reload,
+    const report = await probeInteractions(page, spec, {observations, reload, allowDownloads:true,
       onCase:enlarged?async record=>{record.enlargedScale=await page.evaluate(readRootEnlargement)}:undefined});
     if(enlarged && report.cases.some(c=>c.enlargedScale?.status!=='verified')) return 'unchecked';
     if (!blockedAction) {
@@ -4298,7 +4298,7 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
     }
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
-      const notes = report.cases.map(c => ({id:c.id,status:c.status,blockingClip:c.blockingClip,after:[...c.actions.flatMap(step=>step.checks||[]),...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
+      const notes = report.cases.map(c => ({id:c.id,status:c.status,blockingClip:c.blockingClip,downloads:c.actions.flatMap(step=>step.download?[step.download]:[]),after:[...c.actions.flatMap(step=>step.checks||[]),...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
       console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
       for (const c of report.cases) {
         if (c.stability && c.stability.status !== 'pass') console.error('  Stability for', c.id, c.stability);

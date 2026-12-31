@@ -175,5 +175,17 @@ try{
      ['close','stack'].includes(kind) ? undefined : Number(['replace','retitle'].includes(kind)),kind);
    assert.doesNotMatch(JSON.stringify(report),/Private identifier/);
  }
+ const downloadCase={id:'export',control:'export',before:[{selector:'output',property:'text',expected:'Ready'}],
+   actions:[{type:'click',selector:'#export',download:{filename:'fixture.txt',text:'8'}}],after:[{selector:'output',property:'text',expected:'Ready'}]};
+ const downloadSpec={controls:['export'],cases:[downloadCase]};
+ assert.doesNotThrow(()=>validateProbe(downloadSpec));
+ for(const download of [{filename:'../file',text:'8'},{filename:'file',text:'8'.repeat(65537)},{filename:'file',text:8}]) {
+   assert.throws(()=>validateProbe({...downloadSpec,cases:[{...downloadCase,actions:[{...downloadCase.actions[0],download}]}]}));
+ }
+ assert.throws(()=>validateProbe({...downloadSpec,cases:[{...downloadCase,setup:downloadCase.actions}]}));
+ await page.setContent(`<button id="export" onclick="this.textContent='Clicked'">Export</button><output>Ready</output>`);
+ report=await probeInteractions(page,downloadSpec);
+ assert.equal(report.status,'unverified');
+ assert.equal(await page.locator('#export').textContent(),'Export');
  console.log('Interaction probe passed for task results, keyboard selection, layout, focus, dialog changes and missing observations.');
 }finally{await browser.close();}

@@ -12,6 +12,14 @@ if (!args.includes('--playwright')) throw Error('Pass --playwright module');
 const engine = args.includes('--browser') ? flag('browser') : 'chromium';
 const tmp = await mkdtemp(join(tmpdir(),'seenry-evidence-'));
 const server = createServer((req,res)=>{
+  if (req.url.startsWith('/export-')) {
+    const content = req.url === '/export-good' ? 'synthetic,8\r\n' : 'synthetic,9\r\n';
+    res.setHeader('Content-Type','text/html');
+    res.end(`<html><button id="export" style="min-height:44px">Export</button><output>Ready</output><script>
+    document.querySelector('button').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([${JSON.stringify(content)}],{type:'text/csv'}));link.download='fixture.csv';link.click();document.querySelector('output').textContent='Ready'};
+    </script></html>`);
+    return;
+  }
   const broken = req.url === '/broken';
   res.setHeader('Content-Type','text/html');
   res.end(`<!doctype html><meta name="viewport" content="width=device-width">
@@ -74,6 +82,28 @@ try {
     assert.equal(entry.interactionProbe.cases[0].reopened[0].actual,broken?'15':'45');
     assert.equal(entry.interactionProbe.cases[0].settle.status,'held');
     for(const file of ['opening.png','enlarged-text.png','probe-0.png'])assert.ok((await stat(join(out,'landscape',file))).size>0);
+  }
+  const downloadScenario={viewports:[{name:'short',width:740,height:320}],traverse:false,enlargedProbe:true,
+    probe:{controls:['export'],cases:[{id:'export',control:'export',before:[{selector:'output',property:'text',expected:'Ready'}],
+      actions:[{type:'tap',selector:'#export',download:{filename:'fixture.csv',text:'synthetic,8\r\n'}}],after:[{selector:'output',property:'text',expected:'Ready'}]}]}};
+  await writeFile(scenario,JSON.stringify(downloadScenario));
+  for(const good of [false,true]){
+    const name=good?'export-good':'export-bad',out=join(tmp,name);
+    const command=[resolve('skills/seenry/scripts/browser_evidence.mjs'),'--url','http://127.0.0.1:'+server.address().port+'/'+name,
+      '--out',out,'--scenario',scenario,'--playwright',playwright,'--browser',engine];
+    await new Promise((done,reject)=>{
+      const child=spawn(process.execPath,command,{stdio:['ignore','pipe','pipe']});
+      let output='';
+      child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);
+      child.on('error',reject);child.on('close',code=>code===0?done():reject(Error(output)));
+    });
+    const report=JSON.parse(await readFile(join(out,'report.json'),'utf8'));
+    for(const probe of [report.results[0].interactionProbe,report.results[0].enlargedInteractionProbe]){
+      assert.equal(probe.status,good?'passed':'failed');
+      const result=probe.cases[0].actions[0].download;
+      assert.deepEqual(result,{status:'compared',bytes:13,filenameMatches:true,contentMatches:good,passed:good});
+      assert.doesNotMatch(JSON.stringify(probe),/synthetic,[89]/);
+    }
   }
   console.log('Durable evidence: landscape, doubled text, touch, asynchronous result and actual reload verified.');
 }finally{

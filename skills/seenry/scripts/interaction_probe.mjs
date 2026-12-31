@@ -10,11 +10,18 @@ class ProbeClip extends Error {
   }
 }
 
+const maxDownloadBytes = 64 * 1024;
 const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
   for (const a of list) {
+    if (a?.download !== undefined) {
+      const d = a.download;
+      if (setup || !['click','tap'].includes(a.type) || !d || Object.keys(d).some(k=>!['filename','text'].includes(k)) || typeof d.filename !== 'string' || !d.filename.trim() || d.filename.length > 255 || /[\\/]/.test(d.filename) || typeof d.text !== 'string' || Buffer.byteLength(d.text) > maxDownloadBytes) {
+        throw new TypeError('Download verification needs a click or tap, exact filename and UTF-8 text up to 64 KiB');
+      }
+    }
     if (a?.at !== undefined && !['tap','cancelTap'].includes(a.type)) throw new TypeError('Use at only with tap or cancelTap');
     if (a?.check !== undefined) {
       if (setup) throw new TypeError('Put action checks on the exercised sequence');
@@ -210,6 +217,50 @@ async function act(page, action, stats) {
     }
   });
 }
+// Only the caller's guarded local fixture can authorize file verification.
+// Compare exact UTF-8 bytes; never include the actual text or file in reports.
+async function verifyDownload(page, action, stats, allowDownloads) {
+  if (!allowDownloads) throw new ProbeUnavailable('Local download verification unavailable');
+  const source = new URL(page.url());
+  if (!['http:','https:'].includes(source.protocol) || !['localhost','127.0.0.1','[::1]'].includes(source.hostname)) throw new ProbeUnavailable('Download verification needs a local fixture');
+  const origin = source.origin;
+  const event = page.waitForEvent('download', {timeout:5000}).catch(()=>null);
+  await act(page, action, stats);
+  const download = await event;
+  if (!download) return {status:'missing',passed:false};
+  const url = new URL(download.url());
+  if (url.origin !== origin && url.protocol !== 'data:') {
+    await download.cancel();
+    throw new ProbeUnavailable('Download was outside the local fixture');
+  }
+  let timer;
+  const compare = async () => {
+    const stream = await download.createReadStream();
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of stream) {
+      bytes += chunk.length;
+      if (bytes > maxDownloadBytes) {
+        stream.destroy();
+        return {status:'oversize',passed:false};
+      }
+      chunks.push(chunk);
+    }
+    const filenameMatches = download.suggestedFilename() === action.download.filename;
+    const contentMatches = Buffer.concat(chunks).equals(Buffer.from(action.download.text,'utf8'));
+    return {status:'compared',bytes,filenameMatches,contentMatches,passed:filenameMatches&&contentMatches};
+  };
+  try {
+    return await Promise.race([compare(),new Promise(resolve=>{timer=setTimeout(()=>resolve({status:'timeout',passed:false}),5000)})]);
+  } catch {
+    return {status:'unavailable',passed:false};
+  } finally {
+    clearTimeout(timer);
+    await download.cancel().catch(()=>{});
+    await download.delete().catch(()=>{});
+  }
+}
+
 async function observe(page, a) {
   const el = page.locator(a.selector), count = await el.count();
   if (a.property === 'count') return count;
@@ -271,7 +322,7 @@ async function settleResult(page, list, {timeoutMs, holdMs = 0}) {
   }
 }
 
-export async function probeInteractions(page,spec,{onCase, reload, observations = {}}={}){
+export async function probeInteractions(page,spec,{onCase, reload, observations = {}, allowDownloads = false}={}){
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
   try{
@@ -284,8 +335,15 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
    } else {
      const perform = async () => {
        for (const action of c.actions) {
-         await act(page, action, observations);
-         const step = {action, executed:true};
+         let step;
+         if (action.download) {
+           const {download, ...input} = action;
+           const verification = await verifyDownload(page, action, observations, allowDownloads);
+           step = {action:input,executed:true,download:verification};
+         } else {
+           await act(page, action, observations);
+           step = {action, executed:true};
+         }
          if (action.check) {
            step.checks = await verify(page, action.check);
            for (const a of step.checks) {
@@ -305,7 +363,7 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      if (c.stability) record.stability = await observeStability(page, c.stability, perform);
      else await perform();
      if (!c.settle) record.after = await verify(page, [...c.after, ...keep]);
-     record.status = record.actions.every(step => (step.checks || []).every(a=>a.passed)) && record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
+     record.status = record.actions.every(step => (!step.download || step.download.passed) && (step.checks || []).every(a=>a.passed)) && record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
      if (c.afterReload && record.status === 'passed') {
        // Only the caller with a read-only local context can authorize a reload.
        if (!reload || !await reload()) record.status = 'unverified';
@@ -330,5 +388,5 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
  const failed = cases.some(c => c.status !== 'passed' && !unchecked(c));
  const status = failed ? 'failed' : missing.length || cases.some(unchecked) ? 'unverified' : 'passed';
  return {schema:1,url:page.url(),viewport:page.viewportSize(),status,controls:spec.controls,exercised,missing,cases,observations,
-  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Assertions run after actual input; action checks sample each requested step without forcing keyboard focus. Explicit settle windows sample asynchronous results. Use the application runner for deeper network and file invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
+  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Assertions run after actual input; action checks sample each requested step without forcing keyboard focus. Explicit settle windows sample asynchronous results. Explicit local download checks compare bounded UTF-8 bytes; use the application runner for deeper network and file invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
 }

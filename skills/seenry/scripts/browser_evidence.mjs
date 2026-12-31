@@ -65,7 +65,7 @@ async function stateGeometry(page) {
     textCollisions:await page.evaluate(collectTextCollisions)};
 }
 async function captureProbe(page,folder,guard,enlarged=false) {
-  const report=await probeInteractions(page,scenario.probe,{reload:guard.reload?()=>guard.reload(page):undefined,onCase:async record=>{
+  const report=await probeInteractions(page,scenario.probe,{allowDownloads:local,reload:guard.reload?()=>guard.reload(page):undefined,onCase:async record=>{
     await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
     if(scenario.fontRoles)record.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
     if(scenario.touchRoles)record.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);

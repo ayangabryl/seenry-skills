@@ -758,6 +758,23 @@ test('self-changes and unchanged assertions cannot prove an outcome',()=>{
   assert.equal(outcomeStatus(scenario('#continue','attribute','href','month')),'pass');
 });
 
+test('actual local exported bytes are an outcome even when the visible state is unchanged', {skip}, async () => {
+  const fixture = value => `<!doctype html><button id="export">Export</button><output>Ready</output><script>
+    document.querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(value)}]));a.download='sample.txt';a.click()};
+    </script>`;
+  const result={selector:'output',property:'text',expected:'Ready'};
+  const task={controls:['export'],cases:[{id:'export',control:'export',before:[result],
+    actions:[{type:'tap',selector:'#export',download:{filename:'sample.txt',text:'sample:8'}}],after:[result]}]};
+  await withServer({'/good':fixture('sample:8'),'/bad':fixture('sample:9')}, async base => {
+    for(const [route,expected] of [['good','pass'],['bad','fail']]) {
+      const [report]=await measureUrl({url:base+'/'+route,widths:[390],playwright,screenshots:false,outcomes:{task}});
+      assert.equal(report.task,expected);
+      if(route==='good')assert.equal(report.interactivity.enlargedTask,'pass');
+      assert.doesNotMatch(JSON.stringify(report),/sample:[89]/);
+    }
+  });
+});
+
 test('test the reverse input during normal motion and the same state in reduced motion', {skip}, async () => {
   const expanded = expected => ({selector:'button',property:'attribute',name:'aria-expanded',expected});
   const motion = {scope:'main',trigger:'button',reverse:'repeat',before:[expanded('false')],
