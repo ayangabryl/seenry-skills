@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {detectArchetype} from '../skills/seenry/scripts/start.mjs';
-import {firstPass, momentPlan} from '../skills/seenry/scripts/first-pass.mjs';
+import {finishPass, firstPass, interactionPlan, momentPlan} from '../skills/seenry/scripts/first-pass.mjs';
 import {intent} from '../skills/seenry/scripts/intent.mjs';
 
 function plan(brief) {
@@ -129,6 +129,33 @@ test('the same physical object can be for sale, on display or in a launch story'
   assert.equal(plan('A museum gift shop website selling limited edition posters').decision.kind,'print');
   assert.equal(plan('Online store selling ceramics').decision.kind,'goods');
   assert.equal(plan('An editorial design studio portfolio showing selected work').decision.kind,'work');
+});
+
+test('a public annual report keeps the year and evidence attached to each figure', () => {
+  for (const brief of [
+    'Build an annual report website for a global semiconductor company. Let readers switch divisions, read the CFO letter, and download the matching financial statements.',
+    'Annual report website for investors',
+    'A software company annual financial report microsite'
+  ]) {
+    const {archetype, journey, decision, moment} = plan(brief);
+    assert.equal(archetype, 'studio', brief);
+    assert.equal(decision?.kind, 'annualReport', brief);
+    assert.match(decision.check, /source.*year.*division.*download/);
+    assert.match(moment.next, /Back.*row/);
+    const path = interactionPlan({archetype, journey, kind:decision.kind});
+    assert.equal(path.kind, 'reading');
+    assert.match(path.verify, /note.*direct link/);
+    assert.doesNotMatch(JSON.stringify([decision, moment, path, finishPass(archetype, decision.kind)]),
+      /offer\b|price|software|artwork|credits|cart|save|undo/i);
+  }
+  for (const brief of [
+    'A website for an annual report builder',
+    'An annual report design studio website',
+    'A company website with a link to its annual report',
+    'A website for a studio designing annual reports'
+  ]) assert.notEqual(plan(brief).decision?.kind, 'annualReport', brief);
+  assert.equal(plan('A landing page for software that produces annual reports').decision.kind, 'software');
+  assert.equal(plan('Internal annual report dashboard comparing revenue against plan').decision.kind, 'comparison');
 });
 
 test('the plan and price travel together through a mobile upgrade', () => {

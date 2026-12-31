@@ -30,6 +30,31 @@ export async function collectOpticalAudit(options = {}) {
   const where = el => el.id ? `#${el.id}` : el.tagName.toLowerCase() + [...el.classList].slice(0, 2).map(c => `.${c}`).join('');
   const ctx = document.createElement('canvas').getContext('2d');
 
+  // A detached image cannot resolve a symbol from the live page. Bring
+  // only local targets into the copy. Keep their presentation attributes
+  // so stroke and fill can still inherit from the painted <use>.
+  function includeSprite(clone) {
+    const uses = [...clone.querySelectorAll('use')];
+    if (!uses.length) return;
+    const known = new Set([...clone.querySelectorAll('[id]')].map(n => n.id));
+    const defs = document.createElementNS(clone.namespaceURI, 'defs');
+    for (const use of uses) {
+      const href = use.getAttribute('href') || use.getAttribute('xlink:href');
+      if (!href?.startsWith('#')) continue;
+      const id = href.slice(1);
+      if (!id || known.has(id)) continue;
+      const target = document.getElementById(id);
+      if (!(target instanceof SVGElement) || !target.matches('symbol,g,path,circle,rect,line,ellipse,polygon,polyline,use')) continue;
+      known.add(id);
+      const item = target.cloneNode(true);
+      defs.append(item);
+      for (const child of item.querySelectorAll('[id]')) known.add(child.id);
+      if (item.localName === 'use') uses.push(item);
+      uses.push(...item.querySelectorAll('use'));
+    }
+    if (defs.childElementCount) clone.prepend(defs);
+  }
+
   async function glyphInk(svg) {
     const box = svg.getBoundingClientRect();
     const clone = svg.cloneNode(true);
@@ -43,6 +68,7 @@ export async function collectOpticalAudit(options = {}) {
       if (c.getAttribute && c.getAttribute('fill') === 'currentColor') c.setAttribute('fill', '#000');
       if (c.getAttribute && c.getAttribute('stroke') === 'currentColor') c.setAttribute('stroke', '#000');
     });
+    includeSprite(clone);
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     clone.setAttribute('width', box.width); clone.setAttribute('height', box.height);
     clone.style.color = '#000';

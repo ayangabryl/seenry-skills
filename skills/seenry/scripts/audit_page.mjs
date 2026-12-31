@@ -224,6 +224,7 @@ try {
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
         clipping.after = await page.evaluate(checkClipping, options.root);
+        if (clipping.after) entry.opticalAfter = await page.evaluate(collectOpticalAudit, {root: options.root});
       }
     }
     await page.close();
@@ -289,11 +290,18 @@ try {
       for (const m of a.nearMisses.slice(0, 6)) look(`near-miss  ${c.component}: ${m.a} vs ${m.b} (${m.side}, ${m.off}px)`);
       if (a.insets && a.anchors.length) { const v = Object.values(a.insets); if (Math.max(...v) - Math.min(...v) > 4) notes.push(`inset      ${c.component}: ${JSON.stringify(a.insets)} (confirm the difference is deliberate)`); }
     }
-    for (const f of optical.iconFit) look(`icon fit   ${f.control}: ${f.fix}`);
-    for (const f of optical.iconOnly) look(`optical    ${f.control} (${f.shape}): ${f.fix}`);
-    for (const f of optical.iconText) look(`optical    icon beside "${f.control}": ${f.fix}`);
-    for (const f of optical.controlText) look(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);
-    for (const f of optical.sideBearing) look(`optical    "${f.text}": ${f.fix}`);
+    // An activated menu may be the only place an icon or a second label
+    // appears. Keep both samples in JSON and call out new findings once.
+    function reportOptical(sample, suffix = '') {
+      const note = text => { if (!suffix || !seen.has(text)) look(text + suffix); };
+      for (const f of sample.iconFit) note(`icon fit   ${f.control}: ${f.fix}`);
+      for (const f of sample.iconOnly) note(`optical    ${f.control} (${f.shape}): ${f.fix}`);
+      for (const f of sample.iconText) note(`optical    icon beside "${f.control}": ${f.fix}`);
+      for (const f of sample.controlText) note(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);
+      for (const f of sample.sideBearing) note(`optical    "${f.text}": ${f.fix}`);
+    }
+    reportOptical(optical);
+    if (entry.opticalAfter) reportOptical(entry.opticalAfter, ' (after)');
     // A generous submit button or a poster can be right. Keep these out of --strict.
     const questions = Object.entries(decisionChecks).filter(([key]) => decisions[key]).map(([key, tip]) => tip + ' (' + decisions[key] + ')');
     entry.questions = questions;

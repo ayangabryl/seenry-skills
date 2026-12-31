@@ -299,6 +299,7 @@ function subject(t, surface) {
 // source material, never requirements to add an effect or invent a fact.
 const material = {
   services: 'Which question distinguishes two services, and whose work helps a visitor choose?',
+  annualReport: 'Which sentence from the report explains the change? Set it beside the relevant figures and keep its attribution.',
   publication: 'Which line, image or argument makes this issue worth opening? Contrast the pace of its lead with one short piece.',
   exhibition: 'Which relationship between two works tells visitors what the curator saw? Show it at a scale where the difference is visible.',
   launch: 'Which detail could a visitor recognise again in the collection and at its destination?',
@@ -328,6 +329,7 @@ export function websiteIdea(surface, kind) {
   if (!['landing', 'studio', 'marketing', 'ecommerce'].includes(surface)) return null;
   const question = Object.hasOwn(material, kind) ? material[kind]
     : 'What could a visitor recognise about this particular offering without the logo?';
+  if (kind === 'annualReport') return question;
   return question + ' Use real material. Vary what fills the frame and how it leads to the next decision. If a competitor could use both unchanged, rethink the sequence.';
 }
 
@@ -466,6 +468,13 @@ const paths = {
     verify: 'Try a departure across midnight, a cancelled service and a missed connection. Keep the original search and offer alternatives without silently switching the selected service.',
     measure: 'Check whether a traveller can find a feasible arrival and recover when that service is unavailable.'
   },
+  annualReport: {
+    layout: 'Align the summary and statements on one edge. Keep the period, currency and scale in view when comparing columns.',
+    choice: 'Which result changed and where can I verify it?',
+    motion: 'Keep rows still while reading. Make note links work by keyboard and touch. Show exact values without a count-up.',
+    verify: 'Open a note by direct link. Check its heading and focus, then repeat from the corresponding row. Test the widest figure with enlarged text.',
+    measure: 'Ask a reader to find the same result in the summary and its source and explain which year and division it covers.'
+  },
   reading: {
     layout: 'Give the index and the work distinct reading distances. Keep identity and attribution together at both scales.',
     choice: 'Which piece do I want to spend time with? Show enough of the work to judge it before opening.',
@@ -527,7 +536,7 @@ const paths = {
 export function interactionPlan({archetype, journey, kind, settings = false}) {
   if (settings) return null;
   if (archetype === 'mobile-app' && (kind === 'upgrade' || kind === 'journey')) return {kind, ...paths[kind]};
-  if (isReading(kind)) return {kind:'reading', ...paths.reading};
+  if (isReading(kind)) return {kind:'reading', ...(paths[kind] || paths.reading)};
   if (kind === 'services') return {kind:'landing', ...paths.landing};
   if (['docs','portfolio'].includes(journey)) return null;
   let key;
@@ -592,7 +601,8 @@ const finish = {
   docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
   site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Let a specific detail recur at a different scale further down. Show software working. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Use real prices, times and terms.'
 };
-export function finishPass(archetype) {
+export function finishPass(archetype, kind) {
+  if (kind === 'annualReport') return 'Follow one reported change across the supplied sections on desktop and phone. Use verified figures and documents only. Identify missing source material.';
   if (archetype === 'docs') return finish.docs;
   const brief = archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site;
   return brief + ' Use supplied facts first. Disclose assumptions and label any simulated actions.';

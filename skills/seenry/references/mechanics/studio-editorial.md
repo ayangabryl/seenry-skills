@@ -8,6 +8,8 @@ Start with the material. What should someone notice in the first piece, and why 
 
 **Exhibition.** What can I see here, and when can I visit? If two impressions of a print differ in the ink, show the whole sheets at the same scale, then the same detail in each. On a phone, keep the two details together. Label each work with artist, title, date, medium and image credit. For a venue, put dates, location, hours, access and admission near the show title. For an online show, let visitors enter at any work and follow the sequence in either direction.
 
+**Annual report.** What changed, and where can I verify it? Let a reader follow a claim in the letter to a line in the statements and its note. Keep the currency and scale visible. Mark a restated prior year in both places. If the download covers the company while the reader is looking at one division, name that scope on the link. Check the year and title inside the file.
+
 **Studio or portfolio.** Does this practice do the work I need? Lead with the piece that best answers that question. Show the team’s role and how to reach them.
 
 Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success. Choose [the moment](../moments.md) that helps someone decide, like inspecting a print, opening a project from its picture or typing with a typeface.
@@ -30,6 +32,7 @@ Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to def
 | Shape | Use it for | How |
 | --- | --- | --- |
 | **Issue** | A magazine or journal | Let readers sample different voices. Give the lead room and keep the other titles and bylines easy to scan |
+| **Report** | Annual results | Give prose a comfortable measure. Widen for the accounts, align comparable figures and keep labels attached as the table scrolls |
 | **Sequence** | An exhibition or photo essay | Change scale when there is something new to see. Show where each work sits in the series |
 | **Work first** | Studios, architects, photographers | One large picture, then pairs and wide ones. The empty space is part of it |
 | **Index** | A long archive | One line for each piece. If a picture follows the pointer, show it on focus and open it in the row on phones |

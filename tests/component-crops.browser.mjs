@@ -14,18 +14,25 @@ try {
   writeFileSync(file, `<!DOCTYPE html><style>
     #total{width:88px;height:40px} #line{width:60px;height:44px}
     #total.active{width:108px;background:#9cd}
+    #opened{display:none;width:40px;height:40px;place-items:center;border:0;padding:0}
+    #total.active~#opened{display:grid}
   </style>
   <button id="bad" aria-label="Export this month as CSV">Export CSV</button>
   <button aria-label="Open case 14">Open <span>case</span><span hidden>Hidden</span></button>
   <button aria-label="Next"><svg><title>Arrow</title></svg></button>
   <button aria-labelledby="total" aria-label="Override">Count</button>
-  <div id="total">Two left</div><button id="line" aria-label="Next release" onclick="document.querySelector('#total').className='active';this.textContent='Undo'">Next</button>`);
+  <div id="total">Two left</div><button id="line" aria-label="Next release" onclick="document.querySelector('#total').className='active';this.textContent='Undo'">Next</button>
+  <button id="opened" aria-label="Collapse"><svg width="20" height="20"><circle cx="5" cy="10" r="3"/></svg></button>`);
   const valid = [file, '--widths', '320', '--shots', work, '--json', report];
   const result = run(...valid, '--crop', '#total', '--crop', '#line', '--activate', '#line');
   assert.equal(result.status, 0, result.stderr);
   const names = JSON.parse(readFileSync(report)).widths[320].labelChecks;
   assert.deepEqual(names.before, ['#bad']);
   assert.deepEqual(names.after, ['#bad','#line']);
+  const sample = JSON.parse(readFileSync(report)).widths[320];
+  assert.ok(!sample.optical.iconOnly.some(f => f.element === '#opened'));
+  assert.ok(sample.opticalAfter.iconOnly.some(f => f.element === '#opened'));
+  assert.ok(sample.findings.close.some(text => /Collapse.*\(after\)/.test(text)));
   const {before, after} = JSON.parse(readFileSync(report)).widths[320].crops;
   assert.deepEqual(before.map(r=>r.selector), ['#total','#line']);
   assert.equal(after[1].selector, '#line');

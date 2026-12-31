@@ -59,5 +59,28 @@ try {
   assert.deepEqual(iconFit.map(({control,intended,used})=>[control,intended,used]),[['Close',[16,16],[8,16]]]);
   await page.addStyleTag({content:'button.icon{padding:0}'});
   assert.deepEqual((await page.evaluate(collectOpticalAudit)).iconFit,[]);
+  // Real icon sets keep the symbol outside the rendered control. Compare
+  // painted shapes, including paths referenced through a nested local use.
+  await page.setContent(`<style>
+    button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;padding:0}
+    .word{width:140px;font:16px/20px Arial;gap:6px}
+    button svg{fill:none;stroke:currentColor;stroke-width:2}
+  </style>
+  <svg width="0" height="0" aria-hidden="true"><defs>
+    <circle id="circle" cx="8" cy="8" r="3"/>
+    <symbol id="center" viewBox="0 0 16 16"><use href="#circle"/></symbol>
+    <symbol id="left" viewBox="0 0 16 16"><use xlink:href="#circle" x="-3"/></symbol>
+    <symbol id="bottom" viewBox="0 0 16 16"><circle cx="8" cy="11" r="3"/></symbol>
+  </defs></svg>
+  <main>
+    <button id="one" aria-label="Centered">${sprite.replace('#dot','#center')}</button>
+    <button id="two" aria-label="Offset">${sprite.replace('#dot','#left')}</button>
+    <button id="three" class="word">${sprite.replace('#dot','#bottom')}<span>Save</span></button>
+  </main>`);
+  const before = await page.locator('body').innerHTML();
+  const result = await page.evaluate(collectOpticalAudit,{root:'main'});
+  assert.deepEqual(result.iconOnly.map(i => [i.element,i.nudge.x]),[['#two',3]]);
+  assert.ok(result.iconText.some(i => i.element === '#three' && i.nudge.y < -2));
+  assert.equal(await page.locator('body').innerHTML(),before,'audit must not mutate the original sprite or controls');
   console.log('Optical audit: triangle centering, label centering, icon-to-text and headline side bearing passed.');
 } finally { await browser.close(); }

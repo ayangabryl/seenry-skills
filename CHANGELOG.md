@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.17.0
+
+- Measure icon alignment when the drawing lives in a shared SVG sprite. Keep the original page intact and resolve only local references.
+- Inspect the state after a control opens. The page audit records both sets of optical measurements and highlights new findings.
+- Follow a published annual report from its summary to a specific figure, supporting note and matching download. Keep reporting tools and internal dashboards separate.
+
 ## 10.16.0
 
 - Catch a second scrollbar in a fixed workspace. Check the page and list on the axes that should fit, including overflow present for only a frame.

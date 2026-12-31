@@ -759,14 +759,6 @@ async function main(args) {
   const scope=workScope(brief,{edit,override:flag('scope')});
   const local=scopedPlan(scope, brief, action);
   const pageOptions=action==='options' && !local;
-  const directSteps=local ? [local.job, local.build, local.delivery] : [
-    'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
-      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
-    identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
-    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. For reversible changes in a fixture, try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
-  ];
-  if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
-  const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
   const subject = requestedText(brief);
@@ -779,6 +771,14 @@ async function main(args) {
   const settingsCheck = 'Change a preference, reopen the screen and check the saved value. Cancel a second change and verify the original value and focus.';
   const accountCheck = 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.';
   const decision = local || account || settings || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+  const directSteps=local ? [local.job, local.build, local.delivery] : [
+    'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
+      (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype, decision?.kind)),
+    identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
+    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. For reversible changes in a fixture, try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
+  ];
+  if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
+  const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
   const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
     archetype, journey:visitor.journey, kind:decision?.kind,
     settings

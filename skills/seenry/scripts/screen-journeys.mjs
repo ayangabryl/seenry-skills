@@ -2,7 +2,7 @@
 // an exhibit or the subject of an article. Only fixed strings leave this file.
 const reports = new Set(['comparison', 'cohort', 'health', 'breakdown', 'series']);
 export const isReport = kind => reports.has(kind);
-export const isReading = kind => kind === 'publication' || kind === 'exhibition';
+export const isReading = kind => kind === 'publication' || kind === 'exhibition' || kind === 'annualReport';
 
 // Tie the measure to the event. A revenue dashboard with a login step still needs that step.
 const access = String.raw`(?:log ?ins?|sign ?(?:up|in)s?|authentication|registration|password resets?|email verification|sso|oauth)`;
@@ -37,6 +37,12 @@ export function operatingKind(t) {
 
 export function readingKind(t) {
   if (/\b(?:portfolio|commission(?:s|ed)?|editorial (?:studio|design|agency)|checkout|shopping (?:cart|bag)|add to (?:cart|bag)|online store|storefront|gift shop|shop for|buy|selling|product detail|print shop|subscription checkout)\b/.test(t)) return;
+  // Treat an annual report as the publication only when it is the subject.
+  // A software company can publish one, or sell a tool for making one.
+  const text = t.replace(/[-_]+/g, ' ');
+  if (/\bannual (?:financial )?reports?\b/.test(text) &&
+      !/\b(?:include|link to|with|download|designing|creating) (?:\w+ ){0,3}annual (?:financial )?reports?\b/.test(text) &&
+      !/\b(?:dashboard|workflow|report (?:generator|builder|editor|maker|templates?|design (?:studio|agency|services?))|(?:apps?|software|platforms?|tools?)(?! compan(?:y|ies)\b))\b/.test(text)) return 'annualReport';
   if (/\b(?:exhibitions?|retrospective|gallery show|wall labels?)\b/.test(t) &&
       !/\b(?:exhibition design|trade show|stand builder|conference|schedule builder|exhibition software)\b/.test(t)) return 'exhibition';
   if (/\b(?:magazine|periodical|newspaper|news site|literary (?:journal|quarterly|review)|publication|journal of|issue archive)\b/.test(t) &&
@@ -117,6 +123,15 @@ export const screenJourneys = {
     change:'The selected piece keeps its name, finish and identifying detail through the next step.',
     next:'Carry the selection into the action in the brief. Check its result and the route back.',
     study:'Test whether the piece remains recognisable across a large image, a small detail and its destination. Remove a repeat that adds no information.'
+  },
+  annualReport: {
+    lead:'What changed this year? Pair one result with the prior year’s figure when comparable. Connect the explanation to the statement or note that supports it.',
+    phone:'Keep each figure with its row label, year and unit. Give wide tables their own scroll area and keep the column headers in reach.',
+    check:'Trace one figure from the letter or summary to its source. Check the year, division, unit and rounding. Open any offered download and verify the document itself.',
+    composition:'Give the letter a narrow reading column. Widen for the financial statements, align the figures by decimal point and keep note references beside their rows.',
+    change:'Where readers can switch years or divisions, keep the heading, figures, notes and available documents in agreement. Label company totals separately.',
+    next:'Follow a note and use Back to recover the same selection, row and reading position.',
+    study:'Compare a loss, a zero and a missing value. Preserve the sign, currency and scale when the table narrows.'
   },
   publication: {
     lead:'What is worth reading in this issue? Lead with a real title, byline and an opening passage or image. Set a different pace for the remaining pieces. Give older issues a clear route back.',
