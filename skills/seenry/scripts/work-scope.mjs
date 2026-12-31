@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:abac(?:us|uses|i)|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:abac(?:us|uses|i)|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -55,6 +55,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:magnified detail|magnify|zoomed detail)\b/.test(text) && /\b(?:disclosure|focus|overlay)\b/.test(text))
+    return 'Open the actual artwork detail, verify its named panel and visible close action at double text, and check selected panel overflow independently of the root. Close with Escape and real touch, restore invoking focus and preserve the artwork, identifier and reading position.';
+  if (/\b(?:date[- ]stamp|impression)\b/.test(text) && /\b(?:press[- ]and[- ]hold|release|lever)\b/.test(text))
+    return 'Hold the actual lever without committing, then release once. Cancel a native pointer press, release outside and blur during keyboard hold; each leaves the saved impression count untouched. Repeated keys must not stamp twice. Reserve the widest preview and check adjacent controls throughout press and release; verify exact saved count and reset.';
+  if (/\baccession\b/.test(text) && /\b(?:unique identifier|duplicate validation)\b/.test(text))
+    return 'Compare the exact identifier with every other specimen, excluding its own record. Reject missing, malformed and duplicate codes, update both records when a duplicate clears, and verify the exact saved printable tag, filter counts, focus and Undo.';
   if (/\b(?:bilingual|translated) caption\b/.test(text) && /\b(?:toggle|switch)\b/.test(text))
     return 'Switch to the longest translated caption and back. Keep the accession, artwork, nearby control positions and reading anchor intact. Verify the exact caption, its own language attribute, accessible selection and local reload.';
   if (/\bpaper punch\b/.test(text) && /\b(?:guide|latch)\w*\b/.test(text))

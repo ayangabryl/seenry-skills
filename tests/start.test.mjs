@@ -561,3 +561,16 @@ test('bilingual fragments, independent guide coordinates and terminology export 
  assert.match(glossary.check,/Unicode normalization/);
  assert.match(glossary.check,/actual UTF-8 export/);
 });
+
+
+test('magnification, one impression on release, public microscopy guide and unique accession rules', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const stamp=start('Keep the existing fictional postal stamp catalogue card unchanged except add a magnified detail disclosure with focus recovery, preserving the printed stamp artwork, catalogue number and reading position.');
+ assert.equal(stamp.scope,'edit');assert.match(stamp.check,/panel overflow independently of the root/);
+ const lever=start('Build a tactile mechanical date-stamp lever with press-and-hold preview, one exact impression on release, cancellation, saved impression count and reset.');
+ assert.equal(lever.scope,'component');assert.match(lever.check,/blur during keyboard hold/);assert.match(lever.check,/Reserve the widest preview/);
+ const guide=start('Create a content-led fictional university microscopy open-day guide with specimen session capacity, accessible benches, screen-viewing alternatives and a preparation checklist.');
+ assert.equal(guide.archetype,'landing');assert.equal(guide.decision.kind,'guide');
+ const accession=start('Build a dense multi-route fictional herbarium accession cataloguing workspace for intake queue, duplicate validation and printable accession tag. Filter unresolved specimens, amend one accession under a unique identifier rule, verify the exact local tag and undo.');
+ assert.equal(accession.decision.kind,'workflow');assert.match(accession.check,/excluding its own record/);
+});

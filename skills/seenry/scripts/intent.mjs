@@ -92,6 +92,8 @@ export function siteKind(text) {
 // Distinguish the requested deliverable from the thing it describes.
 export function pagePurpose(text) {
  if (workflowEditor(text)) return 'dashboard';
+ const deliverable=text.split(breaks,1)[0];
+ if (/\bcontent[- ]led\b/.test(deliverable)&&/\bguide\s*$/.test(deliverable)&&!/\b(?:style|developer|api|sdk) guide\s*$/.test(deliverable)) return 'landing';
  // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
  if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;
  if (/\b(?:landing page|marketing (?:site|page)|website|homepage) (?:for|about)\b/.test(text) &&
