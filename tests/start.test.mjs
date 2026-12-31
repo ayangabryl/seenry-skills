@@ -437,3 +437,32 @@ test('a comparison, hosting requirement or settings subject cannot supply a new 
   const portfolio=studio('A one-page portfolio for a bookbinding workshop, no classes or programme');
   assert.doesNotMatch(JSON.stringify(portfolio),/syllabus|cohort schedule/i);
 });
+
+test('standalone studies travel with a component and stay subordinate to a larger task', () => {
+  const start = (...args) => JSON.parse(run(['--no-taste','--json',...args]).stdout);
+  for (const [brief,id] of [
+    ['an approval card','approval'],['a tool call inspector','trace'],['a range trimmer','range'],
+    ['a before-and-after image comparison','compare'],['a language switcher','locale']
+  ]) {
+    const plan = start('Build ' + brief + ' for an app with PRIVATE_SENTINEL');
+    assert.equal(plan.scope,'component',brief);
+    assert.equal(plan.component.example, 'assets/lab/' + id + '.html');
+    assert.ok(plan.component.build && plan.component.check);
+    assert.doesNotMatch(JSON.stringify(plan.component),/PRIVATE/i);
+    const file = readFileSync(join('skills/seenry',plan.component.example),'utf8');
+    assert.match(file,/<script>/);
+    assert.match(file,/data-anchor/);
+    assert.doesNotMatch(file,/<(?:script|link|iframe)\b[^>]*\b(?:href|src)=/i);
+    assert.match(plan.check,/trigger.*neighbour.*scrollbars/);
+  }
+  const brief = 'A regional railway timetable website with a language switcher';
+  const page = start(brief);
+  assert.equal(page.scope,'page');
+  assert.equal(page.component.example, 'assets/lab/locale.html');
+  assert.match(page.check,/connection.*Switch language/);
+  assert.deepEqual(start('--studio',brief).component,page.component);
+  assert.match(run(['--no-taste',brief]).stdout,/Try assets\/lab\/locale\.html/);
+  for (const q of ['Fix the jump when opening a language menu', 'Show me two options for an approval card',
+    'A site for an approval software company','A landing page for a video editor', 'A site without a language picker'])
+    assert.equal(start(q).component, undefined,q);
+});

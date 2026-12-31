@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citrus sinensis · Compare print layers</title>
+<style>
+  :root {
+    color-scheme:light dark;
+    --ground:#e8e6df;
+    --paper:#fffef9;
+    --ink:#252821;
+    --sub:#6c6b61;
+    --line:#25211a26;
+    --wash:#25211a0c;
+    --focus:#0061cb;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --ground:#191a17;
+      --paper:#2c2d29;
+      --ink:#fffef9;
+      --sub:#c6c4b7;
+      --line:#fffef92e;
+      --wash:#fffef919;
+      --focus:#8bcbff;
+    }
+  }
+  * { box-sizing:border-box }
+  html { scrollbar-gutter:stable both-edges; background:var(--ground) }
+  body {
+    min-height:100vh;
+    margin:0;
+    padding:clamp(12px,3vw,24px);
+    display:grid;
+    place-items:center;
+    color:var(--ink);
+    font:550 13px/1.25 system-ui,sans-serif;
+    letter-spacing:-.02em;
+  }
+  main {
+    width:min(100%,700px);
+    min-width:0;
+    padding:0 clamp(12px,2.6vw,22px);
+    background:var(--paper);
+    box-shadow:0 0 0 1px #241c160c,0 2px 3px #241c1612,0 16px 34px -14px #241c1640;
+    border-radius:12px;
+    --split:50%;
+  }
+  svg { display:block }
+  header,footer,button { display:flex; align-items:center }
+  header,footer { height:64px }
+  header { gap:14px }
+  h1 {
+    margin:0 auto 0 0;
+    font:italic 25px/1 Georgia,serif;
+    letter-spacing:-.04em;
+  }
+  small {
+    font:500 11px/1 ui-monospace,monospace;
+    letter-spacing:.05em;
+    color:var(--sub);
+    padding-right:14px;
+    border-right:1px solid var(--line);
+  }
+  button {
+    cursor:pointer;
+    border:0;
+    border-radius:7px;
+    color:inherit;
+    font:inherit;
+    letter-spacing:inherit;
+    background:none;
+    gap:8px;
+    padding:0 10px;
+    min-height:44px;
+    transition:background-color 140ms;
+    touch-action:manipulation;
+  }
+  #reset { margin-right:-10px }
+  #reset svg { transition:transform 250ms ease-out }
+  @media (hover:hover) {
+    button:hover { background:var(--wash) }
+    #reset:hover svg { transform:rotate(-35deg) }
+  }
+  button:active { background:var(--line) }
+  button:focus-visible { outline:2px solid var(--focus) }
+  #compare {
+    position:relative;
+    height:clamp(274px,min(43vw,100vh - 176px),338px);
+    max-height:max(144px,100vh - 176px);
+    cursor:ew-resize;
+    outline:none;
+    user-select:none;
+    touch-action:pan-y pinch-zoom;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #compare > svg {
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    border-radius:3px;
+    pointer-events:none;
+  }
+  #compare::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:3px;
+    box-shadow:inset 0 0 0 1px #34291219;
+    pointer-events:none;
+  }
+  #drawing { clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+  #divider {
+    display:grid;
+    place-items:center;
+    width:44px;
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:var(--split);
+    margin-left:-22px;
+    z-index:1;
+  }
+  #divider:before {
+    content:"";
+    position:absolute;
+    inset:0 21px;
+    background:white;
+    box-shadow:0 0 1px #241c1688,0 0 7px #241c1688;
+  }
+  .grip {
+    z-index:1;
+    display:grid;
+    place-items:center;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    background:white;
+    box-shadow:0 0 0 1px #0001,0 2px 4px #251e1826,0 6px 14px -2px #251e1836;
+    transition:transform 180ms cubic-bezier(.2,.8,.35,1.7);
+  }
+  #compare:focus-visible .grip { outline:3px solid #0061cb; box-shadow:0 0 0 5px white }
+  #divider:hover .grip { transform:scale(1.08) }
+  #compare[data-drag] .grip { transform:scale(.93) }
+  footer { justify-content:space-between; gap:14px }
+  footer button:first-child { margin-left:-10px }
+  footer button:last-child { margin-right:-10px; justify-content:flex-end }
+  @media (min-width:461px) { footer button { width:126px } }
+  .dot {
+    width:13px;
+    height:13px;
+    border-radius:50%;
+    background:repeating-linear-gradient(135deg,var(--sub) 0 1px,transparent 1px 3px);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .colour { background:linear-gradient(120deg,#ff7629 52%,#17756a 54%) }
+  output {
+    width:4ch;
+    font:500 12px/1 ui-monospace,monospace;
+    color:var(--sub);
+    letter-spacing:0;
+    text-align:right;
+  }
+  footer button:last-child output { text-align:left }
+  .scale {
+    flex:1;
+    height:14px;
+    position:relative;
+    --ticks:linear-gradient(to right,var(--line) 1px,transparent 1px);
+    background:var(--ticks) left center / 10% 14px repeat-x,
+               var(--ticks) left center / 2% 6px repeat-x;
+    box-shadow:1px 0 var(--line);
+  }
+  .scale:before {
+    content:"";
+    position:absolute;
+    left:var(--split);
+    inset-block:-2px;
+    width:2px;
+    background:var(--ink);
+  }
+  @media (max-width:460px) {
+    h1 { font-size:22px }
+    header,footer { height:58px }
+    small { display:none }
+    #compare { height:clamp(250px,100vh - 176px,348px) }
+    footer { gap:6px }
+    footer button { gap:5px; padding-inline:6px }
+    footer button:first-child { margin-left:-6px }
+    footer button:last-child { margin-right:-6px }
+    .scale { background-size:20% 12px,10% 5px }
+  }
+  @media (max-width:340px) {
+    #reset span,.scale { display:none }
+    #reset { min-width:44px; justify-content:center }
+  }
+  @media (max-height:420px) {
+    body { padding-block:8px }
+    header,footer { height:54px }
+    #compare { max-height:max(140px,100vh - 126px) }
+  }
+  @media (prefers-reduced-motion:reduce) { button,#reset svg,.grip { transition:none } }
+</style>
+<main data-anchor>
+  <header>
+    <small>PL. 03</small>
+    <h1>Citrus sinensis</h1>
+    <button id="reset" aria-label="Reset split to 50 percent">
+      <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+        <path d="M3 3v5h5M3 8a7 7 0 1 1 .6 6"/>
+      </svg><span>Reset</span>
+    </button>
+  </header>
+  <div id="compare" role="slider" aria-label="Sketch coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+    <!-- Each nested viewport crops the same plate. Clip the viewport, never the illustration. -->
+    <svg aria-hidden="true">
+      <defs>
+        <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+          <path d="M0 28V0H28" fill="none" stroke="#867e6d" opacity=".22"/>
+        </pattern>
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M0 5 5 0" stroke="#58564b" stroke-width=".65"/>
+        </pattern>
+        <pattern id="pores" width="23" height="20" patternUnits="userSpaceOnUse">
+          <path d="M3 3h.8M13 2h.5M17 12h.2M5 17h.2M10 9h.1M21 6h.1" stroke="#6c2610" stroke-width="1.9" stroke-linecap="round" opacity=".55"/>
+        </pattern>
+        <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.45" fill="#ffbf39"/>
+        </pattern>
+        <filter id="tooth" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/>
+          <feColorMatrix type="saturate" values="0"/>
+        </filter>
+        <g id="leaf" stroke-linejoin="round">
+          <path fill="var(--leaf)" d="M0 0C27-60 92-39 154-7 111-8 58 59 0 0Z"/>
+          <path fill="var(--fold)" d="M0 0Q76-18 154-7C111-8 58 59 0 0Z"/>
+          <path fill="none" stroke="var(--vein)" stroke-width="1.6" d="M0 0Q63-16 138-8M22-4Q30-18 44-28M46-8Q57-23 70-28M71-10Q85-22 94-22M17-3Q38 9 42 16M41-7Q57 0 66 13M68-10 91 3"/>
+        </g>
+        <g id="fruit">
+          <path fill="var(--orange)" d="M-14-91Q-3-96 13-92C69-88 99-48 98 4S58 99 1 99C-59 99-102 54-100 1-98-47-66-88-14-91Z"/>
+          <path fill="var(--shade)" d="M-61 78C43 111 114 3 55-79 112-46 117 60 40 91 3 106-34 99-61 78Z"/>
+          <path fill="var(--light)" stroke="none" d="M-88 2Q-80-69-18-78-66-50-88 2"/>
+          <path fill="url(#pores)" stroke="none" opacity=".51" d="M2-85C57-85 92-41 91 1 90 56 54 94-1 94-62 94-94 50-94 0-94-57-45-85 2-85"/>
+          <path fill="var(--screen)" stroke="none" d="M-90 38Q-122-67-7-90 8-76-34-57T-90 38Z"/>
+          <path fill="var(--fold)" d="M-9-91Q-22-99-38-89L-19-86Q-36-79-34-71L-10-81-2-68 5-82Q23-80 36-72L24-87 37-92Q16-101 7-95Z"/>
+          <path fill="var(--leaf)" d="M-5-87Q-3-101-9-112L0-116 6-89Z"/>
+        </g>
+        <g id="petal">
+          <path fill="var(--petal)" d="M0 0C-8-3-22-27-7-34S18-22 0 0Z"/>
+          <path stroke="var(--centre)" d="M0-6-3-19M1-8 3-14"/>
+        </g>
+        <g id="bloom">
+          <use href="#petal"/><use href="#petal" transform="rotate(72)"/>
+          <use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/>
+          <use href="#petal" transform="rotate(288)"/>
+          <circle r="10" fill="var(--centre)"/>
+          <circle r="10" fill="none" stroke="var(--stamen)" stroke-width="5" stroke-dasharray="2.4 3.3"/>
+        </g>
+        <g id="plate" stroke="var(--pencil)" stroke-width="1.15" stroke-linecap="round">
+          <rect width="720" height="360" fill="var(--base)" stroke="none"/>
+          <g fill="none" stroke="var(--stem)" stroke-linejoin="round">
+            <path stroke-width="11" d="M-20 331C108 217 190 122 350 88Q499 55 551-26"/>
+            <path stroke-width="6" d="M349 89 418 114Q489 67 624 37L711 79M188 150Q186 83 133-12M92 234Q194 261 301 190M231 125 297 15M423 110Q461 154 492 253L720 336"/>
+          </g>
+          <use href="#leaf" transform="translate(106 224) rotate(-127) scale(1.22)"/>
+          <use href="#leaf" transform="translate(91 233) rotate(176)"/>
+          <use href="#leaf" transform="translate(98 235) rotate(90)"/>
+          <use href="#leaf" transform="translate(210 243) rotate(132) scale(1.22)"/>
+          <use href="#leaf" transform="translate(283 206) rotate(99) scale(1.3)"/>
+          <use href="#leaf" transform="translate(289 105) rotate(-81)"/>
+          <use href="#leaf" transform="translate(339 92) rotate(-38) scale(1.28)"/>
+          <use href="#leaf" transform="translate(233 122) rotate(-182) scale(1.2)"/>
+          <use href="#leaf" transform="translate(566 49) rotate(-30) scale(1.18)"/>
+          <use href="#leaf" transform="translate(593 45) rotate(18) scale(1.2)"/>
+          <use href="#leaf" transform="translate(510 259) rotate(44) scale(1.16)"/>
+          <use href="#leaf" transform="translate(597 292) rotate(-32) scale(1.16)"/>
+          <use href="#leaf" transform="translate(496 257) rotate(100)"/>
+          <use href="#leaf" transform="translate(532 66) rotate(42) scale(1.38)"/>
+          <use href="#fruit" transform="translate(561 141) rotate(22) scale(.77)"/>
+          <use href="#leaf" transform="translate(516 70) rotate(-122) scale(.92)"/>
+          <use href="#fruit" transform="translate(203 160) rotate(-18) scale(.89)"/>
+          <use href="#leaf" transform="translate(173 72) rotate(-147) scale(1.1)"/>
+          <use href="#leaf" transform="translate(178 78) rotate(-64) scale(.85)"/>
+          <use href="#leaf" transform="translate(417 111) rotate(129) scale(1.03)"/>
+          <use href="#fruit" transform="translate(389 223) rotate(17) scale(1.07)"/>
+          <use href="#leaf" transform="translate(422 112) rotate(14) scale(.92)"/>
+          <use href="#bloom" transform="translate(90 237) rotate(-11) scale(.74)"/>
+          <use href="#bloom" transform="translate(295 96) rotate(16)"/>
+          <use href="#bloom" transform="translate(324 54) rotate(-13) scale(.58)"/>
+          <use href="#bloom" transform="translate(507 253) rotate(32) scale(1.2)"/>
+          <use href="#bloom" transform="translate(567 282) rotate(9) scale(.69)"/>
+          <use href="#bloom" transform="translate(631 51) rotate(-16) scale(.8)"/>
+        </g>
+      </defs>
+      <svg viewBox="0 0 720 360" preserveAspectRatio="xMidYMid slice">
+        <use href="#plate" style="--base:#ffdf94; --stem:#0a4242; --leaf:#117568; --fold:#073f46; --vein:#95bc91;
+          --orange:#ff7125; --shade:#e54720; --light:#ffce58; --screen:url(#dots); --pencil:none;
+          --petal:#fff9e2; --centre:#e77516; --stamen:#ffb123"/>
+      </svg>
+      <g id="drawing">
+        <svg viewBox="0 0 720 360" preserveAspectRatio="xMidYMid slice">
+          <rect width="720" height="360" fill="#f5f2e8"/>
+          <use href="#plate" style="--base:url(#grid); --stem:#777568; --leaf:#f3f0e6; --fold:url(#hatch); --vein:#7e7969;
+            --orange:#f7f5ed; --shade:url(#hatch); --light:#d4cfc0; --screen:none; --pencil:#585548;
+            --petal:#fffcf5; --centre:#d4cfc0; --stamen:#656453"/>
+        </svg>
+      </g>
+      <rect width="100%" height="100%" filter="url(#tooth)" opacity=".23" style="mix-blend-mode:multiply"/>
+    </svg>
+    <div id="divider" aria-hidden="true">
+      <div class="grip">
+        <svg width="23" height="14" viewBox="0 0 23 14" fill="none" stroke="#23291f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 2 2 7l5 5M16 2l5 5-5 5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <button id="sketch" aria-label="Show full sketch">
+      <i class="dot"></i>Sketch<output aria-live="off">50%</output>
+    </button>
+    <div class="scale" aria-hidden="true"></div>
+    <button id="print" aria-label="Show full print">
+      <output aria-live="off">50%</output>Print<i class="dot colour"></i>
+    </button>
+  </footer>
+</main>
+<script>
+  const main = document.querySelector('main');
+  const slider = document.querySelector('#compare');
+  const divider = document.querySelector('#divider');
+  const [sketchValue, printValue] = document.querySelectorAll('output');
+  let split = 50;
+  let drag = null;
+
+  function setSplit(value) {
+    split = Math.max(0, Math.min(100, Math.round(value)));
+    main.style.setProperty('--split', split + '%');
+    slider.setAttribute('aria-valuenow', split);
+    slider.setAttribute('aria-valuetext', split + '% sketch, ' + (100 - split) + '% print');
+    sketchValue.value = split + '%';
+    printValue.value = (100 - split) + '%';
+  }
+
+  function move(event) {
+    if (event.pointerId !== drag?.id) return;
+    const { left, width } = slider.getBoundingClientRect();
+    setSplit((event.clientX - left - drag.offset) / width * 100);
+  }
+
+  function finish(cancel) {
+    if (!drag) return;
+    const { id, start } = drag;
+    drag = null;
+    delete slider.dataset.drag;
+    if (slider.hasPointerCapture(id)) slider.releasePointerCapture(id);
+    if (cancel) setSplit(start);
+  }
+
+  slider.onpointerdown = event => {
+    if (drag || event.button !== 0 || !event.isPrimary) return;
+    const { left, width } = slider.getBoundingClientRect();
+    // Preserve the grab point on the knob. Anywhere else is a tap to jump.
+    const onGrip = divider.contains(event.target) && event.target !== divider;
+    const offset = onGrip ? event.clientX - left - width * split / 100 : 0;
+    drag = { id:event.pointerId, start:split, offset };
+    slider.setPointerCapture(event.pointerId);
+    slider.focus({ preventScroll:true });
+    slider.dataset.drag = '';
+    move(event);
+  };
+  slider.onpointermove = move;
+  slider.onpointerup = event => {
+    if (event.pointerId !== drag?.id) return;
+    move(event);
+    finish(false);
+  };
+  slider.onpointercancel = slider.onlostpointercapture = event => {
+    if (event.pointerId === drag?.id) finish(true);
+  };
+  window.onblur = () => finish(true);
+  window.onkeydown = event => { if (event.key === 'Escape') finish(true) };
+  slider.onkeydown = event => {
+    const step = event.shiftKey ? 10 : 1;
+    const changes = { ArrowLeft:-step, ArrowDown:-step, ArrowRight:step, ArrowUp:step,
+      Home:-100, End:100, PageDown:-10, PageUp:10 };
+    if (!(event.key in changes)) return;
+    event.preventDefault();
+    if (!drag) setSplit(split + changes[event.key]);
+  };
+
+  function show(percent) {
+    finish(false);
+    setSplit(percent);
+  }
+  document.querySelector('#sketch').onclick = () => show(100);
+  document.querySelector('#print').onclick = () => show(0);
+  document.querySelector('#reset').onclick = () => show(50);
+  setSplit(50);
+</script>
+</html>

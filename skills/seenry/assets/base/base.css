@@ -272,8 +272,8 @@
 
 @layer parts {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
-  /* Keep the reading position and the width of the page. A non-modal dialog or a menu leaves the page scrollable. */
-  html:has(dialog, .app, [data-view], .tabs, .segmented) { scrollbar-gutter: stable; }
+  /* Reserve space on each scroller before content grows or a dialog mounts. Only modals lock the page. */
+  html, dialog.dialog, dialog.sheet { scrollbar-gutter: stable; }
   html:has(dialog:modal) { overflow: hidden; }
   body {
     min-block-size: 100dvh; background: var(--color-bg); color: var(--color-text);
@@ -689,6 +689,7 @@
 
   /* --- A phone screen: the whole page on a phone, one live screen at phone size on anything wider -------------- */
   :root { --phone-wide: 402px; --phone-tall: 844px; }
+  html:has(> body > .phone) { scrollbar-gutter: auto; }
   body:has(> .phone) { display: grid; place-items: center; background: var(--color-bg-rail); }
   .phone { position: relative; display: flex; flex-direction: column; inline-size: min(100%, var(--phone-wide)); block-size: min(var(--phone-tall), 100dvh - 32px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 44px; background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-float); color: var(--color-text); font-size: var(--text-body); }
   /* Each view can bring its own bar and tray. */
@@ -705,7 +706,6 @@
     body:has(> .phone) .grab { display: block; }
   }
   @media (max-width: 600px) {
-    html:has(> body > .phone) { scrollbar-gutter: auto; }
     body:has(> .phone) { display: block; background: var(--color-bg); }
     body > .phone { inline-size: 100%; block-size: auto; min-block-size: 100dvh; overflow: visible; border-radius: 0; box-shadow: none; }
   }

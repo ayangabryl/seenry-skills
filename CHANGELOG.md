@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.11.0
+
+- Try five standalone HTML studies inside the installed skill. Revise a museum label, retry a failed export, trim a sample, register two illustrations or translate a ticket in place.
+- Match an interaction to the requested work. Keep it beside the real task on a page and leave approved designs alone during a repair.
+- Follow a trigger and a neighbour during opening, reversal and recovery. Check when short content overflows and a classic scrollbar appears on the page or inside a panel.
+
 ## 10.10.0
 
 - Keep the same visitor task, composition and checks in ordinary and studio builds. Skip unrelated industry examples for small changes, access screens, preferences and unmatched sites.

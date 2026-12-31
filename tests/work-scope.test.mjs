@@ -85,6 +85,39 @@ test('distinguish the object of a request from contents and surrounding project'
   })) for (const brief of briefs) assert.equal(workScope(brief), scope, brief);
 });
 
+test('recognize standalone controls without expanding edits or shrinking their host pages', () => {
+  for (const object of [
+    'hold-to-release button for a sample freezer', 'hold to delete button',
+    'sign-in button for a workspace', 'before-and-after image comparison',
+    'reorderable cue list', 'file uploader', 'approval control', 'agent run trace',
+    'tool call inspector', 'handoff card', 'command palette', 'language switcher',
+    'push-to-talk control', 'segmented control', 'range trimmer', 'context meter', 'trace viewer'
+  ]) {
+    const article = /^[aeiou]/.test(object) ? 'an' : 'a';
+    assert.equal(workScope(object), 'component', object);
+    assert.equal(workScope(`Could you please design ${article} ${object} with keyboard support?`), 'component', object);
+    assert.equal(workScope(`Build a dashboard with ${article} ${object}`), 'page', object);
+    assert.equal(workScope(`Adjust the existing ${object}`), 'edit', object);
+  }
+  for (const brief of [
+    'Build a trace viewer app', 'A tool call inspector dashboard',
+    'A page to inspect a file uploader', 'A sign-in page for our workspace',
+    'Build a console showing a context meter', 'A dashboard containing a handoff card',
+    'A medical records viewer', 'Compare two pricing plans'
+  ]) assert.equal(workScope(brief), 'page', brief);
+});
+
+test('an opening visual reference leaves the requested object and action intact', () => {
+  for (const [brief, scope] of [
+    ['Inspired by AffectUI, build a hold-to-release button for a sample freezer', 'component'],
+    ['Like affectui.com, make a command palette for a multi-page app', 'component'],
+    ['Like https://affectui.com, I’d like you to build a sign in button', 'component'],
+    ['Like affectui.com, update the file uploader on the settings page', 'edit'],
+    ['Inspired by AffectUI, build a workspace with a command palette', 'page'],
+    ['Inspired by AffectUI, build three screens with a language switcher', 'project']
+  ]) assert.equal(workScope(brief), scope, brief);
+});
+
 test('a shared part still gets compared across views without expanding the work', () => {
   for (const [brief,scope] of [
     ['Fix the button spacing across all pages','edit'],

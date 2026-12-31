@@ -44,6 +44,12 @@ Read `interactivity.anchorShiftPx` for the largest sampled edge change and `scro
 
 For an existing Playwright test, import `observeStability` from `scripts/interaction_stability.mjs` and pass `(page, {anchors, scroll}, async () => { /* existing actions */ })`. It returns `status` as `pass`, `fail` or `unchecked`. Verify the task result separately. Finite frame samples can miss brief changes between frames.
 
-## Proposed local verification contract
+## When scrollbars change
 
-The next scanner uses peak scroll drift by default. Existing final-only scenarios involving intentional fixed-body scroll locking can explicitly declare `scrollMode: "return"`. The existing `scrollDriftPx` final-offset metric retains its meaning; `scrollPeakPx` is additive. The optional `viewport: true` promise adds visual-viewport sampling and `visualViewportShiftPx` and `visualViewportScaleShift`. A missing visual viewport yields unchecked evidence. These are local scenario and report fields, with no change to the connected API. Coordinate any adoption by a remote consumer before publishing its contract.
+Reserve space from the first paint on the element that actually scrolls. For a full page that is usually `html`. A list inside an overlay may own a separate scrollbar. Keep `scrollbar-gutter: stable` on the relevant scroller before a dialog mounts and after it leaves. Avoid adding a second padding adjustment where the gutter is already reserved. Measure with a classic scrollbar visible. Overlay bars alone cannot exercise the width change.
+
+Try the last item that fits and then add one more. Toggle between empty and full, open the panel at a nonzero scroll offset and reverse during entry. Track a centered column and a fixed action as well as the trigger. Allow the intended content to expand. Use stable wrappers for the targets. Check the first moving frame and the return after focus changes. A final screenshot can miss a jump.
+
+## Connected review
+
+Send numeric observations in `renders[].interactivity` for the matching width and theme. `heldScrollPeakPx` covers only cases where scroll positions should hold throughout. It excludes return-only locks. `scrollPeakPx` remains a local diagnostic across all cases. Keep the final drift measurement for both. Report viewport observations only when the task promises a steady viewport. A missing measurement stays unknown. Never send selectors, private field values or screenshots as metrics.

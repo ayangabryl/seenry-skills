@@ -94,6 +94,11 @@ try {
   const fixed = await run('fixed', 'pass', {stability:{...sample.stability, scrollMode:'return'}});
   assert.equal(fixed.cases[0].stability.scroll[0].peak, 420);
   assert.equal(fixed.observations.scrollDriftPx, 0);
+  assert.equal(fixed.observations.scrollPeakPx, 420);
+  assert.equal(fixed.observations.heldScrollPeakPx, undefined);
+  const unlocked = await run('fixed', 'fail');
+  assert.equal(unlocked.observations.heldScrollPeakPx, 420);
+  assert.equal(unlocked.observations.scrollDriftPx, 0);
   const moved = await run('gutter', 'fail');
   assert.equal(moved.observations.anchorShiftPx, 17);
   assert.equal(moved.cases[0].stability.anchors[0].end, 0);

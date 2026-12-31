@@ -61,6 +61,9 @@ jobs:
         run: npm install --no-save --package-lock=false playwright@1.63.0
       - name: Install Chromium and host dependencies
         run: npx playwright install --with-deps chromium
+      - name: Exercise the sandboxed component studies with classic scrollbars
+        if: runner.os == 'Linux'
+        run: node tests/component-studies.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
       - name: Exercise the canvas render, tree, verify, diff and compare commands
         env:
           SEENRY_PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright/index.mjs

@@ -125,7 +125,7 @@ export async function observeStability(page, spec, perform) {
     const {anchors, scroll} = result;
     const failed = anchors.some(t => t.peak > 1) || scroll.some(t => (spec.scrollMode === 'return' ? t.end : t.peak) > 1)
       || (result.viewport?.peak ?? 0) > 1 || (result.viewportScale?.peak ?? 0) > .001;
-    return {status:failed ? 'fail' : 'pass', ...result};
+    return {status:failed ? 'fail' : 'pass', ...result, ...(spec.scrollMode === 'return' ? {scrollMode:'return'} : {})};
   } finally {
     await handle?.evaluate(w => w?.stop()).catch(() => {});
     await handle?.dispose().catch(() => {});
@@ -141,6 +141,9 @@ export function recordStability(stats, result) {
   peak('anchorShiftPx', result.anchors.map(t => t.peak));
   peak('scrollDriftPx', result.scroll.map(t => t.end));
   peak('scrollPeakPx', result.scroll.map(t => t.peak));
+  // Preserve the diagnostic peak for all cases. Only report a blocking
+  // peak for owners whose offsets were promised to hold throughout.
+  if (result.scrollMode !== 'return') peak('heldScrollPeakPx', result.scroll.map(t => t.peak));
   if (result.viewport) {
     peak('visualViewportShiftPx', [result.viewport.peak]);
     peak('visualViewportScaleShift', [result.viewportScale.peak]);

@@ -196,7 +196,13 @@ try {
   for (const [id, name] of [['firing', 'Firing'], ['unpacking', 'Unpacking'], ['loading', 'Loading']]) { await spy.evaluate(id => document.getElementById(id).scrollIntoView({block: 'start', behavior: 'instant'}), id); await spy.waitForFunction(name => document.querySelector('.chapters > nav > [aria-current]').textContent === name, name); }
   for (const width of [1440, 768, 390, 320]) {
     await spy.setViewportSize({width, height: 900}); await spy.waitForTimeout(250);
-    const held = await spy.evaluate(() => ({over: document.documentElement.scrollWidth - innerWidth, index: document.querySelector('.chapters > nav').checkVisibility(), cut: [...document.querySelectorAll('.closeup > .piece')].filter(p => p.getBoundingClientRect().right > p.parentElement.getBoundingClientRect().right + 1).length, audit: null}));
+    const held = await spy.evaluate(() => {
+      // Chromium includes the reserved gutter in clientWidth when scrollbars are hidden.
+      const root = document.documentElement, over = root.scrollWidth - Math.min(root.clientWidth, root.offsetWidth);
+      const index = document.querySelector('.chapters > nav').checkVisibility();
+      const cut = [...document.querySelectorAll('.closeup > .piece')].filter(p => p.getBoundingClientRect().right > p.parentElement.getBoundingClientRect().right + 1).length;
+      return {over, index, cut};
+    });
     assert.deepEqual([held.over, held.index, held.cut], [0, width > 860, width > 760 ? 1 : 0], 'spyhole at ' + width);
     const faults = await spy.evaluate(collectSystemAudit, {base: 2}); assert.deepEqual([faults.weightChecks, faults.scaleChecks], [[], []], 'spyhole scale at ' + width);
   }

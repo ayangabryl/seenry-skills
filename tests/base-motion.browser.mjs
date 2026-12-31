@@ -13,6 +13,7 @@ const errors = [];
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}});
   page.on('pageerror', e => errors.push(e.message));
+  const accordion = '<details><summary>More</summary><div style="height:1400px"></div></details>';
   await page.setContent(`<!doctype html><meta name="viewport" content="width=device-width">
     <style>#anchor{margin-inline:auto;width:70%} #pin{position:fixed;right:10px;top:8px}</style>
     <main id="anchor">
@@ -23,14 +24,43 @@ try {
       </div>
     </main>
     <span id="pin">Help</span>
-    <dialog id="editor" class="dialog"><input autofocus><div style="height:1400px"></div><button data-close>Close</button></dialog>
-    <dialog id="sheet" class="sheet"><div class="grab"></div><header class="sheet-head">Item</header>
-      <main class="sheet-body" style="min-height:250px">One entry</main><footer class="sheet-foot"><button data-close>Close</button></footer></dialog>`);
+    ${accordion}
+    <template id="layers">
+      <dialog id="editor" class="dialog"><input autofocus>${accordion}<button data-close>Close</button></dialog>
+      <dialog id="sheet" class="sheet"><div class="grab"></div><header class="sheet-head">Item</header>
+        <main class="sheet-body" style="min-height:250px">${accordion}</main><footer class="sheet-foot"><button data-close>Close</button></footer></dialog>
+    </template>`);
   await page.addStyleTag({path: asset('base.css')});
   await page.addScriptTag({path: asset('base.js')});
   const settle = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running'), null, {timeout: 5000});
   const anchors = () => page.evaluate(() => [anchor.getBoundingClientRect().x, pin.getBoundingClientRect().x, scrollY]);
   const short = await anchors();
+  // No dialog or app shell is present when the page first grows.
+  const summary = page.locator('body > details > summary');
+  await summary.click();
+  assert.ok(await page.evaluate(() => innerWidth > document.documentElement.clientWidth), 'a classic scrollbar takes space');
+  assert.deepEqual(await anchors(), short, 'expanding an accordion keeps both anchors still');
+  await summary.click();
+  assert.deepEqual(await anchors(), short, 'collapsing an accordion keeps both anchors still');
+  await page.evaluate(() => document.body.append(layers.content));
+  assert.deepEqual(await anchors(), short, 'mounting a dialog on a short page keeps both anchors still');
+  for (const id of ['editor', 'sheet']) {
+    const panel = page.locator('#' + id), control = panel.locator('summary');
+    const bounds = () => control.evaluate(el => [el.getBoundingClientRect().x, el.getBoundingClientRect().width]);
+    await panel.evaluate(el => el.showModal()); await settle();
+    assert.deepEqual(await anchors(), short, 'opening ' + id + ' on a short page');
+    const before = await bounds();
+    assert.equal(await panel.evaluate(el => el.scrollHeight > el.clientHeight), false);
+    await control.click();
+    assert.ok(await panel.evaluate(el => el.scrollHeight > el.clientHeight && el.offsetWidth > el.clientWidth));
+    assert.deepEqual(await bounds(), before, 'the control stays in place when ' + id + ' starts scrolling');
+    await control.click();
+    assert.deepEqual(await bounds(), before, 'the control stays in place when ' + id + ' stops scrolling');
+    await panel.evaluate(el => el.close()); await settle();
+    assert.deepEqual(await anchors(), short, 'closing ' + id + ' on a short page');
+  }
+
+  await page.locator('#editor details').evaluate(el => el.open = true);
   await page.evaluate(() => { document.body.style.cssText = 'padding-top:900px; height:2600px'; scrollTo(0, 800); });
   const long = await anchors();
   assert.deepEqual(long, [...short.slice(0, 2), 800], 'adding scrollable content keeps the column and fixed control in place');

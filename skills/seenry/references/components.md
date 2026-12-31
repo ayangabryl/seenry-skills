@@ -2,6 +2,8 @@
 
 Use this while the shape of the page can still change. Stay in the project's code and use the final components. Buttons, fields, menus, tables and ordinary charts come finished from the project or from [the base](base.md). Spend this pass on the one to three pieces neither can give you, and on [the moment](moments.md) they serve.
 
+[Try a working component](component-studies.md) if it shares your interaction. Adapt how it handles state, interruption and recovery to the surrounding project.
+
 ## Before layout
 
 - Write the question the person must answer. Pick the few components that carry the decision. Map the essential facts, source, action, resulting state and recovery for each. Build the hardest custom one first, with the base's tokens, so it belongs to the parts around it. Include a real long label, a missing value and a changed state.

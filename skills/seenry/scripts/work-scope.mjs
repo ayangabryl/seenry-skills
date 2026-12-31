@@ -10,7 +10,7 @@ function multipleViews(text) {
     || /\b(?:across|throughout|all|multiple|every|several) (?:the |our |this |entire |whole )*(?:app|application|project|site|website|pages?|screens?|routes?|views?)\b/.test(text);
 }
 
-const part = /\b(?:widgets?|components?|data tables?|controls?(?! panels?\b)|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|locale|currency|country|theme) selectors?|buttons?|sliders?|dials?|timers?|scrubbers?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?(?![- ](?:stations?|research|observations?|notes?|recordings?|guides?)\b)|badges?|chips?|spinners?|loaders?|(?:search|progress|seek) bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?|checkbox(?:es)?|combobox(?:es)?)\b/;
+const part = /\b(?:widgets?|components?|data tables?|controls?(?! panels?\b)|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|locale|currency|country|theme) selectors?|buttons?|sliders?|dials?|timers?|scrubbers?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?(?![- ](?:stations?|research|observations?|notes?|recordings?|guides?)\b)|badges?|chips?|spinners?|loaders?|(?:search|progress|seek) bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?|checkbox(?:es)?|combobox(?:es)?|command[- ]palettes?|(?:range|recording|audio|clip|video)[- ]trimmers?|file[- ]uploaders?|(?:image|photo)[- ]comparisons?|reorderable (?:\w+ )?lists?|agent[- ]run[- ]traces?|tool[- ]call[- ]inspectors?|context[- ]meters?|trace[- ]viewers?)\b/;
 const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
 const problem = /\b(?:layout shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|jumps? when|shifts? when|loses? (?:my |its )?(?:place|focus|position))\b/;
 const detail = /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margins?|padding|fonts?|typography|weight|colou?rs?|focus|width|height|align(?:ed|ment)?|symbols?|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|labels?|form|logo|icons?|responsive|breakpoint|wrap\w*)\b/;
@@ -28,15 +28,19 @@ export function workScope(brief, {edit, surface, override} = {}) {
   if (edit) return 'edit';
   // Strip introductory context ("On the orders page, fix ...") before reading the verb.
   const text = requestedText(brief).trim().replace(/\s+/g,' ')
-    .replace(/^(?:(?:can|could|would) you |i (?:want|need) (?:you )?to |please |just |only |(?:on|in|for|inside) [^,.;:]{1,90}[,:] )+/, '')
+    .replace(/^(?:(?:inspired by|like) (?:https?:\/\/)?[^,;:]{1,90})?[,:] */, '')
+    .replace(/^(?:(?:can|could|would) you |i(?: want| need| would like|['’]d like) (?:you )?to |please |just |only |(?:on|in|for|inside) [^,.;:]{1,90}[,:] )+/, '')
     .replace(/^(?:show|give|make|compare) (?:me )?(?:two|three|2|3|some) (?:design |visual )?(?:options|alternatives|directions|concepts) for /,'');
   // Read the requested object before its host ("a picker for a dashboard")
-  // or its contents ("a dashboard with a picker").
-  const head = text.split(/\b(?:for|about|with|on|inside|within|that|where|to|in|including|featuring|using|across|throughout)\b|[,.;:]/,1)[0].trim();
+  // or its contents ("a dashboard with a picker"). Keep action names
+  // like "hold to delete" and "sign-in" together when splitting on prepositions.
+  const head = text.replace(/\b(hold|push|press|swipe|slide) to /g, '$1-to-')
+    .replace(/\b(sign|log) in\b/g, '$1-in')
+    .split(/ (?:for|about|with|on|inside|within|that|where|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
   const wholeFirst = whole.test(head);
   const partFirst = part.test(head) && !wholeFirst
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(head)
-    && !/\b(?:restaurant|bistro|cafe|dinner|lunch|breakfast|tasting|food|drinks?) menus?$/.test(head)
+    && !/\b(?:restaurant|bistro|cafe|dinner|lunch|breakfast|tasting|food|drinks?) menus?\b/.test(head)
     && !/^(?:(?:make|build|design|create) )?(?:a |the )?menu for (?:a |the |our )?(?:restaurant|bistro|cafe)\b/.test(text);
   const localChange = /^(?:prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|unify|standardize|standardise|add)\b/.test(text)
     || /^(?:make|keep) (?!an? ).*\b(?:responsive|smaller|bigger|larger|sticky|align(?:ed)?|scrollable|stable|consistent|accessible|still|fixed|work|nicer)\b/.test(text);
@@ -52,7 +56,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
 }
 
 export const continuity = 'List the requested views and the job of each. Apply page advice only where it fits. Share components and data for repeated roles. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
-export const stable = 'For overlays and moving controls, scroll the page and any inner list first. Open, reverse halfway and reopen. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
+export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
 export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. For edits, keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list, then undo it. ' + compare;
 const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
@@ -65,8 +69,8 @@ const scopedPlans = {
   },
   component: {
     job: 'Build just the requested component in its real context. Match the nearest sibling. Without one, choose type, scale and material from the object being handled.',
-    build: 'Use one physical or visual cue to explain the value. Keep the label and indicator legible at actual size. Bind the readout, accessible value and motion to the same state. Reserve space for the widest value. Anchor movement at the point of input and keep adjacent targets still.',
-    check: 'Try the main action beside a real sibling. Verify a changed result beyond the control, cancellation and recovery. Repeat with a second input mid-motion and with reduced motion.',
+    build: 'Use one physical or visual cue to explain the value. Judge the resting, pressed, interrupted and settled states at actual size. Keep the label and indicator legible. Bind the readout, accessible value and motion to the same state. Reserve space for the widest value. Anchor movement at the point of input and keep adjacent targets still.',
+    check: 'Try the main action beside a real sibling. Verify a changed result beyond the control, cancellation and recovery. Repeat with a second input mid-motion and with reduced motion. Track the trigger and a neighbour through every frame. Test short and overflowing content with classic scrollbars. Reserve the gutter on the scroller that changes.',
     delivery
   }
 };

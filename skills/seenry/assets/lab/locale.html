@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en-US">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alpina · Rail ticket</title>
+<style>
+  :root {
+    color-scheme:light dark;
+    --sky:#dce6eb;
+    --paper:#fffefa;
+    --ink:#132f42;
+    --quiet:#546975;
+    --line:#112e4529;
+    --tint:#e4f0f5;
+    --accent:#166281;
+    --rim:#fffd;
+    --pad:24px;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --sky:#101c26;
+      --paper:#1d3140;
+      --ink:#fbfaf2;
+      --quiet:#b3c6d2;
+      --line:#c1e0f13b;
+      --tint:#304e62;
+      --accent:#9bdafa;
+      --rim:#ffffff19;
+    }
+  }
+  * { box-sizing:border-box }
+  html { background:var(--sky) }
+  body {
+    display:grid;
+    place-items:center;
+    min-height:100vh;
+    margin:0;
+    padding:clamp(8px,3vw,24px);
+    background:var(--sky);
+    color:var(--ink);
+    font:500 14px/1.3 system-ui,sans-serif;
+    letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  main {
+    width:min(100%,536px);
+    min-width:0;
+    border-radius:20px;
+    background:var(--paper);
+    box-shadow:0 1px 2px #122a3e22,0 7px 14px -6px #122a3e20,0 25px 40px -15px #122a3e40,inset 0 1px var(--rim);
+  }
+  header,button,.brand,.stepper { display:flex; align-items:center }
+  header {
+    height:66px;
+    padding:0 calc(var(--pad) - 7px) 0 var(--pad);
+    justify-content:space-between;
+  }
+  .brand { gap:7px; font:bold italic 25px/1 Arial,sans-serif; letter-spacing:-1.5px }
+  .brand svg { width:38px }
+  button {
+    background:transparent;
+    cursor:pointer;
+    touch-action:manipulation;
+    color:inherit;
+    justify-content:center;
+    font:inherit;
+    letter-spacing:inherit;
+    border:0;
+    height:42px;
+    padding:0;
+    border-radius:11px;
+    transition:background .12s;
+  }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+  button[aria-disabled=true] { opacity:.4; cursor:default }
+  @media (hover:hover) {
+    button:not([aria-disabled=true]):hover { background:var(--tint) }
+  }
+  .picker { position:relative; z-index:1 }
+  #language {
+    display:grid;
+    grid-template-columns:20px 1fr 14px;
+    gap:8px;
+    padding:0 12px;
+    width:144px;
+    border:1px solid var(--line);
+    font-size:13px;
+    font-weight:600;
+    text-align:left;
+    box-shadow:0 2px 3px #1232;
+  }
+  #language[aria-expanded=true] { background:var(--tint); box-shadow:none }
+  #language[aria-expanded=true] .arrow { rotate:180deg }
+  .arrow { transition:rotate .18s }
+  #languages {
+    position:absolute;
+    top:calc(100% + 6px);
+    right:0;
+    width:184px;
+    padding:5px;
+    background:var(--paper);
+    border-radius:15px;
+    box-shadow:0 0 0 1px var(--line),0 4px 8px #10263720,0 16px 30px -8px #10263755;
+    transform-origin:90% 0;
+    animation:open .16s ease-out;
+  }
+  @keyframes open { from { transform:translateY(-3px) scale(.97); opacity:.25 } }
+  #languages button {
+    width:100%;
+    justify-content:flex-start;
+    gap:12px;
+    padding:0 11px;
+    height:44px;
+  }
+  #languages button:focus-visible { outline-offset:-2px; background:var(--tint) }
+  #languages button::before {
+    content:attr(data-code);
+    font:600 11px/1.7 ui-monospace,monospace;
+    width:26px;
+    text-align:center;
+    color:var(--quiet);
+    border:1px solid var(--line);
+    border-radius:5px;
+  }
+  #languages [aria-checked=true] { color:var(--accent); font-weight:650 }
+  #languages [aria-checked=true]::after {
+    content:"";
+    margin-left:auto;
+    width:10px;
+    height:5px;
+    border:solid currentColor;
+    border-width:0 0 2px 2px;
+    transform:translateY(-2px) rotate(-45deg);
+  }
+  .view { width:100%; display:block; height:164px; overflow:hidden }
+  .route {
+    display:grid;
+    grid-template-columns:1fr 23% 1fr;
+    align-items:center;
+    padding:0 var(--pad);
+    height:103px;
+  }
+  .route div:last-child { text-align:right }
+  .route time,.route strong { display:block; white-space:nowrap }
+  .route time { font-size:14px; line-height:24px; color:var(--quiet) }
+  .route strong { font:650 30px/1.25 system-ui,sans-serif; letter-spacing:-.05em }
+  :lang(ja) .route strong { font-size:22px }
+  .line {
+    position:relative;
+    height:2px;
+    margin:-20px 4px 0;
+    background:var(--quiet);
+  }
+  .line::before,.line::after {
+    content:"";
+    position:absolute;
+    top:50%;
+    border:2px solid var(--quiet);
+    width:clamp(5px,1.2vw,9px);
+    aspect-ratio:1;
+  }
+  .line::before {
+    border-radius:50%;
+    background:var(--paper);
+    transform:translate(-50%,-50%);
+    width:clamp(3px,.8vw,5px);
+  }
+  .line::after {
+    right:0;
+    border-width:2px 2px 0 0;
+    transform:translateY(-50%) rotate(45deg);
+  }
+  footer {
+    display:grid;
+    grid-template-columns:1fr 116px;
+    align-items:center;
+    position:relative;
+    height:102px;
+    padding:0 var(--pad) 4px;
+  }
+  footer::before {
+    content:"";
+    position:absolute;
+    inset:0 14px auto;
+    height:1px;
+    background:repeating-linear-gradient(to right,var(--line) 0 6px,transparent 6px 11px);
+  }
+  .notch {
+    position:absolute;
+    top:-10px;
+    height:20px;
+    width:10px;
+    background:var(--sky);
+    border-radius:0 20px 20px 0;
+    box-shadow:inset 0 1px 2px #1232;
+  }
+  .notch + .notch { right:0; transform:scaleX(-1) }
+  footer span { color:var(--quiet); font-size:13px; line-height:24px }
+  #date { display:flex; align-items:center; font-size:18px; height:42px; font-weight:600; letter-spacing:-.035em }
+  .stepper {
+    height:42px;
+    border-radius:12px;
+    box-shadow:inset 0 0 0 1px var(--line);
+    justify-content:space-between;
+    font-size:16px;
+    font-weight:600;
+  }
+  .stepper button { width:42px }
+  .stepper svg { width:16px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round }
+  @media (max-width:510px) {
+    :root { --pad:16px }
+    .route { grid-template-columns:1fr 13% 1fr; height:92px }
+    .route strong { font-size:clamp(19px,5.9vw,26px) }
+    :lang(ja) .route strong { font-size:clamp(15px,4.2vw,20px) }
+    #date { font-size:15px; max-width:16ch }
+    footer { grid-template-columns:1fr 108px; gap:6px }
+    .brand { font-size:21px; gap:4px }
+    .brand svg { width:30px }
+    #language { width:132px; padding:0 9px; gap:5px }
+  }
+  @media (max-width:320px) {
+    :root { --pad:12px }
+    .brand svg { width:25px }
+    .route { grid-template-columns:1fr 10% 1fr }
+    .route strong { font-size:18px }
+    :lang(ja) .route strong { font-size:14px }
+    #language { width:123px; font-size:12px }
+    #date { font-size:14px }
+    footer span { font-size:12px }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after { animation:none!important; transition:none!important }
+  }
+</style>
+<main data-anchor>
+  <header>
+    <div class="brand" data-anchor>
+      <svg viewBox="0 0 40 28" aria-hidden="true" fill="currentColor">
+        <path d="M0 25 15 3h7L7 25zm11 0L26 3h5l9 22h-7L27 11l-9 14z"/>
+        <path d="m22 25 5-7 3 7z" fill="#ec452a"/>
+      </svg>Alpina
+    </div>
+    <div class="picker">
+      <button id="language" data-anchor aria-haspopup="menu" aria-expanded="false" aria-controls="languages">
+        <svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none">
+          <circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.4" ry="8"/><path d="M2 10h16"/>
+        </svg>
+        <span id="current">English</span>
+        <svg viewBox="0 0 14 14" class="arrow" aria-hidden="true"><path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/></svg>
+      </button>
+      <div id="languages" role="menu" hidden></div>
+    </div>
+  </header>
+
+  <!-- Two identical trains, one panorama apart, form a seamless crossing. -->
+  <svg class="view" viewBox="0 0 600 184" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="air" x2="0" y2="1">
+        <stop stop-color="#73bddd"/><stop offset=".7" stop-color="#ffe7c2"/>
+      </linearGradient>
+      <linearGradient id="ridge" x2=".35" y2="1">
+        <stop stop-color="#357da0"/><stop offset="1" stop-color="#accfd5"/>
+      </linearGradient>
+      <path id="pine" d="M0 0-3 10-2 9-5 17-3 16-7 25-5 24-9 34H9L5 24 7 25 3 16 5 17 2 9 3 10Z"/>
+      <g id="grove">
+        <use href="#pine"/><use href="#pine" x="12" y="9"/><use href="#pine" x="23" y="3"/>
+        <use href="#pine" x="34" y="14"/><use href="#pine" x="46" y="6"/>
+      </g>
+      <pattern id="arches" width="68" height="70" patternUnits="userSpaceOnUse" y="132">
+        <path d="M0 0h68v70h-7V43C61 2 7 2 7 43v27H0Z" fill="#244357"/>
+        <path d="M0 0h68v70H57V43C57 1 3 1 3 43v27H0Z" fill="#d69b72"/>
+        <path d="M0 4h68M59 23c-11-22-44-22-57 0" fill="none" stroke="#ffe6b8" stroke-width="2"/>
+      </pattern>
+      <pattern id="windows" width="9" height="5" patternUnits="userSpaceOnUse">
+        <rect width="7.6" height="5" rx=".8" fill="#112f48"/>
+        <path d="M1 0h4L2 5H0Z" fill="#347090"/>
+      </pattern>
+      <g id="coach">
+        <rect width="67" height="14" rx="2" fill="#e73523"/>
+        <rect width="67" height="2" rx="1" fill="#fff5d9"/>
+        <path d="M0 11h67" stroke="#ffe6aa"/>
+        <path d="M6 4h54v5H6Z" fill="url(#windows)"/>
+        <path d="M3 3v10m60-10v10" stroke="#982b26"/>
+      </g>
+      <g id="train" transform="translate(159 115)">
+        <use href="#coach"/><use href="#coach" x="68"/><use href="#coach" x="136"/>
+        <path d="M204 14V2h46q4 0 8 4l7 6v2Z" fill="#eb3825"/>
+        <path d="M204 1h46q5 0 9 5" fill="none" stroke="#fff5d9" stroke-width="2"/>
+        <path d="M204 11h59" stroke="#ffe6aa"/>
+        <path d="M210 4h35v5h-35Z" fill="url(#windows)"/>
+        <path d="M249 4h6l6 5h-9Z" fill="#142f46"/>
+        <path d="M1 14h263m-44-15-7-5 8-4h-6" fill="none" stroke="#192f46" stroke-width="1.4"/>
+      </g>
+      <filter id="grain">
+        <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+    </defs>
+    <path fill="url(#air)" d="M0 0h600v184H0Z"/>
+    <circle cx="367" cy="49" r="34" fill="#fff4cc"/>
+    <path fill="#fffae7" opacity=".83" d="M8 42h216l-51-4q-22-17-60-8-34-25-62 6Zm328 21h217l-44-7q-29-25-56-10-19-4-35 9l-64 5Z"/>
+    <path fill="#8ab3c2" d="M0 81 74 50l31 16 31-10 39 28 131-19 63 14 55-22 43 9 50-31 83 17v132H0Z"/>
+    <path fill="url(#ridge)" d="M28 126 162 43l27 10 30-20 9 2L252 9l12 6 14 19 12 4 18 23 19-1 10 8 16-5 56 46 44 7-38 68H0Z"/>
+    <path fill="#fef8e9" d="m127 65 35-22 27 10 30-20 9 2L252 9l12 6 14 19 12 4 18 23 19-1 10 8 16-5 29 24-30-16-6 10-23-14-7 7-30-29 8 23-28-33-14-26-8 28-5-6-32 45 8-25-26 21 8-19-26 16 8-13-13 3-5-10Z"/>
+    <path fill="#336b8b" d="m252 10 17 39-7-4 9 27-11-7 36 44-40-23-16 10 11-26-5-2 9-26-5-4Zm32 34 33 36-4 3 22 20-33-22Z"/>
+    <path fill="#4e91a7" d="m0 62 74 15 28 18 37-4 37 18 43-14 51 21 38-15 20 8 52-21 37 10 66-43 44 17 73-26v138H0Z"/>
+    <path fill="#29627a" d="M0 55 88 91l37 7 85 34 77 32 66-39 34-16 47-7 87-39 79-4v125H0Z"/>
+    <path fill="#f4d4a0" d="m271 184 38-24-1-6 13-2-3 9-20 12 26 11Z"/>
+    <path fill="url(#arches)" d="M0 132h600v52H0Z"/>
+    <path fill="#152f41" d="M0 129h600v4H0Z"/>
+    <g id="crossing"><use href="#train"/><use href="#train" x="-600"/></g>
+    <g fill="#164759">
+      <path d="M0 100l65-3 154 87H0Zm600-13-81 12-174 85h255Z"/>
+      <use href="#grove" x="88" y="90"/><use href="#grove" x="121" y="112"/>
+      <use href="#grove" x="428" y="106"/><use href="#grove" x="473" y="88"/>
+    </g>
+    <g fill="#0f3041">
+      <path d="M0 84q85 26 200 100H0Zm600 0q-58 19-167 100h167Z"/>
+      <use href="#grove" transform="translate(11 35) scale(2.6)"/>
+      <use href="#grove" transform="translate(92 83) scale(2)"/>
+      <use href="#grove" transform="translate(142 129) scale(1.5)"/>
+      <use href="#grove" transform="translate(439 116) scale(1.6)"/>
+      <use href="#grove" transform="translate(499 46) scale(2.6)"/>
+      <path d="M303 29q4-1 6 3 1-6 8-6m-3-6q3 0 5 2 1-4 6-5" stroke="#0f3041" stroke-width="1.3" fill="none"/>
+    </g>
+    <path d="M0 0h600v184H0Z" opacity=".24" filter="url(#grain)" style="mix-blend-mode:soft-light"/>
+  </svg>
+  <div class="route" data-anchor>
+    <div><strong id="from">Tirano</strong><time datetime="2027-06-18T10:06+02:00"></time></div>
+    <i class="line" aria-hidden="true"></i>
+    <div><strong id="to">St. Moritz</strong><time datetime="2027-06-18T12:35+02:00"></time></div>
+  </div>
+  <footer>
+    <i class="notch"></i><i class="notch"></i>
+    <div>
+      <span id="day"></span>
+      <time id="date" data-anchor datetime="2027-06-18"></time>
+    </div>
+    <div role="group" aria-labelledby="party">
+      <span id="party"></span>
+      <div class="stepper">
+        <button id="less" data-anchor><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12"/></svg></button>
+        <output id="count" aria-live="polite">2</output>
+        <button id="more" data-anchor><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12"/></svg></button>
+      </div>
+    </div>
+  </footer>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const trigger = byId('language');
+  const menu = byId('languages');
+  const locales = [
+    ['en-US','English','Language','Rail ticket','Travel date','Passengers','Remove passenger','Add passenger'],
+    ['de-CH','Deutsch','Sprache','Fahrkarte','Reisedatum','Reisende','Person entfernen','Person hinzufügen'],
+    ['fr-CH','Français','Langue','Billet de train','Date du trajet','Voyageurs','Retirer un voyageur','Ajouter un voyageur'],
+    ['it-IT','Italiano','Lingua','Biglietto','Data del viaggio','Passeggeri','Rimuovi passeggero','Aggiungi passeggero'],
+    ['es-ES','Español','Idioma','Billete de tren','Fecha del viaje','Pasajeros','Quitar pasajero','Añadir pasajero'],
+    ['ja-JP','日本語','言語','乗車券','乗車日','乗車人数','人数を減らす','人数を増やす']
+  ];
+  let selected = 0;
+  let passengers = 2;
+  let trip;
+  const options = locales.map(([lang,name],index) => {
+    const item = document.createElement('button');
+    item.lang = lang;
+    item.dataset.code = lang.slice(0,2).toUpperCase();
+    item.textContent = name;
+    item.setAttribute('aria-label',name);
+    item.setAttribute('role','menuitemradio');
+    item.tabIndex = -1;
+    item.addEventListener('click',() => {
+      if (index !== selected) {
+        selected = index;
+        render();
+        cross();
+      }
+      closeMenu();
+    });
+    menu.append(item);
+    return item;
+  });
+
+  function render() {
+    const [lang,name,language,title,day,party,less,more] = locales[selected];
+    document.documentElement.lang = lang;
+    document.title = 'Alpina · ' + title;
+    byId('current').textContent = name;
+    trigger.setAttribute('aria-label',language + ', ' + name);
+    menu.setAttribute('aria-label',language);
+    options.forEach((item,i) => item.setAttribute('aria-checked',i === selected));
+    byId('from').textContent = lang === 'ja-JP' ? 'ティラーノ' : 'Tirano';
+    byId('to').textContent = lang === 'ja-JP' ? 'サンモリッツ' : 'St. Moritz';
+    byId('day').textContent = day;
+    byId('party').textContent = party;
+    byId('less').setAttribute('aria-label',less);
+    byId('more').setAttribute('aria-label',more);
+
+    const zone = 'Europe/Zurich';
+    const clock = new Intl.DateTimeFormat(lang,{timeZone:zone,hour:'numeric',minute:'2-digit'});
+    const times = document.querySelectorAll('.route time');
+    times.forEach(time => time.textContent = clock.format(new Date(time.dateTime)));
+    const date = new Intl.DateTimeFormat(lang,{timeZone:zone,dateStyle:'medium'});
+    byId('date').textContent = date.format(new Date(times[0].dateTime));
+  }
+
+  // A quick second choice updates immediately and shares the current ride.
+  function cross() {
+    const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (reduced || trip?.playState === 'running') return;
+    trip = byId('crossing').animate(
+      [{ transform:'translateX(0px)' },{ transform:'translateX(600px)' }],
+      { duration:1250, easing:'cubic-bezier(.48,.05,.36,1)' }
+    );
+  }
+  function openMenu(index = selected) {
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded','true');
+    options[index].focus({preventScroll:true});
+  }
+  function closeMenu(restore = true) {
+    trigger.setAttribute('aria-expanded','false');
+    if (restore) trigger.focus({preventScroll:true});
+    menu.hidden = true;
+  }
+  trigger.addEventListener('click',() => menu.hidden ? openMenu() : closeMenu());
+  trigger.addEventListener('keydown',event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      openMenu();
+    }
+  });
+  menu.addEventListener('keydown',event => {
+    const i = options.indexOf(event.target);
+    const n = options.length;
+    const targets = {ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1};
+    if (event.key in targets) {
+      event.preventDefault();
+      options[targets[event.key]].focus({preventScroll:true});
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closeMenu();
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const order = [...options.slice(i+1),...options.slice(0,i+1)];
+      const match = order.find(item => item.textContent.toLowerCase().startsWith(event.key.toLowerCase()));
+      if (match) match.focus({preventScroll:true});
+    }
+  });
+  document.addEventListener('pointerdown',event => {
+    if (!menu.hidden && !event.target.closest('.picker')) closeMenu(false);
+  });
+  window.addEventListener('blur',() => { if (!menu.hidden) closeMenu(false) });
+
+  function adjust(step) {
+    passengers = Math.min(9,Math.max(1,passengers + step));
+    byId('count').value = passengers;
+    byId('less').setAttribute('aria-disabled',passengers === 1);
+    byId('more').setAttribute('aria-disabled',passengers === 9);
+  }
+  byId('less').addEventListener('click',() => adjust(-1));
+  byId('more').addEventListener('click',() => adjust(1));
+  adjust(0);
+  render();
+</script>
+</html>

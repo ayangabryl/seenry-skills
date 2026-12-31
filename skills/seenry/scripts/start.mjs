@@ -19,6 +19,7 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, projectCheck} from './work-scope.mjs';
+import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
 import {intent,buildMode,requestedText,withoutHosting,preferenceScreen,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
@@ -780,7 +781,8 @@ async function main(args) {
     archetype, journey:visitor.journey, kind:decision?.kind,
     settings
   }) : null;
-  const study = componentStudy(interaction, decision?.kind);
+  const detail = !account && !settings && !edit && componentPlan(brief, scope, action);
+  const study = detail ? null : componentStudy(interaction, decision?.kind);
   if (interaction && plan.length) plan[0] += ' ' + firstBuild;
   const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
     ? websiteIdea(archetype, decision?.kind) : null;
@@ -799,10 +801,14 @@ async function main(args) {
   if (!local && scopeCheck) test += ' ' + scopeCheck;
   if (accountStep && !account && action==='build') test += ' ' + accountCheck;
   const building = !local && !account && !edit && action === 'build' && brief;
-  const moment = building ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
+  const moment = building && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
   const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
   const composition = building ? artDirection(archetype, decision?.kind) : null;
-  const report = {taste:mine,edit,scope,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
+  const component = detail ? {
+    build:detail.build, check:detail.check,
+    ...(detail.example ? {example:'assets/lab/' + detail.example + '.html'} : {})
+  } : null;
+  const report = {taste:mine,edit,scope,...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
   // Studio adds optional references to the same task. A narrow change, component
   // or access screen never needs a page concept or a new visual identity.
   if (!slug && (!args.includes('--studio') || local || edit || account || settings)) {
@@ -815,6 +821,8 @@ async function main(args) {
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
     if (composition) block('Composition', composition);
+    if (component) block('Component in context', component.build, component.check,
+      component.example && 'Try ' + component.example + ' locally. Adapt the behavior to the project and keep its own visual system.');
     if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
     if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
     if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
@@ -861,6 +869,7 @@ async function main(args) {
   if (decision) out.push('', 'The job', decision.lead, decision.phone);
   if (idea) out.push(idea);
   if (composition) out.push(composition);
+  if (component) out.push([component.build,component.check,component.example].filter(Boolean).join(' '));
   if (moment) out.push('The moment: ' + moment.change + ' ' + moment.next);
   if (brief) out.push('Check for this task: ' + test);
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first.', mine);

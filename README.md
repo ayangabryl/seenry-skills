@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.10.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.11.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
@@ -17,6 +17,9 @@ Design skills for coding agents (**v10.10.0**). Seenry starts from your project,
 | [seenry-assets](skills/seenry-assets/SKILL.md) | Art-directed photos, icons, textures and self-hosted fonts with license provenance for every file |
 | [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows (SwiftUI, UIKit, React Native, Expo, Flutter), Reanimated motion and modern Swift |
 | [seenry-video](skills/seenry-video/SKILL.md) | Product films as code, from studied references to a mastered MP4 |
+
+
+[Try five working components](https://seenry.design/components) or open their [standalone HTML files](skills/seenry/assets/lab) offline. Each pairs an interaction with a way to check the changed state, including keyboard use and recovery.
 
 ## How a build works
 
