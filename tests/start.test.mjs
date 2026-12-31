@@ -587,3 +587,16 @@ test('character boundaries, drafting geometry, compost information and reciproca
  const pair=start('Build a dense multi-route fictional community language exchange pairing workspace for unmatched participants, compatibility review and handoff. Filter unmatched records, select one compatible reciprocal-language pair under availability and uniqueness rules, verify the same match and undo.');
  assert.equal(pair.decision.kind,'workflow');assert.match(pair.check,/both participants unmatched/);
 });
+
+
+test('low-light preservation, exact retained timer and wall gaps drive targeted checks', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const theme=start('Keep the existing fictional hillside trail notice card unchanged except add a compact low-light theme switch, preserving the illustrated route, selected stop, reading position and content.');
+ assert.equal(theme.scope,'edit');assert.match(theme.check,/selected mark contrast in both states/);
+ const timer=start('Build a tactile mechanical hourglass timer with an exact 30-second interval, pause and resume, reset, and retained remaining time after reload.');
+ assert.equal(timer.scope,'component');assert.match(timer.check,/pause at a partial second/);assert.match(timer.check,/Reserve the longest status/);
+ const guide=start('Create a content-led fictional night market access guide with opening hours, stall layout, quiet entrance, step-free alternative and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');
+ const wall=start('Build a dense multi-route fictional exhibition wall-hanging layout workspace for artwork list, spacing review and installation handoff. Filter unplaced works, place one work under an exact wall-length and gap rule, verify the proportional layout and undo.');
+ assert.equal(wall.decision.kind,'workflow');assert.match(wall.check,/gaps between neighbors/);
+});

@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:abac(?:us|uses|i)|compass(?:es)?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -55,6 +55,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\blow[- ]light theme\b/.test(text) && /\b(?:switch|toggle)\b/.test(text))
+    return 'Switch the actual theme repeatedly and reload. Check decisive text, control and selected mark contrast in both states, including the selected route or record. Keep chart/map geometry, identity, focus and reading position stable at enlarged text.';
+  if (/\bhourglass timer\b/.test(text) && /\b(?:pause|resume|interval)\b/.test(text))
+    return 'Verify the exact interval against elapsed wall time, pause at a partial second, retain the same paused value after reload, resume from that value and complete once. Reset and repeat rapid input; keep the sand, reading and status coherent without repeated live announcements. Reserve the longest status so adjacent controls stay still.';
+  if (/\b(?:wall[- ]length|wall spacing)\b/.test(text) && /\b(?:gap|placement|artwork)\b/.test(text))
+    return 'Reconcile all placed widths plus gaps between neighbors, including the exact capacity and excess. Keep the common proportional wall scale and actual limit marker, reject a placement that clips beyond it, and verify saved identities, handoff, filter counts and Undo.';
   if (/\b(?:pickup note|editable note)\b/.test(text) && /\bcharacter limit\b/.test(text))
     return 'Check the note at its exact character boundary using ordinary text, emoji and composed characters. Preserve composition while editing, verify the visible count and exact saved/reopened note, Cancel and Undo. Keep the receipt and identifier intact; restore invoking focus and pre-edit reading position after deliberate editor travel.';
   if (/\bdrafting compass\b/.test(text) && /\b(?:radius|detents?)\b/.test(text))
