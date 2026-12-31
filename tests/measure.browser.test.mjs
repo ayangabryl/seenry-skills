@@ -1207,3 +1207,16 @@ test('SVG text strip compares exact physical values and matching measurement con
   const bad=scenario({...after,actual:{...after.actual,separated:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
   assert.equal(outcomeStatus(bad),'fail');
 });
+
+
+test('SVG circle ring is a consistency guard and requires a separate changed task outcome',()=>{
+  const before={selector:'#wheel',property:'svgCircleRing',children:'.hole',name:'data-side',actual:{values:['L','R','L','R'],centerX:160,centerY:145,ringRadius:122,markRadius:4.5,startAngleDeg:0,regular:true},passed:true};
+  const after={...before,actual:{...before.actual,values:['R','L','R','L']}};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const record={selector:'#caption',property:'text',actual:'286 / 288 mm',passed:true};
+  scenario.cases[0].before.push(record);scenario.cases[0].after.push({...record,actual:'290 / 292 mm'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,actual:{...after.actual,regular:false},passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});

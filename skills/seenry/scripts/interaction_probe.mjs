@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -108,6 +108,19 @@ export function assertions(list) {
          !Number.isFinite(value.advanceEm)||value.advanceEm<=0||value.advanceEm>1000||
          Math.abs(value.advanceEm-Math.round(value.advanceEm*1e6)/1e6)>1e-12)
         throw new TypeError('Text range advance needs positive advanceEm up to 1000 and six decimal places');
+      continue;
+    }
+    if (a.property === 'svgCircleRing') {
+      string(a.children,'Ring circle selector');
+      string(a.name,'Ring role attribute');
+      const v=a.expected,coordinates=['centerX','centerY','ringRadius','markRadius','startAngleDeg'];
+      if(!v||Array.isArray(v)||typeof v!=='object'||Object.keys(v).length!==6||
+         coordinates.some(key=>!Number.isFinite(v[key])||Math.abs(v[key])>1e7||Math.abs(v[key]-Math.round(v[key]*1000)/1000)>1e-9)||
+         v.ringRadius<.01||v.markRadius<.001||v.startAngleDeg<0||v.startAngleDeg>=360||
+         !Array.isArray(v.values)||v.values.length<3||v.values.length>64||
+         v.values.some(value=>typeof value!=='string'||!value.trim()||value.length>120)||
+         2*v.ringRadius*Math.sin(Math.PI/v.values.length)<=2*v.markRadius+.002)
+        throw new TypeError('SVG circle ring needs finite three-decimal centre, positive separated radii, initial angle in [0,360) and 3–64 exact role values');
       continue;
     }
     if (a.property === 'svgCircleGrid') {
@@ -459,6 +472,51 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
+  if(kind?.circleRing){
+    const {children,name,centerX,centerY,ringRadius,markRadius,startAngleDeg,count}=kind.circleRing;
+    if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
+      throw Error('SVG circle ring needs one explicit SVG viewport');
+    const viewport=element.getScreenCTM();
+    if(!viewport||viewport.is2D===false||![viewport.a,viewport.b,viewport.c,viewport.d].every(Number.isFinite)||
+       viewport.a<=0||viewport.d<=0||Math.abs(viewport.b)>1e-8||Math.abs(viewport.c)>1e-8||
+       Math.abs(viewport.a-viewport.d)>Math.max(viewport.a,viewport.d)*1e-8)
+      throw Error('SVG circle ring needs an upright uniformly scaled physical viewport');
+    const roles=Array.from(element.querySelectorAll(children));
+    if(roles.length>64||roles.some(role=>role.namespaceURI!==element.namespaceURI||role.localName!=='circle'||role.ownerSVGElement!==element))
+      throw Error('SVG circle ring needs up to 64 circles in the same nearest viewport');
+    const pitch=360/count,normalize=angle=>(angle%360+360)%360;
+    const angleDistance=(a,b)=>Math.abs(normalize(a-b+180)-180);
+    const coordinates=roles.map(role=>{
+      const mark=observeSvgShape(role,{circleGeometry:true});
+      const x=mark.x-centerX,y=mark.y-centerY,radial=Math.hypot(x,y);
+      if(radial<.001)throw Error('SVG circle ring has an ambiguous mark at its centre');
+      const angle=normalize(Math.atan2(x,-y)*180/Math.PI),relative=normalize(angle-startAngleDeg);
+      const slot=Math.round(relative/pitch)%count;
+      return {...mark,radial,angle,slot,value:role.getAttribute(name),angleError:angleDistance(angle,startAngleDeg+slot*pitch)};
+    }).sort((a,b)=>a.slot-b.slot);
+    const round=n=>Math.round(n*1000)/1000,roundError=n=>Math.round(n*1e6)/1e6;
+    const values=coordinates.map(point=>point.value),slots=coordinates.map(point=>point.slot);
+    const max=(fn)=>coordinates.length?Math.max(...coordinates.map(fn)):null;
+    const maxRadialError=max(point=>Math.abs(point.radial-ringRadius));
+    const maxRadiusError=max(point=>Math.abs(point.radius-markRadius));
+    const maxAngleErrorDeg=max(point=>point.angleError);
+    const gapsDeg=coordinates.length>1?coordinates.map((point,i)=>normalize(coordinates[(i+1)%coordinates.length].angle-point.angle)):[];
+    const maxGapErrorDeg=gapsDeg.length?Math.max(...gapsDeg.map(gap=>Math.abs(gap-pitch))):null;
+    let minClearance=null;
+    for(let i=0;i<coordinates.length;i++)for(let j=i+1;j<coordinates.length;j++){
+      const a=coordinates[i],b=coordinates[j],clearance=Math.hypot(a.x-b.x,a.y-b.y)-a.radius-b.radius;
+      minClearance=minClearance===null?clearance:Math.min(minClearance,clearance);
+    }
+    const tolerance=.002;
+    const regular=coordinates.length===count&&slots.every((slot,index)=>slot===index)&&
+      maxRadialError<=tolerance&&maxRadiusError<=tolerance&&maxAngleErrorDeg<=tolerance&&
+      maxGapErrorDeg<=2*tolerance&&minClearance>0;
+    return {centerX,centerY,ringRadius,markRadius,startAngleDeg,values,slots,count:coordinates.length,regular,withinViewport:coordinates.length>0,
+      maxRadialError:maxRadialError===null?null:roundError(maxRadialError),maxRadiusError:maxRadiusError===null?null:roundError(maxRadiusError),
+      maxAngleErrorDeg:maxAngleErrorDeg===null?null:roundError(maxAngleErrorDeg),maxGapErrorDeg:maxGapErrorDeg===null?null:roundError(maxGapErrorDeg),
+      centres:coordinates.map(point=>[round(point.x),round(point.y)]),radii:coordinates.map(point=>round(point.radius)),
+      radialDistances:coordinates.map(point=>round(point.radial)),gapsDeg:gapsDeg.map(round),minClearance:minClearance===null?null:round(minClearance)};
+  }
   if(kind?.textStrip){
     const {children,axis,minGapPx}=kind.textStrip;
     if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
@@ -1155,6 +1213,10 @@ function observeTrackGeometry(mark,{against,axis,partition}) {
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
+  if(property==='svgCircleRing')return !!actual&&!!expected&&actual.regular===true&&actual.withinViewport===true&&expected.regular!==false&&
+    ['centerX','centerY','ringRadius','markRadius','startAngleDeg'].every(key=>actual[key]===expected[key])&&
+    Array.isArray(actual.values)&&Array.isArray(expected.values)&&actual.values.length===expected.values.length&&
+    actual.values.every((value,index)=>value===expected.values[index]);
   if(property==='svgCircleGrid')return !!actual&&!!expected&&actual.regular===true&&expected.regular!==false&&
     ['rows','columns','pitchX','pitchY','withinViewport'].every(key=>actual[key]===expected[key]);
   if(property==='svgLineDirection'){
@@ -1242,6 +1304,10 @@ async function observe(page, a) {
   if (a.property === 'svgPathProximity') return el.evaluate(observeSvgShape,{pathProximity:{against:a.against,maxGap:a.maxGap}});
   if (a.property === 'svgTextStrip') return el.evaluate(observeSvgShape,{textStrip:{children:a.children,axis:a.axis,minGapPx:a.minGapPx}});
   if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
+  if (a.property === 'svgCircleRing') {
+    const {centerX,centerY,ringRadius,markRadius,startAngleDeg,values}=a.expected;
+    return el.evaluate(observeSvgShape,{circleRing:{children:a.children,name:a.name,centerX,centerY,ringRadius,markRadius,startAngleDeg,count:values.length}});
+  }
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
   if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackGeometry,{against:a.against,axis:a.axis});

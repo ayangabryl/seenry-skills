@@ -974,7 +974,7 @@ test('ceramic notation, pantograph linkage, cloud altitude and combined spoke st
  assert.equal(edit.scope,'edit');assert.match(edit.check,/independent identifiers/);assert.match(edit.check,/saved font\/layout is ready/);
  assert.equal(component.scope,'component');assert.match(component.check,/four actual directed link lengths/);assert.match(component.check,/exact output ratio/);
  assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual transformed outline extents/);
- assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/aggregate both sides by identical stock length/);assert.match(project.check,/angular order/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/aggregate both sides by identical stock length/);assert.match(project.check,/angular order/);assert.match(project.check,/local svgCircleRing/);
  assert.doesNotMatch(start('Create a ceramic archive homepage.').check,/independent identifiers/);
  assert.doesNotMatch(start('Create a cloud photography gallery.').check,/actual transformed outline extents/);
  assert.doesNotMatch(start('Build a bicycle spare parts inventory dashboard.').check,/aggregate both sides by identical stock length/);
