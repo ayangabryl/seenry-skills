@@ -8,6 +8,10 @@ function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
   for (const a of list) {
     if (a?.at !== undefined && a.type !== 'tap') throw new TypeError('Use at only with tap');
+    if (a?.expect !== undefined) {
+      if (setup) throw new TypeError('Put setup expectations in before');
+      assertions(a.expect);
+    }
     if (a?.type === 'back') continue;
     if (setup && a?.type === 'scroll') {
       string(a.selector, 'Scroll selector');
@@ -148,16 +152,26 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
    if (record.before.some(a => !a.passed)) {
      record.status = 'failed-precondition';
    } else {
+     const origin = c.actions.some(a => a.expect) && c.actions.at(-1).type === 'back' ? page.url() : null;
+     let reached = true;
      const perform = async () => {
        for (const action of c.actions) {
          await act(page, action, observations);
-         record.actions.push({action, executed:true});
+         const step = {action, executed:true};
+         record.actions.push(step);
+         // A successful Back can conceal an incorrect intermediate destination.
+         // Stop before acting on a record that failed the caller’s expectations.
+         if (action.expect) {
+           step.observed = await verify(page, action.expect);
+           if (step.observed.some(a => !a.passed)) { reached = false; break; }
+         }
        }
      };
      if (c.stability) record.stability = await observeStability(page, c.stability, perform);
      else await perform();
-     record.after = await verify(page, [...c.after, ...keep]);
-     record.status = record.after.every(a => a.passed) ? 'passed' : 'failed-result';
+     if (reached && origin !== null) record.returnedToStart = page.url() === origin;
+     if (reached) record.after = await verify(page, [...c.after, ...keep]);
+     record.status = reached && record.after.every(a => a.passed) ? 'passed' : 'failed-result';
      if (c.afterReload && record.status === 'passed') {
        // Only the caller with a read-only local context can authorize a reload.
        if (!reload || !await reload()) record.status = 'unverified';

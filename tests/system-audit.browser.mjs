@@ -50,6 +50,19 @@ try {
   assert.equal(tight.nearMisses.length,0);
   assert.equal(tight.insets.left,16);
   assert.equal(audit.horizontalOverflow,false);
+  // A sprite instance contributes its painted bounds, just like the inline glyph.
+  await page.setContent(`<style>[data-component]{display:flex;gap:8px}</style>
+    <div data-component="inline"><svg width="18" height="18" viewBox="0 0 18 18">
+      <rect x="2" y="2" width="14" height="14"/></svg><span>Inbox</span></div>
+    <div data-component="instance"><svg width="18" height="18" viewBox="0 0 18 18">
+      <defs><rect id="glyph" width="14" height="14"/><use href="#glyph"/></defs>
+      <use href="#glyph" x="2" y="2"/></svg><span>Inbox</span></div>`);
+  const [inline,instance]=(await page.evaluate(collectSystemAudit)).perComponent;
+  assert.equal(inline.alignment.insets.left,2);
+  assert.deepEqual(instance.alignment,inline.alignment);
+  await page.locator('defs').evaluate(defs=>defs.insertAdjacentHTML('afterend',
+    '<g opacity="0"><use href="#glyph"/></g><rect visibility="hidden" width="18" height="18"/>'));
+  assert.deepEqual((await page.evaluate(collectSystemAudit)).perComponent[1].alignment,inline.alignment);
   await page.setContent(`<style>body{font-family:Arial}</style>
     <span>Base</span><b style="font-weight:500">Tab</b>
     <span id="title" style="font-variation-settings:'wght' 520">Title</span>
@@ -84,6 +97,33 @@ try {
     <h1>Name</h1><p>One</p><p>Two</p><div class="frame"><span>Row</span><span>Row</span><b>Head</b><b>Head</b><i>Odd</i></div>`);
   const shown=await page.evaluate(collectSystemAudit,{base:2});
   assert.deepEqual(shown.scaleChecks.map(c=>[c.kind,c.values,c.merges.map(m=>[m.from,m.into])]),[['text sizes in the product',[13,14,14.5],[[14.5,14]]]]);
+  // A title, a caption and prose can have separate optical sizes. A drifted
+  // caption still compares to its peers, never to a more common body size.
+  await page.setContent(`<style>
+    body { font: 17px/1.4 serif } h2 { font-size:18px } figcaption { font-size:16px }
+    .caption { font-size:16.75px } .other { font:18px sans-serif }
+    nav { display:flex;gap:13px } aside { display:flex;flex-direction:column;gap:15px }
+  </style>
+  <h2>Title</h2><p>Prose</p><p>More</p><p class="other">Different typeface</p>
+  <figcaption>First</figcaption><figcaption>Second</figcaption>
+  <nav><a>Work</a><a>Index</a></nav><aside><a>New</a><a>Old</a></aside>`);
+  const editorial=await page.evaluate(collectSystemAudit,{base:2});
+  assert.deepEqual(editorial.scaleChecks,[]);
+  assert.deepEqual(editorial.offGrid.filter(g=>g.property.endsWith('gap')).map(g=>[g.element,g.property]),[['nav','column-gap'],['aside','row-gap']]);
+  await page.locator('figcaption').last().evaluate(el=>el.classList.add('caption'));
+  await page.locator('figcaption').first().evaluate(el=>el.after(el.cloneNode(true)));
+  const caption=await page.evaluate(collectSystemAudit,{base:2});
+  assert.deepEqual(caption.scaleChecks.flatMap(c=>c.merges.map(m=>[m.from,m.into])),[[16.8,16]]);
+  // Counters compare to other counters, even inside a button with a different label size.
+  await page.setContent(`<style>button{font:14px Arial}.badge,[role=status]{font-size:13.5px}</style>
+    <button>Inbox <span role="status" class="badge">14</span></button><button>Sent</button><button>Drafts</button>`);
+  const counters=await page.evaluate(collectSystemAudit);
+  assert.deepEqual(counters.fontSizes.map(s=>[s.value,s.count]),[['14px',3],['13.5px',1]]);
+  assert.ok(!counters.scaleChecks.some(c=>c.kind==='text sizes'));
+  await page.locator('button').nth(1).evaluate(el=>el.insertAdjacentHTML('beforeend','<span class="badge"><b>3</b></span>'));
+  await page.locator('button').last().evaluate(el=>el.insertAdjacentHTML('beforeend','<span role="status" id="unread" style="font-size:13.8px">5</span>'));
+  const counterDrift=(await page.evaluate(collectSystemAudit)).scaleChecks.find(c=>c.kind==='text sizes');
+  assert.deepEqual(counterDrift.merges,[{from:13.8,into:13.5,count:1,example:'#unread'}]);
   // Each corner answers to the corner around it: a header flush with the top shares its two, a footer its own.
   await page.setContent(`<style>body{margin:0}.p{position:relative;width:300px;height:200px;margin:20px;border-radius:20px;background:#eee}.p div{position:absolute;left:0;right:0;height:60px;background:#ccc}
     .top{top:0;border-radius:20px 20px 0 0}.foot{bottom:0;border-radius:4px 4px 20px 20px}.bad .foot{border-radius:4px 4px 8px 8px}</style>

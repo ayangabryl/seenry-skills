@@ -4,7 +4,7 @@ description: "Stress-tests a component or screen with realistic worst-case data 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.13.0"
+  version: "10.14.0"
 ---
 
 # Seenry Break
@@ -96,7 +96,7 @@ Match each break to its signature:
 | Text overflows instead of wrapping | `min-width: auto` on a flex or grid child | `min-width: 0`, `minmax(0, 1fr)` |
 | An email or URL runs past the edge | No break opportunities | `overflow-wrap: anywhere` |
 | The trailing ••• or button pushed off or clipped | The middle took all the space | `min-width: 0` on the middle, `flex-shrink: 0` on the action |
-| A badge wraps to two lines | It was allowed to shrink | `white-space: nowrap; flex-shrink: 0`, and decide what yields |
+| A translated status clips or crowds the price or action | Fixed height or forced `nowrap` | Move the [status](../seenry-craft/references/components.md#badge-tag-status) below the name and let the row grow. Keep the amount intact and the action reachable. |
 | Avatar centered against a three-line name | `align-items: center` on rows that can grow | `align-items: flex-start` |
 | The last row cut mid-glyph at a hard edge | Fixed height, no scroll or fade | A visible scroll or fade mask |
 | A heading breaks mid-word | `word-break: break-all` | `overflow-wrap: anywhere` |

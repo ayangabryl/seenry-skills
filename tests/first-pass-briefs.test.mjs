@@ -60,6 +60,35 @@ test('a versioned developer portal follows the same operation between releases',
   assert.equal(plan('Handbook with onboarding examples').decision,null);
 });
 
+test('a delayed departure keeps its selection from the results to the ticket and Back', () => {
+  for (const [brief, surface] of [
+    ['Build a rail website with train departures.', 'landing'],
+    ['Build an iPhone app for train departures.', 'mobile-app']
+  ]) {
+    const result = plan(brief);
+    assert.equal(result.archetype, surface);
+    assert.equal(result.decision?.kind, 'journey');
+    const trip = brief + ' Pick the 08:15 York to Leeds service from search results, open the ticket and go back. Keep it selected if delayed to 08:35.';
+    assert.deepEqual(plan(trip), result);
+    assert.ok(!intent(trip).signals.includes('app.operation'));
+    assert.match(result.decision.check, /ticket.*delay.*Back.*service ID/i);
+    assert.match(result.moment.change, /delay.*selected/i);
+    assert.match(result.moment.next, /focus/);
+  }
+});
+
+test('a support queue can contain tickets about train departures', () => {
+  for (const brief of [
+    'A rail support team dashboard. Search tickets about delayed train departures.',
+    'A transit dashboard with a ticket queue. Search tickets about delayed departures.'
+  ]) {
+    const result = plan(brief);
+    assert.equal(result.journey, 'app');
+    assert.equal(result.decision?.kind, 'queue');
+    assert.equal(plan(brief + ' Reassign SLA breaches.').decision?.kind, 'triage');
+  }
+});
+
 test('a dashboard comparison and a live workflow require different decisions', () => {
   for (const [brief,kind,check] of [
     ['Read-only revenue dashboard for a CFO, comparing actuals with budget by region.', 'comparison', /zero baseline/],
@@ -100,4 +129,32 @@ test('the same physical object can be for sale, on display or in a launch story'
   assert.equal(plan('A museum gift shop website selling limited edition posters').decision.kind,'print');
   assert.equal(plan('Online store selling ceramics').decision.kind,'goods');
   assert.equal(plan('An editorial design studio portfolio showing selected work').decision.kind,'work');
+});
+
+test('the plan and price travel together through a mobile upgrade', () => {
+  for (const brief of [
+    'Build a multi-screen iOS upgrade flow from the usage meter to payment failure and back',
+    'Design a mobile paywall with trial terms.',
+    'Build a mobile paywall with a trial disclaimer',
+    'Design an Android subscription offer with monthly and annual pricing.'
+  ]) {
+    const {decision, moment} = plan(brief);
+    assert.equal(decision?.kind, 'upgrade', brief);
+    assert.match(decision.lead, /renewal price.*eligible.*first charge date/);
+    assert.match(decision.check, /sandbox.*interrupted payment.*receipt/);
+    assert.match(moment.change, /verified success/);
+    assert.doesNotMatch(moment.next, /undo/i);
+  }
+  for (const q of ['Change only the trial disclaimer on the mobile paywall', 'Mobile paywall analytics', 'Subscription settings on iOS'])
+    assert.notEqual(firstPass(q,'mobile-app')?.kind,'upgrade',q);
+});
+
+test('a launch for an audience of designers is about the product', () => {
+  for (const q of ['A brand launch for hand-blown glass lamps for architects. Compare three shades and request a sample.',
+    'An editorial product launch for a light designed for interior designers']) {
+    assert.equal(plan(q).decision?.kind, 'launch', q);
+    assert.equal(firstPass(q,'landing')?.kind, 'launch', q);
+    assert.notEqual(firstPass(q,'ecommerce')?.kind, 'launch', q);
+  }
+  assert.equal(plan('Design a portfolio for an architecture practice with selected work.').decision?.kind,'work');
 });

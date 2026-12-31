@@ -85,6 +85,18 @@ test('distinguish the object of a request from contents and surrounding project'
   })) for (const brief of briefs) assert.equal(workScope(brief), scope, brief);
 });
 
+test('separate mobile upgrade routes from their entry controls and paywall copy', () => {
+  for (const [brief, scope] of [
+    ['Build a multi-screen iOS upgrade flow from the usage meter to payment failure and back', 'project'],
+    ['Design a three-screen Android upgrade flow from a usage indicator to checkout', 'project'],
+    ['Change only the trial disclaimer on the mobile paywall', 'edit'],
+    ['Build a mobile paywall with a trial disclaimer', 'page'],
+    ['Update the iOS usage meter screen', 'page'],
+    ['Build a usage meter for a multi-screen iOS upgrade flow', 'component'],
+    ['Design an upgrade button for the mobile paywall', 'component']
+  ]) assert.equal(workScope(brief), scope, brief);
+});
+
 test('count named destinations and trips back to a collection, not dashboard metrics', () => {
   const support = 'Design a full support dashboard with a ticket inbox, ticket detail and team workload views.';
   const trip = 'Triage SLA breaches, reply to a customer, reassign the ticket, then return to the same filtered queue.';
@@ -263,4 +275,11 @@ test('art direction must not replace the task or imply a portfolio', () => {
   for (const brief of ['An editorial magazine website', 'An editorial design studio website','A website for an editorial photography business']) {
     assert.equal(start(brief).archetype,'studio',brief);
   }
+});
+
+test('context before the command leaves its subject intact', () => {
+  for (const q of ['On the dashboard, design a volume slider', 'Design a volume slider for the dashboard',
+    'Like the existing media player; design a volume slider', 'Inside the dashboard, please design a volume slider'])
+    assert.equal(workScope(q), 'component', q);
+  assert.equal(workScope('Design a dashboard with a volume slider'), 'page');
 });

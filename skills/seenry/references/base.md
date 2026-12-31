@@ -167,7 +167,7 @@ Which one to use, and when: [moments](moments.md).
 - Name your own pieces after the product, such as `tide-chart`. Short names like `.bar`, `.item` and `.piece` belong to the kit.
 - Fill it like a Tuesday: 8 to 14 rows, one long name, one missing value, one late, one done. Totals agree with the rows.
 - Mix widths. A row of small figures, one wide working area, one narrow column. Four equal cards twice in a row reads as a template.
-- Write the interface as if it had shipped. No "demo", "sample data" or "saved locally" labels. Say what is invented in your report to the person, not on the screen.
+- Keep production notes in the handoff. Preserve requested disclosures and source labels on screen. Label illustrative figures where people read them. Say “Saved locally” only when the device actually stores the change.
 - Show the parts working on the page you deliver: one item selected, one menu that opens, one change that lasts.
 
 Three whole pages made of these parts, to open and take apart: [a public page whose picture is drawn from its data](../assets/examples/spyhole.html), [a price that follows a slider](../assets/examples/pricing.html) and [settings that save, say so and can be undone](../assets/examples/settings.html). Their subject and layout are theirs. Take the behaviour.

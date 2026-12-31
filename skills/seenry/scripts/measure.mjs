@@ -4136,9 +4136,12 @@ export async function probeArchetype(page, archetype = '') {
 /** Measure a local URL across viewports & themes. */
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
+function readings(c) {
+  return [...c.actions.flatMap(step => step.observed || []), ...c.after, ...(c.reopened || [])];
+}
 export function outcomeStatus(report) {
   if (report.cases.some(c => c.stability?.status === 'fail')) return 'fail';
-  if (report.cases.some(c => c.status === 'failed-result' && [...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
+  if (report.cases.some(c => c.status === 'failed-result' && readings(c).some(a => !a.passed && !a.error))) return 'fail';
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
   const changed = report.cases.every(c => c.after.some(after => {
@@ -4146,8 +4149,14 @@ export function outcomeStatus(report) {
     // what reached the result. Assert the dependent output or a saved state.
     if (['focused','fontFamily'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
-    return c.before.some(before => before.selector === after.selector && before.property === after.property
-      && before.name === after.name && !Object.is(before.actual, after.actual));
+    const same = a => a.selector === after.selector && a.property === after.property && a.name === after.name;
+    // For a read-only round trip the same output must change at a verified
+    // destination, then return to its initial value via a real history entry.
+    const end = c.actions.at(-1);
+    const returned = c.returnedToStart && end?.executed && end.action.type === 'back' &&
+      c.actions.slice(0, -1).some(step => step.observed?.some(a =>
+        a.passed && same(a) && !Object.is(a.actual, after.actual)));
+    return c.before.some(before => same(before) && (returned || !Object.is(before.actual, after.actual)));
   }));
   return changed ? 'pass' : 'unchecked';
 }
@@ -4214,7 +4223,7 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
     }
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
-      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:[...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
+      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:readings(c).filter(a=>!a.passed)}));
       console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
       for (const c of report.cases) {
         if (c.stability && c.stability.status !== 'pass') console.error('  Stability for', c.id, c.stability);

@@ -20,7 +20,7 @@ Check that an available switch still looks available when off. The track or outl
 
 ## Empty states
 
-Distinguish a genuinely empty list from a filter with no matches, a loading state and a failed request. Show the action that can resolve that condition.
+Distinguish a genuinely empty list from a filter with no matches. If the list makes a request, also check loading and failure. Show the action that can resolve each condition.
 
 - A new workspace might say “No projects yet” with “Create your first project” if the person has permission. Offer import or a template only when that path exists and helps.
 - For “No matching projects”, keep the query and filters visible and let the person adjust or clear them.

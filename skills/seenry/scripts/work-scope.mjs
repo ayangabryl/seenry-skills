@@ -25,7 +25,7 @@ function interactivePart(head) {
 }
 const problem = /\b(?:layout[- ]shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|stop (?:jumping|shifting)|loses? (?:my |its )?(?:place|focus|position))\b/;
 const unstable = /\b(?:jumps?|jumping|shifts?|shifting)(?: sideways| horizontally| vertically| (?:to the )?(?:left|right|up|down))? (?:when(?:ever)?|every time|on open|on close|(?:by )?\d+(?:\.\d+)?\s*(?:px|pixels?))\b/;
-const detail = /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margins?|padding|fonts?|typography|weight|colou?rs?|focus|width|height|align(?:ed|ment)?|symbols?|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|labels?|form|logo|icons?|responsive|breakpoint|wrap\w*)\b/;
+const detail = /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margins?|padding|fonts?|typography|weight|colou?rs?|focus|width|height|align(?:ed|ment)?|symbols?|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|labels?|trial[- ]disclaimers?|form|logo|icons?|responsive|breakpoint|wrap\w*)\b/;
 
 // A brief can name the views together ("overview and detail screens") or
 // describe the trip. A list of features alone doesn't establish navigation.
@@ -38,12 +38,11 @@ function connectedViews(text) {
     || /\b(?:page|screen|view|homepage|dashboard)\b.{0,60}\b(?:and|plus)\b.{0,36}\b(?:page|screen|view|dashboard|homepage)\b/.test(text);
 }
 
-export function workScope(brief, {edit, surface, override} = {}) {
-  if (override && scopes.includes(override)) return override;
-  if (edit) return 'edit';
+// Local classifier input. Never echo either part in a public response.
+export function workSubject(brief) {
   // Strip introductory context ("On the orders page, fix ...") before reading the verb.
   const text = requestedText(brief).trim().replace(/\s+/g,' ')
-    .replace(/^(?:(?:inspired by|like) (?:https?:\/\/)?[^,;:]{1,90})?[,:] */, '')
+    .replace(/^(?:(?:inspired by|like) (?:https?:\/\/)?[^,;:]{1,90})?[,;:] */, '')
     .replace(/^(?:(?:can|could|would) you |i(?: want| need| would like|['’]d like) (?:you )?to |please |just |only |(?:on|in|for|inside) [^,.;:]{1,90}[,:] )+/, '')
     .replace(/^(?:show|give|make|compare) (?:me )?(?:two|three|2|3|some) (?:design |visual )?(?:options|alternatives|directions|concepts) for /,'');
   // Read the requested object before its host ("a picker for a dashboard")
@@ -51,7 +50,16 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // like "hold to delete" and "sign-in" together when splitting on prepositions.
   const head = text.replace(/\b(hold|push|press|swipe|slide|copy|back|scroll) to /g, '$1-to-')
     .replace(/\b(sign|log) in\b/g, '$1-in')
+    // A meter or button after "upgrade flow from" is the starting point.
+    .replace(/\b(upgrade flows?) from .*/, '$1')
     .split(/ (?:for|about|with|on|inside|within|that|where|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
+  return {text, head};
+}
+
+export function workScope(brief, {edit, surface, override} = {}) {
+  if (override && scopes.includes(override)) return override;
+  if (edit) return 'edit';
+  const {text, head} = workSubject(brief);
   const wholeFirst = whole.test(head);
   const partFirst = (part.test(head) || interactivePart(head)) && !wholeFirst
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(head)
@@ -81,7 +89,8 @@ export const stable = 'Scroll the page and any inner list first. Open, reverse h
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
 export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. For edits, keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list, then undo it. ' + compare;
 export function routeCheck(kind) {
-  if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services') {
+  if (kind === 'upgrade') return 'Open the offer from the original task. Dismiss it, then reopen it. Verify the same work, access and focus after cancellation and the correct access after a sandbox purchase. ' + compare;
+  if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services' || kind === 'journey') {
     return 'Open a detail from a later result and by direct link. Return to the same source, selection, focus and position. Repeat after changing the width. ' + compare;
   }
   return projectCheck;

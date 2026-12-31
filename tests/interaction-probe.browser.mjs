@@ -52,6 +52,27 @@ try{
  assert.equal(intact.pairedControlWrapCount,0);
  await narrow.addStyleTag({content:'nav{flex-direction:column}'});
  assert.equal((await narrow.evaluate(measureLargeText)).pairedControlWrapCount,0);
+ // Signs can break away from currency at normal CSS wrapping settings.
+ // Include a unit that only wraps when the root font size doubles.
+ await narrow.setContent(`<!doctype html><style>
+   div{font:16px monospace;width:5ch}
+   .unit{width:3ch}.grow{width:42px;font-size:1rem}
+   </style><section aria-hidden="true"><div>+£875k</div><div> −£125k </div></section>
+   <div class="unit">12 kg</div><div class="grow">8 %</div>`);
+ assert.deepEqual(await narrow.evaluate(measureLargeText),{
+   splitNumberCount:3,pairedControlWrapCount:0,enlargedOverflowPx:0,enlargedClippedCount:0,enlargedSplitCount:1
+ });
+ await narrow.addStyleTag({content:'div{white-space:nowrap}'});
+ const unbroken=await narrow.evaluate(measureLargeText);
+ assert.equal(unbroken.splitNumberCount,0);
+ assert.equal(unbroken.enlargedSplitCount,0);
+ await narrow.setContent(`<!doctype html><style>div{font:16px monospace;width:3ch}</style>
+   <div>Up +£875k today</div><div>12 May</div><div>5 + 2</div>
+   <div>12<br>kg</div><div style="white-space:pre-line">12\nkg</div>
+   <div style="opacity:0">12 kg</div><div hidden>8 %</div><code>12 kg</code>`);
+ const normal=await narrow.evaluate(measureLargeText);
+ assert.equal(normal.splitNumberCount,0);
+ assert.equal(normal.enlargedSplitCount,0);
  await narrow.close();
  const fixture=async broken=>{await page.setContent('<input data-subtotal value="96"><input data-tip value="12"><input data-people value="3"><output data-total="107.52">107.52</output><span data-share="35.84">35.84</span><button>Reset</button>');await page.evaluate(broken=>{
   let state={subtotal:96,tip:12,people:3};const render=()=>{const n=(state.subtotal*(1+state.tip/100)).toFixed(2);document.querySelector('output').textContent=n;document.querySelector('output').dataset.total=n;document.querySelector('[data-share]').dataset.share=(Number(n)/state.people).toFixed(2);};

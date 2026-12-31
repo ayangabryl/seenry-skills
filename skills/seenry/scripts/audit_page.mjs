@@ -259,7 +259,15 @@ try {
     const unit = v => (typeof v === 'number' ? `${v}px` : v);
     for (const c of system.scaleChecks) {
       const joins = c.merges.slice(0, 8).map(m => `${unit(m.from)} → ${unit(m.into)} (${m.example}${m.count > 1 ? `, ${m.count} uses` : ''})`);
-      drift(`scale      ${c.values.length} ${c.kind}: ${c.values.map(v => (typeof v === 'number' ? v : unit(v))).join(', ')}.${joins.length ? ` Merge ${joins.join('; ')}.` : ` Keep ${c.limit} or fewer.`}`);
+      const values = c.values.map(v => typeof v === 'number' ? v : unit(v)).join(', ');
+      const type = c.kind.startsWith('text sizes');
+      if (type && !joins.length) {
+        look(`type       ${c.values.length} ${c.kind}. Check the roles against the project’s scale. Keep distinct reading and display sizes.`);
+      } else {
+        const tip = type ? `Compare within each role before merging ${joins.join(', ')}.` :
+          joins.length ? `Merge ${joins.join(', ')}.` : `Check whether the project needs more than ${c.limit}.`;
+        drift(`scale      ${c.values.length} ${c.kind}: ${values}. ${tip}`);
+      }
     }
     for (const u of system.unevenControls.slice(0, 6)) drift(`scale      "${u.a}" is ${u.aHeight}px tall beside "${u.b}" at ${u.bHeight}px. Give neighbours one height.`);
     for (const {family, steps} of system.weightChecks) {

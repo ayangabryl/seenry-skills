@@ -108,8 +108,8 @@ For a label containing one native radio and no other controls, keep the checked 
 ### List row
 
 - Height 32 (compact), 40–44 (default), 56–72 (with avatar and two lines). Padding-x 12–16.
-- Pair a leading icon (16–20) or avatar (24–40) with a title (14/500) and metadata (13/400). Keep trailing actions accessible by keyboard and touch.
-- Leading gap 12. Title and meta 2–4 apart. Separators inset to the text edge, not full width, or no separators with 2–4px row gaps and hover fills.
+- Add an icon or avatar when it helps identify the record. Align titles even where the image is missing. Keep actions reachable by keyboard and touch.
+- Keep metadata closer to the title than to the next row. Start separators at the text edge.
 - Numbers right-aligned with `font-variant-numeric: tabular-nums`.
 
 ### Navigation bar (web)
@@ -167,13 +167,17 @@ For an inventory, try a count field with step buttons beside the reserved and av
 ### Table
 
 - Container with a ring, radius lg, overflow hidden. Header row 32–36, 12–13/500 text-2, bg surface-2 or transparent with a bottom hairline.
-- Body rows 40–48, 13–14/400, hairline separators. Numbers right-aligned and tabular; dates in one format; status as a word (semantic color only for exceptions), not a colored full-cell fill.
+- Body rows 40–48, 13–14/400, hairline separators. Right-align tabular numbers. Use one date format. Reserve status color for exceptions.
 - Identify the record in the first column. Keep row actions reachable without hover. Try a sticky header on long tables.
 
 ### Badge, tag, status
 
-- Height 20–22, padding-x 6–8, 12/500, radius sm or full. Soft tint background (accent-soft or status at 12% alpha) with a readable foreground, not saturated fills with white text.
-- Status dot 6–8px with label. Never rely on color alone.
+- Show a category like “Wholesale” as a quiet, legible **[tag](https://primer.style/product/components/label/accessibility/)**. Use a button if it filters orders.
+- Keep a **[count](https://primer.style/product/components/counter-label/accessibility/)** and its noun (“12 returns”) together on one baseline. Use tabular figures for changing totals.
+- A **notification** marks new activity. Name the trigger “Returns, 3 unread” and clear the marker when read.
+- Write the **[status](https://primer.style/product/components/state-label/accessibility/)** in words. Add a warning icon beside “Payment failed” if it helps spot blocked orders without color. Hide the redundant icon from screen readers.
+
+Test the longest translation beside the price and action. If tight, drop optional icons, then let the full status wrap below the order number. Keep amounts aligned.
 
 ### Toast
 

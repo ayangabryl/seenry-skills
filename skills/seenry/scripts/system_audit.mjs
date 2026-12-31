@@ -19,11 +19,12 @@ export function collectSystemAudit(options = {}) {
     return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) !== 0;
   };
   const label = el => el.id ? `#${el.id}` : el.tagName.toLowerCase() + ([...el.classList].slice(0, 2).map(c => `.${c}`).join(''));
+  const visibleStyle = el => !el.checkVisibility || el.checkVisibility({opacityProperty:true,visibilityProperty:true});
   const hasText = el => {
     if (el.matches('details:not([open])') || el.closest('details:not([open]) > :not(summary:first-of-type)')) return false;
     const r = el.getBoundingClientRect();
     if (r.right <= 1 || r.left >= innerWidth - 1 || r.bottom <= 1 || (r.width <= 2 && r.height <= 2)) return false;
-    if (el.checkVisibility && !el.checkVisibility({opacityProperty:true,visibilityProperty:true})) return false;
+    if (!visibleStyle(el)) return false;
     if (el.matches('select')) return !!el.selectedOptions.length;
     if (el.matches('input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image]),textarea')) return !!(el.value || el.placeholder);
     return [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && /[\p{L}\p{N}]/u.test(n.textContent));
@@ -38,6 +39,18 @@ export function collectSystemAudit(options = {}) {
   const surfaces = count(), greys = count(), controls = [], inner = {sizes: count(), surfaces: count(), controls: []};
   const sizes = count(), weights = count(), families = count(), radii = count(), shadows = count(), colors = count(), spacing = count();
   const byFamily = new Map();
+  // Compare type within one role and declared family. A small difference between
+  // a byline and a navigation label can be intentional, even at the same weight.
+  const typeRoles = new Map([[sizes, new Map()], [inner.sizes, new Map()]]);
+  const statusText = '[role=status],.status,.badge';
+  function role(el) {
+    const section = el.closest(`h1,h2,h3,h4,h5,h6,[role=heading],figcaption,caption,nav,[role=navigation],th,td,dt,dd,code,pre,time,small,blockquote,label,button,input,select,textarea,[role=button],[role=tab],${statusText}`);
+    if (!section) return 'body';
+    if (section.matches('button,input,select,textarea,[role=button],[role=tab]')) return 'control';
+    if (section.matches('[role=heading]')) return 'H' + (section.getAttribute('aria-level') || 2);
+    if (section.matches(statusText)) return 'status';
+    return section.matches('[role=navigation]') ? 'NAV' : section.tagName;
+  }
   const offGrid = [];
   // Hairline gaps inside a small part (a chip, a meter, a segmented control) are optical, not layout.
   const onGrid = v => v <= (base <= 2 ? 5 : 2) || Math.abs(v / base - Math.round(v / base)) < 0.01;
@@ -48,8 +61,12 @@ export function collectSystemAudit(options = {}) {
   for (const el of els) {
     const s = getComputedStyle(el), where = label(el), into = mixed && within(el) ? inner : {sizes, surfaces, controls};
     if (hasText(el)) {
-      add(into.sizes, `${Math.round(px(s.fontSize) * 10) / 10}px`, where);
+      const size = `${Math.round(px(s.fontSize) * 10) / 10}px`;
+      add(into.sizes, size, where);
       const family = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+      const group = typeRoles.get(into.sizes), key = family + '/' + role(el);
+      if (!group.has(key)) group.set(key, count());
+      add(group.get(key), size, where);
       const weight = textWeight(s);
       add(weights, weight, where);
       add(families, family, where);
@@ -74,10 +91,13 @@ export function collectSystemAudit(options = {}) {
     }
     if (painted && el.matches('button,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color],[type=file]),a[class],[role="button"],summary') && box.height / zoomed >= 20 && box.height / zoomed <= 64 && box.bottom + scrollY > 0 && box.right > 0 && !el.querySelector('p,h1,h2,h3,h4,img,small,li')) into.controls.push({where, name: (el.getAttribute('aria-label') || el.placeholder || el.textContent || '').trim().slice(0, 24), h: Math.round(box.height / zoomed * 2) / 2, box});
     if (s.boxShadow && s.boxShadow !== 'none') add(shadows, s.boxShadow, where);
+    // A single-line flex row cannot use its row gap, nor a column its column gap.
+    const flex = s.display.includes('flex'), grid = s.display.includes('grid');
+    const both = grid || (flex && s.flexWrap !== 'nowrap');
     const spaces = {
       'padding-top': s.paddingTop, 'padding-right': s.paddingRight, 'padding-bottom': s.paddingBottom, 'padding-left': s.paddingLeft,
-      'row-gap': s.display.includes('flex') || s.display.includes('grid') ? s.rowGap : 'normal',
-      'column-gap': s.display.includes('flex') || s.display.includes('grid') ? s.columnGap : 'normal',
+      'row-gap': both || (flex && s.flexDirection.startsWith('column')) ? s.rowGap : 'normal',
+      'column-gap': both || (flex && s.flexDirection.startsWith('row')) ? s.columnGap : 'normal',
       'margin-top': s.marginTop, 'margin-bottom': s.marginBottom,
     };
     for (const [prop, raw] of Object.entries(spaces)) {
@@ -154,7 +174,10 @@ export function collectSystemAudit(options = {}) {
     }
     for (const svg of host.querySelectorAll('svg')) {
       if (!visible(svg) || (svg.closest('[aria-hidden="true"]') && svg.closest('[aria-hidden="true"]') !== svg && !svg.closest('button,a,[role]'))) continue;
-      const shapes = [...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')].map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
+      // Measure each <use> at its rendered position. Its source geometry may be in a sprite.
+      const shapes = [...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,use')]
+        .filter(e => !e.closest('defs,symbol,clipPath,mask,pattern,marker') && visibleStyle(e))
+        .map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
       if (!shapes.length) continue;
       items.push({kind: 'glyph', group: ground(svg), label: name(svg.closest('button,a,[role]') || svg), left: Math.min(...shapes.map(r => r.left)), right: Math.max(...shapes.map(r => r.right)), top: Math.min(...shapes.map(r => r.top)), bottom: Math.max(...shapes.map(r => r.bottom))});
     }
@@ -296,8 +319,13 @@ export function collectSystemAudit(options = {}) {
   };
   const scaleChecks = [];
   for (const [set, where] of [[{sizes, surfaces, controls}, ''], ...(mixed ? [[inner, ' in the product']] : [])]) {
-    const type = drift(set.sizes, (a, b) => { const lo = Math.min(a, b), d = Math.abs(a - b); return lo < 16 ? d < 0.95 : lo < 24 ? d < 1.95 : Math.max(a, b) / lo < 1.12; });
-    if (type.merges.length || type.values.length > 8) scaleChecks.push({kind: 'text sizes' + where, limit: 8, ...type});
+    const closeSize = (a, b) => {
+      const lo = Math.min(a, b), d = Math.abs(a - b);
+      return lo < 16 ? d < 0.95 : lo < 24 ? d < 1.95 : Math.max(a, b) / lo < 1.12;
+    };
+    const merges = [...typeRoles.get(set.sizes).values()].flatMap(group => drift(group, closeSize).merges);
+    const values = [...set.sizes.keys()].map(parseFloat).sort((a, b) => a - b);
+    if (merges.length || values.length > 8) scaleChecks.push({kind: 'text sizes' + where, limit: 8, values, merges});
     const corners = drift(set.surfaces, (a, b) => Math.abs(a - b) < 1.95);
     if (corners.merges.length || corners.values.length > 5) scaleChecks.push({kind: 'corner radii' + where, limit: 5, ...corners});
     const heights = count(); for (const c of set.controls) add(heights, c.h, c.where);

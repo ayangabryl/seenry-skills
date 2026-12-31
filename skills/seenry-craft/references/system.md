@@ -22,6 +22,8 @@ The following examples use [the starter tokens](../../seenry/assets/tokens.css).
 - Icons are 16, 20 or 24. Avatars 20, 24, 32, 40, 48, 64. Controls 28, 32, 36, 40, 44, 48 tall.
 - Size hairlines and focus indicators for visibility independently of spacing.
 
+Define type by role. Pair the loaded face with its size, line height, weight and tracking in one reusable style. Compare the same role on a control, in a list and in detail. Plain text and an interactive label can share a size while needing different line heights. [Geist typography](https://vercel.com/geist/typography) shows how heading, button, label and copy styles differ.
+
 ## Spacing scale
 
 ```
@@ -39,8 +41,8 @@ The following examples use [the starter tokens](../../seenry/assets/tokens.css).
 
 Rules:
 
-- **Proximity law.** Space between groups is at least 2x the space within a group. If a title-to-body gap is 8, the body-to-next-block gap is 16 or more.
-- **One step per level of nesting.** Page gutter 32 → card inset 24 → row gap 16 → label gap 8. Each level down uses a smaller step.
+- **Group related items.** Try an 8px gap within a group and 16px between groups. Check the visible space between the lines of ink. Line height can supply part of the gap.
+- **Preserve shared edges.** For a new layout, try a 32px page gutter, 24px panel inset and 8px label gap. Let a nested heading share its column’s text edge when added indentation would break alignment.
 - Check the grouping before introducing a new spacing value.
 
 ## Radius
@@ -105,7 +107,7 @@ Every region (header, each section, footer) aligns to the same content box. The 
 | --- | --- | --- | --- | --- |
 | Comfortable | 16px | 48–56px | 40–48px | marketing, onboarding, consumer |
 | Default | 14px | 36–44px | 32–36px | product UI, settings |
-| Compact | 13px | 28–32px | 28px | tables, lists, pro tools, sidebars |
+| Compact | 13–14px | 28–32px | 28px | tables, lists, pro tools, sidebars |
 
 Pick one mode per surface. Marketing and product pages can differ, but a product page never mixes modes within one panel.
 
@@ -129,3 +131,8 @@ For a new site without an established system, adapt [assets/tokens.css](../../se
 ## DESIGN.md
 
 Record the system in the project's `DESIGN.md` using [the template](../../seenry/assets/DESIGN.template.md): tokens, the page shell, one spec card per component, references studied, and rejected directions. Later agents read this file before touching the UI. It is the mechanism that keeps page 12 consistent with page 1.
+
+
+### Compact rows
+
+Before shrinking text, shorten repeated labels and tune the vertical padding. Compare a 14px value in a 32px row against the current compact style, with a long identifier, a unit and an exception present. [Carbon’s data table](https://carbondesignsystem.com/components/data-table/style/) pairs a 16px expansion icon with a larger target. Reserve the target width when the icon turns. Keep the first text edge aligned with the column header and check that touch users can open the same action without hovering.

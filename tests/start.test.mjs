@@ -273,6 +273,26 @@ test('first build explains the choice, transition and outcome for the requested 
   assert.ok(start('--no-steps','video sales letter').interaction);
 });
 
+test('a read-only report preserves data disclosures and limits failure checks to real requests', () => {
+  const brief = 'Read-only finance dashboard comparing revenue against budget for a closed quarter. Offline demo with a visible illustrative data disclosure.';
+  const args = ['--no-taste', brief];
+  const plan = JSON.parse(run(['--json', ...args]).stdout);
+  assert.equal(plan.decision.kind, 'comparison');
+  assert.match(plan.check, /[Rr]econcile.*source/);
+  assert.match(plan.steps[0], /source.*disclosures visible.*[Ll]abel illustrative data/);
+  const text = run(args).stdout;
+  assert.ok(text.includes(plan.steps[0]) && text.includes(plan.interaction.verify));
+  assert.doesNotMatch(bans().join(' '), /illustrative|demo data|sample data/i);
+
+  const live = JSON.parse(run(['--json', '--no-taste', 'Operations dashboard with server-side filters']).stdout);
+  for (const {interaction} of [plan, live]) {
+    assert.match(interaction.verify, /zero, missing data and no matches/);
+    assert.match(interaction.verify, /local filters.*source rows/);
+    assert.match(interaction.verify, /Only if filters send requests.*loading.*stale replies.*recovery.*failure/);
+    assert.doesNotMatch(interaction.motion, /replies|responses/);
+  }
+});
+
 test('first drafts distinguish resource allocation, a short confirmation and product scale', () => {
   const plan = brief => JSON.parse(run(['--json','--no-taste',brief]).stdout);
   for (const topic of ['equipment scheduling','port vessel scheduling','crew conflicts','room assignments']) {

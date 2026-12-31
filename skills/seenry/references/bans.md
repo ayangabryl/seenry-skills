@@ -66,7 +66,7 @@ Building an app, a tool or a dashboard: read down to [Public pages](#public-page
 
 ### Content
 
-- Lorem ipsum, production notes (*placeholder, illustrative, demo data*), dead controls, or an invented cast shown as bare initials.
+- Lorem ipsum, unfinished instructions like “replace this copy”, dead controls, or an invented cast shown as bare initials. Keep truthful source, demo data and storage disclosures visible.
 - **`LLM_PERSONA_CLICHE`**: recycled names (`Maya Chen`, `David Okafor`, `Kitepay`, `Vektor`, `Sarah Jenkins`, `Alex Rivera`, `Acme Corp`). Use names that belong to the place and the trade.
 - **DACH / LLM monoculture**: one region staffs everything (`Hendrik Vermeer`, `Lukas Brenner`, `Martin Lindqvist`, `Soren Lindholm`).
 - **`BRAND_IDENTITY_THIN`**: a plain-text logo without a mark, or icons with mismatched strokes. Use one drawn mark and one icon set.

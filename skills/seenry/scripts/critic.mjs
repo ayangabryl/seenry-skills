@@ -281,11 +281,11 @@ The reference images are real studio and category leaders. ${beyond ? 'They are 
 
 The brief:
 ${brief}
-${/\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i.test(brief) ? 'The brief says the company is fictional, so specific believable customers/figures are intentional; never ask for "sample"/"placeholder" labels on the page.\n' : ''}
+${/\bfictional\b|made[- ]up (company|brand|product)|\bnot a real (company|brand|product)\b/i.test(brief) ? 'The company is fictional. Keep requested data disclosures and distinguish simulations from live actions. Do not invent endorsements or imply verified customer results.\n' : ''}
 Score 1–10 on ALL 12 STUDIO AXES plus execution, impact, human_authorship (and legacy alias looks_ai with identical 10=human polarity), and the supporting dimensions:
 1. concept_originality (Concept Originality): Does a singular, unmistakable creative concept own this page from hero to footer, or could you swap the logo for any other startup? Clean generic template <= 5.
-2. typographic_craft (Typographic Craft): Intentional foundry/OFL voice (never raw untuned Inter/system-ui alone, nor italicized-word serif clichés), calibrated 400–700 weight scale, tight negative display tracking, readable body measure (<=72ch), crisp 12–14px sans UI labels.
-3. grid_negative_space (Grid & Negative Space): Varied architectural section cadences, archetype-calibrated breathing room, balanced gallery margins framing rich artifacts.
+2. typographic_craft (Typographic Craft): At reading size compare the same role across the first and changed views. Check face, weight, tracking, line height and wrap with real names and figures. Preserve a working house style. Identify the specific pair of roles that competes or drifts and why.
+3. grid_negative_space (Grid & Negative Space): Follow the edges used to compare information. Does spacing bind labels to the right values? Check the densest row beside its peers and the same material in detail. Flag decorative badges, repeated icons or dividers only when they obscure that relationship.
 4. color_surface_restraint (Color/Surface Calibration): Domain-authentic palette with intentional brand hue + semantic status/chart tokens (penalize 2026 warm-paper/charcoal/serif/mono clone AND Tier-1 purple/Tailwind-blue slop); allow tasteful layered elevation on product stages/popovers while blocking muddy shadow spam and glassmorphism.
 5. media_integration (Media Integration): Cohesive art-directed photography, video, or honest flat/layered product/data evidence at real scale — never generic stock portraits with heavy dark scrims, tilted 3D screenshots, or icon-in-circle grids.
 6. domain_mechanics_conversion (Domain Mechanics & Conversion): Nails its commercial job with working multi-state controls and credible proof.
@@ -293,7 +293,7 @@ Score 1–10 on ALL 12 STUDIO AXES plus execution, impact, human_authorship (and
 8. zero_slop (Zero-Slop): 10 = zero Tier-1 or Tier-2 AI-slop tells (purple gradients, icon-circle cards, buzzwords, fake countdowns, cream+terracotta, 2026 warm-beige/charcoal/serif/mono clone, full-bleed bottom-left hero clone).
 9. visual_richness_depth (Visual Richness & Depth): Does this look like a real shipped product with layered UI, charts, icons, brand assets, and authentic media — or a sparse wireframe prototype? (<= 5 triggers Hard Prototype Cap <= 6/10.)
 10. identity_originality (Identity Originality): Preserve supplied identity. Could the name, lettering, palette and composition survive a swap with a competitor unchanged? Compare a new symbol with the name alone at actual size. Can you still locate selection without hue? (<= 5 triggers Hard Prototype Cap <= 6/10.)
-11. section_rhythm_variety (Section Rhythm Variety): Do sections change visual grammar, column ratios, polarity, and pacing down the scroll, or repeat the same 40/60 split skeleton?
+11. section_rhythm_variety (Section Rhythm Variety): Do shifts in scale and pace support the reading sequence? In an operational product, reward repeated rows and stable controls when repetition serves comparison. In a story, check whether the next section develops the opening.
 12. production_believability (Production Believability): Side-by-side with Linear / Stripe / ElevenLabs / Ramp / Metalab / Apple, would a senior design director believe a real product team shipped this? (<= 5 triggers Hard Prototype Cap <= 6/10.)
 
 Supporting required scores (1–10) & v7.0 Human Taste / Squint & Swap verdicts:

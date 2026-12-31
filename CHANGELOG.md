@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.14.0
+
+- Compare type and spacing within matching roles. Check compact labels, icon alignment and the units that belong with each figure.
+- Verify the destination during a multi-step interaction. A return to the original list alone cannot show that the correct detail opened.
+- Give passenger trips, subscription offers and launches their own checks. Keep a missed connection, failed payment or change of plan tied to the original choice.
+- Distinguish reusable controls from the requested result. A filter built on an existing popover must still filter the right records and recover from late replies.
+
 ## 10.13.0
 
 - Plan a whole dashboard around the decision it supports. Trace a variance, compare cohorts or inspect service health. Keep support tickets and purchase orders connected to the people and records they affect.

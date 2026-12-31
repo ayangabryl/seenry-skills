@@ -4,7 +4,7 @@ description: "Design, implement and verify a web UI component in its real parent
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.13.0"
+  version: "10.14.0"
 ---
 
 # Seenry Components

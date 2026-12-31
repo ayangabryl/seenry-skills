@@ -10,7 +10,7 @@ List what the best products put on this kind of screen: the data each item shows
 | --- | --- | --- |
 | Landing | What it is in one line, the product or subject shown at real size, one action, proof from real customers or real numbers, the answer to the first objection, price or how to start | Whatever answers the visitor's next question. Remove any section that answers none |
 | Pricing | Plans with the price as the largest type, what each includes, the billing switch, the recommended plan marked once, questions about billing | Plans, comparison, questions, action |
-| Dashboard or tool | Zero to three summary figures, then the work (table or list) inside the first screen, search, filter, sort, the create action | Summary strip, then the work. No hero and no marketing type sizes |
+| Dashboard or tool | Zero to three summary figures, then the work (table or list) inside the first screen. Include search, filter, sort and creation where the task calls for them | Summary strip, then the work. No hero and no marketing type sizes |
 | Table or list | Columns people scan by, status including the edge ones (pending, failed, overdue), row actions, bulk actions, pagination or count | Identifying column first, actions last |
 | Detail (record, product) | Name, the key fact or price, the primary action, secondary facts, history or related items | Media or identity leading, summary beside it, details below |
 | Settings | Sections, each with a title and a line of help, rows of label and control, a separate destructive zone | Most used first, destructive last. Save per group or autosave |
@@ -56,7 +56,7 @@ The logo, the section content and the footer start on the same edge. A backgroun
 
 ## States to build and to look at
 
-Every component: default, hover, focus by keyboard, pressed, disabled, loading in its final footprint, empty, error with a way to recover, selected or current.
+Check each state the component can enter. Try default, hover, keyboard focus, pressed, disabled, empty, selected or current. When the component waits for data, reserve its final footprint and check recovery from errors.
 
 Every screen: no items, one item, many items, text twice as long, a five-digit number, a missing image, 320px wide.
 

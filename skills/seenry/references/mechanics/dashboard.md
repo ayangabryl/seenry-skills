@@ -6,7 +6,7 @@ Give the most room to what someone needs to compare. A report might turn on two 
 
 Name the person, the decision and the record that could change their mind. Choose [the moment](../moments.md) and [test the outcome](../ux-science.md#test-the-decision-before-styling) against that record.
 
-**Analytical report.** What changed, compared with what, and where? Keep the range, baseline, unit, source and last update near the answer. Let the reader trace a finding to its contributors. In a read-only report, finding and verifying the answer completes the job. Leave out invented edits and header actions.
+**Analytical report.** What changed, compared with what, and where? Keep the range, baseline, unit and source near the answer. Give the last update only when known. Keep requested disclosures visible. In a demo, label illustrative figures beside the comparison and in any standalone detail. In a read-only report, tracing a finding to its contributors and verifying it completes the job. Leave out invented edits and header actions.
 
 **Operational workspace.** Which item needs attention first, and why? Put the queue in a useful order. Show the selected item, the evidence for acting and the permitted action together. After a change, show its effect on the record and queue, and make the next item easy to reach.
 
@@ -29,6 +29,17 @@ Open up to three relevant screens at full size. Compare the first view and the v
 | **Response** | The selected route stays marked while its deliveries appear | A button changes colour and nothing else happens |
 
 Reuse the project's controls or [the base](../base.md). Spend the effort on the subject and the moment.
+
+### Check one row in company
+
+Render three adjacent records with a short title, a two-line title and an empty owner. Change a filter count from 9 to 10. Inspect at reading size, then enlarge text.
+
+- Trace the right edge of the times or amounts. Preserve that edge while the title wraps. Keep signs, figures and units together. On a phone, move secondary facts to the next line or into detail before squeezing the title.
+- Hide the rules between rows. The title should stay closer to its supporting line than to the next title. Restore a divider where the eye crosses into a neighbouring record.
+- Read each state aloud. A total, an unread indicator and a deadline answer different questions. Give each one a stable position. Remove an enclosure, dot or glyph that only repeats some other mark. Compare the remaining icon strokes against the adjacent letters at 100%.
+- Open the exception. Put the current value and proposed correction within the same glance, including above the keyboard. Check which evidence would change the operator’s reply.
+
+Compare the two lines and trailing times in [Linear’s inbox](https://linear.app/docs/inbox) with the aligned header and cell tracks in [Carbon’s table](https://carbondesignsystem.com/components/data-table/style/). Choose the structure that helps someone find the exception in this data.
 
 ## 3. Choose the layout by the work
 
@@ -80,7 +91,7 @@ First answer the question in words. Use a value, a ranked list or a table for lo
 
 - View title 18–28px. Enlarge a figure only when it answers the main question. Never a marketing headline inside a tool (`DASHBOARD_MARKETING_SLOP`).
 - Rows 40–52px for a mouse, 44px targets for touch. Interface text 13px or more, 12px only for small metadata.
-- Filters answer at once. Keep the layout steady while loading. Ignore older replies and update related summaries and rows together. Skip entrance animations on each filter. Distinguish zero, missing data and a failed request. Preserve the query and offer a way to recover.
+- Update related summaries and rows together. Distinguish a measured zero, a missing value and a filter with no matches. Show local results immediately. For network requests, keep the layout steady during loading, ignore stale replies and preserve the query on failure so the person can retry.
 - Check the [habits to avoid](../bans.md): the same icon tile on every figure (`TIER3_ICON_BOX_BENTO`), boxes in boxes (`CARD_SOUP_NESTING`), a solid approve button on every row (`REPEATED_ROW_ACTION_SLAB`), library-default charts (`CHUNKY_BI_CHART`).
 
 ## 6. Keep the task intact on a phone
@@ -94,7 +105,7 @@ At 390px and 320px, tuck the rail away and keep the view and active filters visi
 
 Adapt the parcel example to the views the product supports. Use [local fixtures](../outcome-checks.md). Repeat by keyboard on desktop and by touch on a phone.
 
-1. Change the range twice before the first reply arrives. Check that the final range, comparison, plot and records agree. Try a range with no results and recover.
+1. Reconcile the comparison, plot and records for the displayed range. For a fixed period, trace one subtotal to its rows. If filters exist, try a selection with no matches and clear it. Only for remote queries, change the range again before the first reply arrives and verify the latest selection wins.
 2. Select last week and drill into North Quay. Count eight matching late deliveries. Sort by delay, scroll, open a parcel and check its identifier and times. Use Back. Check the range, route, sort, selected row, scroll position and focus on the opener.
 3. In the operational view, assign a case under “Unassigned”. Verify the remaining count and focus on the next case. Try the last match, a failed save and Undo where offered. Reopen the record to check the saved owner.
 

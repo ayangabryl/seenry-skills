@@ -846,6 +846,39 @@ test('a real history entry must restore its trigger as well as the selected valu
   assert.equal(outcomeStatus({status:'passed',cases:[{actions:[{action:{type:'back'}}],before:[focus(false)],after:[focus(true)]}]}),'unchecked');
 });
 
+test('check the actual destination before accepting a read-only round trip', {skip}, async () => {
+  const heading = expected => ({selector:'h1', property:'text', expected});
+  const end = {action:{type:'back'},executed:true};
+  const open = {action:{type:'click',selector:'#open'},executed:true,
+    observed:[{...heading('Coast'),actual:'Coast',passed:true}]};
+  const start = [{...heading('Regions'),actual:'Regions',passed:true}];
+  const trip = (actions,returnedToStart) => outcomeStatus({status:'passed',
+    cases:[{status:'passed',before:start,actions,after:start,returnedToStart}]});
+  assert.equal(trip([open,end],true),'pass');
+  assert.equal(trip([open,end],false),'unchecked');
+  assert.equal(trip([open,end,{action:{type:'click',selector:'#reset'},executed:true}],true),'unchecked');
+  const markup = `<!doctype html><button id="open">View</button><h1>Regions</h1>
+    <script>
+      const trigger=document.querySelector('#open'), title=document.querySelector('h1');
+      trigger.onclick=()=>{
+        history.pushState({},'', '#coast');
+        title.textContent=location.pathname==='/wrong'?'Central':'Coast';
+      };
+      window.onpopstate=()=>{ title.textContent='Regions'; trigger.focus() };
+    </script>`;
+  const probe = expect => ({controls:['row'], cases:[{control:'row',id:'detail and return',
+    before:[heading('Regions')], actions:[{type:'click',selector:'#open',expect},{type:'back'}],
+    after:[heading('Regions'),{selector:'#open',property:'focused',expected:true}]}]});
+  await withServer({'/right':markup,'/wrong':markup},async base=>{
+    const run = async (path, expect) => (await measureUrl({url:base+path,widths:[960],playwright,
+      screenshots:false,outcomes:{task:probe(expect)}}))[0].task;
+    assert.equal(await run('/right',[heading('Coast')]),'pass');
+    assert.equal(await run('/wrong',[heading('Coast')]),'fail');
+    assert.equal(await run('/wrong',undefined),'unchecked');
+    await assert.rejects(run('/right',[]),/assertions/);
+  });
+});
+
 test('sample contrast under lettering on static imagery and leave unsupported crops unchecked', {skip}, async () => {
   const markup=`<!doctype html><style>
   body{margin:0;background:#fff} main{background-image:linear-gradient(#000,#fff);color:white}

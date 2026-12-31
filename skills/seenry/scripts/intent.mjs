@@ -47,9 +47,25 @@ const project = String.raw`(?:the )?(?:${studio}(?: (?:(?:work (?:for|on)|for|×
 const referenceBefore = new RegExp(String.raw`\b(?:inspired by|in the (?:style|spirit) of|(?:look|feel|quality|level) (?:of|like)|(?:visual )?reference[: ]+|like)\s*${project}\b`, 'g');
 const referenceAfter = new RegExp(String.raw`\b${project} (?:as (?:a |the )?(?:visual |design )?reference|(?:as|for) (?:visual |design )?inspiration)\b`, 'g');
 
-export function requestedText(brief) {
- const text = withoutHosting(String(brief || '').slice(0,4096)).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+// Keep requested sources available even when they introduce the task.
+export function briefText(brief) {
+ return withoutHosting(String(brief || '').slice(0,4096)).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
+}
+
+// In “use our Popover to build a filter menu”, the new task starts at
+// “build”. Require an explicit instruction so “use a button to submit”
+// still names the button. A platform can still constrain the result.
+function afterReuse(text) {
+ const start = text.trimStart().replace(/^(?:(?:never|do not|don['’]?t) [^,.;!?]{1,75})?[,.;:]\s*/, '');
+ const lead = /^(?:(?:can|could|would) you )?(?:please )?(?:re)?us(?:e|ing)\s+[^.;!?]{1,160}?(?:\s+to\s+|,\s*)(?=(?:please )?(?:build|create|make|design|implement|add|fix|repair|update|change|adjust|improve|replace|restyle)\b)/.exec(start);
+ if (!lead) return text;
+ const platform = lead[0].match(handheld);
+ return start.slice(lead[0].length) + (platform ? ' using ' + platform[0] : '');
+}
+
+export function requestedText(brief) {
+ const text = afterReuse(briefText(brief));
  // A visual modifier describes the treatment. Preserve the original brief
  // for art direction, and keep editorial publications and studios intact.
  const subject = text.replace(referenceBefore,' ').replace(referenceAfter,' ')
@@ -66,6 +82,17 @@ export function requestedText(brief) {
 export function preferenceScreen(text) {
  const primary = String(text || '').split(/\b(?:with|including|featuring|plus)\b/i, 1)[0];
  return /\b(?:settings|preferences)\b/i.test(primary);
+}
+
+// A passenger searches for a departure and opens a ticket. A support agent
+// can search a queue of tickets about those same departures.
+export const supportQueue = /\b(?:help ?desk|service desk|support (?:teams?|agents?|dashboard|desk|inbox|queue|tickets?)|ticket (?:queues?|inbox)|triage|sla|(?:re)?assign\w* (?:the )?tickets?)\b/;
+export function passengerJourney(text) {
+ const t = text.replace(/[-_]+/g, ' ');
+ return /\b(?:rail|railway|railroad|trains?|ferr(?:y|ies)|bus(?:es)?|transit|trams?)\b/.test(t)
+   && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times|(?:find|catch|choose|search for) (?:the |a |an |next |my |our |earlier |later )*(?:trains?|ferr(?:y|ies)|bus(?:es)?|trams?))\b/.test(t)
+   && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)
+   && !supportQueue.test(t);
 }
 
 // A sample record or the document a rule sends can name another type of page.
@@ -146,8 +173,11 @@ export function intent(brief,suggested){
  const site = /\b(landing page|website|homepage|marketing site|service page)\b/.test(text);
  // A public staff biography is distinct from a signed-in staff workspace.
  const copy = site ? text.replace(/\bstaff (?=(?:bios?|biographies|portraits?|profiles?|stories|headshots?)\b)/g, 'team ') : text;
- const hits=rules.filter(([,id,re])=>re.test(site && id==='instructions'
-   ?copy.replace(/\b(?:installers?|installation)\b/g,' '):copy));
+ const hits=rules.filter(([,id,re])=>{
+  if (site && id==='instructions') return re.test(copy.replace(/\b(?:installers?|installation)\b/g,' '));
+  if (id==='operation' && passengerJourney(copy)) return re.test(copy.replace(/\b(?:tickets?|status)\b/g,' '));
+  return re.test(copy);
+ });
  const kinds=new Set(hits.map(([k])=>k));
  const known=rules.some(([k])=>k===suggested);
  let journey=known?suggested:null;

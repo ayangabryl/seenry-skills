@@ -1,7 +1,7 @@
 // Choose the decision the screen has to support. Keep these independent of any
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
-import {requestedText, preferenceScreen, workflowEditor} from './intent.mjs';
+import {requestedText, passengerJourney, supportQueue, preferenceScreen, workflowEditor} from './intent.mjs';
 
 import {isReading, isReport, operatingKind, readingKind, reportKind, screenJourneys} from './screen-journeys.mjs';
 
@@ -137,9 +137,9 @@ const decisions = {
     'Finish one, undo it, skip one and log yesterday. Check the day, the week and the streak together, also past midnight and after a change of time zone.'
   ],
   journey: [
-    'Show what comes next and how long it takes from here. Keep the place, the time and what could go wrong together. Let the map or the line carry the order of things.',
-    'Keep the next departure readable at arm’s length. Use the line or illustration to identify stops. Keep times, changes and platform available as text.',
-    'Choose a later departure. Check the destination, date, connections and arrival after going back. Try a long place name and no service.'
+    'Map the route and its connections. Pair scheduled and revised times so riders recognise a delayed service.',
+    'Make the next departure readable at arm’s length. List stops, times, changes and platform as text.',
+    'Open a ticket or service detail. Delay it past another departure. Go Back and check the same service ID, route and date, revised arrival and connections.'
   ],
   conversation: [
     'Give the thread most of the room and keep the list narrow. Show who wrote, when, and what still needs an answer. Let a reply carry its result, such as a table, a file or a change that can be undone.',
@@ -218,7 +218,8 @@ const everyday = t => {
   if (/\b(split\w*(?: \w+){0,3} (?:bills?|checks?|cheques?|expenses?|costs?)|(?:bill|expense|cost)[- ]splitt\w*|shared (?:bills?|expenses?|costs?)|group expenses?)\b/.test(t)) return 'split';
   if (/\b(expenses?|budget\w*|spending|(?:personal )?finances?|savings?|net worth|banking|cash ?flow|transactions?|wallets?)\b/.test(t)) return 'money';
   if (/\b(habits?|workouts?|training (?:log|plan|diary)|fitness|running (?:app|log|tracker)|sleep (?:app|tracker|log)|meditation|streaks?)\b/.test(t)) return 'habit';
-  if (/\b(transit|(?:bus|train|tram|ferry) (?:times?|app|tracker)|(?:journey|trip|route) planner|itinerar(?:y|ies)|ride[- ]?(?:shar\w*|hailing)|taxi app|flight tracker|track\w* (?:a |my |your |the )?(?:parcels?|packages?|flights?|buses|trains?))\b/.test(t)) return 'journey';
+  if (passengerJourney(t)) return 'journey';
+  if (!supportQueue.test(t) && /\b(transit|(?:bus|train|tram|ferry) (?:times?|app|tracker)|(?:journey|trip|route) planner|itinerar(?:y|ies)|ride[- ]?(?:shar\w*|hailing)|taxi app|flight tracker|track\w* (?:a |my |your |the )?(?:parcels?|packages?|flights?|buses|trains?))\b/.test(t)) return 'journey';
   if (/\b(music|podcasts?|audio ?books?|songs?|playlists?|(?:video|media) player|photo (?:library|gallery|app)|radio)\b/.test(t)) return 'media';
   if (/\b(?:jobs?|work orders?|records?|files?|entries|cases?|tickets?|proofs?)\b/.test(t)
       && /\b(?:edit|revise|update|amend|correct|change)\b/.test(t)
@@ -246,19 +247,25 @@ function subject(t, surface) {
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
     return everyday(t);
   }
-  if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
+  if (surface === 'mobile-app') {
+    if (!preferenceScreen(t) && /\b(?:paywall|subscription plans?|subscription (?:offer|purchase|upgrade)|upgrade (?:screen|flow|page|plans?|to (?:pro|premium)))\b/.test(t)
+        && !/\b(?:(?:edit|change|rewrite|update) (?:only )?(?:the )?(?:trial )?disclaimer|paywall (?:copy|headline|button|conversion|analytics)|subscription (?:settings|cancellation))\b/.test(t)) return 'upgrade';
+    return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
+  }
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (surface === 'studio' && /\beditorial design (?:studio|agency)\b/.test(t) && /\b(?:portfolio|selected work|case studies)\b/.test(t)) return 'work';
   if (surface !== 'ecommerce') {
+    // A client's audience can be a profession. Launching lighting for architects
+    // is different from presenting the architect's own projects.
+    if (/\b(?:brand launch|editorial product launch)\b/.test(t)
+        && !/\b(?:shop|store|storefront|cart|bag|checkout|buy|sell(?:ing)?|order online|portfolio|case stud(?:y|ies))\b/.test(t)) return 'launch';
     const reading = readingKind(t);
     if (reading) return reading;
     if (/\b(?:accounting|accountancy|legal|advisory|tax|consulting|consultancy|law) (?:services|practice|firm|studio|office)\b/.test(t)
         && !/\b(?:software|saas|platform|app|tool|portfolio)\b/.test(t)) return 'services';
   }
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
-  if (surface !== 'ecommerce' && /\b(?:rail|railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
-      && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times|(?:find|catch|choose|search for) (?:the |a |an |next |my |our |earlier |later )*(?:trains?|ferr(?:y|ies)|bus(?:es)?|trams?))\b/.test(t)
-      && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
+  if (surface !== 'ecommerce' && passengerJourney(t)) return 'journey';
   // The studio builds tools for clients. Its project index is the offer.
   if (surface === 'studio' && /\b(?:developer tools?|software|digital|design|development) studio\b/.test(t) && /\b(?:projects?|portfolio|selected work|case studies)\b/.test(t)) return 'work';
   const task = productTask(t);
@@ -368,7 +375,7 @@ const moments = {
   money: ['Change spreads from the touch', 'Moving an entry to another category shrinks one part and grows the other, then what is left follows.', 'Offer to do the same for this shop from now on.', 'travel, count, chart'],
   split: ['Change spreads from the touch', 'Tapping a dish puts the person on it. It splits into equal shares, every total follows and what is left to claim shrinks toward nothing.', 'When nothing is left, the same spot offers to send everyone their share.', 'travel, radiate, count, unfold'],
   habit: ['The object travels', 'Finishing today’s item drops it into its place in the week. The week fills by that much and the next item moves up under the thumb.', 'Offer Undo and the next one in the same spot.', 'hold, travel, reflow, count'],
-  journey: ['The number follows the hand', 'Choosing a departure reveals its stops along the line. Times, connections and arrival update together.', 'Keep the next departure available for comparison.', 'swap, count, radiate'],
+  journey: ['One identity everywhere', 'Choosing a departure reveals its stops. A delay updates the arrival and connections while the same service stays selected.', 'Back restores the search and returns focus to that service even if its row moved.', 'swap, reflow'],
   conversation: ['The button opens into its next step', 'A suggested step in the reply opens in place, can be changed there and leaves its result in the thread.', 'Offer the next likely step beside that result.', 'unfold, swap, toast'],
   media: ['The page is the stage', 'Choosing another item carries its cover into the player, and the page takes its colour from it.', 'Offer to keep it or queue it where the cover landed.', 'morph, travel, swap'],
   'mobile-app': ['The object travels', 'The thing the person opened the app for is done with one thumb. It leaves its place, lands in what they have so far and the next one moves up.', 'Offer Undo and the likely next step in the tray at the bottom.', 'hold, travel, reflow, count'],
@@ -423,6 +430,7 @@ export function firstPass(brief, surface = 'landing', journey) {
   let kind = subject(task, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
+      && !(surface === 'mobile-app' && journey === 'app' && ['upgrade','journey'].includes(kind))
       && !(journey === 'portfolio' && isReading(kind))
       && !(surface === 'docs' && journey === 'docs')
       && !(kind === 'work' && journey === 'portfolio')
@@ -439,12 +447,20 @@ export function firstPass(brief, surface = 'landing', journey) {
 
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
+const filterChecks = 'Distinguish zero, missing data and no matches. Check local filters against the source rows. Only if filters send requests, change one during loading, ignore stale replies and test recovery after failure.';
 const paths = {
+  upgrade: {
+    layout: 'Place the change in access beside its cost and start date. Keep a clear option to decline.',
+    choice: 'What will I pay now and after the trial, and what happens if I leave?',
+    motion: 'Keep the selected option and button still as terms load. Announce pending and failed states without moving focus off the payment step.',
+    verify: 'Test a declined payment and a delayed confirmation in a fixture. Block duplicate submissions and restore access only from a verified entitlement.',
+    measure: 'Check whether someone can explain the renewal charge and return to their original work.'
+  },
   journey: {
     layout: 'Align departures and arrivals for comparison. Put changes beside the relevant leg. Keep times and stop names readable without opening the map.',
     choice: 'Which service arrives in time? Show the travel day, transfers and last usable connection before selection.',
-    motion: 'Keep the selected service in place. Update its route and next stop together, with the same information available without movement.',
-    verify: 'Try a departure across midnight, a cancelled service and a missed connection. Restore the date, route and selected service after Back.',
+    motion: 'Track the selection by service ID and travel date. When a delay changes the order, keep the selected row in view and announce the revised time.',
+    verify: 'Try a departure across midnight, a cancelled service and a missed connection. Keep the original search and offer alternatives without silently switching the selected service.',
     measure: 'Check whether a traveller can find a feasible arrival and recover when that service is unavailable.'
   },
   reading: {
@@ -464,8 +480,8 @@ const paths = {
   analysis: {
     layout: 'Give the primary comparison one shared axis or aligned column. Place the evidence for the selected value next to it on a wide screen and immediately after it in reading order.',
     choice: 'Which exception deserves a closer look? Keep the unit, time range, baseline and source in view.',
-    motion: 'Keep the selected mark under the pointer. Update related figures together and reject late responses. Offer the same inspection with keyboard and touch.',
-    verify: 'Change a filter before its response arrives. Return from detail and check the same interval, selection and focus. Compare loading, zero, no matches and failure.',
+    motion: 'Keep the selected mark under the pointer. Update related figures together. Offer the same inspection with keyboard and touch.',
+    verify: 'Return from detail and check the same interval, selection and focus. ' + filterChecks,
     measure: 'Check whether someone can name the comparison, trace one value to its source and get back without rebuilding the query.'
   },
   landing: {
@@ -499,14 +515,15 @@ const paths = {
   dashboard: {
     layout: 'Keep the comparison visible while acting. Anchor short desktop filters to their trigger after scroll lock. Use one content-sized sheet for grouped phone filters. Reserve a side panel for detail read alongside the work.',
     choice: 'Which exception changes the next decision? Keep the unit, time range, baseline and source with the value. Let people inspect the record and recover the previous view.',
-    motion: 'Answer filters at once and update related rows and totals together. Ignore stale responses and keep reading positions stable. Save travel for the change that matters. Skip row staggers and numbers that count up on load.',
-    verify: 'Reverse a filter before it finishes. Return from detail to the same record and focus. Distinguish loading, no results, zero and failure. Where records can change, remove the last match from the result. Keep active filters, date and a useful focus target when the list empties. Reopen saved views and verify those values.',
+    motion: 'Answer filters at once and update related rows and totals together. Keep reading positions stable. Skip row staggers and numbers that count up on load.',
+    verify: 'Return from detail to the same record and focus. ' + filterChecks + ' Where records can change, remove the last match. Keep active filters, date and a useful focus target when the list empties. Verify saved views where supported.',
     measure: 'Compare correct decisions per attempt, time to a correct answer and recovery errors. Faster wrong answers are a regression.'
   }
 };
 
 export function interactionPlan({archetype, journey, kind, settings = false}) {
   if (settings) return null;
+  if (archetype === 'mobile-app' && (kind === 'upgrade' || kind === 'journey')) return {kind, ...paths[kind]};
   if (isReading(kind)) return {kind:'reading', ...paths.reading};
   if (kind === 'services') return {kind:'landing', ...paths.landing};
   if (['docs','portfolio'].includes(journey)) return null;
@@ -567,7 +584,7 @@ export const firstBuild = 'Trace one choice through its result and Back, and dec
 
 // What separates a finished first draft from a wireframe. Things to count, not taste.
 const finish = {
-  app: 'Let the work set the density. Compare the busiest view with a single result. Align the fields people scan and give the decisive change the most contrast. Use real navigation only where needed. For sample data include a long name, a missing value, an exception and totals that agree.',
+  app: 'Compare the busiest view with a single result. Fit three real rows together. Align comparable fields, keep labels closer to their values than to the next record and reserve space for the widest count. Remove a badge or icon that repeats nearby text. Match glyph weight to the type at actual size. Keep the source and required disclosures visible. Label illustrative data beside the figures. Test a long name, a missing value, an exception and totals that agree.',
   phone: 'Start with one hand, safe areas and the keyboard open. Put the frequent action within reach. Keep the identifying detail and next action together as the view narrows. Try a long name, a missing value and an exception. In a wide window keep phone size or show list and detail together. Never draw a handset around it.',
   docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
   site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Let a specific detail recur at a different scale further down. Show software working. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Use real prices, times and terms.'

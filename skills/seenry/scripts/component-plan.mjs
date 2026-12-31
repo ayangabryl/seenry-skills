@@ -1,6 +1,6 @@
 // A mechanism belongs to a task, not a particular skin. Keep every returned
 // string fixed. The caller may be working with a private brief.
-import {requestedText} from './intent.mjs';
+import {briefText, requestedText} from './intent.mjs';
 
 import {languageTask} from './work-scope.mjs';
 
@@ -62,7 +62,7 @@ const patterns = [
   {
     match:/\b(?:date|time|calendar)(?: range)? (?:picker|input|field)\b/,
     build:'Pair a precise typed value with the visual choice. Keep the selected value distinct from today, keyboard focus and unavailable choices. Use the project calendar and time zone.',
-    check:'Choose the last available slot across a day or month boundary. Cancel another choice with Escape and verify the original submitted value, time zone and focus.'
+    check:'Choose a value across a day or month boundary. Verify the result in the project time zone. For a filter, check which records fall just inside and outside the range. Cancel another choice with Escape and verify the original value and focus.'
   },
   {
     match:/\b(?:dialog|modal|sheet|drawer)s?\b/,
@@ -142,7 +142,7 @@ export function componentPlan(brief, scope, action = 'build') {
 // Refer to the official public source only when requested. A benchmark is
 // not an install instruction. Never put a private brief into a URL.
 function referenceFor(text, brief) {
-  if (!/\baffect ?ui\b/.test(text)) return;
+  if (!/\baffect ?ui\b/.test(briefText(brief).replace(/[-_\s]+/g,' '))) return;
   const request = String(brief).slice(0,4096).toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
   if (/\b(?:avoid|without|no|never|not|don['’]?t|exclude|skip|omit) (?:\w+ ){0,4}affect ?ui\b|\baffect ?ui (?:is |remains )?(?:off limits|prohibited|forbidden|banned|excluded|unavailable|not (?:allowed|permitted))\b/.test(request)) return;
   const page = [

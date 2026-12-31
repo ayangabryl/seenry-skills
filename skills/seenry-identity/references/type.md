@@ -206,13 +206,17 @@ Starting points, each a different reading. Set at least three of them with the r
 | Accessibility-first | Atkinson Hyperlegible Next | the same | — | Letters that cannot be confused |
 | Japanese or multilingual | M PLUS 1, Onest, IBM Plex | the same | — | Script coverage first |
 
-How to use any of them (**v4.2 Weight-500 Ceiling Law — zero `HEAVY_BOLD_SLOP`**):
-- **Display** (`40px` and up): the identity face at **`400–500`** (occasionally `300–350` at `>= 64px`), tight tracking **`-0.026em` to `-0.048em`**, line height `0.94–1.12`, two lines at most on a phone. `700+` requires an explicit `brutalist`/`poster` brief!
-- **Headings** (`20–39px`): **`400–500`**, tracking `-0.012em` to `-0.026em`, line height `1.12–1.28`.
-- **Card Titles & KPIs**: **`450–500`** (`tabular-nums` in tables/KPI grids; `lining-nums proportional-nums` for standalone inline hero figures).
-- **Body** (`16–18px` web, `17pt` iOS): the UI face at **`400`**, line height `1.48–1.60`, `60–65ch` measure (`<= 75ch`).
-- **UI Controls, Buttons, Nav & Table Headers**: **`400–500`** (`400–450` on `th`, sentence case, muted ink); never `>= 600`, never below `12px`.
-- A display-only face (Reglo, Bagnard, Gap Sans, Ribes, Basteleur) never sets body text or UI.
+### Weights by role
+
+In an existing design system, [compare shared parts](../../seenry/references/existing-project.md#compare-shared-parts) of the same variant, size and state. Keep the approved type token, including `600` on a button, navigation label or table header and `700` on a key figure. Use the scale below as a starting point for roles the system leaves open.
+
+**Repair a selected tab that looks inactive**
+
+1. Select “Unpaid” in the invoice list. Compare it with a working selected tab at the same width once the fonts load. Inspect the computed weight of both the tab and its label.
+2. Both tabs use the selected token at `600`, but a local `.invoices .tab-label` rule sets the text to `400`. Remove that declaration so the label inherits the tab’s weight. Leave the shared token alone.
+3. Switch to “Paid” and back. Check that `600` follows the selection, the previous label returns to `400` and the selection indicator stays aligned at phone width.
+
+For a new system, [choose regular and emphasis weights](../../seenry-craft/references/typography.md#rules) from the loaded face. Try `400` with `500` or `600` on real controls. Keep labels at least `12px`. Start body text at `16–18px` on the web (`60–65ch` per line) or `17pt` on iOS. Reserve expressive cuts such as Nunito Black for display and check that the headline fits in two lines at phone width.
 
 ### Optical Tracking & Leading Curve (`11px → 160px`)
 
@@ -290,7 +294,7 @@ Untuned free fonts are what makes a page look templated.
 - **Optical sizes:** use the axis (`font-optical-sizing: auto`) or the Display cut at large sizes (Inter Display, Newsreader's display range).
 - **Inter:** `font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";` (single-storey a, open digits, round quotes), plus `font-variant-numeric: tabular-nums` in tables/columns.
 - **Numbers:** `font-variant-numeric: tabular-nums` where numbers line up or change; proportional lining figures in standalone inline hero stats.
-- **Weights:** two or three per family. **`400` vs `500` (with `450` fractional variable weights on titles/KPIs)** delivers calm studio hierarchy without `600/700` shouting.
+- **Reuse [weights by role](#weights-by-role).** If regular and emphasis look identical, check the loaded cuts or variable font range and any `"wght"` override before adding another weight.
 - **Italic:** use the real italic, never a synthesized slant (`font-synthesis: none`). Check it exists (`identity.mjs info`); Open Runde, Manrope and Bricolage have none.
 
 ## Overused, and when they are still right

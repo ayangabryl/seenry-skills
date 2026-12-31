@@ -22,8 +22,8 @@ node scripts/audit_page.mjs index.html --browser webkit --json webkit.json
 The audit checks 320, 390, 1280 and 1440 px by default. Inspect [clipped text](clipping.md) at normal size too, even when the whole page fits. Read its answer from the top:
 
 1. **Fix.** Something is broken: overflow, clipped text, contrast, a missing font, a small target.
-2. **One scale.** A size, radius, control height or gap that left the system, with the value it should join. Merge values serving the same role. Keep deliberate differences such as a compact row action and a primary submit.
-3. **Look closely.** Measurements that can be right or wrong. Zoom in and decide.
+2. **One scale.** Compare near matches against the project’s existing scale. Text suggestions compare declared families and semantic roles. Confirm the role visually before merging. A compact row action and a primary submit can have different heights. A fluid headline and an issue label can briefly land at similar sizes. Check the neighbouring widths and preserve the hierarchy.
+3. **Look closely.** Check a repeated gap against its source token. Fractional values can come from fluid type or em spacing. Zoom in and confirm which items actually need alignment.
 
 `--grid 4` sets the spacing step, `--all` prints every line and `--json` keeps them as `findings`. The checks need Playwright: `npm i -D playwright` in the project, or `--playwright <folder>` for a copy that is somewhere else. They use the Chrome on this computer when Playwright has none of its own. WebKit needs `npx playwright install webkit`; report it when it is missing. Each width includes `missingFonts` and `layout` for double root text. A zero error count cannot prove the intended typeface was declared or used, and a clean list does not mean the design is good. Keep the report local. It contains paths and element details.
 
@@ -83,7 +83,7 @@ When an action changes a record inside a filtered view, run the case with the fi
 
 The local measurement tool replays successful task and recovery fixtures in fresh browser contexts at double root text on phone widths. Use read-only fixtures that can be repeated. `interactivity.enlargedTask` and `interactivity.enlargedRecovery` report pass, fail or unchecked. `interactivity.panelOverflowPx` and `interactivity.enlargedPanelOverflowPx` report observed horizontal spill over one pixel in open modal roots after actions. Missing values do not certify unvisited panels. Inspect intentionally scrolling content separately. Confirm focus after closing a panel, including when the triggering record disappears. Test undo and retry where offered.
 
-Check short numbers, time labels and navigation pairs as groups. A two-digit hour can split into a vertical stack inside a zero-width tick, even with no page overflow. Scope aggressive wrapping to long content. Give labels space or reduce tick density at narrow widths. `layout.splitNumberCount` and `layout.pairedControlWrapCount` prompt inspection of baseline digit runs and wrapping horizontal previous/next controls. The second check recognizes English labels and link relations. Skip deliberate vertical groups.
+Check short numbers, time labels and navigation pairs as groups. A two-digit hour can split into a vertical stack inside a zero-width tick, even with no page overflow. Scope aggressive wrapping to long content. Give labels space or reduce tick density at narrow widths. `layout.splitNumberCount` and `layout.pairedControlWrapCount` prompt inspection of baseline digit runs, compact signed or unit-bearing numeric labels and wrapping horizontal previous/next controls. The second check recognizes English labels and link relations. Skip deliberate vertical groups.
 
 ## Scrollbar changes
 
@@ -182,6 +182,33 @@ Add these groups alongside `task` and `recovery` in the local `--outcomes` file.
 `motion.reversal` and `motion.reducedReversal` are pass, fail or unchecked. `motion.reversedWhileMoving` reports whether a finite transition was active at the reversing input. False can be appropriate for an instant control. A pass without motion does not demonstrate interruption. `motion.reducedTravel` flags sampled transform or filter changes for inspection. These checks cannot cover canvas motion, all races or every custom gesture. Try multiple speeds and keyboard input. Confirm the task independently.
 
 **Back.** In the actions of a task or recovery case, follow a URL-changing local navigation with `{"type":"back"}`. In its after list add `{"selector":"#add","property":"focused","expected":true}` alongside the expected changed result. Check a single invoking control or useful successor. `interactivity.focusReturnFailures` counts missed affirmative focus assertions. Focus alone cannot prove the business result.
+
+### Verify the destination before returning
+
+In a read-only view, opening the wrong record and then pressing Back can leave a perfect starting screen. Attach `expect` to the action that opens the record. If the declared result does not match, the probe stops that case before the next action. This example fits a synchronous local fixture with one heading at a time.
+
+```json
+{
+  "task": {
+    "controls": ["region"],
+    "cases": [{
+      "id": "inspect region and return",
+      "control": "region",
+      "before": [{"selector":"h1","property":"text","expected":"Regions"}],
+      "actions": [
+        {"type":"click","selector":"#coast","expect":[{"selector":"h1","property":"text","expected":"Coast"}]},
+        {"type":"back"}
+      ],
+      "after": [
+        {"selector":"h1","property":"text","expected":"Regions"},
+        {"selector":"#coast","property":"focused","expected":true}
+      ]
+    }]
+  }
+}
+```
+
+For a round trip, assert the same dependent property before, at the destination and after Back. End the sequence with Back to the original URL. A changed title alone cannot validate a price, owner or count. Add those values where they matter. For delayed responses use the application’s own completion signal and test runner.
 
 **Photo contrast.** Plain CSS colors cannot resolve every image. Inspect `color.photoTextCandidates` when present. Provide up to eight unique selectors for visible, stationary, opaque text with a single color and no nested elements other than line breaks. The checker temporarily changes glyph fill, samples the background under the lettering and restores inline styling. It uses [4.5 to 1 for normal text or 3 to 1 for large text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Check each actual crop and theme. `color.photoTextFailures` counts targets with sampled low contrast. `color.photoTextUnchecked` counts unavailable or unstable samples. Inspect those manually, including text on video. A passing sample covers only those selectors in the measured state.
 

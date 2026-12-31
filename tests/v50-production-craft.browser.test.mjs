@@ -105,6 +105,34 @@ test('v4.3 kestrel-customs triggers v5.0 telemetry & blockers for cloned hero / 
   assert.ok(Array.isArray(detJson.codes));
 });
 
+test('production notes distinguish data disclosures from unfinished copy and invented proof', {skip}, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-disclosures-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const page = join(dir, 'index.html');
+  writeFileSync(page, `<!doctype html><main>
+    <figcaption>Illustrative returns only. Past performance is not a guarantee.</figcaption>
+    <small>Demo data</small>
+    <p>These are sample data for demonstration. Accounts are fictional.</p>
+    <p>Example data saved locally. These are not real trades.</p>
+    <p>Lorem ipsum dolor sit amet.</p>
+    <p>Sample data. Replace <strong>this copy</strong> before launch.</p>
+    <p>Placeholder text</p>
+    <p>Missing content</p>
+    <blockquote>Invented customer quote</blockquote>
+    <p>These testimonials are fictional.</p>
+  </main>`);
+  const {report, log} = runBoard(page, ['--studio']);
+  assert.deepEqual(report.widths[1440].findings.processNote, [
+    '"Lorem ipsum dolor sit amet."',
+    '"Sample data. Replace this copy before launch."',
+    '"Placeholder text"',
+    '"Missing content"',
+    '"Invented customer quote"',
+    '"These testimonials are fictional."',
+  ]);
+  assert.match(log, /unfinished copy or invented social proof/);
+});
+
 test('synthetic empty wireframe FAILS with VISUAL_RICHNESS_DEFICIT and BRAND_IDENTITY_THIN', {skip}, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'seenry-v50-wire-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));

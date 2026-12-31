@@ -29,21 +29,40 @@ export async function measureLargeText() {
     const affected = new Set();
     const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
+    const spansLines = (node, start, length, minHeight = 0) => {
+      range.setStart(node, start);
+      range.setEnd(node, start + length);
+      const rects = range.getClientRects();
+      return rects.length > 1 && rects[rects.length - 1].top > rects[0].top + Math.max(1, rects[0].height * minHeight);
+    };
+    // Normal wrapping can detach a sign, currency symbol or short unit while
+    // leaving every digit together. Limit this to a whole, compact text node.
+    const numericLabel = /^(?:[+−±-]\p{Zs}?)?(?:\p{Sc}\p{Zs}?)?\p{Nd}+(?:[.,]\p{Nd}+)*(?:\p{Zs}?(?:\p{Sc}|[%‰]|°[CF]?|[kmbt]|bn|bps|kg|km|ms))?$/iu;
     let budget = 1200;
     for (let i = 0; i < 3000 && budget > 0 && nodes.nextNode(); i++) {
       const node = nodes.currentNode;
       const el = node.parentElement;
       if (!el || !node.length || el.closest('style,script,svg,code,pre,kbd,[hidden]')) continue;
       const style = getComputedStyle(el);
-      if (style.visibility !== 'visible' || style.hyphens === 'auto' ||
+      if (style.visibility !== 'visible') continue;
+      const label = node.length <= 64 && node.data.trim();
+      if (label && /[^\p{Nd}.,]/u.test(label) && numericLabel.test(label)) {
+        if (style.writingMode !== 'horizontal-tb' || style.opacity === '0' ||
+            el.checkVisibility?.({opacityProperty:true}) === false) continue;
+        budget--;
+        // Font fallback can give adjacent glyphs slightly different tops.
+        if (spansLines(node, node.data.indexOf(label), label.length, .5)) {
+          affected.add(el);
+          numbers?.add(el);
+        }
+        continue;
+      }
+      if (style.hyphens === 'auto' ||
           (style.overflowWrap === 'normal' && style.wordBreak === 'normal')) continue;
       if (!el.getClientRects().length) continue;
       for (const token of node.data.slice(0, 2048).matchAll(/\p{Script=Latin}{5,}|\p{Nd}{2,}/gu)) {
         if (--budget < 0) break;
-        range.setStart(node, token.index);
-        range.setEnd(node, token.index + token[0].length);
-        const rects = range.getClientRects();
-        if (rects.length > 1 && rects[rects.length - 1].top > rects[0].top + 1) {
+        if (spansLines(node, token.index, token[0].length)) {
           affected.add(el);
           if (/^\p{Nd}/u.test(token[0])) numbers?.add(el);
           if (!numbers || numbers.has(el)) break;

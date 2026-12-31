@@ -3,6 +3,47 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {componentPlan} from '../skills/seenry/scripts/component-plan.mjs';
 import {workScope} from '../skills/seenry/scripts/work-scope.mjs';
+import {detectArchetype} from '../skills/seenry/scripts/start.mjs';
+
+test('reuse instructions leave the requested component, behavior and reference in charge', () => {
+  for (const [brief, target] of [
+    ['Use our existing Select to build an affectUI filter menu for orders.', 'filter menu'],
+    ['Please reuse our Popover to create an affectUI filter menu.', 'filter menu'],
+    ['Using our existing Popover, build an affectUI filter menu.', 'filter menu'],
+    ['Using a Combobox, build an affectUI filter menu.', 'filter menu'],
+    ['Build an affectUI filter menu using our existing Popover.', 'filter menu'],
+    ['Use our Disclosure to build an affectUI tool call card.', 'tool call card'],
+    ['Using our Disclosure, design an affectUI tool call card.', 'tool call card'],
+    ['Build an affectUI tool call card using our Disclosure.', 'tool call card'],
+    ['Use the affectUI Popover to build a filter menu.', 'filter menu']
+  ]) {
+    const scope = workScope(brief);
+    assert.equal(scope,'component',brief);
+    assert.deepEqual(componentPlan(brief,scope),componentPlan('An affectUI ' + target,'component'),brief);
+  }
+  for (const brief of [
+    'Without affectUI, use our existing Select to build a filter menu.',
+    'Never use AffectUI. Use our Popover to build a filter menu.',
+    'Using our Popover, build a filter menu. Never install affectUI.',
+    'Use our existing Select to build a filter menu without affectUI.'
+  ]) {
+    assert.equal(workScope(brief),'component',brief);
+    assert.deepEqual(componentPlan(brief,'component'),componentPlan('A filter menu','component'),brief);
+  }
+});
+
+test('reuse also respects explicit edits, whole views and platform cues', () => {
+  for (const [brief, scope] of [
+    ['Using our existing Popover, fix the filter menu.', 'edit'],
+    ['Use our existing Disclosure to update the tool call card.', 'edit'],
+    ['Use our existing Popover to build an orders dashboard with filters.', 'page'],
+    ['Using our existing Drawer, create a three-screen checkout app.', 'project'],
+    ['Use a button to submit the order.', 'component'],
+    ['Use SwiftUI to build a date picker.', 'component']
+  ]) assert.equal(workScope(brief),scope,brief);
+  assert.equal(detectArchetype('Use our design system to build an orders dashboard.'),'dashboard');
+  assert.equal(detectArchetype('Use SwiftUI to build a subscription app.'),'mobile-app');
+});
 
 test('route the current interaction to the installed skill without prescribing another implementation', () => {
   for (const [brief, expected] of [
@@ -68,4 +109,10 @@ test('common action names route to the precise interaction inside the existing v
   }
   for (const brief of ['Add drag and drop to the existing list', 'Keep focus on the trigger after the menu closes', 'Make this drawer close on Escape'])
     assert.equal(workScope(brief),'edit',brief);
+});
+
+test('dates filter records without implying appointment availability', () => {
+  const {check} = componentPlan('Build a date picker to filter revenue by day','component');
+  assert.match(check,/boundary.*time zone.*inside and outside/);
+  assert.doesNotMatch(check,/slot|booking|appointment/);
 });

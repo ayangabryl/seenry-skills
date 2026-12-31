@@ -12,6 +12,12 @@ Use the real heading, one piece of evidence and the next action. Compare an arra
 
 Choose colors in context using [the identity skill](../../../seenry-identity/SKILL.md). Try hiding each decorative graphic, then check whether anything important disappeared. A generated drawing that repeats a photograph adds visual competition. A cutaway explaining an otherwise invisible joint can be useful. See [research and limits](../ux-science.md).
 
+## Will the table fit with the leaf in?
+
+For a fictional furniture launch, open with a close-up of the wood grain at the centre seam of an extending table. Align the left edge of the model name with the seam. Follow with two plans, closed and extended, stacked on the same centreline. The seam opens into a band the width of the leaf. Draw both plans at one scale. Fitting each to the page separately would hide the extra length.
+
+Label both lengths from the maker’s drawings. Keep the plans beside the size choices on a laptop and just above them on a phone, with the figures in captions if space is tight. Select the largest model and expand delivery details. Even for a change limited to the order summary, check that both lengths still match the chosen model and stay together when the finish name wraps.
+
 ## Follow the visitor
 
 Test the action through to its destination and return. Keep navigation stationary between long and short pages. Confirm that any new section answers a remaining question. Keep supplied evidence, avoid invented testimonials and skip irrelevant proof strips. Check enlarged text, keyboard, reduced motion and a slow or missing asset.

@@ -36,6 +36,15 @@ export function readingKind(t) {
 // Each entry follows one piece of information across the whole design.
 // Keep details conditional on what the brief and the source data support.
 export const screenJourneys = {
+  upgrade: {
+    lead:'What does this plan unlock for the task in progress? Show the charge today, billing interval and renewal price in the store’s currency. Show a trial only when eligible and include the first charge date.',
+    phone:'Keep the full terms beside the action at larger text sizes. Keep Close reachable above the safe area. Include Restore Purchases where supported.',
+    check:'Use a store sandbox or local fixture. Switch plans, cancel the sheet and return. Try a double tap and an interrupted payment. Check the receipt before retrying. On confirmed failure preserve the selection and offer a retry.',
+    composition:'Set the recurring amount and interval together. Align like charges across options. Give the selected plan a clear text or shape cue. Check the longest local price beside the action without hiding the exit.',
+    change:'Choosing a plan updates its terms and action together. Unlock access only after verified success.',
+    next:'Return to the same task. Dismissing the offer preserves the work and current access.',
+    study:'Compare the same offer for an eligible and an ineligible account. Trace the charge, date and plan from selection to the payment sheet. With no price available, offer to reload it.'
+  },
   services: {
     lead:'What does the practice help with, who does that work and how can a visitor reach them? Use the client’s own problem to distinguish similar services.',
     phone:'Carry the service name and scope from the overview to its detail. Keep a relevant person or enquiry route within reach. Keep careers and client enquiries distinct.',
@@ -76,7 +85,7 @@ export const screenJourneys = {
     lead:'Which ticket risks a breach, who owns it and who has capacity? Keep the queue, ticket history and workload connected by the same ticket ID, owner and deadline.',
     phone:'Show urgency, requester, owner and remaining time in the queue. Carry the ticket title into detail. Keep an unsent reply with that ticket when inspecting another assignee.',
     check:'Filter to an at-risk ticket. Reassign it in a fixture and verify both workloads and the queue. Reject a second assignment and preserve the reply draft. Return to the same filtered queue and a reachable row.',
-    composition:'Line up deadlines and owners for scanning. Give the nearest breach emphasis through its time and label. Reveal the thread and capacity evidence without losing the selected ticket.',
+    composition:'Read one column of deadlines without moving your eye sideways. Keep that edge fixed across a short subject, a wrapped one and an unassigned request. Group each subject with its sender. In detail, put the proposed change beside the current value before the reply.',
     change:'A confirmed reassignment changes the named owner and the two affected workload counts. A failed one leaves all three intact.',
     next:'Keep the active filter. If the ticket leaves the queue, focus its next neighbour or explain why the list is empty.',
     study:'Inspect the same ticket as a queue row, a conversation and an assignment. Match its identity and deadline across all three. Compare a breach with a long routine request.'

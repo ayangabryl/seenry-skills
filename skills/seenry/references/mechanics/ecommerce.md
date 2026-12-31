@@ -34,7 +34,9 @@ Then choose [the moment](../moments.md): picking a finish changes the photograph
 ## 4. Floors
 
 - Reserve the space for every photograph, so nothing jumps while it loads.
-- The chosen finish and size survive reload, Back and a shared link.
+- Keep filters and sort order in the shelf URL. On Back or reload, restore the scroll position once the filtered items render.
+- Put the chosen finish and size in the product URL so they survive reload, Back and a shared link. Keep the choice (`Oak · 40 cm`) and stock status beside the price in body-size type through checkout.
+- Recheck stock on return and at checkout. Keep the choice visible and block purchase until stock is confirmed. Distinguish `Sold out` from `Couldn’t check stock`, with `Try again` for a failed check.
 - On a phone the pictures swipe with a count such as `2 of 6`, and the button stays reachable with a thumb.
 - Prices and totals use equal-width digits. State the delivery cost before checkout.
 - Never invent stock counts, timers, discounts or reviews. Mark sample goods in your report.
