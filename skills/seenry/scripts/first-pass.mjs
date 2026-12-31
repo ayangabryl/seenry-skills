@@ -4,6 +4,11 @@
 import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  captions: [
+    'Keep each cue’s clip identity, exact in/out times and text together. Let the marked interval explain which part of the clip is affected.',
+    'Keep the two timecodes and cue text together when the workbench narrows. Provide typed times as well as the timeline.',
+    'Save two cue lines, try an out time before the in time and a boundary outside the clip, then verify the saved cue and actual export. Return and undo the exact cue.'
+  ],
   guide: [
     'Put the reader’s decision and the evidence for it first. Keep an actual time, place, condition or instruction beside the route to its detail.',
     'Keep the relevant facts together at reading size. Put labels outside crowded diagrams and make the next section reachable.',
@@ -204,6 +209,7 @@ function subject(t, surface) {
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (/\b(?:captions?|subtitles?)\b/.test(t) && /\b(?:cue|cues|timecod(?:e|ed|es)|timing|transcript|delivery)\b/.test(t)) return 'captions';
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
         /\b(schedul\w*|assign\w*|allocat\w*|dispatch\w*|rosters?|overlaps?|double book\w*|conflicts?)\b/.test(t)) return 'allocation';
@@ -278,6 +284,7 @@ export function websiteIdea(surface, kind) {
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  captions: ['Change spreads from the touch', 'Editing a time or cue line changes the corresponding interval and preview together. Invalid times leave the saved cue intact.', 'Carry the same cue into delivery review with a way to restore its previous values.', 'swap, count'],
   guide: ['One identity everywhere', 'Selecting a place, time or condition changes its linked information and corresponding mark together.', 'Keep the selected answer available while reading the next relevant section.', 'swap'],
   routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
   proofing: ['The object travels', 'Picking a frame puts that same image in the selection. Removing it restores its place in the set.', 'Let the person inspect just their picks and return to the last frame.', 'travel, reflow'],
@@ -357,6 +364,13 @@ export function firstPass(brief, surface = 'landing', journey) {
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
+  captions: {
+    layout: 'Keep the selected clip, timecodes and preview close. Use a timeline with an actual time scale; align text to its cue, and leave room for the longest line.',
+    choice: 'Which cue needs repair before delivery? Show the exact failed condition, times and text, and distinguish the pending edit from the saved cue.',
+    motion: 'A changed input updates the preview and the active interval together. Cancel stale completion and keep neighboring cues stable.',
+    verify: 'Try an inverted interval, boundary times, rapid selection and an unavailable local preview source. Reopen the exact saved cue, check both lines at delivery and undo.',
+    measure: 'Compare valid exported cues and recovery from invalid intervals, not click counts.'
+  },
   guide: {
     layout: 'Give the answer priority over the masthead. Keep comparative facts and the relevant illustration adjacent; use space for annotations.',
     choice: 'What does a reader need to know before proceeding? Use the actual source, limits and current condition.',
@@ -414,7 +428,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow' : key;
+  const path = key === 'dashboard' && ['workflow','captions'].includes(kind) ? kind : key;
   return {kind:key, ...paths[path]};
 }
 
@@ -425,6 +439,7 @@ export const identityPass = 'Preserve brand tokens and marks. Start with one fam
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
 const studies = {
+  captions: 'Build one cue from real text and time metadata. Put its interval on the same scale as its neighbors; compare a valid and invalid interval and the exported text. Use a readable static representation when the local media is missing.',
   guide: 'Build one meaningful section with its real supporting detail. Compare a direct answer and a labelled relationship at both widths. Remove ornamental maps and offer verbs that obscure the information.',
   dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
   workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
@@ -440,7 +455,7 @@ const studies = {
 
 export function componentStudy(interaction, kind) {
   if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
-  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow'].includes(kind)) ||
+  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','captions'].includes(kind)) ||
     (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],

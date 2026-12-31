@@ -413,3 +413,15 @@ test('single prompts scope a named-host preservation edit and tactile fader loca
   assert.doesNotMatch(start('Build a notification badge').steps.join(' '),/detent/);
   assert.equal(start('Build an inventory control dashboard with filters').scope,'page');
 });
+
+
+test('caption workspaces verify exact cue boundaries and delivery instead of generic queue totals', () => {
+  const start = brief => JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const workspace = start('Build a dense multi-route caption production workspace for intake, cue editor and delivery review with filter, edit two timecoded lines, verify local preview and undo.');
+  assert.equal(workspace.scope,'project');
+  assert.equal(workspace.decision.kind,'captions');
+  assert.match(workspace.check,/out time before the in time/);
+  assert.match(workspace.interaction.verify,/unavailable local preview/);
+  assert.match(workspace.moment.change,/saved cue intact/);
+  assert.notEqual(start('Create a landing page for subtitle editing software').decision?.kind,'captions');
+});
