@@ -885,6 +885,14 @@ test('a fitting page can have an overflowing sheet or an outcome that fails only
       assert.equal(r.layout.enlargedOverflowPx,0);
       assert.equal(r.interactivity.panelOverflowPx,undefined);
     }
+    const explicit = {...task,cases:[{...task.cases[0],actions:[{
+      type:'click',selector:'button',check:[{selector:'dialog',property:'overflowX',expected:0}]
+    }]}]};
+    const [checked]=await measureUrl({url:base+'/panel',widths:[320],playwright,screenshots:false,outcomes:{task:explicit}});
+    assert.equal(checked.task,'pass');
+    assert.equal(checked.interactivity.enlargedTask,'fail');
+    assert.equal(checked.interactivity.enlargedPanelOverflowPx,80);
+    assert.equal(checked.layout.enlargedOverflowPx,0);
   });
 });
 

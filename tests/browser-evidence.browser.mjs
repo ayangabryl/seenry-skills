@@ -35,7 +35,7 @@ try {
     enlargedText:true,traverse:false,fontRoles:['#choose','#result'],touchRoles:['#choose'],
     probe:{controls:['choose'],cases:[{
       id:'saved minutes',control:'choose',before:[result('15')],
-      actions:[{type:'tap',selector:'#choose'},{type:'press',selector:'#choose',key:'Tab',check:[{selector:'#next',property:'focused',expected:true}]},{type:'key',key:'Shift+Tab',check:[{selector:'#choose',property:'focused',expected:true}]}],settle:{timeoutMs:1000,holdMs:100},
+      actions:[{type:'tap',selector:'#choose',check:[{selector:'html',property:'overflowX',expected:0}]},{type:'press',selector:'#choose',key:'Tab',check:[{selector:'#next',property:'focused',expected:true}]},{type:'key',key:'Shift+Tab',check:[{selector:'#choose',property:'focused',expected:true}]}],settle:{timeoutMs:1000,holdMs:100},
       after:[result('45')],afterReload:[result('45')]
     }]}
   }));
@@ -67,6 +67,7 @@ try {
     assert.equal(entry.interactionProbe.cases[0].fontRoles[1].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.status,broken?'failed':'passed');
     assert.equal(entry.interactionProbe.observations.focusSequenceFailures,0);
+    assert.equal(entry.interactionProbe.cases[0].actions[0].checks[0].actual,0);
     assert.equal(entry.interactionProbe.cases[0].actions[2].checks[0].actual,true);
     assert.equal(entry.interactionProbe.cases[0].reopened[0].actual,broken?'15':'45');
     assert.equal(entry.interactionProbe.cases[0].settle.status,'held');
