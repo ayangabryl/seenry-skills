@@ -28,6 +28,20 @@ export function collectTextCollisions() {
     }
     return {x:left, y:top, width:right-left, height:bottom-top};
   };
+  // The hidden attribute is an authoring intention; CSS can override its
+  // display. Conversely, descendants with painted boxes may be fully faded
+  // by an ancestor. Visibility can be overridden by a visible descendant.
+  const rendered = (element, content) => {
+    if (getComputedStyle(element).visibility !== 'visible') return false;
+    for (let parent = element; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.display === 'none' || Number(style.opacity) === 0 ||
+          (style.contentVisibility === 'hidden' && (content || parent !== element))) return false;
+      // Top-layer paint ignores ancestor clipping and opacity.
+      if (parent.matches('dialog:modal, :popover-open')) break;
+    }
+    return true;
+  };
   const boxes = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
@@ -36,13 +50,7 @@ export function collectTextCollisions() {
     const value = node.textContent.replace(/\s+/g, ' ').trim();
     if (!value) continue;
     const element = node.parentElement;
-    if (!element || element.closest('[hidden],script,style,noscript,template,svg')) continue;
-    let visible = true;
-    for (let parent = element; parent; parent = parent.parentElement) {
-      const style = getComputedStyle(parent);
-      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) { visible = false; break; }
-    }
-    if (!visible) continue;
+    if (!element || element.closest('script,style,noscript,template,svg') || !rendered(element,true)) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const bounds of range.getClientRects()) {
@@ -74,14 +82,14 @@ export function collectTextCollisions() {
     }
   }
   const allPaint = [...document.querySelectorAll('body *')].filter(element => {
-    if (element.textContent.trim() || element.closest('[hidden]')) return false;
+    if (element.textContent.trim()) return false;
     const style = getComputedStyle(element), rect = element.getBoundingClientRect();
-    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
     if (rect.width < 5 || rect.height < 5 || rect.width * rect.height > innerWidth * innerHeight * 0.25) return false;
     const color = style.backgroundColor;
     const visibleColor = color !== 'transparent' && !/rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(color);
-    return style.backgroundImage !== 'none' || visibleColor ||
+    const painted = style.backgroundImage !== 'none' || visibleColor ||
       ['Top','Right','Bottom','Left'].some(side => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none');
+    return painted && rendered(element,false);
   });
   const paint = allPaint.slice(0, 250).map(element => {
     const rect = clippedBox(element.getBoundingClientRect(), element);
@@ -155,7 +163,7 @@ export function collectMirroredText() {
     const node = walker.currentNode;
     const text = node.data.trim();
     const owner = node.parentElement;
-    if (!text || owner.closest('script,style,noscript,template,svg,[hidden]')) continue;
+    if (!text || owner.closest('script,style,noscript,template,svg') || getComputedStyle(owner).visibility !== 'visible') continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     if (!Array.from(range.getClientRects()).some(r => r.width > 1 && r.height > 1)) continue;
@@ -163,7 +171,7 @@ export function collectMirroredText() {
     let matrix = new DOMMatrix(), visible = true;
     for (let parent = owner; parent; parent = parent.parentElement) {
       const css = getComputedStyle(parent);
-      if (css.display === 'none' || css.visibility !== 'visible' || Number(css.opacity) === 0) {
+      if (css.display === 'none' || Number(css.opacity) === 0 || css.contentVisibility === 'hidden') {
         visible = false;
         break;
       }
@@ -174,6 +182,7 @@ export function collectMirroredText() {
         local.preMultiplySelf(new DOMMatrix().scale(x,y,z));
       }
       matrix = local.multiply(matrix);
+      if (parent.matches('dialog:modal, :popover-open')) break;
     }
     if (!visible) continue;
     const orientation = matrix.m11 * matrix.m22 - matrix.m12 * matrix.m21;

@@ -31,6 +31,29 @@ try {
   await page.setContent(`<style>span{position:absolute;font:18px Arial}#a{left:20px;top:30px}#b{left:35px;top:34px}</style><span id="a">First label</span><span id="b">Second label</span>`);
   const textOverlap=await page.evaluate(collectTextCollisions);
   assert.ok(textOverlap.candidates.some(item=>item.first.element==='#a'&&item.second.element==='#b'));
+  // CSS can override the hidden attribute; the scanner must follow rendered
+  // pixels, including a visible child in an otherwise hidden parent.
+  const legend = visible => `<!doctype html><style>body{margin:0;font:18px Arial}
+    #legend{display:flex;position:absolute;left:20px;top:30px;visibility:${visible?'visible':'hidden'}}
+    #caption{position:absolute;left:25px;top:32px}</style>
+    <div id="legend" hidden><span id="key">Gallery legend</span></div><span id="caption">Selected gallery</span>`;
+  for (const visible of [true,false]) {
+    await page.setContent(legend(visible));
+    if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`legend-${engine}-${visible?'broken':'good'}.png`)});
+    assert.equal((await page.evaluate(collectTextCollisions)).candidates.some(c=>c.first.element==='#key'||c.second.element==='#key'),visible);
+  }
+  await page.setContent(`<style>#parent{visibility:hidden}#child{visibility:visible;position:absolute;left:20px;top:30px}#caption{position:absolute;left:25px;top:32px}</style><div id="parent"><span id="child">Visible child</span></div><span id="caption">Caption</span>`);
+  assert.ok((await page.evaluate(collectTextCollisions)).candidates.some(c=>c.first.element==='#child'||c.second.element==='#child'));
+  // An invisible ancestor can leave a descendant's geometry and background
+  // intact. A faded paint layer must not report a collision.
+  const fadedMark = opacity => `<style>body{margin:0;font:18px Arial}#caption{position:absolute;left:20px;top:32px}#layer{opacity:${opacity}}#mark{display:block;position:absolute;left:20px;top:30px;width:80px;height:30px;background:#555}</style><span id="caption">Gallery caption</span><div id="layer"><i id="mark" hidden></i></div>`;
+  for(const opacity of [0,1]){
+    await page.setContent(fadedMark(opacity));
+    assert.equal((await page.evaluate(collectTextCollisions)).textAgainstPaint.some(c=>c.paint.element==='#mark'),opacity===1);
+  }
+  await page.setContent(`<style>#layer{opacity:0}dialog span{position:absolute;left:0;top:0}dialog span+span{left:12px}</style><div id="layer"><dialog><span>Visible modal label</span><span>Overlapping label</span></dialog></div>`);
+  await page.locator('dialog').evaluate(el=>el.showModal());
+  assert.ok((await page.evaluate(collectTextCollisions)).candidates.length,'top-layer text still paints through a faded ancestor');
   // Content outside a scrollport must not collide with a visible footer.
   const clipping = overflow => `<!doctype html><style>body{margin:0;font:18px Arial}
     #scroll{position:relative;width:220px;height:60px;overflow:${overflow}}
@@ -81,6 +104,10 @@ try {
     assert.equal(report.candidates.length>0,broken);
     if(broken)assert.ok(report.candidates.some(c=>c.text==='RETURN BY 18:00'));
     if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`print-${engine}-${broken?'broken':'good'}.png`),fullPage:true});
+  }
+  for(const visible of [true,false]){
+    await page.setContent(`<style>article{display:block;visibility:${visible?'visible':'hidden'};transform:scaleX(-1)}</style><article hidden>Mirrored reverse</article>`);
+    assert.equal((await page.evaluate(collectMirroredText)).candidates.length>0,visible);
   }
   await page.setContent('<div style="transform:scaleX(-1)"><p style="transform:scaleX(-1)">Readable</p></div>');
   assert.equal((await page.evaluate(collectMirroredText)).candidates.length,0);
