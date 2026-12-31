@@ -574,3 +574,16 @@ test('magnification, one impression on release, public microscopy guide and uniq
  const accession=start('Build a dense multi-route fictional herbarium accession cataloguing workspace for intake queue, duplicate validation and printable accession tag. Filter unresolved specimens, amend one accession under a unique identifier rule, verify the exact local tag and undo.');
  assert.equal(accession.decision.kind,'workflow');assert.match(accession.check,/excluding its own record/);
 });
+
+
+test('character boundaries, drafting geometry, compost information and reciprocal pairing use exact outcomes', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const note=start('Keep the existing fictional independent bookshop order confirmation card unchanged except add an editable pickup note with a character limit and undo, preserving the receipt illustration, order number and reading position.');
+ assert.equal(note.scope,'edit');assert.match(note.check,/emoji and composed characters/);assert.match(note.check,/pre-edit reading position/);
+ const compass=start('Build a tactile hinged drafting compass with exact millimetre radius detents, a live arc and endpoint preview, saved radius and reset.');
+ assert.equal(compass.scope,'component');assert.match(compass.check,/equal leg lengths/);
+ const guide=start('Create a content-led fictional municipal compost drop-off guide with accepted materials, contamination information, opening hours, step-free access and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');
+ const pair=start('Build a dense multi-route fictional community language exchange pairing workspace for unmatched participants, compatibility review and handoff. Filter unmatched records, select one compatible reciprocal-language pair under availability and uniqueness rules, verify the same match and undo.');
+ assert.equal(pair.decision.kind,'workflow');assert.match(pair.check,/both participants unmatched/);
+});

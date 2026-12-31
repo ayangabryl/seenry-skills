@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:abac(?:us|uses|i)|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:abac(?:us|uses|i)|compass(?:es)?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -55,6 +55,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:pickup note|editable note)\b/.test(text) && /\bcharacter limit\b/.test(text))
+    return 'Check the note at its exact character boundary using ordinary text, emoji and composed characters. Preserve composition while editing, verify the visible count and exact saved/reopened note, Cancel and Undo. Keep the receipt and identifier intact; restore invoking focus and pre-edit reading position after deliberate editor travel.';
+  if (/\bdrafting compass\b/.test(text) && /\b(?:radius|detents?)\b/.test(text))
+    return 'Tap both radius endpoints and every interior detent. Map the actual arc, pencil endpoint and equal leg lengths to the same radius while the needle stays fixed. Verify accessible value, exact save/reload and reset; check rapid adjacent taps and enlarged reach.';
+  if (/\b(?:language exchange|reciprocal[- ]language)\b/.test(text) && /\b(?:pairing|compatible|reciprocal)\b/.test(text))
+    return 'Verify reciprocal languages, a shared time and both participants unmatched. Reject missing availability, already matched or repeated saves. Reconcile the two removed records and exact saved pair/time at handoff, then undo with focus recovery.';
   if (/\b(?:magnified detail|magnify|zoomed detail)\b/.test(text) && /\b(?:disclosure|focus|overlay)\b/.test(text))
     return 'Open the actual artwork detail, verify its named panel and visible close action at double text, and check selected panel overflow independently of the root and its internal text collisions. Close with Escape and real touch, restore invoking focus and preserve the artwork, identifier and reading position.';
   if (/\b(?:date[- ]stamp|impression)\b/.test(text) && /\b(?:press[- ]and[- ]hold|release|lever)\b/.test(text))
