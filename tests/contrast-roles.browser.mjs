@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
 import {collectStudioTelemetry} from '../skills/seenry/scripts/measure.mjs';
 
 const i=process.argv.indexOf('--playwright');
@@ -44,6 +45,25 @@ try{
   assert.equal(explicit.contrastRoles[2].samples[0].method,'painted-sibling');
   assert.equal(explicit.contrastRoles[4].samples[0].method,'solid');
   assert.ok(explicit.contrastRoles[0].samples[0].ratio>0);
+ }
+ const graphic=broken=>`<!doctype html><style>body{margin:12px}svg{background:#fff;width:280px;height:160px}#map{background:#e1e6d4}#complex{background:linear-gradient(#fff,#aaa)}#filtered{filter:invert(1)}</style>
+   <svg id="map" viewBox="0 0 280 160"><circle id="ring" cx="40" cy="40" r="20" fill="none" stroke="${broken?'#f7f4e5':'#9c653a'}" stroke-width="3"/>
+   <path id="line" d="M90 15V80" stroke="#222" stroke-width="2"/><circle id="faded" cx="140" cy="40" r="14" fill="none" stroke="#222" stroke-opacity=".2" stroke-width="3"/>
+   <circle id="hidden" cx="170" cy="40" r="14" fill="#222" style="display:none"/><rect id="filtered" x="190" y="20" width="30" height="30" fill="#222"/></svg>
+   <svg id="white" viewBox="0 0 280 160"><rect id="boundary" x="20" y="20" width="40" height="40" fill="#959595"/><circle id="absent" cx="100" cy="40" r="14" fill="none" stroke="none"/></svg>
+   <svg id="complex" viewBox="0 0 280 160"><circle id="gradient-backed" cx="40" cy="40" r="20" fill="#222"/></svg>`;
+ const graphicRoles=[{selector:'#ring',paint:'stroke',backing:'#map'},{selector:'#line',paint:'stroke',backing:'#map'},{selector:'#faded',paint:'stroke',backing:'#map'},
+  {selector:'#hidden',paint:'fill',backing:'#map'},{selector:'#filtered',paint:'fill',backing:'#map'},{selector:'#boundary',paint:'fill',backing:'#white'},
+  {selector:'#absent',paint:'stroke',backing:'#white'},{selector:'#gradient-backed',paint:'fill',backing:'#complex'}, {selector:'#ring',paint:'stroke',backing:'#white'}];
+ for(const broken of [true,false]){
+  await page.setContent(graphic(broken));
+  const measured=await page.evaluate(collectStudioTelemetry,{graphicContrastOnly:true,graphicContrastRoles:graphicRoles});
+  assert.ok(measured.graphicContrastRoles,'Explicit graphic roles need actual solid SVG paint comparison');
+  assert.deepEqual(measured.graphicContrastRoles.map(r=>r.status),[broken?'fail':'pass','pass','fail','unchecked','unchecked','fail','unchecked','unchecked','unchecked']);
+  assert.equal(measured.graphicContrastRoles[0].minimum,3);
+  assert.equal(measured.graphicContrastRoles[0].method,'declared-solid-svg-backing');
+  assert.ok(measured.graphicContrastRoles[5].ratio<3);
+  if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`graphic-${engine}-${broken?'broken':'good'}.png`)});
  }
  console.log('Contrast roles: single glyph, selected sibling paint, opaque surface, disabled/hidden/media and gradient',engine);
 }finally{await browser.close()}

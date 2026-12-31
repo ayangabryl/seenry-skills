@@ -97,6 +97,49 @@ export function collectStudioTelemetry(opts = {}) {
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   };
 
+  // Explicit non-text SVG marks with a project-declared solid SVG viewport
+  // backing. Compare shared paint colors without inferring arbitrary layers.
+  if (opts.graphicContrastOnly) {
+    const roles=opts.graphicContrastRoles;
+    if(!Array.isArray(roles)||!roles.length||roles.length>12||roles.some(role=>
+      !role||Object.keys(role).some(k=>!['selector','backing','paint'].includes(k))||
+      typeof role.selector!=='string'||!role.selector.trim()||typeof role.backing!=='string'||!role.backing.trim()||
+      !['stroke','fill'].includes(role.paint))||new Set(roles.map(role=>JSON.stringify([role.selector,role.paint,role.backing]))).size!==roles.length){
+      throw new TypeError('Provide 1–12 distinct graphic roles with selector, solid SVG backing and stroke or fill');
+    }
+    return {graphicContrastRoles:roles.map(role=>{
+      const unchecked=reason=>({...role,status:'unchecked',reason});
+      const targets=document.querySelectorAll(role.selector),backings=document.querySelectorAll(role.backing);
+      if(targets.length!==1||backings.length!==1)return unchecked('Expected one mark and one declared backing');
+      const mark=targets[0],backing=backings[0];
+      if(backing.localName!=='svg'||mark.ownerSVGElement!==backing||!['path','circle','ellipse','rect','line','polyline','polygon'].includes(mark.localName))
+        return unchecked('Expected a non-text SVG shape in its declared SVG viewport');
+      const css=getComputedStyle(mark),bgStyle=getComputedStyle(backing);
+      if(css.visibility!=='visible')return unchecked('Mark is not rendered');
+      for(let ancestor=mark;ancestor;ancestor=ancestor.parentElement){
+        const style=getComputedStyle(ancestor);
+        if(style.display==='none'||Number(style.opacity)<.995||style.contentVisibility==='hidden'||style.filter!=='none'||style.mixBlendMode!=='normal'||
+           [style.backdropFilter,style.maskImage,style.webkitMaskImage,style.clipPath].some(value=>value&&value!=='none')){
+          return unchecked('Hidden, filtered, clipped or composited graphic needs visual evidence');
+        }
+      }
+      if(bgStyle.backgroundImage!=='none'||bgStyle.backgroundClip==='text')return unchecked('Backing is not a solid SVG background');
+      const bg=toRGBA(bgStyle.backgroundColor);
+      if(bg[3]<.995)return unchecked('Declared backing must be opaque');
+      const box=mark.getBoundingClientRect(),surface=backing.getBoundingClientRect();
+      if(Math.max(box.width,box.height)<=.5||box.right<=0||box.bottom<=0||box.left>=vw||box.top>=vh||
+         box.left<surface.left-1||box.right>surface.right+1||box.top<surface.top-1||box.bottom>surface.bottom+1||
+         (role.paint==='fill'&&(!box.width||!box.height)))return unchecked('Mark has no visible geometry within its backing');
+      const paint=css[role.paint],opacity=Number(css[role.paint+'Opacity']);
+      if(!CSS.supports('color',paint)||!Number.isFinite(opacity)||opacity<=0||(role.paint==='stroke'&&!(parseFloat(css.strokeWidth)>0)))
+        return unchecked('Declared paint is absent or not a solid color');
+      const fg=[...toRGBA(paint)];fg[3]*=opacity;
+      if(fg[3]<=0)return unchecked('Declared paint is transparent');
+      const ratio=contrastRatio(compositeOver(fg,bg),bg);
+      return {...role,status:ratio<3?'fail':'pass',ratio:Math.floor(ratio*1000)/1000,minimum:3,method:'declared-solid-svg-backing'};
+    })};
+  }
+
   const toHSL = ([r, g, b]) => {
     const rn = r / 255, gn = g / 255, bn = b / 255;
     const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), l = (max + min) / 2, d = max - min;
@@ -4225,6 +4268,10 @@ export async function probeArchetype(page, archetype = '') {
 /** Measure a local URL across viewports & themes. */
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
+export async function collectGraphicContrastEvidence(page,roles) {
+  return (await page.evaluate(collectStudioTelemetry,{graphicContrastOnly:true,graphicContrastRoles:roles})).graphicContrastRoles;
+}
+
 export async function collectContrastEvidence(page,selectors) {
   return (await page.evaluate(collectStudioTelemetry,{contrastOnly:true,contrastRoles:selectors})).contrastRoles;
 }

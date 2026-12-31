@@ -21,7 +21,7 @@ import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText}
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
-import {collectContrastEvidence} from './measure.mjs';
+import {collectContrastEvidence,collectGraphicContrastEvidence} from './measure.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
@@ -43,6 +43,12 @@ const before = selectors('crop'), after = selectors('after'), activate = selecto
 const fontRoles=selectors('font-role').map(selector=>selector.slice(4));
 const touchRoles=selectors('touch-role').map(selector=>selector.slice(4));
 const contrastRoles=selectors('contrast-role').map(selector=>selector.slice(4));
+const graphicContrastRoles=args.flatMap((arg,i)=>{
+  if(arg!=='--graphic-contrast-role')return [];
+  const value=args[i+1];
+  if(!value||value.startsWith('--'))throw Error('Expected a JSON graphic role after --graphic-contrast-role');
+  return [JSON.parse(value)];
+});
 if ((before.length || after.length || activate.length) && (!shots || shots.startsWith('--'))) {
   throw new Error('Provide --shots DIR to save component crops.');
 }
@@ -134,6 +140,7 @@ try {
     if (fontRoles.length) entry.fontRoles={before:await collectFontEvidence(page,fontRoles)};
     if (touchRoles.length) entry.touchRoles={before:await page.evaluate(collectTouchEvidence,touchRoles)};
     if (contrastRoles.length) entry.contrastRoles={before:await collectContrastEvidence(page,contrastRoles)};
+    if (graphicContrastRoles.length) entry.graphicContrastRoles={before:await collectGraphicContrastEvidence(page,graphicContrastRoles)};
     if (print) entry.printOrientation = await page.evaluate(collectMirroredText);
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
@@ -148,6 +155,7 @@ try {
         if (fontRoles.length) entry.fontRoles.after=await collectFontEvidence(page,fontRoles);
         if (touchRoles.length) entry.touchRoles.after=await page.evaluate(collectTouchEvidence,touchRoles);
         if (contrastRoles.length) entry.contrastRoles.after=await collectContrastEvidence(page,contrastRoles);
+        if (graphicContrastRoles.length) entry.graphicContrastRoles.after=await collectGraphicContrastEvidence(page,graphicContrastRoles);
       }
     }
     await page.close();
@@ -163,6 +171,10 @@ try {
     for(const [state,roles] of Object.entries(entry.contrastRoles||{}))for(const role of roles){
       if(role.status==='unchecked') unchecked.push(`Contrast role ${role.selector} (${state}): ${role.reason||'Text backdrop or state needs separate evidence'}`);
       else for(const sample of role.samples.filter(sample=>sample.status==='fail')) fault(`contrast   ${role.selector} (${state}): ${sample.ratio}:1 needs ${sample.minimum}:1`);
+    }
+    for(const [state,roles] of Object.entries(entry.graphicContrastRoles||{}))for(const role of roles){
+      if(role.status==='unchecked')unchecked.push(`Graphic contrast role ${role.selector} (${state}): ${role.reason}`);
+      else if(role.status==='fail')fault(`contrast   ${role.selector} (${state}): ${role.ratio}:1 needs ${role.minimum}:1 against declared backing`);
     }
     for(const [state,roles] of Object.entries(entry.touchRoles||{}))for(const role of roles){
       if(role.status==='unchecked')unchecked.push(`Touch role ${role.selector} (${state}): ${role.reason}`);
