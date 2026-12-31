@@ -20,8 +20,8 @@
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, projectCheck} from './work-scope.mjs';
 import {explicitEdit} from './design-guard.mjs';
-import {decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
-import {intent,buildMode,requestedText,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
+import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
+import {intent,buildMode,requestedText,withoutHosting,preferenceScreen,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -109,7 +109,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'quiet-monograph-column',
     conceptMode: 'quiet-monograph',
     reference: 'Otherkind homepage / archival studio',
-    anatomy: 'Centered 452-540px column on quiet paper; 0 navbar, 0 hero CTAs, 0 dark bands, 0 form, 0 colophon; 1.0x-1.4x monoscale + colossal Bezier SVG wordmark + fixed 48px bottom clock dock.',
+    anatomy: 'Let the author’s words and one credited piece of work set the measure. Leave space where the reader needs a pause.',
     defaultToys: ['bezier-wordmark-inspector', 'live-timezone-dock'],
     defaultClosings: ['fixed-bottom-timezone-dock', 'direct-mailto-whisper'],
   },
@@ -117,7 +117,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'radiant-pigment-showcase',
     conceptMode: 'radiant-pigment',
     reference: 'Otherkind Cloudflare Workers / Stripe Press / Daybreak',
-    anatomy: 'Committed radiant pigment stage (OKLCH C>=0.08, L 0.22-0.80); live 60fps 4x4 Bayer halftone Canvas2D object/field; shadowless tactile frame; 1-line founder statements; single-action dispatch strip.',
+    anatomy: 'Study a strong field of colour against the technical subject. Use a graphic only if it clarifies what the service does.',
     defaultToys: ['procedural-halftone-canvas', 'coordinate-reticle-cursor'],
     defaultClosings: ['single-command-dispatch-strip', 'minimal-colophon-line'],
   },
@@ -125,7 +125,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'horizontal-gallery-reel',
     conceptMode: 'horizontal-reel',
     reference: 'Otherkind Case Studies / Cargo / Active Theory',
-    anatomy: 'Corner-pinned chrome (BACK + 01/06 counter, 0 multi-link navbar); clamp(420px,68svh,640px) tall 24px-radius shadowless horizontal exhibition strip (overflow-x:auto on track, body overflow===0).',
+    anatomy: 'Compare works at their own proportions. Keep the current caption in reach and provide direct navigation with keys and touch.',
     defaultToys: ['horizontal-exhibition-strip', 'coordinate-reticle-cursor'],
     defaultClosings: ['horizontal-reel-loop', 'fixed-bottom-timezone-dock'],
   },
@@ -133,7 +133,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'tactile-editorial-object',
     conceptMode: 'tactile-object',
     reference: 'Otherkind Team / Teenage Engineering / Family',
-    anatomy: 'Floyd-Steinberg / Bayer dithered visual language in 20px shadowless cards; playful human detail + interactive join silhouette; accent reticle cursor + sharp #111 data-label pill; <=2 radii.',
+    anatomy: 'Show what makes the object tangible. Keep a useful sense of size as the viewer moves from the whole to a detail.',
     defaultToys: ['dithered-portrait-grid', 'coordinate-reticle-cursor'],
     defaultClosings: ['direct-mailto-whisper', 'minimal-colophon-line', 'fixed-bottom-timezone-dock'],
   },
@@ -141,7 +141,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'fullbleed-horizon-cinema',
     conceptMode: 'iconic-cinema',
     reference: 'Apple / Polestar / Cosmos (upgraded v10/v11)',
-    anatomy: '100vw x 100svh edge-bleed plate (0px seams), transparent floating rail, >=5.0x scale, >=2 tonal chapters + 1 mandatory signatureCraftToy + varied closing grammar.',
+    anatomy: 'Frame a place at human scale. Choose the narrow crop separately. Keep the way forward readable with and without the image.',
     defaultToys: ['live-timezone-dock', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'],
     defaultClosings: ['single-command-dispatch-strip', 'fixed-bottom-timezone-dock', 'minimal-colophon-line', 'monumental-wordmark-colophon'],
   },
@@ -149,7 +149,7 @@ export const CULTURAL_CONCEPTS = {
     id: 'monumental-poster-zero-photo',
     conceptMode: 'zero-photo-poster',
     reference: 'Pentagram / Collins / Studio Dumbar (upgraded v10/v11)',
-    anatomy: 'Exposed 1px Swiss grid, >=5.5x colossal display type, 0 photos, >=2 tonal chapters + 1 mandatory signatureCraftToy + varied closing grammar.',
+    anatomy: 'Let the actual words supply the image. Set the breaks with the loaded face and test the longest translation before choosing the scale.',
     defaultToys: ['bezier-wordmark-inspector', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'],
     defaultClosings: ['direct-mailto-whisper', 'minimal-colophon-line', 'single-command-dispatch-strip', 'monumental-wordmark-colophon'],
   },
@@ -192,10 +192,10 @@ export const CLOSING_GRAMMARS = {
 };
 
 export const COPY_VOICE_PROTOCOL = {
-  voice: '0->1 human founder voice: concrete 8-18 word sentences, active present tense, real objects/cities/tools.',
-  monographIntroWords: '50-90 word intro ceiling (50-120 total body words on quiet-monograph-column).',
-  inlineLinks: 'Dotted-underline inline links (underline dotted 1px) inside prose and docks.',
-  bans: 'Zero 3-paragraph mission statements, zero "We partner with ambitious brands", zero Services->Process->Testimonials->Form conveyor belt.',
+  voice: 'Use the author’s vocabulary and a concrete verb. Name what changes and show where. Preserve supplied language.',
+  monographIntroWords: 'Read the first sentence alone. If the next sentence repeats it, cut the second one.',
+  inlineLinks: 'Use the destination as the link text. Keep links visible in prose and on focus.',
+  bans: 'Remove interchangeable promises, invented metrics and a repeated pitch before contact.',
 };
 
 const stableHash = (str) => {
@@ -225,22 +225,20 @@ export function resolveCulturalConcept({
   const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
   const pol = String(polarity || 'light').toLowerCase();
   const lin = String(studioLineage || '').toLowerCase();
-  const text = String(q || brief || '');
+  const text = withoutHosting(q || brief);
 
-  // 1. Explicit brief/dial cues
-  if (
-    dials?.typeVoice === 'monoscale'
-    || /\b(otherkind|monograph|quiet studio|archival studio|monoscale|founder note|design studio|branding studio|creative studio)\b/i.test(text)
-  ) {
-    return 'quiet-monograph-column';
-  }
-  if (/\b(case stud(?:y|ies)|horizontal|reel|exhibition|lookbook|gallery strip|selected works|showreel)\b/i.test(text)) {
+  // A requested format wins. A named client project like "Otherkind's
+  // Cloudflare case study" is a more specific reference than the studio.
+  if (dials?.typeVoice === 'monoscale') return 'quiet-monograph-column';
+  if (/\b(horizontal|reel|exhibition|lookbook|gallery strip|selected works|showreel)\b/i.test(text)) {
     return 'horizontal-gallery-reel';
   }
+  if (/\bcloudflare\b/i.test(text)) return 'radiant-pigment-showcase';
+  if (/\bcase stud(?:y|ies)\b/i.test(text)) return 'horizontal-gallery-reel';
+  // "pigment-ground" is inferred from ordinary colors like green and yellow.
   if (
     pol === 'pigment'
-    || pol === 'pigment-ground'
-    || /\b(cloudflare|workers|edge network|global network|radiant|pigment|halftone|dither(?:ed)? globe|3d globe|daybreak|stripe press|interactive globe)\b/i.test(text)
+    || /\b(edge network|global network|radiant|pigment|halftone|dither(?:ed)? globe|3d globe|daybreak|stripe press|interactive globe)\b/i.test(text)
   ) {
     return 'radiant-pigment-showcase';
   }
@@ -250,7 +248,10 @@ export function resolveCulturalConcept({
   if (/\b(zero[- ]photo|poster|typeface|foundry|manifesto|broadsheet)\b/i.test(text) || lin === 'kinetic-typographic-poster') {
     return 'monumental-poster-zero-photo';
   }
-  if (arch === 'studio' && (dials?.density ?? 2) <= 2) {
+  if (
+    /\b(otherkind|monograph|quiet studio|archival studio|monoscale|founder note|design studio|branding studio|creative studio)\b/i.test(text)
+    || (arch === 'studio' && (dials?.density ?? 2) <= 2)
+  ) {
     return 'quiet-monograph-column';
   }
 
@@ -267,7 +268,8 @@ export function resolveCulturalConcept({
   if (['industrial', 'luxury-fashion', 'food-bev'].includes(world)) return 'tactile-editorial-object';
   if (['education', 'legal'].includes(world)) return 'quiet-monograph-column';
   if (['aviation', 'hospitality', 'fitness', 'editorial-brand'].includes(world)) return 'fullbleed-horizon-cinema';
-  const pool = ['tactile-editorial-object', 'quiet-monograph-column', 'radiant-pigment-showcase', 'fullbleed-horizon-cinema'];
+  // Reserve the network illustration for a real cue, never a random fallback.
+  const pool = ['tactile-editorial-object', 'quiet-monograph-column', 'fullbleed-horizon-cinema'];
   return pool[stableHash(`${world}|${text.toLowerCase()}`) % pool.length];
 }
 
@@ -282,11 +284,11 @@ export function resolveSignatureCraftToy({
 } = {}) {
   const arch = String(archetype || 'landing').toLowerCase();
   if (!ICONIC_SURFACE_ARCHETYPES.has(arch) || !conceptId) return null;
-  const text = String(q || brief || '');
+  const text = withoutHosting(q || brief);
   const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
   if (/\b(bezier|vector anchor|wordmark inspector)\b/i.test(text)) return 'bezier-wordmark-inspector';
-  if (/\b(halftone|bayer|dither(?:ed)? globe|3d globe|cloudflare|workers)\b/i.test(text)) return 'procedural-halftone-canvas';
-  if (/\b(horizontal|reel|exhibition|case stud|lookbook|gallery strip)\b/i.test(text)) return 'horizontal-exhibition-strip';
+  if (/\b(halftone|bayer|dither(?:ed)? globe|3d globe|procedural globe)\b/i.test(text)) return 'procedural-halftone-canvas';
+  if (/\b(horizontal|reel|exhibition|lookbook|gallery strip)\b/i.test(text)) return 'horizontal-exhibition-strip';
   if (/\b(dither(?:ed)? portrait|pixel[- ]art|team page|design dog)\b/i.test(text)) return 'dithered-portrait-grid';
   if (/\b(timezone|world clock|seoul|nyc clock|bottom dock)\b/i.test(text)) return 'live-timezone-dock';
   if (/\b(reticle|crosshair|coordinate cursor)\b/i.test(text)) return 'coordinate-reticle-cursor';
@@ -297,10 +299,10 @@ export function resolveSignatureCraftToy({
   if (conceptId === 'fullbleed-horizon-cinema') {
     if (world === 'aviation' || world === 'hospitality') return 'live-timezone-dock';
     if (world === 'fitness' || world === 'editorial-brand') return 'coordinate-reticle-cursor';
-    const pool = ['coordinate-reticle-cursor', 'live-timezone-dock', 'procedural-halftone-canvas'];
+    const pool = ['coordinate-reticle-cursor', 'live-timezone-dock'];
     return pool[stableHash(`toy|${world}|${text}`) % pool.length];
   }
-  const posterPool = ['bezier-wordmark-inspector', 'coordinate-reticle-cursor', 'procedural-halftone-canvas'];
+  const posterPool = ['bezier-wordmark-inspector', 'coordinate-reticle-cursor'];
   return posterPool[stableHash(`poster-toy|${world}|${text}`) % posterPool.length];
 }
 
@@ -315,7 +317,7 @@ export function resolveClosingGrammar({
 } = {}) {
   const arch = String(archetype || 'landing').toLowerCase();
   if (!ICONIC_SURFACE_ARCHETYPES.has(arch) || !conceptId) return null;
-  const text = String(q || brief || '');
+  const text = withoutHosting(q || brief);
   const world = String(domainFamily || industryWorld || 'saas-ops').toLowerCase();
   if (conceptId === 'quiet-monograph-column') {
     return /\b(mailto|whisper|email sign-?off)\b/i.test(text) ? 'direct-mailto-whisper' : 'fixed-bottom-timezone-dock';
@@ -400,12 +402,8 @@ export function resolveIconicDirection(archetype = 'landing', industryWorld = 's
   const zeroPhotoFallback = (pol === 'dark' || ['developer', 'ai-voice', 'industrial'].includes(world))
     ? 'darkroom-hardware-stage'
     : 'monumental-poster-zero-photo';
-  const tonalInversionPlan = pol === 'dark'
-    ? 'obsidian-base + >=1 full-bleed warm-bone/alabaster monograph chapter (tonalInversionCount >= 2, ΔL >= 0.30)'
-    : 'light-base + >=1 full-bleed deep-obsidian/brand-ink chapter inversion (tonalInversionCount >= 2, ΔL >= 0.30)';
-  const scaleTensionTarget = iconicHeroBlueprint === 'monumental-poster-zero-photo'
-    ? 'clamp(4.25rem, 9.5vw, 9.5rem) (>=5.5x body, lh 0.88-0.94, -0.05em)'
-    : 'clamp(3.25rem, 7.5vw, 8.25rem) (>=5.0x body / 96-136px, lh 0.90-0.96, -0.045em)';
+  const tonalInversionPlan = 'Change pace where the content changes. Try spacing or a new scale before changing the ground. A single tone can carry the whole page.';
+  const scaleTensionTarget = 'Size the real title against the work. Try a fluid clamp() with a readable minimum, then check the line breaks and crop on a short screen and at double text size.';
   return {
     iconicHeroBlueprint,
     headerSilhouette: HEADER_SILHOUETTES[iconicHeroBlueprint],
@@ -438,7 +436,7 @@ export const INDUSTRY_WORLDS = {
 
 /** Detect 1 of Seenry v8.0's 18 real-world industry worlds deterministically from brief + archetype. */
 export function detectIndustryWorld(brief = '', archetype = 'landing') {
-  const s = String(brief || '').toLowerCase();
+  const s = withoutHosting(brief).toLowerCase();
   if (/\b(airplane|aircraft|airline|aviation|business jet|private jet|charter(?: flight)?|turboprop|helicopter|evtol|aerospace|airframe|hangar|cockpit|fbo|flight\s+ops|pilot)\b/.test(s)) return 'aviation';
   if (/\b(law firm|attorney|lawyer|legal|counsel|litigation|arbitration|barrister|solicitor|notary|patent law|ip law|corporate law|tax advisory|cpa firm|audit firm|family office)\b/.test(s)) return 'legal';
   if (/\b(real estate|real estate brokerage|realtor|property|properties|mls|escrow|listings?|residential|commercial real estate|architecture|architects?|interior design|penthouse|condo|homes)\b/.test(s)) return 'real-estate';
@@ -450,7 +448,7 @@ export function detectIndustryWorld(brief = '', archetype = 'landing') {
   if (/\b(editorial|magazine|journal|news|newsroom|publishing|film|music|culture|gallery|museum|podcast|media|monograph|exhibition)\b/.test(s)) return 'media';
   if (/\b(education|school|academy|university|college|bootcamp|course|curriculum|cohort|tutoring|learning|workshop|fellowship|mentorship|creative studio|design studio|branding agency|production studio|agency|portfolio)\b/.test(s)) return 'education';
   if (/\b(fintech|treasury|bank|banking|payment|payments|billing|ledger|invoice|accounting|payroll|wealth|crypto|tax|credit|spend|ramp|mercury|stripe)\b/.test(s)) return 'fintech';
-  if (/\b(api|sdk|cli|developer|devtools|infra|cloud|deploy|database|postgres|observability|git|docker|kubernetes|docs|documentation|terminal|ci\/cd)\b/.test(s)) return 'developer';
+  if (/\b(cloudflare|cdn|edge (?:computing|network)|api|sdk|cli|developer|devtools|infra|cloud|deploy|database|postgres|observability|git|docker|kubernetes|docs|documentation|terminal|ci\/cd)\b/.test(s)) return 'developer';
   if (/\b(ai|voice|audio|llm|agent|model|speech|synthesis|copilot|neural|ml|research)\b/.test(s)) return 'ai-voice';
   if (/\b(freight|logistics|customs|cargo|shipping|supply|warehouse|manufacturing|hardware|robotics|energy|industrial|construction|automotive|metrology|synth|synthesizer)\b/.test(s)) return 'industrial';
   if (archetype === 'crm' || /\b(crm|sales pipeline|deal pipeline|attio|folk|clay|contacts?|revops|outreach)\b/.test(s)) return 'crm';
@@ -464,11 +462,11 @@ export function detectIndustryWorld(brief = '', archetype = 'landing') {
 }
 
 /** Expand under-specified prompts (< 25 words) into grounded v9.0 studio direction. */
-export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
+export function expandBrief(brief = '', archetype = 'landing', dials = {}, industryWorld = detectIndustryWorld(brief,archetype)) {
   const raw = String(brief || '').trim();
   const toks = raw ? raw.split(/\s+/).filter(Boolean) : [];
   const briefWordCount = toks.length;
-  const industryWorld = detectIndustryWorld(raw, archetype);
+
   const world = INDUSTRY_WORLDS[industryWorld] || INDUSTRY_WORLDS['saas-ops'];
   const underSpecified = briefWordCount > 0 && briefWordCount < 25;
   const isWorkspace = archetype === 'crm' || archetype === 'dashboard' || archetype === 'docs';
@@ -490,7 +488,7 @@ export function expandBrief(brief = '', archetype = 'landing', dials = {}) {
     ...iconic,
     ...otherkind,
     namingRule: 'Preserve supplied identity. For a new name, use a grounded place, craft or surname. Set it alone first. Cut interchangeable symbols. Avoid Nova/Apex/Aura/Lumina/SkyJet/AeroFlow/BrightDental/LuxHomes/FitPro/Vanguard Law.',
-    mobileHeaderLaw: 'At <=640px fold >=3 nav links into Menu drawer (<=3 top-bar items, >=44x44px) and keep 0 numbered 01 · / 01 / eyebrows.',
+    mobileHeaderLaw: 'Keep the main destination reachable. Collapse secondary links only when the actual words and targets no longer fit.',
     reference: 'references/brief-expansion.md',
   };
 }
@@ -716,6 +714,19 @@ export function decisionTest(brief) {
 
 const FLAGS = new Set(['--scope', '--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
 
+// Industry labels are broad. Matched words such as "film" and "workshop"
+// cannot settle the form of a timetable. Keep explicit studies, but don't let
+// an unmatched site inherit the fallback operations dashboard.
+function studioExamples(brief, archetype, world, kind) {
+  const t = requestedText(brief);
+  if (!t.trim()) return false;
+  if (!ICONIC_SURFACE_ARCHETYPES.has(archetype)) return true;
+  if (/\b(?:otherkind|cloudflare|monograph|horizontal (?:case study|exhibition)|dithered|typographic poster|zero.photo|radiant pigment)\b/.test(t)) return true;
+  if (['journey','fieldwork','network','routes','proofing','timetable','screenings','specimen','calculator','monitor'].includes(kind)) return false;
+  if (world === 'saas-ops') return /\b(?:saas|operations|internal tools?)\b/.test(t);
+  return true;
+}
+
 async function main(args) {
   // Asking how to use it is not a brief. Answer before any file or account is read.
   const help = args.some(a => a === '--help' || a === '-h'), unknown = args.find(a => /^--?[a-z]/.test(a) && !FLAGS.has(a) && a !== '--help' && a !== '-h');
@@ -756,40 +767,45 @@ async function main(args) {
   const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
-  if (!slug && !args.includes('--studio')) {
-    const subject = requestedText(brief);
-    const accountStep = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
-      && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
-    // Account access can be a step on the way to the main product.
-    const account = accountStep && !(scope === 'project' && /\b(?:dashboard|workspace|inbox|queue|storefront|catalog|orders?)\b/.test(subject));
-    const accountCheck = 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.';
-    const decision = local || account || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
-    const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
-      archetype, journey:visitor.journey, kind:decision?.kind,
-      settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
-    }) : null;
-    const study = componentStudy(interaction, decision?.kind);
-    if (interaction && plan.length) plan[0] += ' ' + firstBuild;
-    const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
-      ? websiteIdea(archetype, decision?.kind) : null;
-    let test = local ? local.check : account ? accountCheck : decision?.check || {
-      pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
-      dashboard:'Find an exception, filter the actual records and return without losing the selection.',
-      crm:'Edit one record, verify persistence and recover from a failed save.',
-      ecommerce:'Select another variant. Verify its price and availability in the bag.',
-      docs:'Run a verified example in a fixture and compare the result to the instructions.',
-      'mobile-app':'Try large text, interruption and return with the keyboard open.',
-      studio:/\b(?:virtual|online|digital) (?:exhibition|gallery|collection)\b/.test(subject)
-        ? 'Open one work and inspect a detail. Keep its credit available and return to the same work and position.'
-        : 'Open a real project. Verify that its images, captions and contact path work.',
-      vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
-    }[archetype] || 'Test the main action and explain what the person can do next.';
-    if (!local && scopeCheck) test += ' ' + scopeCheck;
-    if (accountStep && !account && action==='build') test += ' ' + accountCheck;
-    const building = !local && !account && !edit && action === 'build' && brief;
-    const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
-    const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
-    const report = {taste:mine,edit,scope,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
+  const subject = requestedText(brief);
+  const accountStep = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
+    && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
+  // Account access can be a step on the way to the main product.
+  const account = accountStep && !(scope === 'project' && /\b(?:dashboard|workspace|inbox|queue|storefront|catalog|orders?)\b/.test(subject));
+  const settings = ['dashboard','crm','mobile-app'].includes(archetype) && preferenceScreen(subject);
+  const settingsCheck = 'Change a preference, reopen the screen and check the saved value. Cancel a second change and verify the original value and focus.';
+  const accountCheck = 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.';
+  const decision = local || account || settings || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+  const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
+    archetype, journey:visitor.journey, kind:decision?.kind,
+    settings
+  }) : null;
+  const study = componentStudy(interaction, decision?.kind);
+  if (interaction && plan.length) plan[0] += ' ' + firstBuild;
+  const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+    ? websiteIdea(archetype, decision?.kind) : null;
+  let test = local ? local.check : account ? accountCheck : settings ? settingsCheck : decision?.check || {
+    pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
+    dashboard:'Find an exception, filter the actual records and return without losing the selection.',
+    crm:'Edit one record, verify persistence and recover from a failed save.',
+    ecommerce:'Select another variant. Verify its price and availability in the bag.',
+    docs:'Run a verified example in a fixture and compare the result to the instructions.',
+    'mobile-app':'Try large text, interruption and return with the keyboard open.',
+    studio:/\b(?:virtual|online|digital) (?:exhibition|gallery|collection)\b/.test(subject)
+      ? 'Open one work and inspect a detail. Keep its credit available and return to the same work and position.'
+      : 'Open a real project. Verify that its images, captions and contact path work.',
+    vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
+  }[archetype] || 'Test the main action and explain what the person can do next.';
+  if (!local && scopeCheck) test += ' ' + scopeCheck;
+  if (accountStep && !account && action==='build') test += ' ' + accountCheck;
+  const building = !local && !account && !edit && action === 'build' && brief;
+  const moment = building ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
+  const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
+  const composition = building ? artDirection(archetype, decision?.kind) : null;
+  const report = {taste:mine,edit,scope,action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction,study} : {}),check:test,steps:plan,mode};
+  // Studio adds optional references to the same task. A narrow change, component
+  // or access screen never needs a page concept or a new visual identity.
+  if (!slug && (!args.includes('--studio') || local || edit || account || settings)) {
     if (args.includes('--json')) { console.log(JSON.stringify(report,null,2)); return 0; }
     const out = [];
     if (mine) out.push('Their taste, from their Seenry account. The request and project come first.', mine);
@@ -798,6 +814,7 @@ async function main(args) {
     // Short labelled blocks, in the order the work happens. Everything else stays in --json.
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
+    if (composition) block('Composition', composition);
     if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
     if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
     if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
@@ -811,12 +828,23 @@ async function main(args) {
   }
   const dials=defaultDialsFor(archetype,brief);
   const studioLineage=resolveStudioLineage(archetype,brief,dials);
-  const industryWorld=detectIndustryWorld(brief,archetype);
-  const briefExpansion=expandBrief(brief,archetype,dials);
-  const iconic=resolveIconicDirection(archetype,industryWorld,dials.polarity,studioLineage,brief);
-  const otherkind=resolveOtherkindDirection(archetype,industryWorld,dials.polarity,studioLineage,brief,dials);
-  const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,scope,archetype,industryWorld,studioLineage,dials,...(local ? {} : {playbook,...iconic,...otherkind,briefExpansion}),...(scopeCheck ? {check:scopeCheck} : {}),matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  const world=detectIndustryWorld(subject,archetype);
+  const examples=studioExamples(brief, archetype, world, decision?.kind);
+  const briefExpansion=examples ? expandBrief(brief,archetype,dials,world) : null;
+  const studyNote='Optional study only. Keep the task, assets and project constraints. Discard any example whose form or action the content cannot support.';
+  if (briefExpansion && building) {
+    // A sector example is not an instruction to build an unrelated feature.
+    briefExpansion.signatureInteractive = moment?.change || decision?.lead || test;
+    briefExpansion.artDirectionShots = composition || decision?.phone || finishPass(archetype);
+    briefExpansion.authenticDomainProof = decision?.check || test;
+  }
+  const extra = briefExpansion ? {
+    industryWorld:world,studioLineage,dials,
+    ...resolveIconicDirection(archetype,world,dials.polarity,studioLineage,brief),
+    ...resolveOtherkindDirection(archetype,world,dials.polarity,studioLineage,brief,dials),
+    briefExpansion
+  } : {};
+  if (args.includes('--json')) { console.log(JSON.stringify({...report,studyNote,...extra,matches,bans:bans()}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -824,26 +852,27 @@ async function main(args) {
   } else if (!brief.trim()) {
     out.push('No brief yet: write .seenry/brief.md (or pass a few words), then run this again to get the styles that fit.');
   } else if (!matches.length) {
-    out.push(`No style on the shelf matches these words. Shelf: ${index.map(s => s.slug).join(', ')}.`, 'Pick one with --style <slug>, or work from the references alone.');
+    out.push('No close style match. Work from the content and the project.');
   } else {
     out.push('Styles that fit (read one whole with --style <slug>; each is an identity, never a page order):');
     for (const s of matches) out.push(`  ${s.slug.padEnd(20)} ${s.for}  [${s.matched.slice(0, 4).join(', ')}]`);
     out.push('One direction may take a style; the others answer the brief differently.');
   }
+  if (decision) out.push('', 'The job', decision.lead, decision.phone);
+  if (idea) out.push(idea);
+  if (composition) out.push(composition);
+  if (moment) out.push('The moment: ' + moment.change + ' ' + moment.next);
+  if (brief) out.push('Check for this task: ' + test);
+  if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first.', mine);
+  if (brief.trim()) {
+    out.push('', studyNote);
+    const heroNote = extra.iconicHeroBlueprint ? ` · Hero: ${extra.iconicHeroBlueprint} (${extra.headerSilhouette})` : '';
+    const source = examples ? ` · World: ${world} · Lineage: ${studioLineage}${heroNote}` : '';
+    if (playbook) out.push(`Archetype: ${archetype} (${playbook})${source}`);
+    if (extra.culturalConcept) out.push(`Concept: ${extra.culturalConcept} · Toy: ${extra.signatureCraftToy} · Close: ${extra.closingGrammar} (references/otherkind-craft.md)`);
+    if (briefExpansion?.underSpecified) out.push('For missing details see references/brief-expansion.md. Use available material and disclose assumptions. Never invent proof.');
+  }
   out.push('', 'Never (references/bans.md):', ...bans().map(b => `  - ${b}`));
-  if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
-  if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
-  const heroNote = iconic.iconicHeroBlueprint ? ` · Hero: ${iconic.iconicHeroBlueprint} (${iconic.headerSilhouette})` : '';
-  if (scopeCheck) out.push(scopeCheck);
-  if (!local && brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}${heroNote}`);
-  if (!local && brief.trim() && otherkind.culturalConcept) {
-    out.push(`Concept: ${otherkind.culturalConcept} · Toy: ${otherkind.signatureCraftToy} · Close: ${otherkind.closingGrammar} (references/otherkind-craft.md)`);
-  }
-  if (!local && brief.trim() && briefExpansion.underSpecified) {
-    const iconicTail = iconic.iconicHeroBlueprint ? ` · Zero-photo: ${iconic.zeroPhotoFallback} · Scale >=5x · >=2 tonal bands (references/iconic-direction.md)` : '';
-    out.push(`Expand (<25w — references/brief-expansion.md): ${briefExpansion.palette} (dark ${briefExpansion.darkPalette}) · ${briefExpansion.fontPairing} · Centerpiece: ${briefExpansion.signatureInteractive}`);
-    out.push(`Shots & proof: ${briefExpansion.artDirectionShots} · Units: ${briefExpansion.authenticDomainProof} · Ban AI_SLOP_BRAND_NAME · Collapse mobile nav <=3 items${iconicTail}`);
-  }
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
   if (plan.length && !pageOptions) out.push('', ...plan);
   if (plan.length && pageOptions) out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());

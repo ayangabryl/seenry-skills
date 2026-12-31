@@ -41,6 +41,7 @@ test('distinguish the object of a request from contents and surrounding project'
       'Can you unify the typography across the app?',
       'Update button styles across all pages of our app',
       'Make the existing menu accessible',
+      'Add an email field to the contact form',
       'On our donation form, make the currency symbol align with the amount. Keep everything else as it is.',
       'Make this modal nicer'
     ],
@@ -49,6 +50,8 @@ test('distinguish the object of a request from contents and surrounding project'
       'Build a responsive data table for our admin dashboard',
       'Build an inline star rating control for our recipe cards. Let readers change their rating without reloading.',
       'Build a reusable button for every page',
+      'A field station search field',
+      'Design reusable form fields',
       'A language switcher for a multi-page site',
       'Make a responsive timer with a slider',
       'A navigation menu for a restaurant'
@@ -60,6 +63,10 @@ test('distinguish the object of a request from contents and surrounding project'
       'A timer app with a dial',
       'Design a pricing page for a multi-page website',
       'Restaurant menu',
+      'Marine ecology field station',
+      'Field research and observations',
+      'An archive of field recordings',
+      'A contact form with two fields',
       'Menu for a cafe',
       'A page about multi-screen devices',
       'A two column page',

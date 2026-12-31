@@ -1,12 +1,12 @@
-# Zero-Effort Brief Expansion Playbook (Seenry v10.0 / Otherkind Top-5 Studio Engine)
+# Expanding a short brief
 
-Expand any under-specified 6–24 word prompt (e.g. *"build me a landing page for my airplane company"*, *"make a website for my dental clinic"*, *"build a crm for my real estate brokerage"*) into a **commissioned Top-10 Studio creative direction on Shot 1** — zero setup questions, zero generic templates, zero cliché AI brand names.
+Run `node scripts/start.mjs "<brief>"` and use Seenry MCP `design_direction` when available. The starter flags briefs under 25 words. Check what the project already supplies before filling any gaps. Preserve the requested scope, identity, wording and working controls.
 
-## 1. Trigger & Zero-Question Law
+## 1. Find the decision
 
-- **Activate automatically** whenever the prompt has **`< 25` words** OR omits any of: brand name, color palette, photography direction, or signature interactive feature.
-- **Never stall** to ask preferences. Run `node scripts/start.mjs "<brief>"` (and Seenry MCP `design_direction` when available), commit to the resolved industry world below, build the complete experience, and list invented names, copy, and stand-in facts under `Assumed:` in the final report.
-- **Align 1:1 with the 12 canonical [Studio Lineages](studio-lineages.md)** (`swiss-architectural-grid`, `sculptural-gallery`, `editorial-monograph`, `precision-obsidian-tool`, `tactile-warm-humanist`, `kinetic-typographic-poster`, `spatial-craft-product`, `editorial-commerce`, `editorial-brand-craft`, `spatial-crm-workspace`, `tactile-native-mobile`, `warm-cinema-campaign`).
+Identify the visitor, the choice they face and what they need to see together. For a flying school, pair each lesson with its prerequisites and booking link. For an aircraft broker, align the supplied range figures and payload assumptions so buyers can compare them. Both briefs could say “build me a landing page for my airplane company.”
+
+Use the project to settle the interpretation. When the evidence runs out, make a reversible assumption and keep building. List assumptions, invented names, copy and stand-in media under `Assumed:` in the report. Never fabricate proof.
 
 ## 2. Anti-Slop Brand Naming Protocol (`AI_SLOP_BRAND_NAME`)
 
@@ -21,9 +21,11 @@ When no brand name is supplied, invent **one grounded 1–2 word mark** using on
 - Never emit vertical clichés: `SkyJet`, `AeroFlow`, `ApexAir`, `NovaJet`, `LuminaFlow`, `AuraSync`, `BrightDental`, `SmileCare`, `ClearSmile`, `PearlDental`, `LuxHomes`, `PrimeRealty`, `FitPro`, `PeakFit`, `Vanguard Law`, `JusticePro`, `BrewSync`, `CoffeePulse`, `LuminaSkin`.
 - **Wordmark & Mark:** Keep the supplied identity. Otherwise set the name alone, adjust the difficult letter pairs, and compare it in the header and at phone size. A symbol earns its place if it says something a competitor could not claim. Check it in one colour.
 
-## 3. All 18 Real-World Industry Expansion Worlds
+## 3. Industry examples
 
-| # | Industry World | Chromatic World (Light / Dark) | Lineage & OFL Type Voice | Domain-Native Interactive Centerpiece | 2 Commissioned Photo Plates (`16:9` Hero + `4:3` Detail) | Authentic Domain Proof & Units |
+The [studio lineages](studio-lineages.md), palettes, features and shots below are optional starting points. Use only what fits the brief. Treat every figure and credential as an example. Verify claims against a project source or leave them out.
+
+| # | Industry | Palette (light / dark) | Lineage & type | Possible interaction | Image ideas | Facts and units to verify |
 | :-: | --- | --- | --- | --- | --- | --- |
 | 1 | **`aviation`** | `#f3f6f9` / `#164b8a` · Dark `#0a111a` / `#5ba4f5` | `sculptural-gallery` · `Albert Sans + Azeret Mono` | **Range & Route Flight-Time Planner:** city pairs (`TEB → LBG`, `VNY → ASE`), pax (`2–14`), live nm range, block time, cabin alt & airframe cabin comparison. | Dawn matte-white jet half inside concrete hangar, left 45% sky void (no logos/CGI) · Wool club seating & walnut credenza by oval cloud window. | `KTAS`, `nm`, cabin alt at `FL450`, `ICAO/IATA`, balanced field `ft`, `99.4%` dispatch, `FAA Part 135` / `EASA`. |
 | 2 | **`real-estate`** | `#f6f6f3` / `#1d5650` · Dark `#111615` / `#4db6aa` | `editorial-monograph` *(CRM: `spatial-crm-workspace`)* · `Hedvig Serif + Hanken Grotesk` *(CRM: `Geist`)* | **CRM:** Dual buyer/seller deal & escrow pipeline (Board/Table/Timeline + 440px property dossier, MLS#, contingencies). **Landing:** Residence & valuation explorer. | 28mm tilt-shift travertine courtyard residence, morning shadows, left 40% void · 50mm oak herringbone & steel casement daylight plate. | `sq ft` / `m²`, `$/sq ft`, `DOM`, `MLS#`, cap rate `%`, close-to-ask `98.7%`, escrow/inspection timeline days. |
@@ -44,40 +46,34 @@ When no brand name is supplied, invent **one grounded 1–2 word mark** using on
 | 17 | **`media`** | `#fcfcfd` / `#b42318` · Dark `#0c0d10` / `#f04438` | `editorial-monograph` · `Mona Sans + Geist Mono` | **Exposed Inline Taxonomy & Issue/Archive Index:** filter by issue, beat, format (`Essay`, `Audio`, `Film`) & grid/list mode with live 58ch issue preview. | High-contrast 35mm documentary lead with open gallery margin for monumental masthead · Asymmetric contact-sheet plate with `11–12.5px` tabular captions. | Issue #, publication date, read time (`min`), edition count, contributor datelines, archival `ISSN`. |
 | 18 | **`saas-ops`** | `#fbfcfd` / `#0e7490` · Dark `#0a0c10` / `#22d3ee` | `spatial-craft-product` · `Geist + Geist Mono` | **Live Operational Queue & Dry-Run Rule Builder:** switch live status tabs, trigger inline dry-run simulation, inspect `1px` throughput sparkline & resolve 1 item. | Dead-flat edge-true product workspace on crisp white/slate grid (zero macOS dots) · Calm daylight portrait of operations lead at uncluttered workstation. | Median resolution `min`, `jobs/hr`, `7 yr` audit retention, `RBAC`/`SSO`/`SCIM`, `SOC 2 Type II`. |
 
-## 4. Photography Shot-Framing & Negative-Space Rules
+## 4. Compose with the available material
 
-- Keep a visual only if it clarifies the product, subject or identity. No minimum count. Check the crop and the version without it.
-- **Hero plate (`16:9` desktop / `4:5` mobile):** One main physical subject filling `>= 50%` of the frame in natural directional daylight with **`40–45%` clean negative space** (sky, plaster, limestone, tarmac, or calm shadow) reserved for display typography.
-- **Secondary plate (`4:3`):** Unposed human portrait or tactile craft macro shot in the identical color temperature and lens family.
+Keep a visual when it clarifies the product, subject or identity. Compare the page with and without it. Check the focal point and text contrast on a phone and desktop. A flight instructor's demonstration might need a tighter crop on the controls. If the title obscures the instructor's hands, move it outside the frame.
 
-## 4b. Iconic Hero Blueprint Routing, Header Silhouette & Zero-Photo Fallback Contract
+### Choose the opening
 
-On **Iconic Brand & Editorial surfaces** (`landing`, `marketing`, `studio`, `ecommerce`, `vsl`), break out of the polite 8/10 boutique box by committing to 1 of the **5 CSS-explicit [Iconic Hero Blueprints](iconic-direction.md)**, rotated header chrome, `>= 5.0×` display scale (`96–136px`, `lh: 0.90–0.96`), and **`>= 2` high-contrast full-width tonal bands** (`tonalInversionCount >= 2`, `ΔL >= 0.30`):
+For `landing`, `marketing`, `studio`, `ecommerce` and `vsl`, use the [composition studies](iconic-direction.md) to explore how the title, subject and navigation fit together. Keep the existing header when it works. Fit the actual title at the narrowest width and check how the next section continues the idea. A shift in scale, density or viewpoint can carry the whole page on one background.
 
-- **`fullbleed-horizon-cinema`** (`transparent-floating-rail`): `aviation`, `hospitality`, `fitness`, `editorial-brand`.
-- **`asymmetric-edge-bleed`** (`integrated-column-masthead`): `healthcare`, `real-estate`, `food-bev`, `luxury-fashion`, `education`, `consumer`, `fintech`, `saas-ops`.
-- **`editorial-broadsheet-grid`** (`broadsheet-edition-rule`): `legal`, `media`, and non-real-estate `editorial-monograph` studios.
-- **`darkroom-hardware-stage`** (`darkroom-telemetry-bar`): `developer`, `ai-voice`, `industrial`, and dark-polarity landings.
-- **`monumental-poster-zero-photo`** (`hairline-poster-masthead`): `kinetic-typographic-poster`, foundries, manifestos, and **mandatory Zero-Photo Fallback**.
-- **EXEMPT Product UI & Native Mobile (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`):** Never apply monumental landing heroes or forced dark/light section flips; keep Linear / Attio / ElevenLabs / iOS 26 HIG ergonomics.
+- `fullbleed-horizon-cinema` with `transparent-floating-rail` can establish a place if navigation stays legible across crops.
+- `asymmetric-edge-bleed` with `integrated-column-masthead` can keep a choice beside its evidence.
+- `editorial-broadsheet-grid` with `broadsheet-edition-rule` can pair a lead story with a dated index.
+- `darkroom-hardware-stage` with `darkroom-telemetry-bar` can isolate a specimen beside its readings.
+- `monumental-poster-zero-photo` with `hairline-poster-masthead` can give a short title room while keeping the date and venue easy to find.
 
-**Zero-Photo Fallback Contract:** When real photography is unavailable, **NEVER** emit empty gradient boxes, broken `<img>` tags, or unverified stock hotlinks. Pivot immediately to **`monumental-poster-zero-photo`** (or **`darkroom-hardware-stage`** on dark/dev/hardware) with `displayBodyRatio >= 5.5×`, an exposed `1px` architectural hairline grid with 1 open void quadrant, one bespoke `1–1.5px` geometric `<svg>` technical diagram (`<= 2` text labels) or live interactive instrument, bespoke typographic wordmark, and `>= 2` high-contrast tonal bands ([Iconic Direction](iconic-direction.md)).
+**Zero-Photo Fallback Contract.** When photography is unavailable, lead with the strongest material at hand. A lesson schedule or a comparison of verified specifications may answer the visitor's question directly. Skip empty frames, broken images and unverified stock links. Report missing required assets.
 
-## 4c. Cultural Concept, Signature Craft Toy & Closing Grammar Routing ([Otherkind Craft](otherkind-craft.md))
+### Decide what changes and where the page ends
 
-On `landing`, `marketing`, `studio`, `ecommerce`, and `vsl` briefs, break the single-spine agency brochure habit by resolving **1 of 6 `CULTURAL_CONCEPTS`**, **>= 1 mandatory `signatureCraftToy`**, **1 of 6 `CLOSING_GRAMMARS`**, and **0→1 founder copy compression** (`COPY_VOICE_PROTOCOL`):
+The [studio reference studies](otherkind-craft.md) explain the starter's `culturalConcept`, `signatureCraftToy` and `closingGrammar` suggestions. Each is optional. Start with the subject at rest. Add an interaction if it helps someone inspect, compare or act. For example, when a student selects a lesson, keep its prerequisites visible beside the available times and carry the selection into booking. Verify the result by touch and keyboard.
 
-- **`quiet-monograph-column`** (`bezier-wordmark-inspector` + `live-timezone-dock`, closing `fixed-bottom-timezone-dock` / `direct-mailto-whisper`, `50–90` word intro): `education`, `legal`, `studio` monographs, and `otherkind`/`monoscale`/`founder note` briefs.
-- **`radiant-pigment-showcase`** (`procedural-halftone-canvas`, closing `single-command-dispatch-strip` / `minimal-colophon-line`, `<= 12w` statements): `developer`, `ai-voice`, `fintech`, and `pigment`/`halftone`/`3D globe` briefs.
-- **`horizontal-gallery-reel`** (`horizontal-exhibition-strip`, closing `horizontal-reel-loop` / `fixed-bottom-timezone-dock`, `<= 10w` captions): `media` and `case study`/`reel`/`exhibition`/`lookbook` briefs.
-- **`tactile-editorial-object`** (`dithered-portrait-grid` + `coordinate-reticle-cursor`, closing `direct-mailto-whisper` / `minimal-colophon-line`): `industrial`, `luxury-fashion`, `food-bev`, and `dithered`/`hardware`/`team page` briefs.
-- **`fullbleed-horizon-cinema`** & **`monumental-poster-zero-photo`**: evolved v10 flagships (`aviation`, `hospitality`, `fitness`, `editorial-brand`, and zero-photo posters) now paired with `>= 1` mandatory `signatureCraftToy` and rotated closing grammars (`monumental-wordmark-colophon` capped to ~1/6 of builds).
-- **EXEMPT Product UI (`crm`, `dashboard`, `docs`, `mobile-app`, `pricing`):** All cultural-concept / craft-toy / closing-grammar slots remain `null`.
+Write new copy in the visitor's language. End where the visitor can take the next step. A school might need an enrolment form, a broker a direct contact for the selected aircraft. Preserve required forms and legal links.
 
-## 5. Shot-1 UX-Science & Mobile Header Collapse Gate
+For `crm`, `dashboard`, `docs`, `mobile-app` and `pricing`, these suggestions stay `null`. Keep the task, controls and existing hierarchy in view.
 
-Every expanded lazy prompt MUST pass all empirical [UX-Science Laws](ux-science.md) and [Bans](bans.md) on the first render:
+## 5. Check the first render
 
-1. **Mobile Header Collapse (`<= 640px`):** Fold `>= 3` desktop nav links into a working `Menu` button + drawer so the mobile top bar holds **`<= 3` items** (brand mark + primary action / `Menu`), every control **`>= 44×44px`** with **`>= 8px`** gap.
-2. **Zero Numbered Eyebrows:** Ship **`0`** decorative `"01 ·"` / `"01 /"` section eyebrows above headings; let display scale and `>= 2×` Gestalt section spacing pace the page.
-3. **Choice, Forms & Readability:** `<= 6` desktop nav links (`<= 3` VSL, `3–5` native mobile bottom tabs), exactly `1` solid primary CTA + `<= 1` quiet secondary above the fold; visible top-aligned `<label for="...">` on every input (never placeholder-only); body `<p>` `max-width: 65ch` at `1.45–1.65` leading; explicit `<img>` `width`/`height`/`aspect-ratio`; composite-only motion + `prefers-reduced-motion`.
+Review [UX science](ux-science.md) and [common mistakes](bans.md) against the brief and the rendered page.
+
+1. **Navigation.** Test the longest real labels, translations, focus rings and touch targets together. Keep the main destination reachable. If secondary links stop fitting, put them behind a working Menu. Test dismissal, focus return and Back.
+2. **Pace.** Use a number when it carries meaning, such as the step in a procedure. Remove decorative numbering and check whether the order still makes sense.
+3. **Readability.** Give inputs visible labels. Check a real paragraph at phone width and with enlarged text. Reserve space for each image and preserve the subject when it loads. Verify the same outcome with `prefers-reduced-motion`.

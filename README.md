@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.9.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.10.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
@@ -26,7 +26,7 @@ Design skills for coding agents (**v10.9.0**). Seenry starts from your project, 
 4. **Build in place.** Reuse working components and the existing visual language. Handle narrow layouts, keyboard input, empty results and recovery.
 5. **Verify the result.** Inspect the rendered states and try a meaningful action. [Local outcome checks](skills/seenry/references/outcome-checks.md) can verify the destination or saved value in a fixture. Report failures and anything still unchecked.
 
-The default checks run without a model critic, even unattended. Use `--studio` for an explicit style study. Prior scores cannot certify this build.
+The default checks run without a model critic, even unattended. Use `--studio` for an optional [style study](skills/seenry/references/otherkind-craft.md). The visitor task, composition and checks stay the same. Read industry examples only when they fit. Prior scores cannot certify this build.
 
 ### Starting a new interface
 

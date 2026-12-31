@@ -383,3 +383,57 @@ test('scope keeps a local change or component out of page design and preserves t
   assert.equal(start('--scope','component','Website with a timer widget').scope,'component');
   assert.equal(run(['--scope','guess','a widget']).status,2);
 });
+
+test('studio preserves the task, its narrow layout and the check when the industry shelf misses', () => {
+  for (const [brief, kind] of [
+    ['A website for a rural railway timetable','journey'],
+    ['A website for a marine ecology field station','fieldwork'],
+    ['A community pottery workshop website','timetable'],
+    ['A website for a film festival','timetable'],
+    ['An edge computing platform website','network']
+  ]) {
+    const plan = (...args) => JSON.parse(run(['--json','--no-taste',...args,brief]).stdout);
+    const ordinary = plan(), studio = plan('--studio');
+    assert.equal(studio.decision.kind,kind,brief);
+    for (const key of ['decision','check','moment','idea','composition','steps']) assert.deepEqual(studio[key],ordinary[key],key);
+    assert.match(studio.composition,/actual size/);
+    assert.equal(studio.briefExpansion,undefined);
+    const text=run(['--studio','--no-taste',brief]).stdout;
+    assert.ok(text.includes(ordinary.decision.lead) && text.includes(ordinary.check));
+    assert.doesNotMatch(text,/saas-ops|Dry-Run Rule Builder|Concept:|Hero:|wordmark.inspector|Scale >=/i);
+  }
+});
+
+test('a client project is a study and keeps the actual product as the interaction', () => {
+  const studio = brief => JSON.parse(run(['--json','--no-taste','--studio',brief]).stdout);
+  const edge = studio('Otherkind Cloudflare Workers');
+  assert.equal(edge.decision.kind,'network');
+  assert.equal(edge.industryWorld,'developer');
+  assert.match(edge.briefExpansion.signatureInteractive,/request/);
+  assert.match(edge.studyNote,/Optional study/);
+  for (const brief of ['A timer widget', 'Change only the header spacing','A sign-in page']) {
+    const narrow = studio(brief);
+    for (const key of ['composition','culturalConcept','briefExpansion','matches','dials']) assert.equal(narrow[key],undefined,brief);
+  }
+});
+
+test('a comparison, hosting requirement or settings subject cannot supply a new product', () => {
+  const studio = brief => JSON.parse(run(['--json','--no-taste','--studio',brief]).stdout);
+  for (const brief of ['A billing settings page for Cloudflare Workers','An email preferences screen for a local theatre']) {
+    const result=studio(brief);
+    assert.match(result.check,/saved value.*Cancel/);
+    assert.equal(result.briefExpansion,undefined);
+    assert.equal(result.moment,undefined);
+  }
+  const bakery=studio('A landing page for a bakery with photos hosted on Cloudflare');
+  assert.equal(bakery.decision.kind,'dining');
+  assert.equal(studio('A bakery homepage, use Cloudflare Workers for hosting').decision.kind,'dining');
+  assert.equal(studio('A bakery website using a CDN for images').decision.kind,'dining');
+  assert.equal(studio('An inventory dashboard with user preferences and a stock list').decision.kind,'inventory');
+  assert.equal(studio('A mobile app to split bills with dietary preferences').decision.kind,'split');
+  assert.equal(studio('A website for a wetland research station').decision.kind,'fieldwork');
+  assert.notEqual(bakery.signatureCraftToy,'procedural-halftone-canvas');
+  assert.equal(studio('A film festival website inspired by Otherkind Cloudflare Workers').decision.kind,'timetable');
+  const portfolio=studio('A one-page portfolio for a bookbinding workshop, no classes or programme');
+  assert.doesNotMatch(JSON.stringify(portfolio),/syllabus|cohort schedule/i);
+});

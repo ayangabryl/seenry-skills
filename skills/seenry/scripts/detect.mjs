@@ -869,10 +869,10 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         if (warmStoneVermilionPair) reasons.push(`${stoneHit[0]}+${vermilionHit[0]} bone/vermilion`);
         if (syntheticCanvasWithoutMedia && !spareHalftoneToy) reasons.push('<canvas> without <img>/<video>');
         if (coldTelemetryHits.length) reasons.push(`${coldTelemetryHits.length} cold telemetry/colophon hit(s): ${coldTelemetryHits.slice(0, 2).map(m => m[0]).join(', ')}`);
-        push('TIER4_SPEC_SHEET_SLOP', 'high', `Tier-4 Tech-Brutalist Vermilion Spec-Sheet AI slop detected (${reasons.join('; ')}).`, (vermilionHit || stoneHit || coldTelemetryHits[0])?.index || 0, 'Commit to 1 of 12 domain-true Studio Lineages with a living chromatic world and commissioned art direction; vermilion is strictly hardware-only.');
+        push('TIER4_SPEC_SHEET_SLOP', 'high', `Possible imitation spec sheet (${reasons.join('; ')}).`, (vermilionHit || stoneHit || coldTelemetryHits[0])?.index || 0, 'Use the project palette. Keep readings that come from real data and help visitors compare or operate the product. Remove decorative telemetry.');
       }
       if (syntheticCanvasWithoutMedia && !spareHalftoneToy && ['marketing', 'vsl', 'ecommerce'].includes(effArch)) {
-        push('SYNTHETIC_CANVAS_CRUTCH', 'high', `Procedural <canvas> standing in for hero art direction on ${effArch} with 0 <img>/<video> media plates.`, raw.search(/<canvas\b/i), 'Replace procedural <canvas> waves/oscilloscopes with commissioned editorial photography, tactile 3D, film frame, or a verified Bayer/dither craft toy.');
+        push('SYNTHETIC_CANVAS_CRUTCH', 'high', `Found <canvas> without an <img>, <picture> or <video> on ${effArch}.`, raw.search(/<canvas\b/i), 'Check what the canvas explains. Remove filler and lead with the product, a working example or the actual words.');
       }
     }
   }
@@ -966,7 +966,7 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
   }
 
   // =========================================================================
-  // v9.0/v10.0 Warn-only Iconic Brand-Landing Anti-Mediocrity Checks
+  // Warn-only composition checks
   // Strictly scoped to ICONIC_SURFACE_ARCHETYPES (landing|marketing|studio|ecommerce|vsl)
   // NEVER fires on crm, dashboard, docs, mobile-app, or pricing!
   // =========================================================================
@@ -984,12 +984,12 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         'warn',
         `Placeholder photo hook or unverified stock hotlink detected on ${effArch} surface (${hit[0].slice(0, 56)}).`,
         hit.index || 0,
-        'Remove placeholder boxes/stock links; either generate real plates via seenry-assets or switch to the monumental-poster-zero-photo blueprint (references/iconic-direction.md).',
+        'Verify the image and its crop. If it is unavailable, remove the empty frame and lead with useful material such as a product example or schedule (references/iconic-direction.md).',
       );
     }
   }
 
-  // 39. v10.0/v11.0 TEMPLATE_SPINE_BROCHURE (warn-only, exit 0): repetitive agency form + dark giant colophon spine with 0 craft toys
+  // 39. TEMPLATE_SPINE_BROCHURE (warn-only, exit 0): review the form and footer together.
   // Strictly scoped to ICONIC_SURFACE_ARCHETYPES (landing|marketing|studio|ecommerce|vsl); NEVER fires on crm/dashboard/docs/mobile-app/pricing.
   if (ICONIC_SURFACE_ARCHETYPES.has(effArch) && ['.html', '.htm', '.jsx', '.tsx', '.astro', '.vue', '.svelte'].includes(ext)) {
     const hasAnyCraftToy = /data-craft-toy\s*=\s*["'](?:bezier-wordmark-inspector|procedural-halftone-canvas|coordinate-reticle-cursor|live-timezone-dock|dithered-portrait-grid|horizontal-exhibition-strip)["']|data-bezier-wordmark|data-timezone-dock|data-reticle-cursor|data-horizontal-reel/i.test(raw)
@@ -1020,9 +1020,9 @@ export function scanSource(content, filePath = 'inline.html', {archetype = '', r
         push(
           'TEMPLATE_SPINE_BROCHURE',
           'warn',
-          `Repetitive agency brochure spine detected on ${effArch} (multi-field contact <form> + dark giant colophon <footer> with 0 signature craft toys).`,
+          `Found a multi-field <form> and a dark <footer> with signs of a large wordmark on ${effArch}.`,
           footerMatch.index || formMatches[0]?.index || 0,
-          'Break the single template spine: pick 1 of 6 Cultural Concepts, add >= 1 signatureCraftToy, and rotate across the 6 Closing Grammars (references/otherkind-craft.md).',
+          'Check whether the wordmark competes with the next step. Keep required fields and legal links. If the action is hard to find, simplify the footer and retest at phone width (references/otherkind-craft.md).',
         );
       }
     }

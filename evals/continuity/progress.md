@@ -32,3 +32,14 @@ Three synthetic builds used the local starter and kit during development. First 
 | Small edit within the queue | At 320px the search prompt lost its last letter without page overflow. | The new placeholder check estimated a 6px overrun on the first file and none after the fix. A local board showed the right padding change from 36 to 4px at rest and focus on the empty field. The 1440px samples agreed. |
 
 The original cues now have regression coverage in `tests/work-scope.test.mjs`. The browser controls in `tests/audit-clipping.browser.mjs`, `tests/component-compare.browser.mjs`, `tests/component-board.browser.mjs` and `tests/system-audit.browser.mjs` reproduce failure modes independently of these demos. The small edit used the same workspace as the project. No separate long-queue edit trial, physical device check or WebKit result is claimed here.
+
+## 10.10.0 studio studies
+
+Two synthetic public sites tested how the material affected the opening, the next view and the result. These were iterative trials using local assets and fictional data. We did not verify the live reference site or run a blind comparison.
+
+| Trial | Failure or risk | Revision and evidence |
+| --- | --- | --- |
+| Scree, terrain at the edge | The first render squeezed a 1728 × 1296 map into a 32 px icon. The shared kit and the new figure both used `.tile`. Text fit and page overflow missed it. | Gave the figure its own class. The new advisory in `tests/measure.browser.test.mjs` reproduces the three image layers, excludes the hidden alternatives and clears when the figure regains its size. Rechecked the chosen crop, request style, cache state and WebP file size. |
+| Bell Point, an illustrated station journal | The bare phrase “field station” suggested an input field. Studio examples could substitute an operations queue for a visitor’s task. | The starter preserves the habitat, observation and source. A reader can move between the journal, a specimen and a magnified feature and return with Back or Escape. Checked the Latin name, active feature and caption at narrow sizes. |
+
+The original and studio plans now share task checks. Regression cases cover a railway timetable, film festival, workshop, network service and field station. A client reference, an account step and a hosting requirement have distinct tests in `tests/start.test.mjs`. The visual trials used desktop Chromium with simulated widths. Physical touch, WebKit and live network performance remain unverified.

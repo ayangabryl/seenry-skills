@@ -26,6 +26,7 @@ import {
   CLOSING_GRAMMAR_IDS,
   CLOSING_GRAMMARS,
   COPY_VOICE_PROTOCOL,
+  defaultDialsFor,
   resolveCulturalConcept,
   resolveSignatureCraftToy,
   resolveClosingGrammar,
@@ -76,12 +77,12 @@ async function serveDir(dir) {
   };
 }
 
-test('v10.9.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
+test('v10.10.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 13);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"10\.9\.0"/, `${name}/SKILL.md must be version 10.9.0`);
+    assert.match(md, /version:\s*"10\.10\.0"/, `${name}/SKILL.md must be version 10.10.0`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
@@ -121,6 +122,25 @@ test('v10.9.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.m
   assert.match(bansMd, /Horizontal Exhibition Strips/i);
   const banLines = bans();
   assert.ok(banLines.every((l) => !l.includes('\n') && l.length < 140), 'all bans.md first sentences must stay < 140 chars');
+});
+
+test('studio references distinguish client work, studio pages and unrelated workers', () => {
+  for (const [q, concept, toy] of [
+    ['Otherkind Cloudflare Workers', 'radiant-pigment-showcase', 'procedural-halftone-canvas'],
+    ["Otherkind.design's Cloudflare case study", 'radiant-pigment-showcase', 'procedural-halftone-canvas'],
+    ['Otherkind team page', 'tactile-editorial-object', 'dithered-portrait-grid'],
+    ['Otherkind case studies', 'horizontal-gallery-reel', 'horizontal-exhibition-strip'],
+    ['Horizontal reel for a Cloudflare Workers case study', 'horizontal-gallery-reel', 'horizontal-exhibition-strip'],
+  ]) {
+    const expansion = expandBrief(q, 'marketing', defaultDialsFor('marketing', q));
+    assert.equal(expansion.culturalConcept, concept, q);
+    assert.equal(expansion.signatureCraftToy, toy, q);
+  }
+  for (const q of ['A website for healthcare workers', 'A green website for healthcare workers', 'Union of shift workers']) {
+    const expansion = expandBrief(q, 'landing', defaultDialsFor('landing', q));
+    assert.notEqual(expansion.culturalConcept, 'radiant-pigment-showcase', q);
+    assert.notEqual(expansion.signatureCraftToy, 'procedural-halftone-canvas', q);
+  }
 });
 
 test('start.mjs mirrors all 6 concepts/toys/closing grammars, exempts Product UI, and holds CLI stdout <= 61 lines', () => {

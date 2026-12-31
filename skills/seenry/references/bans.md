@@ -114,15 +114,15 @@ Landing, shop, studio, pricing and sales pages. Everything above applies too.
 
 ## Allowed when it is meant
 
-Real studios do these on purpose. Do not report them as slop.
+Judge deliberate choices by their effect on the task. These examples and optional studies are prompts for comparison.
 
-| Idiom | Seen at | Why it works |
+| Idiom | Reference or study | Why it works |
 | --- | --- | --- |
 | `11–12.5px` tabular indices and captions | Aino, Lué Studio, Spiral, Mosby's Files | They hold real provenance, dates or measurements, never tinted pills or invented coordinates |
 | Display type at `88–284px` | RXK Studio, Pangram Pangram, Dennis Snellenberg | One deliberate jump at weight 300 to 500 with tight tracking |
 | One size for the whole page | The New Company, Are.na | Position, ink and hairlines replace size everywhere |
 | Hairline grids and ledgers | RXK Studio, Spiral, Vercel | The lines align real columns |
 | Flat blocks of strong colour | Memphis Milano | A strict grid holds the pigment, with no gradients |
-| Quiet Monograph Columns | Otherkind | One narrow column with a drawn wordmark and a fixed dock |
-| Radiant Halftone and dithered canvas | Otherkind for Cloudflare Workers | It answers the pointer and belongs to the subject |
-| Horizontal Exhibition Strips | Otherkind case studies | The strip scrolls by wheel, drag and keys, and the page itself never does |
+| Quiet Monograph Columns | Author study | A narrow measure lets the writing and work lead |
+| Radiant Halftone and dithered canvas | Print study | The dots reveal the relationship between the plate and the printed tone |
+| Horizontal Exhibition Strips | Gallery study | Compare works in sequence using keys or touch while preserving normal page scrolling |

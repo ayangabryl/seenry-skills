@@ -30,13 +30,30 @@ export const pricingQuery = /^(?:plan|plans)$|\b(?:pricing|tiers?|billing page|(
 const targets = String.raw`(?:quick ?start|docs?|documentation|pricing|sign[ -]?in|login|checkout)`;
 const links = new RegExp(String.raw`\b${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\s+links?\b|\blinks? to (?:the )?${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\b`, 'g');
 
+// A deployment target is not a subject or an art direction reference.
+export function withoutHosting(brief) {
+ return String(brief || '')
+  .replace(/\b(?:use |using )?cloudflare(?: (?:workers|images|pages|r2))? (?:for (?:hosting|deployment|serving|deploys)|hosting)\b/gi,' ')
+  .replace(/\b(?:using|use|via) (?:cloudflare(?: (?:workers|images|pages|r2))?|(?:a |the )?cdn) for\b/gi,' ')
+  .replace(/\b(?:host(?:ed|ing)?|deploy(?:ed|ing)?|publish(?:ed|ing)?|serv(?:e|ed|ing))\s+(?:(?:it|this|the site|the images)\s+)?(?:on|to|by|via|at|using|with|from)\s+cloudflare(?:\s+(?:pages|workers|images|r2))?\b/gi,' ');
+}
+
 export function requestedText(brief) {
- const text = String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+ const text = withoutHosting(String(brief || '').slice(0,4096)).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
  // A visual modifier describes the treatment. Preserve the original brief
  // for art direction, and keep editorial publications and studios intact.
- const subject = text.replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
+ // A named visual comparison can contain its own product and page type.
+ // Strip the reference from task routing only. Keep it in the full brief.
+ const subject = text.replace(/\b(?:inspired by|in the (?:style|spirit) of|(?:look|feel|quality|level) (?:of|like)|(?:visual )?reference[: ]+|like)\s*(?:the )?(?:otherkind(?:\.design)?(?:['’]s)?(?: (?:work for |for )?cloudflare(?: workers)?)?|cloudflare(?: workers)?)(?: (?:site|website|case study|homepage|project|design))?\b/g,' ')
+  .replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
  return /\b(?:home ?page|marketing site|landing page|website)\b/.test(subject) ? subject.replace(links,' ') : subject;
+}
+
+// Ancillary preferences don't replace the main product workflow.
+export function preferenceScreen(text) {
+ const primary = String(text || '').split(/\b(?:with|including|featuring|plus)\b/i, 1)[0];
+ return /\b(?:settings|preferences)\b/i.test(primary);
 }
 
 // A sample record or the document a rule sends can name another type of page.

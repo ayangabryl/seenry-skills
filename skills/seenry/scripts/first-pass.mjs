@@ -1,9 +1,19 @@
 // Choose the decision the screen has to support. Keep these independent of any
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
-import {requestedText, workflowEditor} from './intent.mjs';
+import {requestedText, preferenceScreen, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  network: [
+    'Trace one request from origin to response. Show the exact step the service changes. Build the picture and its readable explanation from the same trace.',
+    'Recompose the path in reading order as space narrows. Keep the changed hop, its label and the outcome together.',
+    'Follow a second request or condition where available. Match hops, units and outcome to the example, then return. Label simulated data and never claim measured performance from it.'
+  ],
+  fieldwork: [
+    'Start with one observation in its habitat. Pair its place and date with the evidence, who recorded it and what they found.',
+    'Preserve the feature that identifies the specimen or site. Keep the scale, credit and observation in reading order.',
+    'Follow one observation to its field note, method or source. Check the date, attribution and route back. Respect sensitive locations.'
+  ],
   workflow: [
     'Trace one real input through the condition to its destination. Show what made the difference. Keep the editable value, unit and active route together.',
     'At phone width, follow the same decision in reading order. Keep other outcomes discoverable and the selected sample visible while editing.',
@@ -170,11 +180,12 @@ const screen = /\b(apps?|saas|software|platform|booking engine|management system
 // The business using a tool can sell something completely different from the tool itself.
 // Read what is being offered before looking for a venue or a physical product.
 function productTask(t) {
-  const offer = t.split(/\b(?:with|featuring|that (?:has|offers))\b/, 1)[0];
+  const offer = t.split(/\b(?:with|using|featuring|that (?:has|offers))\b/, 1)[0];
   const subject = /\b(?:shop|store|restaurant|cafe|bakery|hotel|clinic|salon|workshop|studio)\b/.test(offer) ? offer : t;
   if (/\b(?:calculators?|estimators?|costing tools?)\b/.test(subject) ||
       /\b(?:invoices?|supplier prices?|ingredient costs?)\b.{0,65}\b(?:margins?|profits?|profitability|food costs?)\b/.test(subject)) return 'calculator';
   if (/\b(?:trackers?|monitoring (?:for|tool|system|app|service)|(?:equipment|temperature|energy|condition|uptime|remote) monitoring)\b/.test(subject)) return 'monitor';
+  if (/\b(?:edge (?:networks?|computing|cloud|functions?|platform)|cloudflare workers|content delivery networks?|cdn|serverless functions?|global load balanc(?:er|ing)|request routing)\b/.test(offer)) return 'network';
   const logistics = /\b(?:delivery|fleet|freight|dispatch|logistics|courier)\b/.test(subject);
   if (!logistics && (/\b(?:route|trail|hike|hiking|cycle|cycling|walking) (?:planners?|planning|maps?)\b|\b(?:hiking|walking|cycling|trail) routes? (?:app|software|tool)\b/.test(subject) ||
       /\b(?:compare|plan|explore|map)\b.{0,45}\b(?:trails?|hikes?|walks?|bike routes?|cycle routes?)\b/.test(subject))) return 'routes';
@@ -225,6 +236,8 @@ function subject(t, surface) {
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;
   const offer = t.split(/\b(?:with|using|featuring|styled in)\b/, 1)[0];
+  if (surface !== 'ecommerce' && /\b(?:field (?:stations?|research|observations?)|(?:marine|wildlife|wetlands?|ecology|ecological|conservation) (?:research|observator(?:y|ies)|surveys?))\b/.test(offer)) return 'fieldwork';
+  if (surface !== 'ecommerce' && /\b(?:pottery|ceramics?|printmaking|drawing|weaving|painting|bookbinding) workshops?\b/.test(offer)) return 'timetable';
   if (/\b(?:type (?:shop|foundr(?:y|ies)|specimens?)|font (?:shop|store|specimens?|tester)|typeface (?:shop|specimens?|tester)|variable (?:fonts?|typefaces?))\b/.test(offer)) return 'specimen';
   if (/\b(?:(?:independent|repertory|arthouse) cinema|cinema (?:programme?|listings?|tickets?|showtimes?|screenings?|schedule|website)|(?:film|movie) (?:screenings?|showtimes?|listings?)|movie theat(?:er|re))\b/.test(offer)) return 'screenings';
   if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t)) return 'print';
@@ -246,6 +259,8 @@ function subject(t, surface) {
 // A website needs a reason for its form. These are prompts to examine actual
 // source material, never requirements to add an effect or invent a fact.
 const material = {
+  network: 'Where do two requests part ways? Try a continuous path with the point of divergence enlarged, then a pair of aligned traces that makes the difference immediate.',
+  fieldwork: 'What would someone in the field notice first? Compare a close study that opens onto the habitat with a site view that leads to the evidence.',
   routes: 'Where does the route change enough to affect the choice? Try following the path into that detail, then try starting at the obstacle and revealing the whole journey.',
   proofing: 'Which difference decides the pick? Compare scanning a run of images with starting from a close pair and pulling back to the set.',
   specimen: 'Which letter or pair best reveals the cut? Compare one editable word with a passage showing the same cut at two sizes.',
@@ -273,10 +288,34 @@ export function websiteIdea(surface, kind) {
   return question + ' Use real material. Vary what fills the frame and how it leads to the next decision. If a competitor could use both unchanged, rethink the sequence.';
 }
 
+// Choose a relationship worth drawing. These are checks against the actual
+// content, independent of any reference's typeface, colour or composition.
+const compositions = [
+  [['network', 'workflow', 'software', 'calculator', 'monitor'],
+    'Let the changed step set the geometry. Align input and result across a common edge. Draw from the example itself. Pause halfway and inspect the cause and effect without animation.'],
+  [['fieldwork', 'outing', 'stay', 'visit', 'dining'],
+    'Choose the viewpoint a participant would have. Frame one detail that gives the place scale. Set the type against a quiet edge or outside the image. On a phone choose the viewpoint again.'],
+  [['specimen', 'print', 'work', 'proofing'],
+    'Set the work at its own proportions. Echo one decision from it in the surrounding type or spacing. Pull back to show the whole piece and let the reader inspect one telling detail at reading size.'],
+  [['timetable', 'screenings', 'journey', 'routes'],
+    'Compose the programme or route as a whole. Give the eye a fixed edge for comparing times or distances. Break the rhythm at the exception that changes a choice. Keep that break visible on a phone.'],
+  [['flowers', 'goods', 'coffee'],
+    'Use the object’s proportions to judge the space around it. Hold the camera still between variants. Come close enough to see what makes a difference, then show its size in use.']
+];
+
+export function artDirection(archetype, kind) {
+  if (!['landing', 'marketing', 'studio', 'ecommerce', 'vsl'].includes(archetype)) return null;
+  const compose = compositions.find(([kinds]) => kinds.includes(kind))?.[1]
+    || 'Find a shape, phrase or interval in the source material. Use it to set the crop, line breaks or spacing. If there is no useful image, compose the actual words or draw the process.';
+  return compose + ' Compare the opening, a later view and the result at actual size. Hide the brand. If another client could inherit the sequence, change the composition or the words. Keep a repeated grid when people compare peers.';
+}
+
 // The one change a person causes and can follow with their eyes. Each entry is
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  network: ['Change spreads from the touch', 'Changing a request highlights only the steps that changed. The response and explanation follow the same input.', 'Keep the original route available for comparison or open the matching example.', 'radiate, swap'],
+  fieldwork: ['One identity everywhere', 'Opening a field note connects the detail to the same observation in context. Its date and credit stay attached.', 'Return to the same place in the survey.', 'swap'],
   routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
   proofing: ['The object travels', 'Picking a frame puts that same image in the selection. Removing it restores its place in the set.', 'Let the person inspect just their picks and return to the last frame.', 'travel, reflow'],
   specimen: ['The number follows the hand', 'Adjusting the type changes the same letters in the display and reading sample together.', 'Let the visitor restore the original cut or keep this setting.', 'count, swap'],
@@ -303,7 +342,7 @@ const moments = {
   stay: ['The page is the stage', 'Choosing a room or dates changes the view itself: the picture, what the window looks out on and the price of the whole stay.', 'Offer to hold it and say what that costs.', 'swap, count'],
   visit: ['The choice becomes the control', 'Choosing a reason folds the list into one line that already says who, where and when.', 'Offer the two nearest times in that line.', 'data-pick, data-unfold, swap'],
   dining: ['The object travels', 'Choosing a time and a party size seats the party on a plan of the real room, and the sentence above it now says where and when.', 'Offer the menu for that evening or a note for the kitchen.', 'travel, swap'],
-  timetable: ['The object travels', 'Choosing a session carries it from the programme into the visitor’s own day. A clash shows before it lands.', 'Offer the nearest session that fits.', 'drag, travel, reflow'],
+  timetable: ['One identity everywhere', 'Opening a session keeps the place, time and identifying detail together. If the programme supports a personal schedule, show any clash before adding it.', 'Keep the route back to nearby times.', 'unfold, swap'],
   print: ['The number follows the hand', 'Changing the size grows the sheet at true scale beside something people know the size of. The price follows.', 'Offer a second ink or a frame on the same sheet.', 'count, swap'],
   flowers: ['The number follows the hand', 'Choosing a size adds stems to the same arrangement at the same scale. The price follows.', 'Offer the delivery window and a card.', 'radiate, count'],
   goods: ['One identity everywhere', 'Changing the finish or size changes the object itself, and adding it carries that exact one into the bag.', 'Offer the piece that belongs with it inside the bag.', 'swap, travel, count'],
@@ -339,7 +378,9 @@ export function basePlan(archetype) {
 export function firstPass(brief, surface = 'landing', journey) {
 
   const text = requestedText(brief).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const kind = subject(text, surface);
+  const product = ['mobile-app','dashboard','crm'].includes(surface);
+  const task = product && !preferenceScreen(text) ? text.replace(/\b(?:settings|preferences)\b/g, '') : text;
+  const kind = subject(task, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
       && !(journey === 'product' && ['flowers','specimen'].includes(kind))) return null;

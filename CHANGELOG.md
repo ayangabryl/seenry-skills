@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.10.0
+
+- Keep the same visitor task, composition and checks in ordinary and studio builds. Skip unrelated industry examples for small changes, access screens, preferences and unmatched sites.
+- Let the material guide the composition. Follow one request through an edge network, a field observation to its source, or a workshop to its time and place.
+- Distinguish a named client project from a studio homepage or a hosting requirement. Treat visual effects as optional studies. Check the opening, a later view and the result together at reading size.
+- Replace six effect demos and fixed layouts with original studies, implementation details and questions to ask of a real render.
+- Flag a large figure accidentally reduced to icon size for visual inspection. This comparison is advisory and excludes image lists, hidden layers and decorative images.
+
 ## 10.9.0
 
 - Keep a small fix or a choice of components in its original setting. Recognise connected views and give record editors, multilingual trip searches and precise controls their own checks. Let the work determine the layout and density.

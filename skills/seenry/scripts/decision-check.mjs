@@ -4,13 +4,14 @@ export const decisionChecks = {
   displacedChoiceCount: 'A tall title precedes choices below the fold. Try a smaller title or less lead space and compare the first usable choices. Keep expressive type that is the work',
   broadActionCount: 'A short label fills a large painted control. Compare a content-width action or a quieter fill. Keep comfortable hit areas, visible focus and necessary full-width steps',
   pairedRuleCount: 'Two section rules meet at the same boundary. Try spacing alone or keep one line if it helps scanning',
+  smallFigureCount: 'A large image in a figure renders at icon size. Check the crop and computed width against the source. Look for a thumbnail class on the artwork and keep intentional miniatures',
   unlabelledChartCount: 'A chart has no visible value or caption inside it or its figure. State the answer with units and range. Try a direct comparison instead if the plot adds no useful pattern'
 };
 
 // Self-contained for page.evaluate. Read the resting layout before any zoom,
 // scroll or interaction probe. Only inspect recognisable tasks and data graphics.
 export function measureDecisions() {
-  const counts = {displacedChoiceCount: 0, broadActionCount: 0, pairedRuleCount: 0, unlabelledChartCount: 0};
+  const counts = {displacedChoiceCount: 0, broadActionCount: 0, pairedRuleCount: 0, smallFigureCount: 0, unlabelledChartCount: 0};
   const visible = el => {
     const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 0 && r.right > 0 && r.left < innerWidth &&
@@ -58,6 +59,19 @@ export function measureDecisions() {
     const a = el.getBoundingClientRect(), b = next.getBoundingClientRect();
     const gap = b.top - a.bottom;
     if (gap >= 0 && gap < gapLimit && Math.min(a.right,b.right) - Math.max(a.left,b.left) >= 120) counts.pairedRuleCount++;
+  }
+  // A colliding utility class can shrink an entire illustration without
+  // causing overflow. Compare intrinsic and visible extents, not file bytes.
+  for (const figure of main.querySelectorAll('figure')) {
+    if (!visible(figure) || figure.closest('nav, aside, button, li, table, [role=grid], [aria-hidden=true]')) continue;
+    const images = [...figure.querySelectorAll(':scope > img, :scope > picture > img')]
+      .filter(img => img.alt.trim() && !img.closest('[aria-hidden=true], [data-person], [data-mark], [data-seenry-avatar]') &&
+        !img.matches('[role=presentation], [role=none]') && visible(img));
+    if (images.length !== 1) continue;
+    const [img] = images;
+    if (Math.min(img.naturalWidth, img.naturalHeight) < 360) continue;
+    const {width, height} = img.getBoundingClientRect();
+    if (Math.max(width, height) <= 64) counts.smallFigureCount++;
   }
   const selector = '[data-chart], [data-seenry-chart], [role=graphics-document], .chart, .recharts-wrapper';
   for (const el of document.querySelectorAll(selector)) {

@@ -1,154 +1,103 @@
 # Composition studies
 
-A screen should make a clear promise with material the project actually has. Use these studies only if they serve that purpose. The [concept examples](otherkind-craft.md) give other starting points.
+Start with what the visitor came to see. A timetable can open on the next departure. A catalogue can open on a single specimen at a useful scale. A film programme might be most recognizable by how it sets titles against screening times. Keep the visitor's next action within reach.
 
-## 1. Decide what needs emphasis
+**Exempt Product UI** from these opening studies. A workspace, native flow, form or small repair keeps the existing hierarchy. For pricing, put costs and constraints where people compare them.
 
-- On a brand or editorial page, identify the object, story or line of copy a person should notice. Keep enough context to recognize the offer and the next step.
-- **Exempt Product UI** from hero recipes. A workspace, form or native flow usually starts with a task, current state or record. A pricing decision needs the cost, constraints and consequences.
+## Set the type with real content
 
-## 2. Compare the actual alternatives
+- Put the actual name, longest useful title, shortest caption and primary action in place. Honour the supplied mark and type system. Check the gap between a logo's visible edge and its view box before aligning the next element.
+- Read the title aloud. Break it where meaning turns. Keep a person's name or a number with its unit when space allows. Inspect ascenders, accents, punctuation and descenders at the real weight. Recheck with the fallback font and the longest supported translation.
+- Choose what should align. A recurring left edge might tie a headline to its caption and the next action. Tabular figures keep changing times steady. Space can separate different jobs even when they share a type size.
+- Stand back. If a label, decorative line or secondary action wins first attention, quiet or remove it. If the subject still lacks presence, reconsider the crop, words or order before increasing the display size.
 
-| Material available | Possible arrangement | Verify before choosing |
-| --- | --- | --- |
-| Photography with a clear subject | A single large image with nearby text | Subject remains visible, text is legible at different crops, file loads quickly |
-| A working product | Put a real state next to the decision it supports | The detail is readable on a phone, and controls work in the implementation |
-| A strong headline or number | Try a type-led composition with no photograph | The real line breaks, language and emphasis carry the message without overstatement |
-| Several linked stories | Use a leading story with a quieter index | Reading order and continuation are clear even without pointer hover |
+## Choose the relationship between type and subject
 
-Treat the following dimensions, effects and durations as local examples. Try a different structure if none fit. Preserve the project’s identity across the rest of the page.
+The CSS fragments below isolate one decision each. Adapt the breakpoints to the first width at which the real content fails. The names identify optional studies in the starter. Keep a stronger existing solution.
 
-## 3. The 5 CSS-Explicit Iconic Hero Blueprints
+### When the place is the story · `fullbleed-horizon-cinema`
 
-### Blueprint 1: `fullbleed-horizon-cinema`
-- **Breaks:** Solid white header bar + boxed `16:9` photo underneath centered copy.
-- **Worlds:** `aviation`, `hospitality`, `fitness`, `editorial-brand`.
-- **Header Silhouette (`transparent-floating-rail`):** `position: fixed; inset: 0 0 auto 0; background: transparent;` at `scrollY === 0` (no opaque fill, no bottom rule, no boxed header CTA — custom wordmark left + `<= 4` quiet links right).
-- **CSS Skeleton:**
-```css
-.hero-cinema { position: relative; width: 100%; height: 100svh; min-height: 680px; max-height: 1040px; overflow: hidden; border-radius: 0; }
-.hero-cinema__plate, .hero-cinema__plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-/* Whisper directional edge feather only (<= 0.22–0.32α); NEVER a muddy dark rectangle behind text */
-.hero-cinema__stage { position: relative; z-index: 2; height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding: 92px clamp(24px, 3.5vw, 56px) 28px; }
-.hero-cinema__title { font-size: clamp(3.75rem, 8.2vw, 8.5rem); font-weight: 400; line-height: 0.90; letter-spacing: -0.045em; max-width: 11ch; }
-.hero-cinema__dock { display: grid; grid-template-columns: minmax(0, 1.2fr) auto auto; align-items: end; gap: 32px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); font-variant-numeric: tabular-nums; }
-```
-- **Targets:** `heroBleedRatio = 1.0`, `displayBodyRatio >= 5.0`.
-
-### Blueprint 2: `asymmetric-edge-bleed`
-- **Breaks:** Centered container holding a floating `10px`-rounded photo card surrounded by dead margin.
-- **Worlds:** `healthcare`, `real-estate`, `food-bev`, `luxury-fashion`, `education`, `consumer`, `fintech`, `saas-ops`.
-- **Header Silhouette (`integrated-column-masthead`):** Brand mark and quiet links live inside the left `42%` column above a `1px` hairline, letting the right `58%` photographic wing bleed flush to top, right, and bottom viewport edges (`margin: 0; border-radius: 0`).
-- **CSS Skeleton:**
-```css
-.hero-split { display: grid; grid-template-columns: minmax(420px, 42fr) minmax(0, 58fr); min-height: 100svh; width: 100%; border-bottom: 1px solid var(--hairline); }
-.hero-split__editorial { display: grid; grid-template-rows: auto 1fr auto; padding: 28px clamp(28px, 4vw, 60px); border-right: 1px solid var(--hairline); }
-.hero-split__title { font-size: clamp(3.5rem, 6.8vw, 7.25rem); font-weight: 400; line-height: 0.94; letter-spacing: -0.042em; max-width: 10ch; }
-.hero-split__foot { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: center; }
-.hero-split__media { position: relative; margin: 0; min-height: 100svh; overflow: hidden; border-radius: 0; }
-.hero-split__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-@media (max-width: 960px) { .hero-split { grid-template-columns: 1fr; min-height: auto; } .hero-split__media { min-height: 58svh; } }
-```
-- **Targets:** `heroBleedRatio >= 0.85` (flush-edge `0px` seam), `displayBodyRatio >= 4.8`.
-
-### Blueprint 3: `monumental-poster-zero-photo` (**Zero-Photo Example**)
-- **Breaks:** Empty gradient placeholder boxes, broken stock hotlinks, and procedural `<canvas>` wave crutches when no photography exists.
-- **Worlds:** Any zero-photo brief, `kinetic-typographic-poster`, type foundries, design manifestos, cultural agencies.
-- **Header Silhouette (`hairline-poster-masthead`):** Full-width 3-track `1px` Swiss rule bar (`wordmark | location/issue mono | quiet text nav` — `0` boxed CTA buttons).
-- **Zero-Photo Mastery Protocol (5 Ingredients):**
-  1. **Colossal Scale Shock (`>= 5.5×–9.0×`):** `clamp(4.25rem, 9.5vw, 9.5rem)` (`68–152px` desktop), `line-height: 0.88–0.94`, `letter-spacing: -0.048em..-0.055em`, weight `300–500`. Commit the heading to one upright voice (use structural line contrast, muted lead-in line, or superscript mono index `[01]` — NEVER a single italic serif word inside a sans `<h1>`!).
-  2. **Exposed `1px` Architectural Grid:** Full-bleed `1px` hairlines dividing unequal quadrants with **at least one open negative-space void** (`whitespace >= 0.70`).
-  3. **Structural Anchor + Crisp Focal Artifact:** Oversized ghosted numeral/edition watermark (`0.055` opacity) paired with **one bespoke `1–1.5px` geometric `<svg>` technical diagram** (`<= 2` short text labels so it never triggers `FAKE_TEXT_MEDIA`) OR one live interactive domain instrument inside a `1px` grid bay.
-  4. **Committed Ground Polarity:** Matte Obsidian (`#0a0b0d`), Flat Architectural Pigment (`#bd410c` / `#e2432c` / `#012094` / `#183126`), or Gallery Broadsheet Paper (`#f5f4f0`).
-  5. **Zero Placeholders & Tonal Inversion:** `0` empty photo cards, `0` `<canvas>` wave crutches, and `>= 2` high-contrast full-width tonal bands across scroll.
-- **CSS Skeleton:**
-```css
-.hero-poster { min-height: 96svh; display: grid; grid-template-rows: auto 1fr auto; background: var(--ground); color: var(--ink); overflow: hidden; }
-.poster-rail { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; padding: 20px clamp(20px, 3vw, 48px); border-bottom: 1px solid var(--hairline); }
-.poster-canvas { position: relative; display: flex; align-items: center; padding: clamp(48px, 7vh, 96px) clamp(20px, 3vw, 48px); border-bottom: 1px solid var(--hairline); }
-.poster-title { font-size: clamp(4.25rem, 9.5vw, 9.5rem); font-weight: 400; line-height: 0.88; letter-spacing: -0.052em; max-width: 13ch; }
-.poster-band { display: grid; grid-template-columns: 0.8fr 1.35fr 1fr; }
-.poster-cell { padding: 28px clamp(20px, 3vw, 48px); display: flex; flex-direction: column; justify-content: space-between; }
-.poster-cell + .poster-cell { border-left: 1px solid var(--hairline); }
-```
-- **Targets:** `zeroPhotoPosterMode = true`, `displayBodyRatio >= 5.5`, `tonalInversionCount >= 2`.
-
-### Blueprint 4: `darkroom-hardware-stage`
-- **Breaks:** Tailwind navy-slate `#0f172a` + glowing purple/cyan radial blobs + fake macOS window dots.
-- **Worlds:** `developer`, `ai-voice`, `industrial`, dark-polarity landings, hardware/audio launches (and dark zero-photo fallback).
-- **Header Silhouette (`darkroom-telemetry-bar`):** Quiet matte `#0a0b0d` top hairline rail with crisp wordmark, mono spec indicator, and minimal links.
-- **CSS Skeleton:**
-```css
-.hero-darkroom { min-height: 94svh; background: #0a0b0d; color: #f4f5f7; display: grid; grid-template-rows: auto 1fr auto; border-bottom: 1px solid rgba(255,255,255,0.09); }
-.hero-darkroom__title { font-size: clamp(3.5rem, 7.5vw, 8.0rem); font-weight: 400; line-height: 0.92; letter-spacing: -0.045em; }
-.hero-darkroom__stage { background: #121418; border: 1px solid rgba(255,255,255,0.09); border-radius: 0; } /* dead-flat hardware photo OR selectable workbench; zero glows */
-```
-- **Targets:** `displayBodyRatio >= 4.8`, `tonalInversionCount >= 2` (break dark scroll with `>= 1` sunlit warm-bone/alabaster monograph chapter below the fold).
-
-### Blueprint 5: `editorial-broadsheet-grid`
-- **Breaks:** Generic SaaS eyebrow pill + stacked centered copy + 3 identical feature cards.
-- **Worlds:** `legal`, `media`, `editorial-monograph` studios and advisory houses.
-- **Header Silhouette (`broadsheet-edition-rule`):** Full-width `1px` hairline masthead rule (`display: grid; grid-template-columns: 1fr auto 1fr; border-bottom: 1px solid var(--hairline); padding: 14px 0;`) carrying location, edition, and date in `11–12px` tabular mono.
-- **CSS Skeleton:**
-```css
-.hero-broadsheet { min-height: 94svh; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; padding: 0 clamp(24px, 3.5vw, 56px) 56px; }
-.broadsheet-masthead { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; padding: 16px 0; border-bottom: 1px solid var(--hairline); font: 400 11.5px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
-.broadsheet-title { grid-column: 1 / 11; font-size: clamp(3.75rem, 8.2vw, 8.5rem); font-weight: 400; line-height: 0.92; letter-spacing: -0.045em; margin-block: 36px 28px; }
-.broadsheet-meta { grid-column: 1 / 5; max-width: 46ch; display: flex; flex-direction: column; justify-content: space-between; }
-.broadsheet-plate { grid-column: 5 / -1; margin: 0; border-radius: 0; overflow: hidden; }
-.broadsheet-plate img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-```
-- **Targets:** `displayBodyRatio >= 4.8`, `heroBleedRatio >= 0.85` (or sharp edge-flush crop).
-
-## 4. Tonal Chapter Inversion Rhythm, Bespoke Wordmarks & Colophon Footer
-
-- **Tonal Chapter Inversion (`tonalInversionCount >= 2`, `ΔL >= 0.30`, target `>= 0.60`):** Never stack 4–6 brand sections on one uniform light ground. Never put fuzzy gradients between chapters — cut cleanly at `0px`:
-  - **Sunlit Monograph (Light base):** Light opening (`100svh`) → Paper thesis → Tinted interactive instrument → **Deep Obsidian / Mineral Inversion** (`#0a0b0d` / `#14221f`, `72–112px` H2) → Crisp paper ledger → Deep ink colophon footer.
-  - **Obsidian Stage (Dark base):** Obsidian opening → Hairline index → **Sunlit Warm-Bone Monograph Inversion** (`#f5f4f0`) → Obsidian case stage → Focal pigment band → Pure obsidian colophon.
-- **Bespoke Brand Wordmark (`brand.hasCustomWordmark = true`):** Retire `[24px thin stroke icon + 17px regular body font]`. Build either:
-  1. **Tracked Architectural Wordmark + Structural Modifier:** `SAANEN` (`600`, `+0.16em`) + `1px` rule + `10px` mono `AIR`, or serif caps + superscript number (`BREDGADE` `41`).
-  2. **Tight-Kerned Grotesk Wordmark:** `kestrel®` (`>= 18px`, `600`, `-0.045em`) in a distinct non-generic font.
-  3. **Solid Architectural Monogram SVG:** `2–3` crisp filled geometric primitives on a `24×24` or `32×20` integer `viewBox` (`fill="currentColor"`).
-- **Monumental Colophon Footer Wordmark:** Repeat the brand wordmark across the bottom edge of the footer at `clamp(4rem, 13.5vw, 14rem)` (`line-height: 0.80; letter-spacing: -0.055em`) for an unmistakable closing signature.
-
-## 5. Three GPU-Only `measured` Motion Recipes
-
-Strictly GPU-composited (`transform`, `opacity`, `clip-path`), weighted with `cubic-bezier(0.16, 1, 0.3, 1)` (`86.4%` of 5★ sites), **zero** negative `translateY` hover lifts, and mandatory reduced-motion bypass:
+A wide frame works when the viewer needs to understand a setting. Identify the subject and reserve space for it in both orientations. Choose a different source crop with `<picture>` if the portrait frame loses the subject. Set intrinsic image dimensions. Place the title outside the image when local contrast varies too much.
 
 ```css
-/* Recipe A: Architectural Plate Curtain Reveal */
-.plate-reveal { clip-path: inset(100% 0 0 0); opacity: 0.01; transition: clip-path 780ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease-out; }
-.plate-reveal img { transform: scale(1.06); transition: transform 1050ms cubic-bezier(0.16, 1, 0.3, 1); }
-.plate-reveal[data-inview="true"] { clip-path: inset(0 0 0 0); opacity: 1; }
-.plate-reveal[data-inview="true"] img { transform: scale(1); }
-
-/* Recipe B: Masked Line-by-Line Display Entrance (< 850ms total) */
-.line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.line-mask > span { display: block; transform: translateY(108%); transition: transform 640ms cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i, 0) * 70ms); }
-[data-ready="true"] .line-mask > span { transform: translateY(0); }
-
-/* Recipe C: Tactile Hairline Index Hover Inversion + Active Press (zero translateY lift!) */
-.index-ledger:hover .index-row:not(:hover) { opacity: 0.42; }
-.index-row { transition: opacity 220ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1); }
-.index-row:hover .index-row__title { transform: translateX(8px); }
-.btn-sharp:active { transform: scale(0.97); }
-
-@media (prefers-reduced-motion: reduce) {
-  .plate-reveal, .plate-reveal img, .line-mask > span, .index-row, .index-row__title, .btn-sharp {
-    clip-path: none !important; opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important;
+.place img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: var(--focal-point, center);
+}
+@media (max-width: 42rem) {
+  .place img {
+    aspect-ratio: 4 / 5;
+    object-position: var(--portrait-point, center);
   }
 }
 ```
 
-## 6. The 6 Measured v9.0/v10.0 Evaluation Signals (`measure.mjs` → `design_review`)
+### When a decision needs its evidence alongside · `asymmetric-edge-bleed`
 
-| # | Signal | Telemetry Path | Iconic Target (`landing`/`marketing`/`studio`/`ecommerce`/`vsl`) |
-| :-: | --- | --- | --- |
-| 1 | **`heroBleedRatio`** *(+ `boxedPhotoUnderHeaderTrap`)* | `hero.heroBleedRatio`, `hero.boxedPhotoUnderHeaderTrap` | `>= 0.98` (full-bleed cinema) or `>= 0.85` (flush-edge split); `boxedPhotoUnderHeaderTrap === false` |
-| 2 | **`displayBodyRatio`** | `typography.displayBodyRatio` | `>= 5.0×` (`96–136px` desktop H1; floor `4.5×`, warn `< 4.2×`, or `1.0×` monoscale) |
-| 3 | **`tonalInversionCount`** *(+ `tonalLuminanceSpread`)* | `sections.tonalInversionCount`, `sections.tonalLuminanceSpread` | `>= 2` high-contrast full-width tonal bands (`tonalLuminanceSpread >= 0.30`) on `>= 4` sections |
-| 4 | **`hasCustomWordmark`** | `brand.hasCustomWordmark` | `true` (geometric SVG monogram, wide SVG wordmark, or bespoke tracked/display wordmark) |
-| 5 | **`zeroPhotoPosterMode`** | `hero.zeroPhotoPosterMode`, `richness.zeroPhotoPosterMode` | `true` when zero-photo (`>= 4.8×`–`5.5×` scale + `1px` grid/SVG/interactive + `0` placeholder boxes) |
-| 6 | **`motionSignatureCount`** | `motion.motionSignatureCount` | `2–3` distinct GPU-composited `measured` motion signatures + `prefers-reduced-motion` |
+Give an object enough room to show the detail described in the text. On narrow screens, put the two in reading order and move unrelated navigation away. Keep the evidence next to the choice. Test an expanded caption.
 
-See also: [Otherkind Craft](otherkind-craft.md), [Studio Lineages](studio-lineages.md), [Brief Expansion](brief-expansion.md), [Bans](bans.md), and [UX Science](ux-science.md).
+```css
+.pair { display: grid; gap: clamp(1rem, 3vw, 3rem); }
+.pair > * { min-inline-size: 0; }
+@media (min-width: 54rem) {
+  .pair {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+  }
+}
+```
+
+### When words carry the image · `monumental-poster-zero-photo`
+
+Try the longest title at the narrowest width first. Give the identifying words a strong silhouette and leave the venue, date or price easy to find. Use actual text so people can select, translate and enlarge it. Avoid hard-coded breaks that split an awkward phrase on another screen.
+
+```css
+.poster-title {
+  font-size: clamp(2rem, 1rem + 6vw, 7rem);
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+```
+
+**Zero-Photo alternatives** include a legible excerpt, a diagram built from the project, a working example, or a carefully edited list. Choose the material that answers the visitor's question. If a required asset is missing, report the gap. Skip empty frames and invented proof.
+
+### When a detail needs isolation · `darkroom-hardware-stage`
+
+Let the actual object set the ground. Check that its darkest edge is still visible. Use a consistent viewpoint when comparing two settings. Keep the caption, units and controls stable as the object changes. For a technical service, the equivalent may be a request and its response. See the [cache study](otherkind-craft.md#work-from-the-material).
+
+```css
+.specimen { margin: 0; background: var(--surface); color: var(--ink); }
+.specimen img { display: block; inline-size: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+.specimen output { font-variant-numeric: tabular-nums; }
+```
+
+### When several things belong together · `editorial-broadsheet-grid`
+
+Give a lead story room to breathe. Let the rest form a scannable index ordered by the visitor's decision. In a festival listing the time might be the strongest repeated element. For an archive it could be the photographer's name. Real collections benefit from repetition.
+
+```css
+.edition { display: grid; gap: 2rem; align-items: start; }
+.edition > * { min-inline-size: 0; }
+@media (min-width: 60rem) {
+  .edition { grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); }
+}
+```
+
+## Carry identity past the opening
+
+Read the sequence from start to finish. At each transition, ask what the reader now knows and what would resolve the next uncertainty. Keep a recognisable detail through the change in pace. On a field station site the caption under a large photograph might line up with the site name on a compact map and the meeting point on a visit page. End with the practical detail a visitor needs.
+
+When successive sections repeat the same heading, paragraph and three boxes, read the contents without the boxes. If they describe a sequence, show the progression. If they compare options, align the actual differences. If the later section adds nothing, cut it. A change in density, point of view or reading width can mark a new chapter on the same ground.
+
+## Review at rest and in use
+
+1. View the opening, middle and ending at 320px, 390px and desktop width. Use actual text, loaded fonts and realistic data. Compare the whole page first, then inspect a crop for awkward wraps, image quality, spacing and control alignment.
+2. Activate the main control by keyboard and touch. Check what changed, where focus landed and whether the next step is obvious. Keep the subject in view. Try a second input while the first transition runs.
+3. Make the settled result legible before adding movement. Use motion to explain a relationship such as a selected plate opening into a detail. With `prefers-reduced-motion`, show the result immediately. Keep essential content visible if a reveal script fails.
+4. Use `heroBleedRatio`, `displayBodyRatio`, `tonalInversionCount`, `hasCustomWordmark`, `zeroPhotoPosterMode` and `motionSignatureCount` as descriptions of a render. Judge each choice against the brief and the visible result. Record the weakest moment, repair it and compare the same state again.
+
+See [image composition](image-composition.md), [component states](component-states.md) and [outcome checks](outcome-checks.md).

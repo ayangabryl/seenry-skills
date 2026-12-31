@@ -127,6 +127,8 @@ Include these measurements from each render in `design_review`. They prompt a vi
 | `layout.displacedChoiceCount` | Compare the first usable choice and heading at the same height. A large title alone is no finding. |
 | `layout.broadActionCount` | Compare the short label with its visible fill. Preserve touch targets when trying less paint. |
 | `layout.pairedRuleCount` | Two adjacent sections have lines on both sides of one gap. Try removing them together. |
+| `layout.smallFigureCount` | Compare a lone, large source image with its rendered figure. If it shrinks to icon size, inspect inherited thumbnail or tile styles. Keep intentional miniatures. |
+| `sections.maxRepeatedSkeletonCount`, `sections.consecutiveClonedSections`, `sections.list` | Inspect repeated public page sections together. Include the measured layout details to distinguish explanatory sections from tables and grids. Keep deliberate series. |
 | `layout.unlabelledChartCount` | Inspect marked plots and figures. Check the answer, units and range even when a caption is present. |
 | `surfaces.sectionRuleCount` | Hide separators at the section level. If spacing already groups the content, leave them out. Preserve useful table structure, selection, focus, progress and field boundaries. |
 

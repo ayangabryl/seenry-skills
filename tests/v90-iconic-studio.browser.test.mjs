@@ -180,7 +180,8 @@ test('start.mjs emits all 5 Iconic Direction fields on brand/landing surfaces, e
     assert.equal(data.iconicHeroBlueprint, tc.bp, tc.prompt);
     assert.equal(data.headerSilhouette, tc.hdr, tc.prompt);
     assert.ok(data.zeroPhotoFallback === 'monumental-poster-zero-photo' || data.zeroPhotoFallback === 'darkroom-hardware-stage');
-    assert.match(data.tonalInversionPlan, /tonalInversionCount >= 2/);
+    assert.match(data.tonalInversionPlan, /content changes/);
+    assert.doesNotMatch(data.tonalInversionPlan + data.scaleTensionTarget, />=|mandatory/);
     assert.match(data.scaleTensionTarget, /clamp\(/);
     assert.equal(data.briefExpansion.iconicHeroBlueprint, tc.bp);
     assert.equal(data.briefExpansion.headerSilhouette, tc.hdr);

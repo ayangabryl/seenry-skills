@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.9.0"
+  version: "10.10.0"
 ---
 
 # Seenry
@@ -17,7 +17,7 @@ Use project components and tokens. Use Canvas only when alternatives are request
 
 1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). What the person says now beats their saved preferences.
 2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing. Without Seenry, open the real products the playbook names.
-3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Only this product has it.
+3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Let the material set the composition. Hide the name and check the opening, middle and changed state.
 4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
 5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Refine the [key components](references/components.md). Show software working. Draw from data.
 6. **Compare and refine.** Compare 2× crops. [Recheck the page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest, at most three times.

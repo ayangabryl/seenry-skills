@@ -996,7 +996,7 @@ test('compare crowded choices, painted controls and charts without penalising a 
       <figure><svg data-chart width="360" height="160"><path d="M0 80L200 5"/></svg></figure>
       <button hidden style="width:340px;height:60px">Invisible</button>
       <svg role="img" width="300" height="200"></svg></main>`);
-    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:1,broadActionCount:1,pairedRuleCount:1,unlabelledChartCount:1});
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:1,broadActionCount:1,pairedRuleCount:1,smallFigureCount:0,unlabelledChartCount:1});
     await page.setViewportSize({width:1280,height:960});
     assert.equal((await page.evaluate(measureDecisions)).displacedChoiceCount, 0);
     await page.setViewportSize({width:1280,height:720});
@@ -1006,6 +1006,32 @@ test('compare crowded choices, painted controls and charts without penalising a 
       document.querySelector('h1').setAttribute('data-seenry-hero-visual','');
       document.querySelector('figure').insertAdjacentHTML('beforeend','<figcaption>From 8 to 10 cents per kWh</figcaption>');
     });
-    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,unlabelledChartCount:0});
+    assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,smallFigureCount:0,unlabelledChartCount:0});
+    // A generic tile class once reduced the only terrain plate to 32px.
+    // Thumbnails in lists, icons, hidden layers and full-size plates are fine.
+    const image = '<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22720%22 height=%22540%22/%3E" alt="Elevation">';
+    await page.setContent(`<main><style>
+      .tile img{width:32px}
+      .collision {position:relative;width:480px;height:360px}
+      .collision.tile {width:32px;height:32px;overflow:hidden}
+      .collision img {position:absolute;width:100%;inset:0}
+      </style>
+      <figure class="tile"><picture>${image}</picture></figure>
+      <figure class="tile collision">
+        ${image}${image.replace('<img','<img aria-hidden="true"')}${image.replace('<img','<img aria-hidden="true"')}
+        <figcaption>Terrain</figcaption>
+      </figure>
+      <figure class="tile"><picture aria-hidden="true">${image}</picture></figure>
+      <figure class="tile" data-person>${image}</figure>
+      <figure>${image}</figure>
+      <figure class="tile">${image.replace('Elevation','')}</figure>
+      <figure hidden class="tile">${image}</figure>
+      <ul><li><figure class="tile">${image}</figure></li></ul></main>`);
+    await page.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
+    assert.equal((await page.evaluate(measureDecisions)).smallFigureCount, 2);
+    await page.locator('.collision').evaluate(el => el.classList.remove('tile'));
+    assert.equal((await page.evaluate(measureDecisions)).smallFigureCount, 1);
+    await page.locator('figure').first().evaluate(el => el.className = 'terrain-tile');
+    assert.equal((await page.evaluate(measureDecisions)).smallFigureCount, 0);
   } finally { await browser.close(); }
 });
