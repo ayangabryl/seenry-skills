@@ -452,3 +452,18 @@ test('overlay requests exercise current-focus input and recovery', () => {
   assert.match(drawer.check,/surviving record/);
   assert.match(drawer.check,/peak drift/);
 });
+
+test('two-axis pad, content-led bulletin and lending rules route to meaningful outcomes', () => {
+  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const pad=start('Build a tactile ceramic glaze mixing pad with two independent five-step axes for water and pigment, a sample swatch, saved batch and reset.');
+  assert.equal(pad.scope,'component');
+  assert.match(pad.check,/each axis independently/);
+  const radio=start('Create a content-led community radio programme and local transmitter bulletin page for a fictional station, with a daily schedule, accessibility information and a time filter.');
+  assert.equal(radio.decision.kind,'guide');
+  const library=start('Build a dense multi-route interlibrary loan workspace for incoming requests, lending decision and dispatch review. Filter by readiness, change a due date under a lending rule, return and undo.');
+  assert.equal(library.scope,'project');
+  assert.equal(library.decision.kind,'lending');
+  assert.match(library.check,/outside either boundary/);
+  assert.match(library.interaction.verify,/dispatch date/);
+  assert.notEqual(start('Create a landing page for interlibrary loan software').decision?.kind,'lending');
+});

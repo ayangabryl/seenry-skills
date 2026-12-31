@@ -4,6 +4,11 @@
 import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  lending: [
+    'Keep the request identity, borrowing branch, issue date, due date and actual loan term together. Show the lending rule and whether the request can dispatch.',
+    'Reflow a loan into a labelled record. Keep the due date, branch and reason next to review.',
+    'Try both allowed due dates, a date just outside either boundary and an empty value. Save, reopen, verify the exact dispatch date and undo the same request.'
+  ],
   calibration: [
     'Keep the probe identity, measured reading, reference, editable offset and corrected value together. Derive residual and tolerance from those same values.',
     'Keep units beside values and reflow the queue into labelled records when space is short. Keep the bounds and exact step visible while editing.',
@@ -214,6 +219,7 @@ function subject(t, surface) {
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (/\b(?:interlibrary|inter library)\b/.test(t) && /\b(?:loan|lending|dispatch)\b/.test(t) && /\b(?:due date|lending rule|loan term)\b/.test(t)) return 'lending';
     if (/\b(?:calibrat\w*)\b/.test(t) && /\b(?:sensors?|probes?)\b/.test(t) && /\b(?:offset|reference|corrected)\b/.test(t)) return 'calibration';
     if (/\b(?:captions?|subtitles?)\b/.test(t) && /\b(?:cue|cues|timecod(?:e|ed|es)|timing|transcript|delivery)\b/.test(t)) return 'captions';
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
@@ -231,6 +237,8 @@ function subject(t, surface) {
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice)s?\b/.test(t)
+      && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)
       && !/\b(?:download|sales|landing page|marketing|campaign|signup|ebook)\b/.test(requested)) return 'guide';
   const task = productTask(t);
@@ -290,6 +298,7 @@ export function websiteIdea(surface, kind) {
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  lending: ['One identity everywhere', 'Changing a due date updates its exact calendar loan term. Invalid dates leave the saved loan intact.', 'Carry the same request and valid date into dispatch and allow undo.', 'swap, count'],
   calibration: ['Change spreads from the touch', 'A valid offset updates the corrected reading, residual and tolerance together. Invalid input preserves the saved probe.', 'Carry the exact saved probe into export and restore the previous offset when needed.', 'swap, count'],
   captions: ['Change spreads from the touch', 'Editing a time or cue line changes the corresponding interval and preview together. Invalid times leave the saved cue intact.', 'Carry the same cue into delivery review with a way to restore its previous values.', 'swap, count'],
   guide: ['One identity everywhere', 'Selecting a place, time or condition changes its linked information and corresponding mark together.', 'Keep the selected answer available while reading the next relevant section.', 'swap'],
@@ -371,6 +380,13 @@ export function firstPass(brief, surface = 'landing', journey) {
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
+  lending: {
+    layout: 'Place each book, request identifier, borrowing branch and due date in a readable catalogue row. Keep issue date, rule and calculated term together in review.',
+    choice: 'Can this request be dispatched? Show readiness and the actual lending limits, and distinguish a pending date from the saved date.',
+    motion: 'Preserve the selected loan and filter while a new date updates the term. Retain useful focus after returning.',
+    verify: 'Check calendar dates at both bounds, outside either bound and empty input. Reopen the same saved request, verify the dispatch date and undo.',
+    measure: 'Reconcile issue date, due date, loan term and actual dispatch data.'
+  },
   calibration: {
     layout: 'Keep readings, reference and offset together. Mark the residual against its actual tolerance on a labelled scale; show values beyond the scale.',
     choice: 'Which probe needs calibration? Show the measured residual and tolerance, and mark the pending offset separately from the saved record.',
@@ -442,7 +458,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  const path = key === 'dashboard' && ['workflow','captions','calibration'].includes(kind) ? kind : key;
+  const path = key === 'dashboard' && ['workflow','captions','calibration','lending'].includes(kind) ? kind : key;
   return {kind:key, ...paths[path]};
 }
 
@@ -453,6 +469,7 @@ export const identityPass = 'Preserve brand tokens and marks. Start with one fam
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
 const studies = {
+  lending: 'Study a request with a real issue date and two due dates. Keep the borrowing branch, calendar duration and lending boundary in the same record; use the saved value in dispatch review.',
   calibration: 'Study one measured probe and its reference at two offsets. Align units, tolerance boundaries and actual needle positions; link validity and saved export to the exact selected probe.',
   captions: 'Build one cue from real text and time metadata. Put its interval on the same scale as its neighbors; compare a valid and invalid interval and the exported text. Use a readable static representation when the local media is missing.',
   guide: 'Build one meaningful section with its real supporting detail. Compare a direct answer and a labelled relationship at both widths. Remove ornamental maps and offer verbs that obscure the information.',
@@ -470,7 +487,7 @@ const studies = {
 
 export function componentStudy(interaction, kind) {
   if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
-  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','captions','calibration'].includes(kind)) ||
+  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','captions','calibration','lending'].includes(kind)) ||
     (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],
