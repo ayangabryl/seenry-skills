@@ -142,6 +142,46 @@ try {
   await page.setContent('<style>#label{width:30px;overflow:hidden;white-space:nowrap}#hidden{opacity:0}</style><h2 id="label">Ingredients</h2><p id="hidden">Ingredients</p><p id="duplicate">Ingredients Ingredients</p><p id="split">Ingre<b>dients</b></p><p id="ordinary">Ingredients and supplies</p>');
   const roles=['#label','#hidden','#duplicate','#split','#missing','#ordinary'].map(selector=>({selector,token:'Ingredients'}));
   assert.deepEqual((await page.evaluate(collectTextCollisions,{integrityRoles:roles})).map(role=>role.status),['unchecked','unchecked','unchecked','unchecked','unchecked','pass']);
+  // Mixed-direction accession: an actual input changes only CSS order,
+  // leaving exact text, attr and one-line integrity unchanged.
+  const visualRole={selector:'#accession',token:'MI-042',visualOrder:'ltr'};
+  const visual={integrityRoles:[visualRole]};
+  for(const [width,height] of [[320,720],[740,320]])for(const broken of [false,true]){
+    const bidi=await browser.newPage({viewport:{width,height},hasTouch:true});
+    await bidi.setContent(`<meta charset="utf-8"><style>body{margin:12px;font:1rem Arial}button{min-height:44px;font:inherit}p{line-height:2.2}bdi{white-space:nowrap}</style><button id="toggle">Show caption</button><p lang="ar" dir="rtl">رقم السجل: <bdi id="accession" dir="ltr">MI-042</bdi>.</p><script>document.querySelector('#toggle').onclick=()=>{if(${broken}){const e=document.querySelector('#accession');e.style.direction='rtl';e.style.unicodeBidi='bidi-override'}}</script>`);
+    assert.equal((await bidi.evaluate(collectTextCollisions,visual))[0].status,'pass');
+    await bidi.locator('#toggle').tap();
+    assert.equal(await bidi.locator('#accession').textContent(),'MI-042');
+    assert.equal(await bidi.locator('#accession').getAttribute('dir'),'ltr');
+    assert.equal((await bidi.evaluate(collectTextCollisions,{integrityRoles:[{selector:'#accession',token:'MI-042'}]}))[0].status,'pass');
+    const check=async()=>{
+      const result=(await bidi.evaluate(collectTextCollisions,visual))[0];
+      assert.equal(result.status,broken?'fail':'pass',JSON.stringify(result));
+      assert.equal(result.observedOrder,broken?'rtl':'ltr');assert.equal(result.lines,1);
+      assert.equal(result.characters.length,6);
+    };
+    await check();
+    await collectScaledTextCollisions(bidi,async()=>{await check();if(process.env.SEENRY_EVIDENCE_DIR)await bidi.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,'visual-order-'+engine+'-'+width+'-'+(broken?'broken':'good')+'.png'),fullPage:true})});
+    if(broken)assert.equal((await bidi.evaluate(collectTextCollisions,{integrityRoles:[{...visualRole,visualOrder:'rtl'}]}))[0].status,'pass');
+    await bidi.close();
+  }
+  await page.setContent('<p dir="rtl"><bdi id="accession" dir="rtl">12-AB</bdi></p>');
+  const mixed=(await page.evaluate(collectTextCollisions,{integrityRoles:[{selector:'#accession',token:'12-AB',visualOrder:'ltr'}]}))[0];
+  assert.equal(mixed.status,'fail',JSON.stringify(mixed));assert.equal(mixed.observedOrder,'mixed');
+  await page.setContent('<span id="accession" lang="ar">العربية</span>');
+  assert.equal((await page.evaluate(collectTextCollisions,{integrityRoles:[{selector:'#accession',token:'العربية'}]}))[0].status,'pass');
+  for(const [markup,token] of [
+    ['<span id="accession" lang="ar">العربية</span>','العربية'],
+    ['<span id="accession" style="display:inline-block;transform:scaleX(-1)">MI-042</span>','MI-042'],
+    ['<span id="accession" style="display:inline-block;scale:-1 1">MI-042</span>','MI-042'],
+    ['<span id="accession" style="font:1px monospace;letter-spacing:-.6px">MI-042</span>','MI-042'],
+    ['<span id="accession" style="display:block;width:25px;overflow:hidden;white-space:nowrap">MI-042</span>','MI-042'],
+  ]){
+    await page.setContent(markup);
+    const result=(await page.evaluate(collectTextCollisions,{integrityRoles:[{selector:'#accession',token,visualOrder:'ltr'}]}))[0];
+    assert.equal(result.status,'unchecked',JSON.stringify(result));
+  }
+  await assert.rejects(page.evaluate(collectTextCollisions,{integrityRoles:[{...visualRole,visualOrder:'auto'}]}),/visualOrder/);
   // A two-sided specimen may retain its interactive 3D transform when
   // printed. Both sides must be flat, upright, and readable in print media.
   const print=broken=>`<!doctype html><style>

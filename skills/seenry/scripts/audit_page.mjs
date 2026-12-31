@@ -183,7 +183,10 @@ try {
     }
     for(const [state,roles] of Object.entries(entry.textIntegrityRoles||{}))for(const role of roles){
       if(role.status==='unchecked')unchecked.push(`Text integrity role ${role.selector} (${state}): ${role.reason}`);
-      else if(role.status==='fail')fault(`wrap       ${role.selector} (${state}): declared token occupies ${role.lines} lines`);
+      else if(role.status==='fail'){
+        if(role.lines>1)fault(`wrap       ${role.selector} (${state}): declared token occupies ${role.lines} lines`);
+        else fault(`order      ${role.selector} (${state}): declared ${role.visualOrder} identifier renders ${role.observedOrder}`);
+      }
     }
     for(const [state,roles] of Object.entries(entry.contrastRoles||{}))for(const role of roles){
       if(role.status==='unchecked') unchecked.push(`Contrast role ${role.selector} (${state}): ${role.reason||'Text backdrop or state needs separate evidence'}`);

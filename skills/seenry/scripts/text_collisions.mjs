@@ -51,8 +51,13 @@ export function collectTextCollisions(selector) {
       if (typeof role?.selector !== 'string' || typeof role?.token !== 'string' ||
           !role.token.trim() || role.token.trim() !== role.token || role.token.length > 120)
         throw Error('Text integrity role needs a selector and an exact token of up to 120 characters');
-      const result = {selector:role.selector,token:role.token};
+      if (role.visualOrder!==undefined&&!['ltr','rtl'].includes(role.visualOrder))
+        throw Error('Text integrity visualOrder must be ltr or rtl');
+      const order=role.visualOrder;
+      const result = {selector:role.selector,token:role.token,...(order?{visualOrder:order}:{})};
       const unchecked = reason => ({...result,status:'unchecked',reason});
+      if(order&&(!/^[A-Za-z0-9._:/+\-]{2,120}$/.test(role.token)||!/[A-Za-z0-9]/.test(role.token)))
+        return unchecked('Visual order needs a simple ASCII identifier token');
       const matches = document.querySelectorAll(role.selector);
       if (matches.length !== 1) return unchecked('Role needs one selected element');
       const root = matches[0];
@@ -72,7 +77,8 @@ export function collectTextCollisions(selector) {
       if (getComputedStyle(owner).writingMode !== 'horizontal-tb') return unchecked('Non-horizontal writing needs visual review');
       for (let parent = owner; parent; parent = parent.parentElement) {
         const style = getComputedStyle(parent);
-        if (style.transform !== 'none' || (style.rotate && style.rotate !== 'none') || style.perspective !== 'none')
+        if (style.transform !== 'none' || (style.rotate && style.rotate !== 'none') || style.perspective !== 'none' ||
+          (order&&((style.scale&&style.scale!=='none')||(style.translate&&style.translate!=='none'))))
           return unchecked('Transformed text needs visual review');
         if (parent.matches('dialog:modal, :popover-open')) break;
       }
@@ -87,8 +93,34 @@ export function collectTextCollisions(selector) {
       })) return unchecked('Token is clipped by a scrollport');
       const lines = [];
       for (const rect of rects) if (!lines.some(top=>Math.abs(top-rect.top)<=1)) lines.push(rect.top);
-      return {...result,status:lines.length===1?'pass':'fail',lines:lines.length,
+      const integrity={...result,status:lines.length===1?'pass':'fail',lines:lines.length,
         fragments:rects.map(rect=>({x:round(rect.x+scrollX),y:round(rect.y+scrollY),width:round(rect.width),height:round(rect.height)}))};
+      if(!order||lines.length!==1)return integrity;
+      // Inspect the actual layout of each simple identifier character. A
+      // bidi override can reverse the visual order without changing a token's
+      // DOM text or its one-line range. Complex shaping needs separate review.
+      const characters=[];
+      const centers=[];
+      for(let i=0;i<role.token.length;i++){
+        range.setStart(node,start+i);
+        range.setEnd(node,start+i+1);
+        const boxes=[...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0);
+        if(boxes.length!==1)return unchecked('Character range is not individually measurable');
+        const rect=boxes[0],clipped=clippedBox(rect,owner);
+        if(![rect.left,rect.right,rect.top,rect.bottom].every(Number.isFinite)||
+          clipped.width<rect.width-.5||clipped.height<rect.height-.5)
+          return unchecked('Character range is clipped or unavailable');
+        if(!rects.some(line=>Math.min(line.bottom,rect.bottom)>Math.max(line.top,rect.top)))
+          return unchecked('Character range cannot be reconciled with the token line');
+        centers.push((rect.left+rect.right)/2);
+        characters.push({character:role.token[i],centerX:round((rect.left+rect.right)/2+scrollX),
+          x:round(rect.left+scrollX),y:round(rect.top+scrollY),width:round(rect.width),height:round(rect.height)});
+      }
+      const deltas=centers.slice(1).map((center,i)=>center-centers[i]);
+      if(deltas.some(delta=>Math.abs(delta)<.5))
+        return {...integrity,status:'unchecked',reason:'Character centres are not distinguishable',characters};
+      const observedOrder=deltas.every(delta=>delta>0)?'ltr':deltas.every(delta=>delta<0)?'rtl':'mixed';
+      return {...integrity,status:observedOrder===order?'pass':'fail',observedOrder,characters};
     });
   }
   let root = document.body;
