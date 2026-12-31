@@ -9,6 +9,7 @@
  *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
  *  Telemetry compatible with Seenry MCP `design_review`. */
 import {needsTouch, probeInteractions, sameAssertionValue, validateProbe} from './interaction_probe.mjs';
+import {sameRasterSamplePoints} from './raster_samples.mjs';
 import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
@@ -4290,6 +4291,7 @@ export function outcomeStatus(report) {
       && before.name === after.name && before.children === after.children && before.order === after.order
       && before.against === after.against && before.minGapPx === after.minGapPx
       && (after.property!=='trackMarkPosition'||before.axis===after.axis)
+      && (after.property!=='rasterColorSamples'||sameRasterSamplePoints(before.points,after.points))
       && (after.property!=='svgRectBounds'||(before.paint??'fill')===(after.paint??'fill'))
       && !sameAssertionValue(after.property,before.actual,after.actual));
   }));

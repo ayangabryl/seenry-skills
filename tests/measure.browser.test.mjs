@@ -799,6 +799,16 @@ test('track mark outcomes compare physical fractions with measured span and the 
   assert.equal(outcomeStatus(scenario({...after,axis:'y'})),'unchecked');
 });
 
+test('raster color outcomes require a changed measured color at the same physical sample points',()=>{
+  const reading={selector:'#plate',property:'rasterColorSamples',points:[{x:.25,y:.5}],actual:{colors:['#345678'],spread:[0]},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...reading,actual:{colors:['#37597b'],spread:[1]}})),'unchecked');
+  const changed={...reading,actual:{colors:['#982c32'],spread:[0]}};
+  assert.equal(outcomeStatus(scenario(changed)),'pass');
+  assert.equal(outcomeStatus(scenario({...changed,points:[{x:.75,y:.5}]})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...changed,points:[{y:.5,x:.25}]})),'pass');
+});
+
 test('circle grid evidence requires a changed measured grid and matching mark selector',()=>{
   const reading={selector:'#plate',property:'svgCircleGrid',children:'#dots > circle',
     actual:{rows:6,columns:8,pitchX:24,pitchY:24,withinViewport:true,regular:true,count:48},passed:true};

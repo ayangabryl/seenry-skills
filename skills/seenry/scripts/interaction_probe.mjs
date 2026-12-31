@@ -2,6 +2,7 @@
 import {collectTextCollisions} from './text_collisions.mjs';
 import {observeInteraction} from './interaction_layout.mjs';
 import {observeStability, recordStability, setupScroll, validateStability} from './interaction_stability.mjs';
+import {validateRasterSamples,observeRasterSamples,sameRasterSampleValue} from './raster_samples.mjs';
 
 class ProbeUnavailable extends Error {}
 class ProbeClip extends Error {
@@ -12,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgCircleGrid','trackMarkPosition','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -96,6 +97,7 @@ export function assertions(list) {
         throw new TypeError('SVG circle grid needs 2 or more rows and columns, up to 512 marks, positive three-decimal pitches and withinViewport');
       continue;
     }
+    if (a.property === 'rasterColorSamples') {validateRasterSamples(a);continue;}
     if (a.property === 'trackMarkPosition') {
       string(a.against,'Track selector');
       const value=a.expected;
@@ -768,6 +770,7 @@ export function sameAssertionValue(property,actual,expected) {
     const difference=Math.abs(actual.degrees-expected.degrees);
     return Math.min(difference,360-difference)<=.001+1e-9;
   }
+  if(property==='rasterColorSamples')return sameRasterSampleValue(actual,expected);
   if(property==='trackMarkPosition'){
     if(!actual||!expected||actual.withinTrack!==true||!Number.isFinite(actual.fraction)||
        !Number.isFinite(expected.fraction)||!Number.isFinite(actual.trackSpanPx)||actual.trackSpanPx<8)return false;
@@ -800,6 +803,7 @@ async function observe(page, a) {
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,a.paint==='stroke'?{rectPaint:'stroke'}:'rect');
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
+  if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
   if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackMarkPosition,{against:a.against,axis:a.axis});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
