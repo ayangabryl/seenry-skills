@@ -1043,3 +1043,19 @@ test('accession chronology, spring extension, wildlife tracks and protective pac
  assert.doesNotMatch(start('Build a wildlife tracking dashboard for researchers.').check,/projected axis overlap alone/);
  assert.doesNotMatch(start('Build a museum transport workshop homepage.').check,/four individually identified visually distinguishable foam regions/);
 });
+
+test('frequency notation, U-tube liquid geometry, arch joints and whole-litre allocation remain scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional historical radio observatory frequency register and original synthetic spectral strip unchanged except add a quiet reversible kHz/MHz notation for the selected station, preserving exact canonical integer hertz including non-round boundaries, original index order and spectral marker, independent reading positions and reload.");
+ const component=start("Build a tactile U-tube differential manometer with five exact signed pressure detents from minus 200 to plus 200 pascals, a declared ideal 10 Pa per millimetre calibration, actual equal and opposite liquid column displacement about a fixed midpoint, visible connected fluid and menisci, live pressure and height difference, save, interruption, cancellation and reset.");
+ const page=start("Create a content-led fictional masonry arch field guide comparing semicircular, segmental and pointed arches with three original stone cross-sections, meaningful actual visible voussoir counts, shared neighboring stone boundaries and crown identity, a linked specimen selector and graceful local font and texture failure.");
+ const project=start("Build a dense multi-route fictional municipal street-tree watering allocation workspace for route intake, tank load review and delivery handoff. Choose exact whole-litre allocations for three priority tree beds, reconcile each minimum and the total against the selected tank, verify actual contiguous visible allocation segments and remainder, reject overcapacity or insufficient bed allocations, and keep the same committed route through repeated Save, reload and Undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/integer quotient and zero-padded remainder/);assert.match(edit.check,/original station rows mount/);
+ assert.equal(component.scope,'component');assert.match(component.check,/connected liquid endpoints/);assert.match(component.check,/conserved liquid path length/);assert.match(component.check,/signed detent labels/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/filled interiors occupy opposite sides/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/leading zeros and repeated Save/);assert.match(project.check,/solid segment paint/);assert.match(project.check,/trackMarkPosition/);
+ assert.doesNotMatch(start('Create a radio observatory photography portfolio.').check,/integer quotient and zero-padded remainder/);
+ assert.doesNotMatch(start('Create a U-tube manometer product homepage.').check,/conserved liquid path length/);
+ assert.doesNotMatch(start('Create a masonry architecture portfolio.').check,/filled interiors occupy opposite sides/);
+ assert.doesNotMatch(start('Build a street-tree watering service homepage.').check,/leading zeros and repeated Save/);
+});

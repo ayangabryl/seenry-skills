@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bstreet tree watering allocation\b/.test(t) && /\b(?:tank load review|whole litre allocations|priority tree beds)\b/.test(t)) return 'workflow';
     if (/\bpacking handoff\b/.test(t) && /\b(?:foam clearance|inner case dimensions)\b/.test(t)) return 'workflow';
     if (/\bcut list handoff\b/.test(t) && /\b(?:saw kerfs|mitred side cut lengths)\b/.test(t)) return 'workflow';
     if (/\bmetal sort inventory reconciliation\b/.test(t) && /\b(?:case sensitive line|repeated sort identities|letterpress)\b/.test(t)) return 'workflow';
