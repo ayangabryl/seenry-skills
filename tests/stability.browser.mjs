@@ -166,21 +166,27 @@ try {
   // Final restoration can mask visible intermediate scroll movement.
   await touch.setContent(shell(true));
   await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollTop=420});
+  // A busy runner can go 100 ms without painting. Keep the displaced state
+  // across a frame so the regression actually presents a visible jump.
+  const holdForPaint = () => touch.evaluate(() => new Promise(done =>
+    requestAnimationFrame(() => requestAnimationFrame(done))));
   const transient = await observeStability(touch,{anchors:['header'],scroll:['html','#shell']},async()=>{
     await touch.evaluate(()=>{scrollTo(0,460);document.querySelector('#shell').scrollLeft=120});
-    await touch.waitForTimeout(100);
+    await holdForPaint();
+    assert.deepEqual(await touch.evaluate(()=>[scrollY,document.querySelector('#shell').scrollLeft]),[460,120]);
     await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollLeft=0});
   });
-  assert.equal(transient.status,'fail');
+  assert.equal(transient.status,'fail',JSON.stringify(transient));
   assert.deepEqual(transient.scroll,[{peak:20,end:0},{peak:120,end:0}]);
   // Pinch zoom changes the visual viewport while fixed layout edges may hold.
   const cdp = await touch.context().newCDPSession(touch);
   const zoom = await observeStability(touch,{anchors:['header'],viewport:true},async()=>{
     await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.5});
-    await touch.waitForTimeout(100);
+    await touch.waitForFunction(()=>visualViewport.scale===1.5,null,{timeout:3000});
+    await holdForPaint();
     await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
   });
-  assert.equal(zoom.status,'fail');
+  assert.equal(zoom.status,'fail',JSON.stringify(zoom));
   assert.ok(zoom.viewport.peak > 1);
   assert.equal(zoom.viewportScale.peak,.5);
   await touch.close();
