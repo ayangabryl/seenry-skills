@@ -42,6 +42,55 @@ export function collectTextCollisions(selector) {
     }
     return true;
   };
+  // Opt-in roles identify an exact word or label that needs to occupy one
+  // line. Ordinary paragraph wrapping remains a visual review decision.
+  if (selector && typeof selector === 'object') {
+    const roles = selector.integrityRoles;
+    if (!Array.isArray(roles) || roles.length > 30) throw Error('Provide up to 30 text integrity roles');
+    return roles.map(role => {
+      if (typeof role?.selector !== 'string' || typeof role?.token !== 'string' ||
+          !role.token.trim() || role.token.trim() !== role.token || role.token.length > 120)
+        throw Error('Text integrity role needs a selector and an exact token of up to 120 characters');
+      const result = {selector:role.selector,token:role.token};
+      const unchecked = reason => ({...result,status:'unchecked',reason});
+      const matches = document.querySelectorAll(role.selector);
+      if (matches.length !== 1) return unchecked('Role needs one selected element');
+      const root = matches[0];
+      if (!rendered(root,true)) return unchecked('Role is not rendered');
+      const nodes = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      const occurrences = [];
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode, owner = node.parentElement;
+        if (owner.closest('script,style,noscript,template,svg') || !rendered(owner,true)) continue;
+        for (let start = node.data.indexOf(role.token); start >= 0; start = node.data.indexOf(role.token,start+1)) {
+          occurrences.push({node,start});
+          if (occurrences.length > 1) return unchecked('Exact token occurs more than once');
+        }
+      }
+      if (occurrences.length !== 1) return unchecked('Exact token needs one visible text node');
+      const {node,start} = occurrences[0], owner = node.parentElement;
+      if (getComputedStyle(owner).writingMode !== 'horizontal-tb') return unchecked('Non-horizontal writing needs visual review');
+      for (let parent = owner; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.transform !== 'none' || (style.rotate && style.rotate !== 'none') || style.perspective !== 'none')
+          return unchecked('Transformed text needs visual review');
+        if (parent.matches('dialog:modal, :popover-open')) break;
+      }
+      const range = document.createRange();
+      range.setStart(node,start);
+      range.setEnd(node,start+role.token.length);
+      const rects = [...range.getClientRects()].filter(rect=>rect.width>0 && rect.height>0);
+      if (!rects.length) return unchecked('Exact token has no rendered range');
+      if (rects.some(rect=>{
+        const clipped = clippedBox(rect,owner);
+        return clipped.width < rect.width-.5 || clipped.height < rect.height-.5;
+      })) return unchecked('Token is clipped by a scrollport');
+      const lines = [];
+      for (const rect of rects) if (!lines.some(top=>Math.abs(top-rect.top)<=1)) lines.push(rect.top);
+      return {...result,status:lines.length===1?'pass':'fail',lines:lines.length,
+        fragments:rects.map(rect=>({x:round(rect.x+scrollX),y:round(rect.y+scrollY),width:round(rect.width),height:round(rect.height)}))};
+    });
+  }
   let root = document.body;
   if (selector !== undefined) {
     const matches = document.querySelectorAll(selector);

@@ -23,14 +23,15 @@ const server = createServer((req,res)=>{
   const broken = req.url === '/broken';
   res.setHeader('Content-Type','text/html');
   res.end(`<!doctype html><meta name="viewport" content="width=device-width">
-    <style>body{font:1rem system-ui}button{font:inherit;min-height:44px}</style>
-    <button id="choose">Choose 45 minutes</button><button id="next">Next</button><output id="result"></output><svg id="map" viewBox="0 0 120 65" style="background:white;width:120px;height:65px;display:block"><circle id="ring" cx="60" cy="32" r="20" fill="none" stroke="#eee" stroke-width="3"/></svg>
+    <style>body{font:1rem system-ui}button{font:inherit;min-height:44px}#label{font-size:1.6rem;width:210px;overflow-wrap:anywhere}</style>
+    <button id="choose">Choose 45 minutes</button><button id="next">Next</button><output id="result"></output><h2 id="label">Ingredients</h2><svg id="map" viewBox="0 0 120 65" style="background:white;width:120px;height:65px;display:block"><circle id="ring" cx="60" cy="32" r="20" fill="none" stroke="#eee" stroke-width="3"/></svg>
     <script>
     const result=document.querySelector('output');
     result.textContent=localStorage.getItem('minutes')||'15';
+    const label=document.querySelector('#label');if(result.textContent==='45')label.style.width='360px';
     const ring=document.querySelector('#ring');ring.setAttribute('stroke',result.textContent==='45'?'#222':'#eee');
     document.querySelector('button').onclick=()=>setTimeout(()=>{
-      result.textContent='45';ring.setAttribute('stroke','#222');
+      result.textContent='45';label.style.width='360px';ring.setAttribute('stroke','#222');
       if(!${broken})localStorage.setItem('minutes','45');
     },90)
     </script>`);
@@ -41,7 +42,7 @@ try {
   const result=expected=>({selector:'#result',property:'text',expected});
   await writeFile(scenario,JSON.stringify({
     viewports:[{name:'landscape',width:740,height:320,reduced:true}],
-    enlargedText:true,enlargedProbe:true,traverse:false,graphicContrastRoles:[{selector:'#ring',paint:'stroke',backing:'#map'}],fontRoles:['#choose','#result'],touchRoles:['#choose'],contrastRoles:['#choose','#result'],
+    enlargedText:true,enlargedProbe:true,traverse:false,textIntegrityRoles:[{selector:'#label',token:'Ingredients'}],graphicContrastRoles:[{selector:'#ring',paint:'stroke',backing:'#map'}],fontRoles:['#choose','#result'],touchRoles:['#choose'],contrastRoles:['#choose','#result'],
     probe:{controls:['choose'],cases:[{
       id:'saved minutes',control:'choose',before:[result('15')],
       actions:[{type:'tap',selector:'#choose',check:[{selector:'html',property:'overflowX',expected:0}]},{type:'press',selector:'#choose',key:'Tab',check:[{selector:'#next',property:'focused',expected:true}]},{type:'key',key:'Shift+Tab',check:[{selector:'#choose',property:'focused',expected:true}]}],settle:{timeoutMs:1000,holdMs:100},
@@ -72,6 +73,11 @@ try {
     assert.equal(entry.measurements.fontRoles.length,2);
     assert.equal(entry.measurements.touchRoles[0].status,'pass');
     assert.equal(entry.measurements.contrastRoles[0].status,'pass');
+    assert.equal(entry.measurements.textIntegrityRoles[0].status,'pass');
+    assert.equal(entry.measurements.enlargedTextIntegrityRoles[0].status,'fail');
+    assert.equal(entry.enlargedInteractionProbe.openingTextIntegrityRoles[0].status,'fail');
+    assert.equal(entry.enlargedInteractionProbe.cases[0].textIntegrityRoles[0].status,broken?'fail':'pass');
+    assert.equal(entry.interactionProbe.cases[0].textIntegrityRoles[0].status,'pass');
     assert.equal(entry.measurements.graphicContrastRoles[0].status,'fail');
     assert.equal(entry.interactionProbe.cases[0].graphicContrastRoles[0].status,broken?'fail':'pass');
     assert.equal(entry.enlargedInteractionProbe.openingGraphicContrastRoles[0].status,'fail');

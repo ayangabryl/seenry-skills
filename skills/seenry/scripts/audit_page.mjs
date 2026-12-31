@@ -49,6 +49,13 @@ const graphicContrastRoles=args.flatMap((arg,i)=>{
   if(!value||value.startsWith('--'))throw Error('Expected a JSON graphic role after --graphic-contrast-role');
   return [JSON.parse(value)];
 });
+const textIntegrityRoles=args.flatMap((arg,i)=>{
+  if(arg!=='--text-integrity-role')return [];
+  const value=args[i+1];
+  if(!value||value.startsWith('--'))throw Error('Expected a JSON text role after --text-integrity-role');
+  return [JSON.parse(value)];
+});
+const readIntegrity=page=>page.evaluate(collectTextCollisions,{integrityRoles:textIntegrityRoles});
 if ((before.length || after.length || activate.length) && (!shots || shots.startsWith('--'))) {
   throw new Error('Provide --shots DIR to save component crops.');
 }
@@ -133,10 +140,15 @@ try {
     const decisions = await page.evaluate(measureDecisions);
     const layout = await page.evaluate(measureLargeText);
     if (layout) Object.assign(layout, decisions);
+    const integrity=textIntegrityRoles.length?{normal:await readIntegrity(page)}:null;
     const textCollisions = {normal:await page.evaluate(collectTextCollisions),
-      enlarged:await collectScaledTextCollisions(page, shots ? () => page.screenshot({path:join(shots, `page-${width}-enlarged.png`),fullPage:true}) : undefined)};
+      enlarged:await collectScaledTextCollisions(page, shots||integrity ? async()=>{if(integrity)integrity.enlarged=await readIntegrity(page);if(shots)await page.screenshot({path:join(shots, `page-${width}-enlarged.png`),fullPage:true})} : undefined)};
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
     const entry = report.widths[width] = {height, system, optical, missingFonts, layout, labelChecks, textCollisions};
+    if(integrity){
+      if(!integrity.enlarged)integrity.enlarged=textIntegrityRoles.map(role=>({...role,status:'unchecked',reason:'Enlarged scale unavailable'}));
+      entry.textIntegrityRoles=integrity;
+    }
     if (fontRoles.length) entry.fontRoles={before:await collectFontEvidence(page,fontRoles)};
     if (touchRoles.length) entry.touchRoles={before:await page.evaluate(collectTouchEvidence,touchRoles)};
     if (contrastRoles.length) entry.contrastRoles={before:await collectContrastEvidence(page,contrastRoles)};
@@ -152,6 +164,7 @@ try {
         await page.locator(activate[0]).click({timeout: 5000});
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
+        if(integrity){integrity.after=await readIntegrity(page);await collectScaledTextCollisions(page,async()=>{integrity.afterEnlarged=await readIntegrity(page)});if(!integrity.afterEnlarged)integrity.afterEnlarged=textIntegrityRoles.map(role=>({...role,status:'unchecked',reason:'Enlarged scale unavailable'}))}
         if (fontRoles.length) entry.fontRoles.after=await collectFontEvidence(page,fontRoles);
         if (touchRoles.length) entry.touchRoles.after=await page.evaluate(collectTouchEvidence,touchRoles);
         if (contrastRoles.length) entry.contrastRoles.after=await collectContrastEvidence(page,contrastRoles);
@@ -167,6 +180,10 @@ try {
     for (const [state, controls] of Object.entries(labelChecks)) {
       if (!controls) unchecked.push(`Label check (${state}) could not find the audit root.`);
       else for (const control of controls) fault(`label      ${control} (${state}): check that the accessible name includes the visible words in order`);
+    }
+    for(const [state,roles] of Object.entries(entry.textIntegrityRoles||{}))for(const role of roles){
+      if(role.status==='unchecked')unchecked.push(`Text integrity role ${role.selector} (${state}): ${role.reason}`);
+      else if(role.status==='fail')fault(`wrap       ${role.selector} (${state}): declared token occupies ${role.lines} lines`);
     }
     for(const [state,roles] of Object.entries(entry.contrastRoles||{}))for(const role of roles){
       if(role.status==='unchecked') unchecked.push(`Contrast role ${role.selector} (${state}): ${role.reason||'Text backdrop or state needs separate evidence'}`);

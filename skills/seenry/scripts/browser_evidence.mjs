@@ -91,6 +91,7 @@ async function readGuard(context,assetPath) {
     }:undefined
   };
 }
+const readIntegrity=page=>page.evaluate(collectTextCollisions,{integrityRoles:scenario.textIntegrityRoles});
 async function stateGeometry(page) {
   return {rootOverflowPx:await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)),
     textCollisions:await page.evaluate(collectTextCollisions)};
@@ -101,7 +102,7 @@ async function captureProbe(page,folder,guard,enlarged=false) {
     onBeforeReload:guard.assetFailure?async record=>{
       record.beforeReload={geometry:await stateGeometry(page),...(enlarged?{enlargedScale:await page.evaluate(readRootEnlargement)}:{}),
         ...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),
-        ...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{})};
+        ...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{}),...(scenario.textIntegrityRoles?{textIntegrityRoles:await readIntegrity(page)}:{})};
       await page.screenshot({path:path.join(folder,`before-reload-${recordIndex(record)}.png`),fullPage:true});
     }:undefined,
     onCase:async record=>{
@@ -110,6 +111,7 @@ async function captureProbe(page,folder,guard,enlarged=false) {
     if(scenario.touchRoles)record.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);
     if(scenario.contrastRoles)record.contrastRoles=await collectContrastEvidence(page,scenario.contrastRoles);
     if(scenario.graphicContrastRoles)record.graphicContrastRoles=await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles);
+    if(scenario.textIntegrityRoles)record.textIntegrityRoles=await readIntegrity(page);
     if(enlarged){
       record.enlargedScale=await page.evaluate(readRootEnlargement);
     }
@@ -137,6 +139,7 @@ async function freshProbe(browser,folder,{width,height,reduced},{enlarged=false,
     const openingScale=enlarged?await page.evaluate(readRootEnlargement):undefined,openingGeometry=await stateGeometry(page);
     const openingFontRoles=assetPath&&scenario.fontRoles?await collectFontEvidence(page,scenario.fontRoles):undefined;
     const openingGraphicContrastRoles=scenario.graphicContrastRoles?await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles):undefined;
+    const openingTextIntegrityRoles=scenario.textIntegrityRoles?await readIntegrity(page):undefined;
     await page.screenshot({path:path.join(target,'opening.png'),fullPage:true});
     if(enlarged&&openingScale.status!=='verified')return {status:'unverified',openingScale,openingGeometry};
     const report=await captureProbe(page,target,guard,enlarged);
@@ -146,7 +149,7 @@ async function freshProbe(browser,folder,{width,height,reduced},{enlarged=false,
       else if(report.status==='passed'&&!assetFailure.successfulRetries)
         report.status=assetFailure.failedRetries?'failed':'unverified';
     }
-    return {...report,openingScale,openingGeometry,openingFontRoles,openingGraphicContrastRoles,assetFailure};
+    return {...report,openingScale,openingGeometry,openingFontRoles,openingGraphicContrastRoles,openingTextIntegrityRoles,assetFailure};
   }catch(error){return {status:'unverified',reason:String(error)}}
   finally{await context.close()}
 }
@@ -208,7 +211,13 @@ try{
       if(scenario.touchRoles)measurements.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);
       if(scenario.contrastRoles)measurements.contrastRoles=await collectContrastEvidence(page,scenario.contrastRoles);
       if(scenario.graphicContrastRoles)measurements.graphicContrastRoles=await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles);
-      if(scenario.enlargedText===true) measurements.enlargedTextCollisions=await collectScaledTextCollisions(page,()=>page.screenshot({path:path.join(folder,'enlarged-text.png'),fullPage:true}));
+      if(scenario.textIntegrityRoles)measurements.textIntegrityRoles=await readIntegrity(page);
+      if(scenario.enlargedText===true) measurements.enlargedTextCollisions=await collectScaledTextCollisions(page,async()=>{
+        if(scenario.textIntegrityRoles)measurements.enlargedTextIntegrityRoles=await readIntegrity(page);
+        await page.screenshot({path:path.join(folder,'enlarged-text.png'),fullPage:true});
+      });
+      if(scenario.enlargedText===true&&scenario.textIntegrityRoles&&!measurements.enlargedTextIntegrityRoles)
+        measurements.enlargedTextIntegrityRoles=scenario.textIntegrityRoles.map(role=>({...role,status:'unchecked',reason:'Enlarged scale unavailable'}));
       const traversal=scenario.traverse===false?{status:'skipped',reason:'Explicit scenario choice'}:await collectScrollEvidence(page,{capture:async step=>{
         await page.screenshot({path:path.join(folder,`scroll-${step.index}.png`)});
       }});
@@ -226,7 +235,7 @@ try{
             await writeFile(path.join(folder,`decision-${index}.json`),JSON.stringify(checked,null,2));
             if(checked.status!=='matched-decisions')throw new Error(`Project decisions ${checked.status}; inspect decision-${index}.json`);
           }else await performAction(page,action);
-          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),...(scenario.touchRoles?{touchRoles:await page.evaluate(collectTouchEvidence,scenario.touchRoles)}:{}),...(scenario.contrastRoles?{contrastRoles:await collectContrastEvidence(page,scenario.contrastRoles)}:{}),...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{}),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions}:{})});
+          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),...(scenario.touchRoles?{touchRoles:await page.evaluate(collectTouchEvidence,scenario.touchRoles)}:{}),...(scenario.contrastRoles?{contrastRoles:await collectContrastEvidence(page,scenario.contrastRoles)}:{}),...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{}),...(scenario.textIntegrityRoles?{textIntegrityRoles:await readIntegrity(page)}:{}),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions}:{})});
           await page.screenshot({path:path.join(folder,`step-${index}.png`)});
         }catch(error){steps.push({index,action,executed:false,error:String(error)});}
       }

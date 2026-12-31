@@ -124,6 +124,24 @@ try {
     after:[{selector:'#panel',property:'visible',expected:true}]}]});
   assert.equal(limited.status,'failed');
   assert.match(limited.cases[0].actions[0].checks[0].error,/sample limit/);
+  // A declared label may break without any pairwise text collision or root overflow.
+  const integrity={integrityRoles:[{selector:'#label',token:'Ingredients'}]};
+  for(const broken of [true,false]){
+    await page.setViewportSize({width:320,height:600});
+    await page.setContent('<style>body{margin:12px}h2{font:1.6rem Arial;width:210px;overflow-wrap:anywhere}'+(broken?'':'h2{width:296px}')+'</style><h2 id="label">Ingredients</h2>');
+    assert.equal((await page.evaluate(collectTextCollisions,integrity))[0].status,'pass');
+    let observed;
+    const collision=await collectScaledTextCollisions(page,async()=>{
+      observed=(await page.evaluate(collectTextCollisions,integrity))[0];
+      if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,'integrity-'+engine+'-'+(broken?'broken':'good')+'.png')});
+    });
+    assert.equal(collision.candidates.length,0);
+    assert.equal(observed.status,broken?'fail':'pass');
+    assert.ok(broken?observed.lines>1:observed.lines===1);
+  }
+  await page.setContent('<style>#label{width:30px;overflow:hidden;white-space:nowrap}#hidden{opacity:0}</style><h2 id="label">Ingredients</h2><p id="hidden">Ingredients</p><p id="duplicate">Ingredients Ingredients</p><p id="split">Ingre<b>dients</b></p><p id="ordinary">Ingredients and supplies</p>');
+  const roles=['#label','#hidden','#duplicate','#split','#missing','#ordinary'].map(selector=>({selector,token:'Ingredients'}));
+  assert.deepEqual((await page.evaluate(collectTextCollisions,{integrityRoles:roles})).map(role=>role.status),['unchecked','unchecked','unchecked','unchecked','unchecked','pass']);
   // A two-sided specimen may retain its interactive 3D transform when
   // printed. Both sides must be flat, upright, and readable in print media.
   const print=broken=>`<!doctype html><style>
