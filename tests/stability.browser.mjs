@@ -137,6 +137,21 @@ try {
   assert.equal(navigation.status, 'pass');
   assert.deepEqual(navigation.gutters, []);
   assert.equal(navigation.viewport.peak,0);
+  // Some embedded engines throttle painting. A timer can extend the
+  // observation period, but it cannot stand in for an animation frame.
+  const slow = await browser.newPage();
+  await slow.setContent('<header>Saved work</header>');
+  await slow.evaluate(() => {
+    const paint = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = cb => setTimeout(() => paint(cb), 240);
+  });
+  const delayed = await observeStability(slow, {anchors:['header']}, async () => {});
+  assert.equal(delayed.status, 'pass');
+  assert.ok(delayed.frames >= 2);
+  await slow.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  const paused = await observeStability(slow, {anchors:['header']}, async () => {});
+  assert.equal(paused.status, 'unchecked');
+  await slow.close();
   const unload = await observeStability(page, {anchors:['nav']}, () => page.goto('about:blank'));
   assert.equal(unload.status, 'unchecked');
 

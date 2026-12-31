@@ -1,6 +1,9 @@
+/* Use the bundled faces so the labels and controls share the same cap metrics across platforms. */
+@font-face { font-family: "Open Runde"; src: url("../sheet/runde-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Open Runde"; src: url("../sheet/runde-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 :root {
   color-scheme: light dark;
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Open Runde", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-xs: 12px;
   --text-sm: 13px;

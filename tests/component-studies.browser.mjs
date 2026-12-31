@@ -37,6 +37,17 @@ const studies = {
     anchors: ['main[data-anchor]', '.brand[data-anchor]', '#language[data-anchor]',
       '.route[data-anchor]', '#date[data-anchor]', '.view', '.stepper'],
     async exercise(frame) {
+      // WebKit can give an unsized grid SVG the intrinsic width of the
+      // button. A steady button box alone does not catch the escaping icon.
+      const checkIcons = async () => assert.equal(await frame.locator('#language').evaluate(button => {
+        const target = button.getBoundingClientRect();
+        return [...button.querySelectorAll('svg')].every(svg => {
+          const r = svg.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.left >= target.left && r.right <= target.right &&
+            r.top >= target.top && r.bottom <= target.bottom;
+        });
+      }), true);
+      await checkIcons();
       await frame.click('#more');
       await frame.press('#language', 'ArrowDown');
       await frame.page().keyboard.press('ArrowDown');
@@ -44,6 +55,7 @@ const studies = {
       assert.equal(await frame.getAttribute('html', 'lang'), 'de-CH');
       assert.equal(await frame.innerText('#party'), 'Reisende');
       assert.equal(await frame.innerText('#count'), '3');
+      await checkIcons();
       assert.equal(await frame.evaluate(() => document.activeElement.id), 'language');
       await frame.press('#language', 'Enter');
       await frame.page().keyboard.press('Escape');

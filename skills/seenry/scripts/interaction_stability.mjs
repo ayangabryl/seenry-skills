@@ -98,6 +98,11 @@ function watch({anchors = [], scroll = [], viewport = false}) {
       const previous = frames;
       // Keep sampling through the usual close transition and deferred focus.
       await new Promise(done => setTimeout(done, 400));
+      // A throttled iframe may produce fewer than two frames in 400 ms.
+      // Allow a bounded grace period. Only real animation frames count.
+      for (let retry = 0; valid && frames < previous + 2 && retry < 8; retry++) {
+        await new Promise(done => setTimeout(done, 100));
+      }
       if (!valid || frames < previous + 2 || !sample() ||
           boxes.some((t, i) => resolve(anchors[i]) !== t.el) ||
           offsets.some((t, i) => scroller(scroll[i]) !== t.el)) return null;
