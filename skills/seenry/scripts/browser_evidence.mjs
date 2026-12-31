@@ -6,6 +6,7 @@ import {collectScrollEvidence} from './scroll_evidence.mjs';
 import {captureTransition} from './transition_evidence.mjs';
 import {needsTouch,probeInteractions,validateProbe} from './interaction_probe.mjs';
 import decisionChecks from './decision_check.cjs';
+import {collectFontEvidence} from './font_evidence.mjs';
 import {collectTextCollisions, collectScaledTextCollisions} from './text_collisions.mjs';
 async function performAction(page,action){
   const locator=action.selector?page.locator(action.selector):null;
@@ -90,6 +91,7 @@ try{
         })()}));
       measurements.height=height;
       measurements.textCollisions=await page.evaluate(collectTextCollisions);
+      if(scenario.fontRoles)measurements.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
       if(scenario.enlargedText===true) measurements.enlargedTextCollisions=await collectScaledTextCollisions(page,()=>page.screenshot({path:path.join(folder,'enlarged-text.png'),fullPage:true}));
       const traversal=scenario.traverse===false?{status:'skipped',reason:'Explicit scenario choice'}:await collectScrollEvidence(page,{capture:async step=>{
         await page.screenshot({path:path.join(folder,`scroll-${step.index}.png`)});
@@ -108,7 +110,7 @@ try{
             await writeFile(path.join(folder,`decision-${index}.json`),JSON.stringify(checked,null,2));
             if(checked.status!=='matched-decisions')throw new Error(`Project decisions ${checked.status}; inspect decision-${index}.json`);
           }else await performAction(page,action);
-          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions}:{})});
+          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions}:{})});
           await page.screenshot({path:path.join(folder,`step-${index}.png`)});
         }catch(error){steps.push({index,action,executed:false,error:String(error)});}
       }
@@ -130,6 +132,7 @@ try{
         }:undefined;
         interactionProbe=await probeInteractions(page,scenario.probe,{reload,onCase:async record=>{
           await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
+          if(scenario.fontRoles)record.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
         }});
         if(blockedAction){interactionProbe.status='unverified';interactionProbe.blockedAction=true;}
       }

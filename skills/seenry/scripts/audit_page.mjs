@@ -15,6 +15,7 @@ import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadPlaywright, openBrowser} from './browser.mjs';
 import {measureDecisions, decisionChecks} from './decision-check.mjs';
+import {collectFontEvidence} from './font_evidence.mjs';
 import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText} from './text_collisions.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
@@ -37,6 +38,7 @@ const selectors = name => args.flatMap((arg, i) => {
   return ['css=' + value];
 });
 const before = selectors('crop'), after = selectors('after'), activate = selectors('activate');
+const fontRoles=selectors('font-role').map(selector=>selector.slice(4));
 if ((before.length || after.length || activate.length) && (!shots || shots.startsWith('--'))) {
   throw new Error('Provide --shots DIR to save component crops.');
 }
@@ -125,6 +127,7 @@ try {
       enlarged:await collectScaledTextCollisions(page, shots ? () => page.screenshot({path:join(shots, `page-${width}-enlarged.png`),fullPage:true}) : undefined)};
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
     const entry = report.widths[width] = {height, system, optical, missingFonts, layout, labelChecks, textCollisions};
+    if (fontRoles.length) entry.fontRoles={before:await collectFontEvidence(page,fontRoles)};
     if (print) entry.printOrientation = await page.evaluate(collectMirroredText);
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
@@ -136,6 +139,7 @@ try {
         await page.locator(activate[0]).click({timeout: 5000});
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
+        if (fontRoles.length) entry.fontRoles.after=await collectFontEvidence(page,fontRoles);
       }
     }
     await page.close();
@@ -197,6 +201,14 @@ try {
     }
     if (entry.printOrientation?.truncated) unchecked.push('Print orientation coverage incomplete.');
     if (entry.printOrientation?.candidates.length) questions.push(`Inspect ${entry.printOrientation.candidates.length} potentially mirrored print text boxes.`);
+    for (const [state, roles] of Object.entries(entry.fontRoles || {})) {
+      for (const role of roles) {
+        const used=role.platformFonts?.map(f=>`${f.familyName} (${f.glyphCount} glyphs${f.isCustomFont?', custom':''})`).join(', ');
+        if (role.status==='unchecked') unchecked.push(`Font role ${role.selector} (${state}) unavailable.`);
+        else if (!used) unchecked.push(`Font role ${role.selector} (${state}) declares ${role.family}; actual glyph face unavailable.`);
+        else questions.push(`Typeface ${role.selector} (${state}): declares ${role.family}; rendered ${used}.`);
+      }
+    }
     entry.questions = questions;
     entry.findings = {faults, scale, close};
     const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;

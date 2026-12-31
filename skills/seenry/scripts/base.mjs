@@ -24,7 +24,7 @@
  *  Use it for a new product or a standalone page. In an existing project its own components and tokens win; take the
  *  variables with --format shadcn or --format tokens, or copy a single part. Every colour pair is measured and the
  *  command fails if one misses its contrast target. Node 18+, no dependencies. */
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {CHOICES, kitCss, pickIcons, shadcnCss, tokensCss} from './kit_tokens.mjs';
@@ -93,11 +93,22 @@ async function main(argv) {
     if (past.edited.length && !o.replace) throw new Error(`${dir} already has ${past.edited.join(', ')} with changes this command did not make. Move them to your own file, choose another folder, or add --replace to overwrite.`);
     mkdirSync(dir, {recursive: true});
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+    const fonts = join(dir,'fonts');
+    if (options.font === 'Inter' && !existsSync(fonts)) {
+      mkdirSync(fonts);
+      for (const file of ['fonts.css','Inter-latin-opsz.woff2','Inter-LICENSE.txt']) {
+        copyFileSync(join(KIT,'fonts',file),join(fonts,file));
+      }
+    }
     console.log(`Wrote ${Object.keys(files).join(', ')} to ${dir}${Object.keys(past.settings).length ? ', tuned again' : ''}`);
     for (const note of made.notes) console.log(note);
     if (!o.accent) console.log('No --accent given, so the interface is neutral. Pass the product\'s own colour for selection, links and the first chart series.');
     console.log(`Markup for every part: ${join(HERE, '../references/base.md')}`);
-    console.log(`Font: node ${join(HERE, '../../seenry-identity/scripts/identity.mjs')} fetch "${options.font}" --variable --out ${join(dir, 'fonts')} writes the real font. Load its fonts.css before base.css.`);
+    if (options.font === 'Inter' && existsSync(join(fonts,'fonts.css'))) {
+      console.log(`Font: load ${join(fonts,'fonts.css')} before base.css. A fresh Inter kit includes the Latin variable face; preserve an existing font folder and verify other scripts.`);
+    } else {
+      console.log(`Font: node ${join(HERE, '../../seenry-identity/scripts/identity.mjs')} fetch "${options.font}" --variable --out ${fonts} writes the real font. Load its fonts.css before base.css.`);
+    }
   }
   console.error(`${made.pairs.length - failed.length} of ${made.pairs.length} colour pairs meet their contrast target${failed.length ? ': ' + failed.map(f => `${f.theme} ${f.name} ${f.ratio.toFixed(2)} (needs ${f.need})`).join(', ') : ''}.`);
   return failed.length ? 1 : 0;

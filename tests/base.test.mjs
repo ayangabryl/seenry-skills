@@ -126,20 +126,23 @@ test('the command writes a kit, tunes it again and never overwrites an edit', ()
   try {
     const out = join(dir, 'base'), made = run(['--out', out, '--accent', '#0f7b5f', '--theme', 'light', '--icons', 'house,check']);
     assert.equal(made.status, 0, made.stderr);
-    assert.deepEqual(readdirSync(out).sort(), ['base.css', 'base.js', 'icons.js', 'marks.js']);
+    assert.deepEqual(readdirSync(out).sort(), ['base.css', 'base.js', 'fonts', 'icons.js', 'marks.js']);
     assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
+    assert.deepEqual(readdirSync(join(out,'fonts')).sort(),['Inter-LICENSE.txt','Inter-latin-opsz.woff2','fonts.css']);
+    assert.match(readFileSync(join(out,'fonts/fonts.css'),'utf8'),/Inter Variable/);
+    writeFileSync(join(out,'fonts/fonts.css'),'/* preserved user fonts */');
     assert.match(readFileSync(join(out, 'base.css'), 'utf8'), /--color-accent-solid: #0f7b5f;/);
     // A second run changes the colour and keeps the rest: the theme, the chosen icons, the fonts and the page's own files.
     writeFileSync(join(out, 'fonts.css'), 'fonts'); const tuned = run(['--out', out, '--accent', '#7a2e3a']);
     assert.equal(tuned.status, 0, tuned.stderr); assert.match(tuned.stdout, /tuned again/); const css2 = readFileSync(join(out, 'base.css'), 'utf8');
-    assert.match(css2, /--color-accent-solid: #7a2e3a;/); assert.match(css2, /^:root \{\n  color-scheme: light;/m); assert.equal(readFileSync(join(out, 'fonts.css'), 'utf8'), 'fonts');
+    assert.match(css2, /--color-accent-solid: #7a2e3a;/); assert.match(css2, /^:root \{\n  color-scheme: light;/m); assert.equal(readFileSync(join(out, 'fonts.css'), 'utf8'), 'fonts'); assert.equal(readFileSync(join(out,'fonts/fonts.css'),'utf8'),'/* preserved user fonts */');
     assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
     writeFileSync(join(out, 'base.css'), css2.replace('--text-base: 14px', '--text-base: 15px')); const mended = run(['--out', out]);
     assert.equal(mended.status, 2); assert.match(mended.stderr, /base\.css with changes/); assert.doesNotMatch(mended.stderr, /base\.js/);
     assert.equal(run(['--out', out, '--replace']).status, 0); assert.match(readFileSync(join(out, 'base.css'), 'utf8'), /--text-base: 14px/);
     writeFileSync(join(out, 'base.css'), 'mine');
     const held = run(['--out', join(dir, 'phone'), '--mode', 'phone', '--accent', '#ffe600', '--theme', 'light', '--font', 'Onest']);
-    assert.equal(held.status, 0, held.stderr); assert.match(held.stdout, /too close to the page/); assert.match(readFileSync(join(dir, 'phone/base.css'), 'utf8'), /"Onest Variable", "Onest"[\s\S]*--text-base: 17px|--text-base: 17px[\s\S]*"Onest Variable", "Onest"/);
+    assert.equal(held.status, 0, held.stderr); assert.equal(existsSync(join(dir,'phone','fonts')),false); assert.match(held.stdout, /too close to the page/); assert.match(readFileSync(join(dir, 'phone/base.css'), 'utf8'), /"Onest Variable", "Onest"[\s\S]*--text-base: 17px|--text-base: 17px[\s\S]*"Onest Variable", "Onest"/);
     const again = run(['--out', out]);
     assert.equal(again.status, 2); assert.match(again.stderr, /already has/);
     assert.equal(readFileSync(join(out, 'base.css'), 'utf8'), 'mine');
@@ -173,7 +176,7 @@ test('the linters skip unchanged parts and read every edited line', () => {
   const dir = mkdtempSync(join(tmpdir(), 'seenry-kit-'));
   try {
     assert.equal(run(['--out', join(dir, 'base'), '--accent', '#7a2e3a', '--theme', 'light']).status, 0);
-    writeFileSync(join(dir, 'index.html'), parts.replace('href="base.css"', 'href="base/base.css"').replace(/src="(icons|marks|base)\.js"/g, 'src="base/$1.js"'));
+    writeFileSync(join(dir, 'index.html'), parts.replace('href="base.css"', 'href="base/base.css"').replace('href="fonts/fonts.css"','href="base/fonts/fonts.css"').replace(/src="(icons|marks|base)\.js"/g, 'src="base/$1.js"'));
     const tool = (name, ...rest) => spawnSync(process.execPath, [join(suite, 'scripts', name), dir, ...rest], {encoding: 'utf8'});
     const tokens = tool('token_lint.mjs'); assert.equal(tokens.status, 0, tokens.stdout); assert.match(tokens.stdout, /0 typed value/);
     const motion = tool('motion_scan.mjs'); assert.equal(motion.status, 0, motion.stdout);

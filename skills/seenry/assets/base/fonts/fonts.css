@@ -1,0 +1,8 @@
+/* Inter, Latin variable face. Keep the bundled OFL license beside the font. */
+@font-face {
+  font-family: "Inter Variable";
+  src: url("./Inter-latin-opsz.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

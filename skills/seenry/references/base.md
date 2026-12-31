@@ -37,7 +37,7 @@ Answer each from the product, never by habit. Two unrelated products should not 
 | `--density` | `compact` for all-day mouse work, `roomy` for occasional use. |
 | `--primary` | `ink` lets the content carry the colour. `accent` when the action is the brand. |
 
-One family, regular and medium. These were compared at 13, 16, 20 and 44px, and all load with the command above. With another family, set 08:20 and 1.25 in tabular figures first: some space out the colon and the point.
+A new default Inter kit includes a local Latin variable face and license in `base/fonts/`. Link its CSS before base.css. The chosen custom family still uses its own font files. Verify the actual rendered face and required scripts. One family, regular and medium. These were compared at 13, 16, 20 and 44px, and all load with the command above. With another family, set 08:20 and 1.25 in tabular figures first: some space out the colon and the point.
 
 | Voice | Family |
 | --- | --- |
