@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\b(?:graduated bar arrangement|engraved bar id)\b/.test(t) && /\b(?:pitch|order)\b/.test(t)) return 'workflow';
     if (/\b(?:mosaic|tile set)\b/.test(t) && /\b(?:stock reserve|reserve rule)\b/.test(t)) return 'workflow';
     if (/\b(?:vehicle width|side[- ]clearance)\b/.test(t) && /\b(?:dispatch|clearance review)\b/.test(t)) return 'workflow';
     if (/\bcrop\b/.test(t) && /\b(?:aspect[- ]ratio|pixel bounds)\b/.test(t)) return 'workflow';

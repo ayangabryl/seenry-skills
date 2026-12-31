@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bsigned length comparison\b/.test(text) && /\btolerance\b/.test(text))
+    return 'Keep the reference measurement and exact decimal precision separately. Verify the signed negative and positive tolerance boundaries, exact zero, just outside each bound and invalid input. Never truncate the measured value; keep the signed result and unit together, retain the original mark, identifier, reading position and exact reload.';
+  if (/\bslide[- ]rule\b/.test(text) && /\b(?:logarithmic|multiplication)\b/.test(text))
+    return 'Map each actual logarithmic scale mark and hit coordinate to the same factor. Tap both endpoints and crowded intermediate marks, verify independent keyboard steps and the exact product’s own logarithmic position. Cancel a native press, reverse repeated input, save the exact pair and reload/reset.';
+  if (/\b(?:graduated bar arrangement|engraved bar id)\b/.test(text) && /\b(?:pitch|order)\b/.test(text))
+    return 'Validate the complete set and exact engraved identity in ascending pitch order. Reject a misplaced or missing bar before saving, move one bar with retained focus and compare the actual visual slot order and the same identity at assembly handoff, filter counts, reload and Undo.';
+  if (/\btask choices\b/.test(text) && /\b(?:accessible raised beds|indoor alternative)\b/.test(text))
+    return 'Change each task station and verify its exact time window, capacity and actual highlighted route or mark together. Keep neighboring choices fixed while selecting the seated indoor alternative, verify reload and the same useful content during font fallback.';
   if (/\bcalendar[- ]days?\b/.test(text) && /\b(?:elapsed|leap[- ]day|local[- ]date)\b/.test(text))
     return 'Compare validated civil dates, not elapsed hours. Check exact zero, leap day, an invalid rollover date, a daylight-saving boundary and reload in different time zones. Keep the printed date, ticket identity, invoking focus and reading position.';
   if (/\bfolding ruler\b/.test(text) && /\b(?:hinge|joint|reach)\w*\b/.test(text))

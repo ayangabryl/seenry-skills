@@ -636,3 +636,15 @@ test('civil date boundaries, independently hinged reach and tile reserve outcome
  const mosaic=start('Build a dense multi-route fictional community mosaic tile fabrication workspace for panel queue, sheet layout and assembly handoff. Filter incomplete panels, allocate one exact tile set by colour and count under a stock reserve rule, verify the same panel and inventory totals at handoff and undo.');
  assert.equal(mosaic.decision.kind,'workflow');assert.match(mosaic.check,/actual tiles by colour/);assert.match(mosaic.check,/repeated allocation/);
 });
+
+test('signed decimal tolerance, logarithmic marks, task station and engraved order checks stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const beam=start('Keep the existing fictional architectural salvage beam tag unchanged except add a compact accessible signed length comparison with an exact half-millimetre tolerance, preserving the original beam illustration, lot identity and reading position.');
+ assert.equal(beam.scope,'edit');assert.match(beam.check,/negative and positive tolerance boundaries/);
+ const slide=start('Build a tactile mechanical two-factor slide-rule index with logarithmic scale marks, exact multiplication result, saved factor pair, cancellation and reset.');
+ assert.equal(slide.scope,'component');assert.match(slide.check,/product’s own logarithmic position/);
+ const guide=start('Create a content-led fictional municipal rain garden volunteer guide with task choices, time windows, accessible raised beds, an indoor alternative and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/actual highlighted route or mark/);
+ const bars=start('Build a dense multi-route fictional community bar-instrument repair desk for work queue, graduated bar arrangement and assembly handoff. Filter misplaced sets, reorder one set by exact pitch and engraved bar ID, verify visible physical order and the same set at handoff and undo.');
+ assert.equal(bars.decision.kind,'workflow');assert.match(bars.check,/actual visual slot order/);
+});
