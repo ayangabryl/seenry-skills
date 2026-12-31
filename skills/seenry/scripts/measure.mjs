@@ -4162,7 +4162,7 @@ export async function probeArchetype(page, archetype = '') {
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
 export function outcomeStatus(report) {
-  if (report.cases.some(c => c.stability?.status === 'fail')) return 'fail';
+  if (report.cases.some(c => c.stability?.status === 'fail' || c.blockingClip?.length)) return 'fail';
   if (report.cases.some(c => c.status === 'failed-result' && [...c.actions.flatMap(step => step.checks || []), ...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
@@ -4239,7 +4239,7 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
     }
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
-      const notes = report.cases.map(c => ({id:c.id,status:c.status,after:[...c.actions.flatMap(step=>step.checks||[]),...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
+      const notes = report.cases.map(c => ({id:c.id,status:c.status,blockingClip:c.blockingClip,after:[...c.actions.flatMap(step=>step.checks||[]),...c.after,...(c.reopened||[])].filter(a=>!a.passed)}));
       console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
       for (const c of report.cases) {
         if (c.stability && c.stability.status !== 'pass') console.error('  Stability for', c.id, c.stability);

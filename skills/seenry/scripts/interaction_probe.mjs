@@ -3,6 +3,12 @@ import {observeInteraction} from './interaction_layout.mjs';
 import {observeStability, recordStability, setupScroll, validateStability} from './interaction_stability.mjs';
 
 class ProbeUnavailable extends Error {}
+class ProbeClip extends Error {
+  constructor(clips) {
+    super('The rendered mark is behind a non-user-scrollable clipping boundary');
+    this.clips = clips;
+  }
+}
 
 const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
@@ -68,15 +74,69 @@ export function validateProbe(spec){
  }
  return spec;
 }
+// Playwright can scroll an overflow:hidden ancestor to expose an otherwise
+// inaccessible mark. Observe the actual scroll owners before allowing that tap.
+function markTravel(target) {
+  const root = document.scrollingElement, owners = [];
+  for (let parent = target.parentElement || target.getRootNode()?.host; parent; parent = parent.parentElement || parent.getRootNode()?.host) {
+    const css = getComputedStyle(parent);
+    const body = parent === root && document.body ? getComputedStyle(document.body) : null;
+    owners.push({parent,x:parent.scrollLeft,y:parent.scrollTop,
+      overflowX:body && css.overflowX === 'visible' ? body.overflowX : css.overflowX,
+      overflowY:body && css.overflowY === 'visible' ? body.overflowY : css.overflowY});
+    if (parent.matches('dialog:modal')) break;
+  }
+  const locked = value => value === 'hidden' || value === 'clip';
+  return () => {
+    const rect = target.getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x,y), visibleMark = hit && target.contains(hit);
+    const clips = [];
+    for (const entry of owners) {
+      const {parent,overflowX,overflowY} = entry;
+      const box = parent.getBoundingClientRect();
+      const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1;
+      const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1;
+      const left = parent === root ? 0 : box.left + parent.clientLeft * scaleX;
+      const top = parent === root ? 0 : box.top + parent.clientTop * scaleY;
+      for (const [axis,overflow,current,before,point,min,span] of [
+        ['x',overflowX,parent.scrollLeft,entry.x,x,left,parent.clientWidth * scaleX],
+        ['y',overflowY,parent.scrollTop,entry.y,y,top,parent.clientHeight * scaleY]
+      ]) {
+        const moved = Math.abs(current-before);
+        if (locked(overflow) && (moved > .5 || (!visibleMark && (point < min || point >= min+span)))) {
+          clips.push({axis,overflow,automaticTravelPx:Math.round(moved*10)/10});
+        }
+      }
+    }
+    if (clips.length) {
+      for (const {parent,x,y} of owners.slice().reverse()) parent.scrollTo({left:x,top:y,behavior:'instant'});
+    }
+    return clips;
+  };
+}
 // A range's native thumb inset and the marks under it need not agree.
 // Tap the rendered mark, never a guessed fraction or a scripted value.
 async function tapMark(page, control, selector, opts, cancel = false) {
   const mark = page.locator(selector);
   if (await mark.count() !== 1 || !await mark.isVisible() || !await control.isEnabled())
     throw Error('Tap needs one visible mark and an enabled control');
-  await mark.scrollIntoViewIfNeeded(opts);
   const handle = await mark.elementHandle(opts);
+  let travel;
   try {
+    travel = await mark.evaluateHandle(markTravel);
+    const alreadyHit = await control.evaluate((el, target) => {
+      const box = target.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return hit && el.contains(hit);
+    },handle,opts);
+    let travelError;
+    if (!alreadyHit) {
+      try { await mark.scrollIntoViewIfNeeded(opts); } catch (error) { travelError = error; }
+    }
+    const clips = await travel.evaluate(check=>check());
+    if (clips.length) throw new ProbeClip(clips);
+    if (travelError) throw travelError;
     const point = await control.evaluate(async (owner, target) => {
       function center() {
         const box = target.getBoundingClientRect();
@@ -113,6 +173,7 @@ async function tapMark(page, control, selector, opts, cancel = false) {
       }
     }
   } finally {
+    await travel?.dispose();
     await handle.dispose();
   }
 }
@@ -257,7 +318,7 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      if (record.stability?.status === 'fail') record.status = 'failed-result';
      else if (record.stability?.status === 'unchecked' && record.status === 'passed') record.status = 'unverified';
    }
-  }catch(error){record.status=error instanceof ProbeUnavailable?'unverified':'failed-action';record.error=String(error);}
+  }catch(error){record.status=error instanceof ProbeUnavailable?'unverified':'failed-action';record.error=String(error);if(error instanceof ProbeClip)record.blockingClip=error.clips;}
   if (c.stability) {
     record.stability ??= {status:'unchecked'};
     recordStability(observations, record.stability);

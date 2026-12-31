@@ -83,6 +83,7 @@ jobs:
           node tests/interaction-probe.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/focus-continuity.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/panel-spill.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/mark-reach.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/browser-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/font-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/base-motion.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
