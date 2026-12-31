@@ -240,6 +240,18 @@ export function inputCheck(brief) {
   if (/\bmass reconciliation\b/.test(text) && /\b(?:contaminat\w*|quarantine)\b/.test(text) &&
       /\b(?:parcel|stream|mass conservation)\b/.test(text) && /\bhandoff\b/.test(text))
     return 'Keep each weighed parcel in canonical integer grams and exactly one eligible stream. Verify every actual stream sum and the unchanged total including small gram values, plus the visible distribution against those sums. Reject a contaminated parcel outside its mandatory stream. Keep the exact batch, parcel-owned focus and prior committed state across an unconfirmed edit, repeated commit, handoff, reload and Undo.';
+  if (/\bkerning comparison\b/.test(text) && /\b(?:glyph pair|pair spacing)\b/.test(text) &&
+      /\b(?:preserv\w*|unchanged)\b/.test(text))
+    return 'Measure the actual shaped glyph-pair range with kerning enabled and disabled in the same loaded face and size, rather than the surrounding frame. Reconcile the displayed advance and difference during delayed local font load, fallback and resize. Real reading travel during loading supersedes a pending initial scroll restore; preserve the latest focused and selected-row anchors during font reflow, and fit fallback glyphs only when their actual range exceeds the stage. Keep the original specimen composition, actual row nodes, independent scroll owners, selected pair and accessible toggle state through real taps, keyboard and reload.';
+  if (/\b(?:optical polarizer|optical polariser|crossed polarizers|crossed polarisers)\b/.test(text) &&
+      /\b(?:cosine[- ]squared|transmission axis|model intensity)\b/.test(text))
+    return 'Drive the actual analyzer axis, live readout and calibrated patch from the same current painted angle, including exact zero transmission at the crossed endpoint. Apply the cosine-squared intensity to the declared light model and verify actual sampled patch colors separately from the readout. Reconcile intermediate reversal frames, detents, reduced motion, keyboard, cancellation and exact saved reload.';
+  if (/\beclipse\b/.test(text) && /\b(?:solar disc|lunar occlusion|visible portion)\b/.test(text) &&
+      /\b(?:total|annular|partial)\b/.test(text))
+    return 'Derive visible solar area from the actual projected circle intersection, including contained, aligned and offset discs, rather than subtracting nominal areas for every state. Check the model radii, centre offsets, visible solid patches and associated annotations in each choice and at the common scale; preserve the explanation, enlarged readability, font fallback and reload, including the longest heading in the actual fallback face.';
+  if (/\bcumulative (?:temperature )?exposure\b/.test(text) && /\b(?:timestamp\w*|adjacent intervals?)\b/.test(text) &&
+      /\b(?:threshold|minutes|temperature)\b/.test(text) && /\bhandoff\b/.test(text))
+    return 'Integrate exact elapsed minutes across each valid adjacent interval under the declared reading convention, rather than counting hot samples. Reject missing or invalid temperatures and duplicate or reversed timestamps; the final reading closes the interval. Verify the inclusive threshold boundary, actual interval identity, proportional extents and hot paint, total exposure and eligibility, then preserve the same crate, independent draft, repeated commit and record-owned prior state/focus through handoff, reload and Undo.';
   // Cross-domain checks are deliberately last: a more specific existing
   // instruction still takes precedence. These cues change verification only,
   // leaving the project's visual direction and layout open.

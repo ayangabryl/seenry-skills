@@ -884,3 +884,18 @@ test('record uncertainty disclosure, proportional divider, contour guide and mas
  assert.equal(start('Build a website for a multi-route operations desk with a review and handoff guide.').scope,'project');
  assert.notEqual(start('Build a website for a multi-route operations desk with a review and handoff guide.').archetype,'dashboard');
 });
+
+test('actual glyph shaping, polarizer transmission, eclipse occlusion and irregular exposure stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional independent type foundry specimen register and its original typographic composition unchanged except add a quiet reversible kerning comparison for the selected glyph pair, showing exact measured pair spacing with kerning on and off, preserving original typeface, selected specimen, independent reading position and reload.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/actual shaped glyph-pair range/);assert.match(edit.check,/real reading travel during loading supersedes/i);assert.match(edit.check,/fit fallback glyphs only when their actual range exceeds the stage/);
+ const component=start('Build a tactile optical polarizer teaching component with five exact angle detents from 0 to 90 degrees, visible transmission axis and calibrated light patch, exact model intensity from the cosine-squared relation, saved angle, interruption, cancellation and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/same current painted angle/);
+ const page=start('Create a content-led fictional astronomy museum eclipse field guide comparing total, annular and partial eclipses with three original diagrams of a solar disc and lunar occlusion, exact visible portion and aligned observation geometry, a comparison selector and local-font fallback.');
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual projected circle intersection/);assert.match(page.check,/longest heading in the actual fallback face/);
+ const project=start('Build a dense multi-route fictional community cold-storage receiving desk for crate intake, cumulative temperature exposure review and release handoff. Correct one exact timestamped reading under a declared cumulative exposure rule, verify total minutes above the threshold from irregular adjacent intervals including missing or conflicting timestamps, retain the same crate at handoff, then undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact elapsed minutes across each valid adjacent interval/);
+ assert.doesNotMatch(start('Build a type foundry launch page with a kerning specimen.').check,/actual shaped glyph-pair range/);
+ assert.doesNotMatch(start('Create an eclipse photography portfolio with an annular eclipse selection.').check,/actual projected circle intersection/);
+ assert.doesNotMatch(start('Build a cold-storage dashboard with daily temperature trends.').check,/exact elapsed minutes/);
+});

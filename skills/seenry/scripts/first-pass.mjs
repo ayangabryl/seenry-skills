@@ -240,6 +240,8 @@ function subject(t, surface) {
         /\b(?:review|edit)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
     if (/\bmulti[- ]?route\b/.test(t) && /\b(?:page|record|scan) coverage\b/.test(t) && /\b(?:missing|duplicates?)\b/.test(t) &&
         /\b(?:assign\w*|replace|correct)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
+    if (/\bcumulative (?:temperature )?exposure\b/.test(t) && /\b(?:timestamp\w*|adjacent intervals?)\b/.test(t) &&
+        /\b(?:threshold|minutes|temperature)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
     if (/\bmass reconciliation\b/.test(t) && /\b(?:contaminat\w*|quarantine)\b/.test(t) &&
         /\b(?:parcel|stream|mass conservation)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
     if (/\bmulti[- ]?route\b/.test(t) && /\b(?:connectivity|reachability)\b/.test(t) && /\b(?:protected|rule|constraint)\b/.test(t) &&
