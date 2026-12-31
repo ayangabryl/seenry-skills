@@ -1011,3 +1011,19 @@ test('survey notation, tangent beam, pattern structure and exact letterpress inv
  assert.doesNotMatch(start('Create a lantern product storefront.').check,/tangent of the current painted angle/);
  assert.doesNotMatch(start('Build a letterpress shop homepage.').check,/local svgTextStrip/);
 });
+
+test('bridge patterns, rivet pitch, mineral grain and cut kerfs are scoped to actual outcomes',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional municipal bridge inspection ledger and original condition map unchanged except add a quiet reversible patterned condition-marker reading mode for the selected span, retaining exact condition severity and span identity, map geometry, independent reading positions and reload.");
+ const component=start("Build a tactile rivet spacing gauge with five exact pitch detents from 12 to 28 millimetres, five physical hole centres symmetric around a fixed centre, actual equal pitch and edge margins on an original metal plate, live readout, save, interruption, cancellation and reset.");
+ const page=start("Create a content-led fictional mineral thin-section atlas comparing quartz, mica and feldspar under crossed polarizers with three original specimen plates, meaningful actual cleavage or twin-band orientations and counts, a connected specimen selector and local-font fallback.");
+ const project=start("Build a dense multi-route fictional community picture-frame shop for order intake, moulding stock and cut-list handoff. Reconcile four exact mitred side cut lengths plus saw kerfs against one selected stock stick, verify actual visible ordered cut segments and kerf allocation, reject insufficient stock, keep committed order identity through repeated Save, reload and undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/matching legend swatch/);assert.match(edit.check,/intentional reveal from drift/);assert.match(edit.check,/actual root size before restoring positions/);assert.match(edit.check,/prevent inner horizontal overflow/);assert.match(edit.check,/matching primary only on success/);
+ assert.equal(component.scope,'component');assert.match(component.check,/one declared scale/);assert.match(component.check,/metal clearance from the actual hole edge/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/stroke extents inside the intended grain/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/single scale that shows the entire required length/);assert.match(project.check,/record-owned prior/);
+ assert.doesNotMatch(start('Create a bridge inspection photography portfolio.').check,/matching legend swatch/);
+ assert.doesNotMatch(start('Build a rivet spacing gauge product homepage.').check,/metal clearance from the actual hole edge/);
+ assert.doesNotMatch(start('Create a mineral photography portfolio.').check,/stroke extents inside the intended grain/);
+ assert.doesNotMatch(start('Build a picture frame shop storefront.').check,/single scale that shows the entire required length/);
+});
