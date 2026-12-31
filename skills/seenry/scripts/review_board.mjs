@@ -1278,6 +1278,9 @@ const measuredFindings = (telemetry, findings, examples = {}) => {
   }
   const extra = telemetry.layout?.enlargedOverflowPx;
   if (extra > 1) problems.enlargedOverflowPx = [`${extra}px more page overflow at double root text size`];
+  const {panelOverflowPx, enlargedPanelOverflowPx} = telemetry.layout ?? {};
+  if (panelOverflowPx > 1) problems.panelOverflowPx = [`${panelOverflowPx}px of dialog overflow at the default text size`];
+  if (enlargedPanelOverflowPx > 1) problems.enlargedPanelOverflowPx = [`${enlargedPanelOverflowPx}px of dialog overflow at double root text size`];
   if (telemetry.media === 'fail') problems.media = ['a visible image failed to load'];
   if (telemetry.ux?.unlabeledInputsCount > 0) problems.labels = ['inputs without a label (' + telemetry.ux.unlabeledInputsCount + ')'];
   for (const k of ['clippedText', 'chartCollision']) if (findings[k]?.length) problems[k] = findings[k];
@@ -1288,6 +1291,8 @@ function observationItems(r, label) {
   r.measuredFindings = problems;
   if (r.telemetry.layout?.splitNumberCount) report.pending.push(label + ' inspect numbers split across lines');
   if (r.telemetry.layout?.pairedControlWrapCount) report.pending.push(label + ' inspect previous and next controls on separate rows');
+  if (r.telemetry.layout?.enlargedClippedCount) report.pending.push(label + ' inspect clipped controls and labels at double root text size');
+  if (r.telemetry.layout?.enlargedSplitCount) report.pending.push(label + ' inspect split words at double root text size');
   if (r.telemetry.unresolvedLinks) report.pending.push(label + ' verify ' + r.telemetry.unresolvedLinks + ' unresolved link destination(s)');
   for (const [key, list] of Object.entries(problems)) {
     const text = label + ' ' + list[0];

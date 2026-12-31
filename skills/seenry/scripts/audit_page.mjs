@@ -191,7 +191,25 @@ const report = {url, engine, widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
-    const page = await browser.newPage({viewport: {width, height: height ?? (width < 768 ? 844 : width === 1280 ? 720 : 900)}, deviceScaleFactor: 2, offline: !!activate.length});
+    const localAction = activate.length > 0;
+    const page = await browser.newPage({
+      viewport: {width, height: height ?? (width < 768 ? 844 : width === 1280 ? 720 : 900)}, deviceScaleFactor: 2,
+      ...(localAction && {offline: engine !== 'webkit', serviceWorkers:'block'})
+    });
+    if (localAction) {
+      // WebKit's offline emulator refuses file: navigations too. Restrict
+      // the whole context, including any page the activated control opens.
+      const context = page.context();
+      await context.route('**/*', route => {
+        const req = route.request(), target = new URL(req.url());
+        return target.protocol === 'file:' && !target.host && ['GET','HEAD'].includes(req.method())
+          ? route.continue() : route.abort();
+      });
+      if (engine === 'webkit') {
+        if (!context.routeWebSocket) throw new Error('Use Playwright 1.48 or later to isolate WebKit interactions.');
+        await context.routeWebSocket(/.*/, socket => socket.close());
+      }
+    }
     await page.goto(url, {waitUntil: 'networkidle'});
     // With inline artwork or long scripts the network can be idle while
     // the HTML parser is still building the page and discovering fonts.
@@ -225,6 +243,9 @@ try {
         labelChecks.after = await page.evaluate(checkNames, options.root);
         clipping.after = await page.evaluate(checkClipping, options.root);
         if (clipping.after) entry.opticalAfter = await page.evaluate(collectOpticalAudit, {root: options.root});
+        // The activated panel may never have been visible at the first
+        // measurement. Double the text only after capturing the normal crop.
+        entry.layoutAfter = await page.evaluate(measureLargeText);
       }
     }
     await page.close();
@@ -249,11 +270,19 @@ try {
     }
     if (system.horizontalOverflow) fault('layout     Horizontal page overflow at the default size');
     if (missingFonts) fault(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);
-    if (layout?.splitNumberCount) fault(`layout     Check ${layout.splitNumberCount} numbers split across lines`);
-    if (layout?.pairedControlWrapCount) fault(`layout     Check ${layout.pairedControlWrapCount} wrapped previous/next pairs`);
-    if (layout?.enlargedOverflowPx > 1) fault(`layout     ${layout.enlargedOverflowPx}px more overflow at double text size`);
-    if (layout?.enlargedClippedCount) fault(`layout     Check ${layout.enlargedClippedCount} clipped controls at double text size`);
-    if (layout?.enlargedSplitCount) fault(`layout     Inspect ${layout.enlargedSplitCount} split words at double text size`);
+    function reportLayout(sample, suffix = '') {
+      const problem = text => { if (!suffix || !seen.has(text)) fault(text + suffix); };
+      if (sample.splitNumberCount) problem(`layout     Check ${sample.splitNumberCount} numbers split across lines`);
+      if (sample.pairedControlWrapCount) problem(`layout     Check ${sample.pairedControlWrapCount} wrapped previous/next pairs`);
+      if (sample.enlargedOverflowPx > 1) problem(`layout     ${sample.enlargedOverflowPx}px more overflow at double text size`);
+      if (sample.panelOverflowPx > 1) problem(`layout     Dialog overflows by ${sample.panelOverflowPx}px at the default size`);
+      if (sample.enlargedPanelOverflowPx > 1) problem(`layout     Dialog overflows by ${sample.enlargedPanelOverflowPx}px at double text size`);
+      if (sample.enlargedClippedCount) problem(`layout     Check ${sample.enlargedClippedCount} clipped controls at double text size`);
+      if (sample.enlargedSplitCount) problem(`layout     Inspect ${sample.enlargedSplitCount} split words at double text size`);
+    }
+    if (layout) reportLayout(layout);
+    if (entry.layoutAfter) reportLayout(entry.layoutAfter, ' (after)');
+    if (entry.layoutAfter === null) unchecked.push('Enlarged text could not be measured after activation.');
     if (!layout || missingFonts === null) unchecked.push('Font loading or enlarged text could not be measured.');
     // A label that breaks is a fault. A long name in a row of several facts may need its second line.
     for (const w of system.wrappedControls) if (w.content) look(`wrap       "${w.text}" has a text on ${w.lines} lines. Keep it when the whole name has to show.`); else fault(`wrap       "${w.text}" wraps onto ${w.lines} lines`);

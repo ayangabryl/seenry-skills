@@ -1,23 +1,23 @@
 # People and accounts: CRM, sales, membership (`crm`)
 
-Somebody opens it to learn who needs them next and what was said last. The screen is about people and companies, so they must be recognised before they are read.
+Start with what someone needs to find. A directory may only need to distinguish two people with the same name. A sales team may need to see which relationship needs attention today.
 
 ## 1. Start with the decision
 
-Which relationship needs something today, and what? Keep the name, the last contact, the next step and the owner together. Moving a deal changes its stage, both column totals and the forecast at once. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success.
+Choose the fields people compare. In a directory, that might be the name, team and location. In a sales queue, keep the last contact, next step and owner together. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success.
 
-Then choose [the moment](../moments.md): a card carried to its next stage while both totals follow, a note that lands at the top of the record, or a person who unfolds from their row.
+Choose [the moment](../moments.md) from the requested work. Someone can find the right person and return to their row. If people move deals, the stage and both totals must agree after each move.
 
 ## 2. What finished screens share
 
 | Look at | In finished screens | In first drafts |
 | --- | --- | --- |
-| **People** | A portrait, a name, a role and a company, the same everywhere they appear | Grey circles with initials |
-| **Companies** | Their own mark beside the name | Text only |
+| **People** | Names and the field that distinguishes them, readable without a photo | Similar names distinguishable only by an image |
+| **Companies** | Clear names and relevant identifiers. Use a supplied mark where it helps recognition | A different decorative icon for each company |
 | **Last contact** | "Replied Tuesday" and a line of what they said | A column of dates |
 | **Stage** | One quiet word or a small meter. Colour only where somebody must act | Five colours of pill in every row |
 | **Board** | Three to six columns, each with its count and value, cards of uneven length | Equal cards with four badges each |
-| **Record** | Opens beside the list, edits in place, one timeline of mail, calls and notes | A new page with a long form |
+| **Record** | Where detail is available, opening it and returning preserves the selected record | Back loses the search and selection |
 | **Money** | One currency, aligned figures, totals that agree with the rows | Round numbers that add up to nothing |
 | **Speed** | Search, filters and stage moves answer at once | Rows that animate on every filter |
 
@@ -25,7 +25,7 @@ Then choose [the moment](../moments.md): a card carried to its next stage while 
 
 | Layout | Use it for | Shape |
 | --- | --- | --- |
-| **Table** | Many records to compare | 40–44px rows, the name stays put, values edit in place, views can be saved |
+| **Table** | Many records to compare | Stable name column, aligned comparable values, room for names to wrap |
 | **Board** | The stage matters more than the fields | Columns scroll on their own while their heads and totals stay |
 | **Record beside the list** | Working through people one after another | The list keeps its place, next and previous work from the keyboard |
 | **Timeline** | One account over months | Newest first, grouped by day, long mail folded |
@@ -34,10 +34,10 @@ Build the views this work needs. Two views of the same records share the selecti
 
 ## 4. Floors
 
-- One or two small signals in a row. Say the rest in the record.
-- A table with no way to open a record or see it another way is unfinished (`CRM_TABLE_SLOP`).
-- Real people keep their own photo or initials. Invented people in a demo can use `data-person` from [the base](../base.md).
-- At 390px a row becomes the name, the last contact and the next step. The board shows one stage and a way to change it.
+- Use plain text before adding a badge. Give emphasis to a status only when it changes what someone does next.
+- A read-only table can be complete on its own. Test two similar names and a missing field. Add another view or editing only when the work calls for it.
+- Use the project's photos or initials when available and useful. Keep the names readable if an image fails.
+- At 390px keep the name beside its distinguishing detail. Where stage changes are supported, test keyboard and touch as well as drag.
 - Check the [habits to avoid](../bans.md): badge rows (`TIER3_BADGE_SOUP`), boxes in boxes, a solid button on every row.
 
 ## 5. Real screens to open

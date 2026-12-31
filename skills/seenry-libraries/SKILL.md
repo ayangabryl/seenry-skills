@@ -4,7 +4,7 @@ description: "Picks the maintained library for a UI job before it is built by ha
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.17.0"
+  version: "10.17.1"
 ---
 
 # Seenry Libraries
@@ -58,7 +58,7 @@ One line: what it is and what it must do ("a toast stack that survives route cha
 
 Framework, `package.json` dependencies, the component library in use, the styling system. A project on Radix keeps Radix; a project with Motion uses Motion.
 
-- **Canonical CRM stack (Attio/Folk class):** `@tanstack/react-table` (sortable/frozen relational ledgers), `@dnd-kit/core` (keyboard-accessible pipeline kanban drag), `cmdk` (`⌘K` omnibar), `vaul` or Radix Dialog (slide-over `420–480px` contact dossier drawer).
+- **CRM and directories.** Start with the existing list or a native table. Only consider a package for a requested behaviour the project and platform cannot supply. For example, check keyboard reordering when people actually move deals.
 - **Canonical Native Mobile stack (iOS 26 / Expo class):** `expo-router`, `react-native-reanimated`, `react-native-gesture-handler`, `@gorhom/bottom-sheet` (spring detent sheets), `expo-haptics` (tactile vocabulary), `expo-image`, and `lucide-react-native` / SF Symbols.
 
 **Done when** you know which jobs an installed library already covers.

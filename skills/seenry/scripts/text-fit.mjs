@@ -9,6 +9,21 @@ export async function measureLargeText() {
   const original = root.style.getPropertyValue(prop);
   const priority = root.style.getPropertyPriority(prop);
   const overflow = () => Math.max(0, root.scrollWidth - root.clientWidth);
+  // A modal can spill horizontally while the locked document still fits.
+  // Measure only the outer panel. A table or image strip may scroll inside it.
+  // Leave the metric absent when no dialog was visible at this size.
+  const panelOverflow = () => {
+    let widest;
+    for (const panel of document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')) {
+      if (!panel.clientWidth || !panel.clientHeight ||
+          panel.closest('[hidden], [aria-hidden="true"], [inert], [data-audit-ignore]') ||
+          panel.checkVisibility?.({opacityProperty:true, visibilityProperty:true}) === false) continue;
+      const rect = panel.getBoundingClientRect();
+      if (rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight) continue;
+      widest = Math.max(widest ?? 0, panel.scrollWidth - panel.clientWidth, Math.ceil(rect.width - innerWidth));
+    }
+    return widest;
+  };
   const clipped = () => {
     const actions = document.querySelectorAll('button, a[href], label, [role="button"], [role="tab"], [role="option"]');
     return new Set([...actions].filter(node => {
@@ -21,6 +36,7 @@ export async function measureLargeText() {
     }));
   };
   const before = overflow();
+  const panelOverflowPx = panelOverflow();
   const cropped = clipped();
   // A poster or button can pass the overflow check by breaking a word
   // halfway through. Sample words and numbers in visible text, ignoring ordinary
@@ -95,10 +111,13 @@ export async function measureLargeText() {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     if (Math.abs(parseFloat(getComputedStyle(root).fontSize) - scale * 2) > .5) return null;
     const newlyClipped = [...clipped()].filter(node => !cropped.has(node)).length;
+    const enlargedPanelOverflowPx = panelOverflow();
     return {
       splitNumberCount: numbers.size,
       pairedControlWrapCount: wrapped.size,
       enlargedOverflowPx: Math.max(0, overflow() - before),
+      ...(panelOverflowPx !== undefined && {panelOverflowPx}),
+      ...(enlargedPanelOverflowPx !== undefined && {enlargedPanelOverflowPx}),
       enlargedClippedCount: newlyClipped,
       enlargedSplitCount: [...splitWords()].filter(el => !split.has(el)).length,
     };

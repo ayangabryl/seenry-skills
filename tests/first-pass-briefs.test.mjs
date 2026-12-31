@@ -22,6 +22,21 @@ test('an offer for a documentation product is distinct from its actual docs', ()
     assert.equal(plan(brief).archetype,'docs',brief);
 });
 
+test('links to documentation or a store preserve the requested homepage', () => {
+  const payments = 'Create the marketing homepage for a global payments company. Highlight instant settlement';
+  for (const suffix of [' and link to API documentation.', ' with links to pricing and our API docs.', ' with developer documentation links.']) {
+    assert.deepEqual(plan(payments + suffix), plan(payments), suffix);
+  }
+  const cars = 'Design a corporate homepage for an electric car manufacturer';
+  for (const suffix of [' that links to its online store.', ' linking to the web shop.', ' with an online store link.']) {
+    assert.deepEqual(plan(cars + suffix), plan(cars), suffix);
+  }
+  // A real destination can have links of its own.
+  assert.equal(plan('Build an online store that links to the company homepage.').archetype,'ecommerce');
+  assert.equal(plan('Build a website for our API documentation with a link to the online store.').archetype,'docs');
+  assert.equal(plan('Build a website for our online store. Link to API documentation.').archetype,'ecommerce');
+});
+
 test('a developer tools studio leads with its actual projects', () => {
   const work = plan('Make a website for a developer tools studio showing two projects and a contact address.');
   assert.equal(work.decision.kind,'work');

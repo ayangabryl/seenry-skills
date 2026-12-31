@@ -243,3 +243,27 @@ test('observations block a broken image and horizontal overflow, keep styling an
   assert.ok(report.pending.some(p=>p.includes('unresolved link')), log);
   assert.ok(report.blockers >= 4);
 });
+
+test('observations measure dialog overflow separately and flag enlarged labels for inspection in each theme', {skip}, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'seenry-dialog-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const file = join(dir, 'example.html');
+  writeFileSync(file, `<!doctype html><style>
+    html { font-size:16px }
+    [role=dialog] { width:240px; overflow:auto }
+    .line { width:max(248px, 10rem) }
+    button, p { width:120px; font:1rem monospace }
+    button { white-space:nowrap; overflow:hidden }
+    p { overflow-wrap:anywhere }
+  </style>
+  <div role="dialog"><div class="line">Summary</div><button>Continue</button><p>Membership</p></div>`);
+  const {report, log} = runBoard(file, ['--observations', '--themes', 'light,dark']);
+  for (const [mode, label] of [[report.widths, '1440px'], [report.darkWidths, '1440px (dark)']]) {
+    const measured = mode[1440].measuredFindings;
+    assert.match(measured.panelOverflowPx[0], /^8px /, log);
+    assert.match(measured.enlargedPanelOverflowPx[0], /^80px /, log);
+    assert.ok(!measured.enlargedOverflowPx && !measured.enlargedClippedCount && !measured.enlargedSplitCount);
+    assert.ok(report.pending.some(p => p.startsWith(label + ' inspect clipped controls')), log);
+    assert.ok(report.pending.some(p => p.startsWith(label + ' inspect split words')), log);
+  }
+});

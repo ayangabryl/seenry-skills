@@ -2,6 +2,7 @@
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
 import {requestedText, passengerJourney, supportQueue, preferenceScreen, workflowEditor} from './intent.mjs';
+import {workSubject} from './work-scope.mjs';
 
 import {isReading, isReport, operatingKind, readingKind, reportKind, screenJourneys} from './screen-journeys.mjs';
 
@@ -228,6 +229,13 @@ const everyday = t => {
 };
 
 function subject(t, surface) {
+  if (surface === 'crm') {
+    // A directory can include sales information without granting write access.
+    if (/\b(?:read only|view only|without editing|no editing)\b/.test(t)) return 'directory';
+    if (/\b(?:pipeline|kanban|deal stages?|move deals?|stage changes?)\b/.test(t)) return;
+    if (/\b(?:edit|editing|editable|update|save|reassign|change (?:the )?owner)\b/.test(t)) return 'record';
+    return 'directory';
+  }
   if (surface === 'docs' && /\b(?:api|sdk|developer portal)\b/.test(t)) {
     if (/\b(?:versions?|versioned|versioning|v\d+)\b/.test(t)) return 'apiDocs';
     if (/\b(?:examples?|snippets?|code samples?)\b/.test(t)) return 'codeExample';
@@ -253,6 +261,9 @@ function subject(t, surface) {
     return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   }
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  // A careers page and a homepage linking to it serve different readers.
+  if (surface !== 'ecommerce' && /\b(?:careers?|jobs?|open roles?|open positions?)\b/.test(t)
+      && /\b(?:(?:careers?|jobs?|job listings?|job openings?|open roles?|open positions?) (?:page|site|website)|job listings)$/.test(workSubject(t).head)) return 'careers';
   if (surface === 'studio' && /\beditorial design (?:studio|agency)\b/.test(t) && /\b(?:portfolio|selected work|case studies)\b/.test(t)) return 'work';
   if (surface !== 'ecommerce') {
     // A client's audience can be a profession. Launching lighting for architects
@@ -298,6 +309,7 @@ function subject(t, surface) {
 // A website needs a reason for its form. These are prompts to examine actual
 // source material, never requirements to add an effect or invent a fact.
 const material = {
+  careers: 'What will someone actually work on? Connect one example of the team’s work to the matching opening.',
   services: 'Which question distinguishes two services, and whose work helps a visitor choose?',
   annualReport: 'Which sentence from the report explains the change? Set it beside the relevant figures and keep its attribution.',
   publication: 'Which line, image or argument makes this issue worth opening? Contrast the pace of its lead with one short piece.',
@@ -385,7 +397,7 @@ const moments = {
   media: ['The page is the stage', 'Choosing another item carries its cover into the player, and the page takes its colour from it.', 'Offer to keep it or queue it where the cover landed.', 'morph, travel, swap'],
   'mobile-app': ['The object travels', 'The thing the person opened the app for is done with one thumb. It leaves its place, lands in what they have so far and the next one moves up.', 'Offer Undo and the likely next step in the tray at the bottom.', 'hold, travel, reflow, count'],
   dashboard: ['One identity everywhere', 'Inspecting a result carries its identity and source into detail. The current range and filters survive the return.', 'Return to the same result and check the focus and reading position.', 'swap'],
-  crm: ['The object travels', 'Moving a deal carries its card to the next stage. Both totals change and its next step opens on the card.', 'Offer to write the follow-up or set the date right there.', 'drag, travel, count, unfold'],
+  crm: ['The object travels', 'Moving a deal to the next stage updates both totals.', 'Keep the same deal identifiable and restore its previous stage if the change fails.', 'travel, count'],
   outing: ['The page is the stage', 'Choosing a departure moves along the drawn route. The stop, the conditions and the time back change together.', 'Offer the places left and what to bring for that departure.', 'radiate, swap'],
   stay: ['The page is the stage', 'Choosing a room or dates changes the view itself: the picture, what the window looks out on and the price of the whole stay.', 'Offer to hold it and say what that costs.', 'swap, count'],
   visit: ['The choice becomes the control', 'Choosing a reason folds the list into one line that already says who, where and when.', 'Offer the two nearest times in that line.', 'data-pick, data-unfold, swap'],
@@ -435,6 +447,7 @@ export function firstPass(brief, surface = 'landing', journey) {
   let kind = subject(task, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
+      && !(surface === 'crm' && ['crm','app'].includes(journey))
       && !(surface === 'mobile-app' && journey === 'app' && ['upgrade','journey'].includes(kind))
       && !(journey === 'portfolio' && isReading(kind))
       && !(surface === 'docs' && journey === 'docs')
@@ -454,6 +467,20 @@ export function firstPass(brief, surface = 'landing', journey) {
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const filterChecks = 'Distinguish zero, missing data and no matches. Check local filters against the source rows. Only if filters send requests, change one during loading, ignore stale replies and test recovery after failure.';
 const paths = {
+  directory: {
+    layout: 'Align the names and the field that distinguishes similar records. A long name can wrap without pushing the next value sideways.',
+    choice: 'Which person or account is this? Show the detail that resolves ambiguity at the point of selection.',
+    motion: 'Keep the active row and adjacent actions still when results change.',
+    verify: 'Check long names, a missing field and two identical names. Where search exists, clear a query with no matches and recover the previous list.',
+    measure: 'Check whether someone can identify the right record on the first try.'
+  },
+  careers: {
+    layout: 'Group openings by the distinction applicants use most. Keep the listing easy to scan when one team has several positions.',
+    choice: 'Can I do this work from where I live? Keep the location and eligibility details together.',
+    motion: 'Keep filters still as the count changes. Preserve focus when the last result disappears.',
+    verify: 'Where listings have their own links, open a closed role directly. Explain its status and offer a route back to current openings.',
+    measure: 'Check whether someone can find an eligible role and return to compare another one.'
+  },
   upgrade: {
     layout: 'Place the change in access beside its cost and start date. Keep a clear option to decline.',
     choice: 'What will I pay now and after the trial, and what happens if I leave?',
@@ -537,6 +564,8 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   if (settings) return null;
   if (archetype === 'mobile-app' && (kind === 'upgrade' || kind === 'journey')) return {kind, ...paths[kind]};
   if (isReading(kind)) return {kind:'reading', ...(paths[kind] || paths.reading)};
+  if (kind === 'directory') return {kind:'dashboard', ...paths.directory};
+  if (kind === 'careers') return {kind:'landing', ...paths.careers};
   if (kind === 'services') return {kind:'landing', ...paths.landing};
   if (['docs','portfolio'].includes(journey)) return null;
   let key;
@@ -602,6 +631,7 @@ const finish = {
   site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Let a specific detail recur at a different scale further down. Show software working. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Use real prices, times and terms.'
 };
 export function finishPass(archetype, kind) {
+  if (kind === 'careers') return 'Check the openings against the supplied listings. Distinguish a search with no matches from a team with no open positions. Keep any sample roles clearly labelled.';
   if (kind === 'annualReport') return 'Follow one reported change across the supplied sections on desktop and phone. Use verified figures and documents only. Identify missing source material.';
   if (archetype === 'docs') return finish.docs;
   const brief = archetype === 'mobile-app' ? finish.phone : ['dashboard','crm'].includes(archetype) ? finish.app : finish.site;

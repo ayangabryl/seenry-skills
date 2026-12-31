@@ -28,8 +28,9 @@ export const pricingQuery = /^(?:plan|plans)$|\b(?:pricing|tiers?|billing page|(
 
 // Linked destinations are not the requested screen. Limit the exception to
 // explicit sites and named navigation targets, not a pricing page or a guide.
-const targets = String.raw`(?:quick ?start|docs?|documentation|pricing|sign[ -]?in|login|checkout)`;
-const links = new RegExp(String.raw`\b${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\s+links?\b|\blinks? to (?:the )?${targets}(?:\s*(?:,|and|&|\/)\s*${targets})*\b`, 'g');
+const target = String.raw`(?:(?:the|our|its|their) )?(?:quick ?start|(?:(?:api|sdk|developer) )?(?:docs?|documentation)|api reference|developer portal|(?:online|web) ?(?:store|shop)|storefront|pricing|sign[ -]?in|login|checkout)`;
+const targets = String.raw`${target}(?:\s*(?:,|and|&|\/)\s*${target})*`;
+const links = new RegExp(String.raw`\b${targets}\s+links?\b(?! to\b)|\blink(?:s|ing)? to ${targets}\b`, 'g');
 
 // A deployment target is not a subject or an art direction reference.
 export function withoutHosting(brief) {

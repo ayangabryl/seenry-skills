@@ -52,6 +52,15 @@ export function readingKind(t) {
 // Each entry follows one piece of information across the whole design.
 // Keep details conditional on what the brief and the source data support.
 export const screenJourneys = {
+  directory: {
+    lead:'Show what distinguishes one person or account from the next. Use an available detail such as team, location or member number.',
+    phone:'Pair the name and distinguishing field before secondary details. Let long names wrap.',
+    check:'Compare two similar names. Where details open, follow the second record and return to the same selection with the original filters intact.',
+    composition:'Set a common edge for scanning names. Give the next column to the detail people compare. Check the rhythm with short, long and missing values beside one another.',
+    change:'Narrowing the list keeps the information that distinguishes each match visible.',
+    next:'On return, restore focus and reading position at the same record.',
+    study:'Compare two records that share a name. Check whether someone can tell them apart using only the supplied text at both widths.'
+  },
   upgrade: {
     lead:'What does this plan unlock for the task in progress? Show the charge today, billing interval and renewal price in the store’s currency. Show a trial only when eligible and include the first charge date.',
     phone:'Keep the full terms beside the action at larger text sizes. Keep Close reachable above the safe area. Include Restore Purchases where supported.',
@@ -60,6 +69,15 @@ export const screenJourneys = {
     change:'Choosing a plan updates its terms and action together. Unlock access only after verified success.',
     next:'Return to the same task. Dismissing the offer preserves the work and current access.',
     study:'Compare the same offer for an eligible and an ineligible account. Trace the charge, date and plan from selection to the payment sheet. With no price available, offer to reload it.'
+  },
+  careers: {
+    lead:'Which opening fits the applicant? Pair the role with its team, location and working conditions. Use a specific responsibility from the supplied description to distinguish similar jobs.',
+    phone:'Let the longest job title wrap above its location and work arrangement. Keep any restrictions on remote work visible beside the role.',
+    check:'Where filters exist, narrow to no matches and clear one condition. Open a role and check the description and application destination against the same listing. Stop before submitting.',
+    composition:'Give the title the strongest line. Align location and work arrangement across openings. Carry that order into the description, then narrow the measure for reading responsibilities.',
+    change:'Opening a role carries the same title, team and location into the description and application link.',
+    next:'Back restores the filters, focus and reading position at the same role.',
+    study:'Compare two openings with the same title in different locations. Verify that the working conditions and next step still identify the right one on a phone.'
   },
   services: {
     lead:'What does the practice help with, who does that work and how can a visitor reach them? Use the client’s own problem to distinguish similar services.',

@@ -237,6 +237,34 @@ test('ordinary builds lead with the task and leave studio presets out of both ou
   }
 });
 
+test('a contact directory can be complete without sales stages or editing', () => {
+  const start = brief => JSON.parse(run(['--no-taste', '--json', brief]).stdout);
+  for (const brief of [
+    'Build a read-only CRM dashboard. Search for a member and open their details.',
+    'Design a contact directory page for our association.',
+    'A read-only CRM sales pipeline with a list of deals.'
+  ]) {
+    const plan = start(brief);
+    assert.equal(plan.archetype, 'crm', brief);
+    assert.equal(plan.decision?.kind, 'directory', brief);
+    assert.match(plan.check, /similar names/);
+    assert.match(plan.moment.next, /focus.*position/);
+    assert.doesNotMatch(JSON.stringify(plan), /failed save|edit one record|moving a deal|next stage|timeline|time range|drawer|portrait/i);
+  }
+  const pipeline = start('Build a CRM pipeline board where sales reps move deals between stages.');
+  assert.match(pipeline.moment.change, /deal.*stage/);
+  assert.match(pipeline.check, /stage.*totals/);
+  for (const journey of ['crm','app']) {
+    assert.equal(firstPass('Read-only contact list', 'crm', journey)?.kind, 'directory');
+    assert.equal(firstPass('CRM, deal pipeline', 'crm', journey), null);
+    assert.equal(firstPass('Edit contacts', 'crm', journey)?.kind, 'record');
+  }
+  const edit = start('Build a CRM workspace to edit contacts and save changes.');
+  assert.match(edit.check, /[Ee]dit.*save/);
+  assert.equal(start('Build a search bar for the CRM contact directory.').scope, 'component');
+  assert.equal(start('Build a landing page for contact directory software.').archetype, 'landing');
+});
+
 test('first build explains the choice, transition and outcome for the requested job', () => {
   const start=(...args)=>JSON.parse(run(['--no-taste','--json',...args]).stdout);
   for(const [brief,kind,decision,check] of [

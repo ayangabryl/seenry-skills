@@ -85,6 +85,38 @@ try {
   assert.doesNotMatch(hints.stdout,/Secret term/);
   assert.deepEqual(read()[320].clipping.before.issues.map(i=>[i.element,i.kind]),[['#lookup','placeholder']]);
   assert.deepEqual(read()[390].clipping.before.issues,[]);
+
+  // The document fits in both states. A short panel can still spill when
+  // opened, even when an intentional inner scroller stays inside its bounds.
+  writeFileSync(file, `<!doctype html><style>
+    html { font-size:16px }
+    dialog, [role=dialog] { width:240px; padding:0; border:0; overflow:auto }
+    .rail { overflow:auto } .rail div { width:640px }
+    .line { width:10rem }
+    dialog button { display:block; width:110px; font:1rem monospace; white-space:nowrap; overflow:hidden }
+    @media(max-width:350px) { #summary div { width:248px } }
+    @media(min-width:351px) { .line { max-width:100% } dialog button { width:100% } }
+  </style>
+  <button id="open" onclick="document.querySelector('#summary').hidden=true;document.querySelector('dialog').showModal()">Open</button>
+  <div id="summary" role="dialog"><div>Summary</div></div>
+  <div role="dialog" aria-hidden="true"><div style="width:600px">Hidden</div></div>
+  <dialog><div class="line">Private</div><div class="rail"><div>Scrollable</div></div>
+    <button>Continue</button></dialog>`);
+  const panels = audit('--widths','320,390','--shots',work,'--activate','#open','--after','dialog');
+  assert.equal(panels.status, 1, panels.stderr);
+  assert.match(panels.stdout, /Dialog overflows by 8px at the default size/);
+  assert.match(panels.stdout, /Dialog overflows by 80px at double text size \(after\)/);
+  const panelPages = read();
+  assert.equal(panelPages[320].layout.panelOverflowPx, 8);
+  const opened = panelPages[320].layoutAfter;
+  assert.equal(opened.enlargedOverflowPx, 0);
+  assert.equal(opened.panelOverflowPx, 0);
+  assert.equal(opened.enlargedPanelOverflowPx, 80);
+  assert.equal(opened.enlargedClippedCount, 1);
+  assert.doesNotMatch(JSON.stringify(opened), /Private|Continue|Scrollable/);
+  assert.equal(panelPages[390].layoutAfter.enlargedPanelOverflowPx, 0);
+  assert.equal(panelPages[390].layoutAfter.enlargedClippedCount, 0);
+  assert.ok(!panelPages[390].findings.faults.some(message => message.includes('Dialog overflows')));
   for (const widths of ['uh', '320,', '390,no', '-300', '0', '360.5']) {
     assert.equal(audit('--widths', widths).status, 2);
   }

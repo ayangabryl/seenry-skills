@@ -52,7 +52,7 @@ export function workSubject(brief) {
     .replace(/\b(sign|log) in\b/g, '$1-in')
     // A meter or button after "upgrade flow from" is the starting point.
     .replace(/\b(upgrade flows?) from .*/, '$1')
-    .split(/ (?:for|about|with|on|inside|within|that|where|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
+    .split(/ (?:for|about|with|on|inside|within|that|where|so|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
   return {text, head};
 }
 
@@ -91,7 +91,7 @@ export const projectCheck = 'Follow one item into another view and back. Verify 
 export function routeCheck(kind) {
   if (kind === 'record') return 'Keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list and test undo when available. ' + compare;
   if (kind === 'upgrade') return 'Open the offer from the original task. Dismiss it, then reopen it. Verify the same work, access and focus after cancellation and the correct access after a sandbox purchase. ' + compare;
-  if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services' || kind === 'journey') {
+  if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services' || kind === 'journey' || kind === 'careers') {
     return 'Open a detail from a later result and by direct link. Return to the same source, selection, focus and position. Repeat after changing the width. ' + compare;
   }
   return projectCheck;

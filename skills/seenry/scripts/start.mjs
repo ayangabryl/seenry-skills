@@ -18,7 +18,7 @@
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
-import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, routeCheck} from './work-scope.mjs';
+import {workScope, workSubject, scopes, scopedPlan, inputCheck, continuity, stable, routeCheck} from './work-scope.mjs';
 import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
@@ -570,6 +570,7 @@ export function detectArchetype(brief) {
   if (!t.trim()) return 'landing';
   // The noun a person asks for decides. The words after it only describe who it is for.
   const named = /\b(vsl|video sales|sales (?:letter|page)|(?:offer|webinar|launch|opt[- ]in|apply now) funnel|direct response)\b/.test(t) ? null : namedScreen(t);
+  if ((!named || named === 'product') && /\b(?:contact|member|membership|customer)s? director(?:y|ies)\b/.test(workSubject(t).head)) return 'crm';
   if (named) return {product:'dashboard', crm:'crm', phone:'mobile-app', docs:'docs', shop:'ecommerce', pricing:'pricing', site:siteKind(t)}[named];
   if (/\b(vsl|video sales|sales letter|offer funnel|webinar funnel|course sales|launch funnel|book[- ]a[- ]call|masterclass|direct response|sales page|opt[- ]in funnel|apply now funnel)\b/.test(t)) return 'vsl';
   if ((pricingQuery.test(t.trim()) || /\b(checkout|payment form|order summary)\b/.test(t)) && !/\b(ios|android|swiftui|expo|react native|mobile paywall)\b/.test(t)) return 'pricing';
@@ -791,7 +792,7 @@ async function main(args) {
   let test = local ? local.check : account ? accountCheck : settings ? settingsCheck : decision?.check || {
     pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
     dashboard:'Find an exception, filter the actual records and return without losing the selection.',
-    crm:'Edit one record, verify persistence and recover from a failed save.',
+    crm:'Move one deal to another stage. Check both totals, persistence and recovery from a failed save.',
     ecommerce:'Select another variant. Verify its price and availability in the bag.',
     docs:'Run a verified example in a fixture and compare the result to the instructions.',
     'mobile-app':'Try large text, interruption and return with the keyboard open.',

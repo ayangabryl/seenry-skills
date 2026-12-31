@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.17.1
+
+- Keep read-only contact directories focused on identity, search and return. Reserve stage changes for a sales pipeline. Choose table and interaction libraries only when needed.
+- Keep a corporate homepage focused on the company when it links to API documentation or a store. Follow a job from the careers listing to the matching description and back.
+- Check an open dialog independently of page width, including after a click and at twice the root text size. Surface both measurements in each theme. Flag clipped controls and split words for inspection.
+- Allow WebKit to audit local interactions while blocking web requests from the fixture.
+
 ## 10.17.0
 
 - Measure icon alignment when the drawing lives in a shared SVG sprite. Keep the original page intact and resolve only local references.

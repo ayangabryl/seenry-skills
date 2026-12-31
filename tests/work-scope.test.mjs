@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {workScope, scopedPlan, inputCheck, languageTask} from '../skills/seenry/scripts/work-scope.mjs';
+import {firstPass} from '../skills/seenry/scripts/first-pass.mjs';
 
 const start = (...args) => JSON.parse(execFileSync(process.execPath, [
   'skills/seenry/scripts/start.mjs', '--no-taste', '--json', ...args
@@ -303,6 +304,34 @@ test('context before the command leaves its subject intact', () => {
     'Like the existing media player; design a volume slider', 'Inside the dashboard, please design a volume slider'])
     assert.equal(workScope(q), 'component', q);
   assert.equal(workScope('Design a dashboard with a volume slider'), 'page');
+});
+
+test('a careers page owns the path from a filtered role through its description and Back', () => {
+  const brief = 'Build our careers page so engineers can filter open roles by location and read each job description.';
+  const plan = start(brief);
+  assert.equal(plan.scope, 'page');
+  assert.equal(plan.decision.kind, 'careers');
+  assert.match(plan.composition, /title.*location.*work arrangement/);
+  assert.match(plan.moment.change, /role.*description/);
+  assert.match(plan.moment.next, /Back.*filters.*focus.*position/);
+  assert.match(plan.check, /no matches.*clear one.*role/i);
+  assert.match(plan.interaction.verify, /closed role/);
+  assert.doesNotMatch(JSON.stringify(plan.decision), /engineers/);
+  for (const q of ['Job listings page for a software company', 'Build a careers site with open roles', 'Create a jobs page for a creative agency']) {
+    assert.equal(firstPass(q)?.kind, 'careers', q);
+  }
+  for (const q of ['Make a filter for the careers page', 'Build a filter so candidates can search the careers page']) {
+    assert.equal(workScope(q), 'component', q);
+    assert.notEqual(firstPass(q)?.kind, 'careers', q);
+  }
+  for (const q of [
+    'Build the company homepage linking to the careers page',
+    'Create a homepage with job listings',
+    'A landing page for a career coaching company',
+    'Build the internal recruitment dashboard with job listings',
+    'A job listing management tool'
+  ]) assert.notEqual(firstPass(q)?.kind, 'careers', q);
+  assert.notEqual(firstPass('Job listings page for an internal hiring dashboard', 'dashboard')?.kind, 'careers');
 });
 
 test('sample requests preserve the choice made in a comparison', () => {
