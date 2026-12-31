@@ -397,3 +397,19 @@ test('content-led public guides lead with an answer and a meaningful detail, not
   const sales = start('Landing page for a paid guided hiking trip with online booking');
   assert.notEqual(sales.decision?.kind, 'guide');
 });
+
+
+test('single prompts scope a named-host preservation edit and tactile fader locally', () => {
+  const start = brief => JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const edit = start('On an existing theatre usher seat register, add an unchecked-only filter to the existing toolbar and preserve row order, shortcuts and the reading position.');
+  assert.equal(edit.scope,'edit');
+  assert.match(edit.check,/peak drift in both scroll owners/);
+  const reserve = start('Keep the existing seed exchange inventory unchanged except add an inline reserved packet quantity editor with undo.');
+  assert.equal(reserve.scope,'edit');
+  const fader = start('Build a tactile kiln ramp rate control with a ceramic fader, 25 degree per hour detents from 50 to 200, a saved setpoint and reset.');
+  assert.equal(fader.scope,'component');
+  assert.match(fader.check,/endpoint marks/);
+  assert.match(fader.check,/keeping every detent/);
+  assert.doesNotMatch(start('Build a notification badge').steps.join(' '),/detent/);
+  assert.equal(start('Build an inventory control dashboard with filters').scope,'page');
+});

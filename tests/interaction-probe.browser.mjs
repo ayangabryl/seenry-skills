@@ -68,7 +68,31 @@ try{
  await fixture(false);report=await probeInteractions(page,spec);assert.equal(report.status,'passed');
  const incomplete={...spec,cases:spec.cases.slice(0,1)};report=await probeInteractions(page,incomplete);assert.equal(report.status,'unverified');assert.deepEqual(report.missing,['tip','people']);
  const precondition={...spec,cases:[{...spec.cases[0],before:[a('wrong')]}]};report=await probeInteractions(page,precondition);assert.equal(report.cases[0].status,'failed-precondition');assert.equal(report.cases[0].actions.length,0);
+ // A fast second filter must win even when the earlier request finishes last.
+ const asyncFixture = broken => `<!doctype html><button id="slow">Bench A</button><button id="fast">Bench B</button>
+ <output>All benches</output><script>{
+ let revision=0;for(const [id,delay,label] of [['slow',350,'Bench A'],['fast',60,'Bench B']]){
+ document.getElementById(id).onclick=()=>{const current=++revision;document.querySelector('output').textContent='Loading '+label;
+ setTimeout(()=>{if(${broken}||current===revision)document.querySelector('output').textContent=label},delay)};
+ }}</script>`;
+ const resultText=expected=>({selector:'output',property:'text',expected});
+ const asyncSpec={controls:['filter'],cases:[{id:'latest filter',control:'filter',before:[resultText('All benches')],
+  actions:[{type:'click',selector:'#slow'},{type:'click',selector:'#fast'}],
+  settle:{timeoutMs:1000,holdMs:400},after:[resultText('Bench B')]}]};
+ for(const broken of [true,false]){
+  await page.setContent(asyncFixture(broken));
+  const asyncReport=await probeInteractions(page,asyncSpec);
+  assert.equal(asyncReport.cases[0].status,broken?'failed-result':'passed',JSON.stringify(asyncReport));
+  assert.equal(asyncReport.cases[0].settle.status,broken?'interrupted':'held');
+ }
+ for(const settle of [{timeoutMs:0,holdMs:400},{timeoutMs:1000,holdMs:-1},{timeoutMs:100000,holdMs:0},{timeoutMs:1000,holdMs:3000},{timeoutMs:'1000',holdMs:0}]){
+  assert.throws(()=>validateProbe({controls:['filter'],cases:[{...asyncSpec.cases[0],settle}]}));
+ }
  const ambiguous={...spec,cases:[{...spec.cases[0],actions:[{type:'fill',selector:'input',value:'4'}]}]};report=await probeInteractions(page,ambiguous);assert.equal(report.cases[0].status,'failed-action');
+ await fixture(false);
+ const noReload=await probeInteractions(page,{controls:['subtotal'],cases:[{...spec.cases[0],afterReload:[a('112.00')]}]});
+ assert.equal(noReload.cases[0].status,'unverified');
+ assert.equal(noReload.status,'unverified');
  assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],actions:[]}]}));assert.throws(()=>validateProbe({...spec,controls:['subtotal','subtotal']}));assert.throws(()=>validateProbe({...spec,cases:[{...spec.cases[0],after:[{...a('x'),property:'execute'}]}]}));
  await page.setContent(`<div role="tablist"><button role="tab" aria-selected="true">One</button>
    <button role="tab" aria-selected="false" id="next">Two</button></div><output>One</output>`);

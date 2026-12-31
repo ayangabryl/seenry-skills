@@ -12,15 +12,19 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
-  const partFirst = part.test(noun) && !whole.test(noun)
+  const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\bcontrols?$/.test(noun);
+  const partFirst = (part.test(noun)||namedControl) && !whole.test(noun)
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
-  const localChange = /^(?:fix|repair|prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|animate|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|add)\b/.test(text)
-    || /^(?:make|keep)\b.*\b(?:responsive|smaller|bigger|larger|sticky|aligned|scrollable|stable|consistent|accessible|still|fixed|work)\b/.test(text)
+  // A preservation request can name its existing host before the edit verb.
+  const changeText = text.replace(/^(?:on|in|within) (?:an? |the |our |this )?(?:existing|approved|current)\b[^,;:\n]{0,120}[,;:]\s*/, '');
+  const preserve = /^(?:keep|preserve) (?:the |our |this )?(?:existing|approved|current)\b.*\b(?:except|only|just)\b/.test(text);
+  const localChange = preserve || /^(?:fix|repair|prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|animate|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|add)\b/.test(changeText)
+    || /^(?:make|keep)\b.*\b(?:responsive|smaller|bigger|larger|sticky|aligned|scrollable|stable|consistent|accessible|still|fixed|work)\b/.test(changeText)
     || /\b(?:layout shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|jumps? when|shifts? when|loses? (?:my |its )?(?:place|focus|position))\b/.test(text) && !/^(?:build|create|design)\b/.test(text);
-  if (localChange && (part.test(text) || /^animate\b/.test(text) || /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margin|padding|font|weight|color|colour|focus|width|height|alignment|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|label|form|logo|icon|responsive|breakpoint|wrap\w*)\b/.test(text))) return 'edit';
+  if (localChange && (preserve || part.test(text) || /^animate\b/.test(text) || /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margin|padding|font|weight|color|colour|focus|width|height|alignment|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|label|form|logo|icon|responsive|breakpoint|wrap\w*)\b/.test(text))) return 'edit';
   if (surface === 'component' || (partFirst && !project)) return 'component';
   return project ? 'project' : 'page';
 }
@@ -50,8 +54,8 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
-  if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
-    return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping. Use the tap action in references/outcome-checks.md.';
+  if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
+    return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
   return '';
 }
 

@@ -10,13 +10,13 @@ Verify a label and an action with their intended font at the smallest supported 
 
 Sketch rest, press, halfway, arrival and interruption. Keep a stationary part in each frame. Bind label, value, accessible name or value, indicator and saved result to one state. Cancel stale completion handlers. A fast second press starts from the current frame. Reduced motion reaches the same result immediately.
 
-**Try it.** Tap an actual tick near the end and verify the exact value in the saved result. With a native range, account for the thumb inset. Avoid combining native pointer mapping with a second custom mapping. Support keys and a precise alternative when marks crowd together. Repeat after resizing.
+**Try it.** Tap an actual tick near the end and verify the exact value in the saved result. With a native range, account for the thumb inset. Avoid combining native pointer mapping with a second custom mapping. Support keys and a precise alternative when marks crowd together. At enlarged text sizes, reduce printed label density while keeping all marks and exact detents. Repeat after resizing.
 
 ## One change
 
 Reproduce the issue before styling. A jump on open often comes from locking a different scroller, removing a scrollbar or changing a label’s weight. Compare the same frame with real fonts, then with a long label and a short list. Keep one owner per scroll axis. Reserve media dimensions, check loaded fonts and leave room for counts. Reserve the scrollbar gutter on the affected scroller when needed. Never compensate twice.
 
-**Try it.** [Scroll both containers](stability.md), open, scroll inside, close and resume with the keyboard. Check focus, offsets and the same visible row through the transition. A pinned footer must leave the last action reachable. If a row disappears on purpose, focus its successor.
+**Try it.** [Scroll both containers](stability.md), open, scroll inside, close and resume with the keyboard. Check focus, offsets and the same visible row through the transition. A pinned footer must leave the last action reachable. When filtering changes row indices, retain the first visible surviving record and its viewport offset. If it disappears on purpose, choose the nearest surviving row or useful control for focus. For deliberate travel, assert the destination.
 
 ## A family of screens
 

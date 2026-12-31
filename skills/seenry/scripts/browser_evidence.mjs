@@ -1,12 +1,12 @@
 // Optional host adapter. Install Playwright in the project or pass its module file.
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {loadPlaywright, openBrowser} from './browser.mjs';
 import {collectScrollEvidence} from './scroll_evidence.mjs';
 import {captureTransition} from './transition_evidence.mjs';
 import {needsTouch,probeInteractions,validateProbe} from './interaction_probe.mjs';
 import decisionChecks from './decision_check.cjs';
-import {collectTextCollisions} from './text_collisions.mjs';
+import {collectTextCollisions, collectScaledTextCollisions} from './text_collisions.mjs';
 async function performAction(page,action){
   const locator=action.selector?page.locator(action.selector):null;
   if(action.type==='click')await locator.click({timeout:4000});
@@ -21,14 +21,26 @@ const flags=Object.fromEntries(process.argv.slice(2).reduce((rows,value,i,all)=>
 if(!flags.url||!flags.out)throw new Error('Use --url URL --out DIRECTORY [--playwright MODULE] [--scenario JSON]');
 const out=path.resolve(flags.out);await mkdir(path.dirname(out),{recursive:true});
 try{await mkdir(out);}catch(error){if(error.code==='EEXIST')throw new Error('Use a new output directory; preserve earlier captures and reports.');throw error;}
-const chromium=((m) => m.chromium || m.default?.chromium)(await import(flags.playwright?pathToFileURL(path.resolve(flags.playwright)).href:'playwright'));
 const scenario=flags.scenario?JSON.parse(await readFile(flags.scenario,'utf8')):{actions:[]};
 if(scenario.probe)validateProbe(scenario.probe);
-const browser=await chromium.launch({headless:true,...(flags['executable-path']?{executablePath:flags['executable-path']}:{})});const results=[];
+const engine=flags.browser||'chromium';
+if(!['chromium','webkit'].includes(engine))throw new Error('Choose --browser chromium or webkit');
+const viewports=scenario.viewports??[
+  {name:'wide',width:1440,height:900,reduced:false},
+  {name:'intermediate',width:1000,height:900,reduced:false},
+  {name:'narrow',width:390,height:900,reduced:false},
+  {name:'reflow',width:320,height:900,reduced:true}
+];
+if(!Array.isArray(viewports)||!viewports.length||viewports.length>12||new Set(viewports.map(v=>typeof v?.name==='string'?v.name.toLowerCase():null)).size!==viewports.length||
+  viewports.some(v=>!v||typeof v.name!=='string'||!/^[-a-z0-9]{1,32}$/i.test(v.name)||!Number.isInteger(v.width)||v.width<1||v.width>2560||!Number.isInteger(v.height)||v.height<1||v.height>2560||('reduced' in v&&typeof v.reduced!=='boolean')))
+  throw new Error('Provide 1–12 distinct named viewports with positive integer width and height (up to 2560) and optional reduced boolean.');
+const source=new URL(flags.url);
+const local=['http:','https:'].includes(source.protocol)&&['localhost','127.0.0.1','[::1]'].includes(source.hostname);
+const browser=await openBrowser(await loadPlaywright(flags.playwright),engine,{...(flags['executable-path']?{executablePath:flags['executable-path']}:{})});const results=[];
 try{
-  for(const [name,width,reduced] of [['wide',1440,false],['intermediate',1000,false],['narrow',390,false],['reflow',320,true]]){
+  for(const {name,width,height,reduced=false} of viewports){
     const folder=path.join(out,name);await mkdir(folder,{recursive:true});
-    const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height:900},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height:900}},acceptDownloads:true});
+    const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height}},acceptDownloads:true,...(local&&scenario.probe?{serviceWorkers:'block'}:{})});
     const page=await context.newPage();const errors=[],responses=[],steps=[];
     page.on('pageerror',e=>errors.push(String(e)));page.on('requestfailed',r=>responses.push({url:r.url(),error:r.failure()?.errorText}));
     page.on('response',r=>{if(r.status()>=400)responses.push({url:r.url(),status:r.status()});});
@@ -76,7 +88,9 @@ try{
             limit:'Opening viewport signals for contextual review; none is automatically a design failure or AI-authorship evidence.'
           };
         })()}));
+      measurements.height=height;
       measurements.textCollisions=await page.evaluate(collectTextCollisions);
+      if(scenario.enlargedText===true) measurements.enlargedTextCollisions=await collectScaledTextCollisions(page,()=>page.screenshot({path:path.join(folder,'enlarged-text.png'),fullPage:true}));
       const traversal=scenario.traverse===false?{status:'skipped',reason:'Explicit scenario choice'}:await collectScrollEvidence(page,{capture:async step=>{
         await page.screenshot({path:path.join(folder,`scroll-${step.index}.png`)});
       }});
@@ -98,7 +112,27 @@ try{
           await page.screenshot({path:path.join(folder,`step-${index}.png`)});
         }catch(error){steps.push({index,action,executed:false,error:String(error)});}
       }
-      const interactionProbe=scenario.probe?await probeInteractions(page,scenario.probe,{onCase:async record=>{await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});}}):null;
+      let interactionProbe=null;
+      if(scenario.probe){
+        let blockedAction=false;
+        // Reopening local fixtures is safe only in a same-origin read context.
+        // Keep the ordinary evidence capture above available for visual review.
+        if(local)await context.route('**/*',route=>{
+          const request=route.request();
+          if(new URL(request.url()).origin===source.origin&&['GET','HEAD'].includes(request.method()))return route.continue();
+          if(request.isNavigationRequest()||!['GET','HEAD'].includes(request.method()))blockedAction=true;
+          return route.abort();
+        });
+        const reload=local?async()=>{
+          if(blockedAction||new URL(page.url()).origin!==source.origin)return false;
+          const response=await page.reload({waitUntil:'networkidle',timeout:5000});
+          return !!response?.ok()&&!blockedAction&&new URL(page.url()).origin===source.origin;
+        }:undefined;
+        interactionProbe=await probeInteractions(page,scenario.probe,{reload,onCase:async record=>{
+          await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
+        }});
+        if(blockedAction){interactionProbe.status='unverified';interactionProbe.blockedAction=true;}
+      }
       await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
       const spacing=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
       await page.screenshot({path:path.join(folder,'text-spacing.png'),fullPage:true});
@@ -107,6 +141,6 @@ try{
     finally{await context.close();}
   }
 }finally{await browser.close();}
-await writeFile(path.join(out,'report.json'),JSON.stringify({schema:3,url:flags.url,results,
+await writeFile(path.join(out,'report.json'),JSON.stringify({schema:3,url:flags.url,engine,results,
   limitations:['Browser emulation only; videos recorded but not automatically watched.','Text intersection candidates need screenshot review; they are not defect verdicts.','Executed actions are not assertions of correct business results.','No visual-quality, screen-reader or field-performance certification.']},null,2));
 console.log(JSON.stringify({out,viewports:results.length,actionFailures:results.flatMap(r=>r.steps||[]).filter(x=>!x.executed).length}));

@@ -132,7 +132,10 @@ try {
         assert.equal(result.cases.every(c=>c.reopened.every(a=>a.passed)),true);
         if(engine==='webkit'){
           const unsupported={controls:['arc'],cases:[{...endpointSpec.cases[2],keep:resultAt('9:45',585),afterReload:resultAt('9:45',585)}]};
-          assert.equal(outcomeStatus(await probeInteractions(dialPage,unsupported)), 'unchecked');
+          const unavailable=await probeInteractions(dialPage,unsupported);
+          assert.equal(outcomeStatus(unavailable), 'unchecked');
+          assert.equal(unavailable.status,'unverified');
+          assert.match(unavailable.cases[0].error,/unavailable in this engine/);
         }
       }
       await ctx.close();

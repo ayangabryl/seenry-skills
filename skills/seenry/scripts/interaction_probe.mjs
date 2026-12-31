@@ -2,6 +2,8 @@
 import {observeInteraction} from './interaction_layout.mjs';
 import {observeStability, recordStability, setupScroll, validateStability} from './interaction_stability.mjs';
 
+class ProbeUnavailable extends Error {}
+
 const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','fontFamily']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
@@ -46,6 +48,14 @@ export function validateProbe(spec){
    if (c.keep !== undefined) assertions(c.keep);
    if (c.stability !== undefined) validateStability(c.stability);
    if (c.afterReload !== undefined) assertions(c.afterReload);
+   if (c.settle !== undefined) {
+     const {timeoutMs, holdMs = 0} = c.settle ?? {};
+     if (!c.settle || Object.keys(c.settle).some(k=>!['timeoutMs','holdMs'].includes(k))
+         || !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 5000
+         || !Number.isInteger(holdMs) || holdMs < 0 || holdMs > 2000) {
+       throw new TypeError('Settle needs timeoutMs from 1–5000 and optional holdMs from 0–2000');
+     }
+   }
  }
  return spec;
 }
@@ -80,6 +90,7 @@ async function tapMark(page, control, selector, opts, cancel = false) {
     else {
       // Chromium exposes real touch cancellation through its input protocol.
       // An engine without this interface leaves the case unchecked.
+      if (page.context().browser()?.browserType().name() !== 'chromium') throw new ProbeUnavailable('Native touch cancellation is unavailable in this engine');
       const session = await page.context().newCDPSession(page);
       try {
         await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
@@ -153,6 +164,27 @@ export async function verify(page, list) {
   }
   return result;
 }
+// Wait for explicitly requested asynchronous results. Once the result appears,
+// all after/keep assertions must survive the requested hold window. A stale
+// response that arrives during the hold fails even if the UI later recovers.
+async function settleResult(page, list, {timeoutMs, holdMs = 0}) {
+  const start = performance.now();
+  const until = start + timeoutMs;
+  let holdUntil;
+  while (true) {
+    const after = await verify(page,list);
+    const now = performance.now();
+    const passed = after.every(a=>a.passed);
+    if (holdUntil !== undefined && !passed) return {status:'interrupted',elapsedMs:Math.round(now-start),after};
+    if (passed) {
+      if (holdUntil === undefined && now > until) return {status:'timeout',elapsedMs:Math.round(now-start),after};
+      holdUntil ??= now + holdMs;
+      if (now >= holdUntil) return {status:'held',elapsedMs:Math.round(now-start),after};
+    } else if (now >= until) return {status:'timeout',elapsedMs:Math.round(now-start),after};
+    await page.waitForTimeout(Math.max(1,Math.min(50,(holdUntil ?? until)-now)));
+  }
+}
+
 export async function probeInteractions(page,spec,{onCase, reload, observations = {}}={}){
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
@@ -169,11 +201,16 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
          await act(page, action, observations);
          record.actions.push({action, executed:true});
        }
+       if (c.settle) {
+         const {after, ...settle} = await settleResult(page,[...c.after,...keep],c.settle);
+         record.settle = settle;
+         record.after = after;
+       }
      };
      if (c.stability) record.stability = await observeStability(page, c.stability, perform);
      else await perform();
-     record.after = await verify(page, [...c.after, ...keep]);
-     record.status = record.after.every(a => a.passed) ? 'passed' : 'failed-result';
+     if (!c.settle) record.after = await verify(page, [...c.after, ...keep]);
+     record.status = record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
      if (c.afterReload && record.status === 'passed') {
        // Only the caller with a read-only local context can authorize a reload.
        if (!reload || !await reload()) record.status = 'unverified';
@@ -186,7 +223,7 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      if (record.stability?.status === 'fail') record.status = 'failed-result';
      else if (record.stability?.status === 'unchecked' && record.status === 'passed') record.status = 'unverified';
    }
-  }catch(error){record.status='failed-action';record.error=String(error);}
+  }catch(error){record.status=error instanceof ProbeUnavailable?'unverified':'failed-action';record.error=String(error);}
   if (c.stability) {
     record.stability ??= {status:'unchecked'};
     recordStability(observations, record.stability);
@@ -194,9 +231,9 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
   if(onCase)await onCase(record);cases.push(record);
  }
  const exercised=[...new Set(cases.filter(c=>c.actions.length).map(c=>c.control))],missing=spec.controls.filter(c=>!exercised.includes(c));
- const unchecked = c => c.status === 'unverified' && c.stability?.status === 'unchecked';
+ const unchecked = c => c.status === 'unverified';
  const failed = cases.some(c => c.status !== 'passed' && !unchecked(c));
  const status = failed ? 'failed' : missing.length || cases.some(unchecked) ? 'unverified' : 'passed';
  return {schema:1,url:page.url(),viewport:page.viewportSize(),status,controls:spec.controls,exercised,missing,cases,observations,
-  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Synchronous state assertions run after actual input; use the application test runner for asynchronous completion, files, network and deeper invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
+  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Assertions run after actual input; explicit settle windows sample asynchronous results. Use the application runner for deeper network and file invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
 }

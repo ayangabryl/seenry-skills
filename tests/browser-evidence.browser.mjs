@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {mkdtemp, readFile, writeFile, rm, stat} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const args = process.argv.slice(2);
+const flag = key => args[args.indexOf('--'+key)+1];
+const playwright = flag('playwright');
+if (!args.includes('--playwright')) throw Error('Pass --playwright module');
+const engine = args.includes('--browser') ? flag('browser') : 'chromium';
+const tmp = await mkdtemp(join(tmpdir(),'seenry-evidence-'));
+const server = createServer((req,res)=>{
+  const broken = req.url === '/broken';
+  res.setHeader('Content-Type','text/html');
+  res.end(`<!doctype html><meta name="viewport" content="width=device-width">
+    <style>body{font:1rem system-ui}button{font:inherit;min-height:44px}</style>
+    <button id="choose">Choose 45 minutes</button><output id="result"></output>
+    <script>
+    const result=document.querySelector('output');
+    result.textContent=localStorage.getItem('minutes')||'15';
+    document.querySelector('button').onclick=()=>setTimeout(()=>{
+      result.textContent='45';
+      if(!${broken})localStorage.setItem('minutes','45');
+    },90)
+    </script>`);
+});
+try {
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const scenario=join(tmp,'scenario.json');
+  const result=expected=>({selector:'#result',property:'text',expected});
+  await writeFile(scenario,JSON.stringify({
+    viewports:[{name:'landscape',width:740,height:320,reduced:true}],
+    enlargedText:true,traverse:false,
+    probe:{controls:['choose'],cases:[{
+      id:'saved minutes',control:'choose',before:[result('15')],
+      actions:[{type:'tap',selector:'#choose'}],settle:{timeoutMs:1000,holdMs:100},
+      after:[result('45')],afterReload:[result('45')]
+    }]}
+  }));
+  for(const broken of [true,false]){
+    const out=join(tmp,broken?'broken':'good');
+    const program=resolve('skills/seenry/scripts/browser_evidence.mjs');
+    const command=[program,'--url','http://127.0.0.1:'+server.address().port+(broken?'/broken':'/good'),
+      '--out',out,'--scenario',scenario,'--playwright',playwright,'--browser',engine];
+    await new Promise((done,reject)=>{
+      const child=spawn(process.execPath,command,{stdio:['ignore','pipe','pipe']});
+      let output='';
+      child.stdout.on('data',chunk=>output+=chunk);
+      child.stderr.on('data',chunk=>output+=chunk);
+      child.on('error',reject);
+      child.on('close',code=>code===0?done():reject(Error(output)));
+    });
+    const report=JSON.parse(await readFile(join(out,'report.json'),'utf8'));
+    assert.equal(report.engine,engine);
+    assert.equal(report.results.length,1);
+    const entry=report.results[0];
+    assert.equal(entry.name,'landscape');
+    assert.equal(entry.measurements.width,740);
+    assert.equal(entry.measurements.height,320);
+    assert.equal(entry.measurements.enlargedTextCollisions.candidates.length,0);
+    assert.equal(entry.interactionProbe.status,broken?'failed':'passed');
+    assert.equal(entry.interactionProbe.cases[0].reopened[0].actual,broken?'15':'45');
+    assert.equal(entry.interactionProbe.cases[0].settle.status,'held');
+    for(const file of ['opening.png','enlarged-text.png','probe-0.png'])assert.ok((await stat(join(out,'landscape',file))).size>0);
+  }
+  console.log('Durable evidence: landscape, doubled text, touch, asynchronous result and actual reload verified.');
+}finally{
+  server.close();
+  await rm(tmp,{recursive:true,force:true});
+}
