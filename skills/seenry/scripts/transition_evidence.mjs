@@ -6,6 +6,7 @@ export async function captureTransition(page,{targets,durationMs=700,actions=[]}
   for(const t of targets){
     if(!t||typeof t.label!=='string'||!t.label||names.has(t.label)||typeof t.selector!=='string'||!t.selector)throw Error('Targets need unique labels and selectors');
     names.add(t.label);
+    if(t.svgLocalMatrix!==undefined&&typeof t.svgLocalMatrix!=='boolean')throw Error('svgLocalMatrix must be a boolean');
     for(const key of['attributes','styles'])if(t[key]!==undefined&&(!Array.isArray(t[key])||t[key].length>8||t[key].some(x=>typeof x!=='string'||!x)))throw Error('Target fields must be bounded string lists');
   }
   if(!Array.isArray(actions)||actions.length>12||actions.some(a=>!Number.isFinite(a.atMs)||a.atMs<0||a.atMs>=durationMs||typeof a.run!=='function'))throw Error('Actions need an in-range atMs and a host callback');
@@ -13,11 +14,31 @@ export async function captureTransition(page,{targets,durationMs=700,actions=[]}
   const key='__seenry_probe_'+Date.now()+'_'+Math.random().toString(36).slice(2),performed=[];
   await page.evaluate(({key,targets,durationMs})=>{
     const started=performance.now(),state={frames:[],done:false,raf:null,timer:null,started};
+    // CSSOM can report transform:none for a rendered SVG presentation
+    // transform. Both screen matrices share a coordinate space; removing the
+    // parent's matrix leaves the observed local SVG transform.
+    const svgLocalMatrix=(element,rect)=>{
+      if(element.namespaceURI!=='http://www.w3.org/2000/svg'||
+         typeof element.getScreenCTM!=='function'||typeof element.parentElement?.getScreenCTM!=='function'||
+         (!rect.width&&!rect.height)||getComputedStyle(element).visibility!=='visible')return null;
+      for(let parent=element;parent;parent=parent.parentElement){
+        const style=getComputedStyle(parent);
+        if(style.display==='none'||Number(style.opacity)===0||style.contentVisibility==='hidden')return null;
+        if(parent.matches('dialog:modal, :popover-open'))break;
+      }
+      try{
+        const child=element.getScreenCTM(),parent=element.parentElement.getScreenCTM();
+        if(!child||!parent||child.is2D===false||parent.is2D===false)return null;
+        const local=parent.inverse().multiply(child);
+        const values=[local.a,local.b,local.c,local.d,local.e,local.f];
+        return local.is2D!==false&&values.every(Number.isFinite)?values:null;
+      }catch{return null}
+    };
     const sample=()=>({atMs:performance.now()-started,scroll:{x:scrollX,y:scrollY},targets:targets.map(t=>{
       const elements=document.querySelectorAll(t.selector);if(elements.length!==1)return{label:t.label,matches:elements.length};
       const e=elements[0],r=e.getBoundingClientRect(),css=getComputedStyle(e);
       const attributes=Object.fromEntries((t.attributes||[]).map(k=>{const value=e.getAttribute(k);return[k,value===null?null:value.slice(0,3000)]}));
-      return{label:t.label,matches:1,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height},text:e.textContent.trim().slice(0,160),attributes,styles:Object.fromEntries((t.styles||['opacity','transform','background-color','color','border-color','box-shadow']).map(k=>[k,css.getPropertyValue(k)]))};
+      return{label:t.label,matches:1,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height},text:e.textContent.trim().slice(0,160),attributes,...(t.svgLocalMatrix?{svgLocalMatrix:svgLocalMatrix(e,r)}:{}),styles:Object.fromEntries((t.styles||['opacity','transform','background-color','color','border-color','box-shadow']).map(k=>[k,css.getPropertyValue(k)]))};
     })});
     const finish=()=>{if(state.done)return;state.frames.push(sample());state.done=true;cancelAnimationFrame(state.raf);clearTimeout(state.timer)};
     const tick=()=>{if(state.done)return;if(performance.now()-started>=durationMs){finish();return}state.frames.push(sample());state.raf=requestAnimationFrame(tick)};
@@ -86,15 +107,19 @@ export function checkTransitionContracts(report, contracts){
 
 // A CSS 2D matrix exposes the direction of its first basis vector. Reject
 // reflection, skew and perspective, where an angle alone is misleading.
+function planarRotationDegrees(values) {
+  if(!Array.isArray(values)||values.length!==6||!values.every(Number.isFinite))return null;
+  const [a,b,c,d]=values,sx=Math.hypot(a,b),sy=Math.hypot(c,d);
+  if(sx<1e-6||sy<1e-6||a*d-b*c<=0||Math.abs((a*c+b*d)/(sx*sy))>.005)return null;
+  return (Math.atan2(b,a)*180/Math.PI+360)%360;
+}
 function rotationDegrees(transform) {
   if(transform==='none')return 0;
   const match=typeof transform==='string'&&/^matrix\(([^)]+)\)$/.exec(transform);
   if(!match)return null;
   const fields=match[1].split(',').map(value=>value.trim());
   if(fields.length!==6||fields.some(value=>!value||!Number.isFinite(Number(value))))return null;
-  const [a,b,c,d]=fields.map(Number),sx=Math.hypot(a,b),sy=Math.hypot(c,d);
-  if(sx<1e-6||sy<1e-6||a*d-b*c<=0||Math.abs((a*c+b*d)/(sx*sy))>.005)return null;
-  return (Math.atan2(b,a)*180/Math.PI+360)%360;
+  return planarRotationDegrees(fields.map(Number));
 }
 
 const angleDelta=(first,second)=>((second-first+540)%360)-180;
@@ -108,11 +133,11 @@ export function checkRotationContracts(report,contracts) {
   const bounded=(value,max)=>Number.isFinite(value)&&value>=0&&value<=max;
   const targetAt=(frame,label)=>frame.targets?.find(target=>target.label===label);
   const checks=contracts.map(contract=>{
-    const phase=contract?.phase,interrupt=contract?.interruptedBefore;
+    const phase=contract?.phase,interrupt=contract?.interruptedBefore,source=contract?.matrixSource===undefined?'css':contract.matrixSource;
     if(!contract||typeof contract.id!=='string'||!contract.id||ids.has(contract.id)||
        !labels.has(contract.target)||!phase||!labels.has(phase.target)||
        typeof phase.attribute!=='string'||!phase.attribute||typeof phase.value!=='string'||
-       !['clockwise','counterclockwise'].includes(contract.direction)||
+       !['clockwise','counterclockwise'].includes(contract.direction)||!['css','svg-local'].includes(source)||
        !bounded(contract.minDegrees,3600)||contract.minDegrees===0||
        !bounded(contract.maxOppositeDegrees,180))
       throw new TypeError('Rotation needs unique IDs, observed targets, an exact phase marker, a direction and bounded degrees');
@@ -126,13 +151,15 @@ export function checkRotationContracts(report,contracts) {
         target.attributes[phase.attribute]:undefined;
     });
     const indices=markers.flatMap((value,index)=>value===phase.value?[index]:[]);
-    const empty=reason=>({...contract,result:'unverified',reason,samples:0});
+    const empty=reason=>({...contract,matrixSource:source,result:'unverified',reason,samples:0});
+    if(source==='svg-local'&&!report.targets.some(target=>target.label===contract.target&&target.svgLocalMatrix===true))return empty('SVG local matrix capture was not requested');
     if(!indices.length)return empty('Requested phase was not observed');
     const first=indices[0],last=indices.at(-1);
     if(indices.length!==last-first+1)return empty('Requested phase is not one contiguous run');
     const angles=indices.map(index=>{
       const target=targetAt(report.frames[index],contract.target);
-      return target?.matches===1?rotationDegrees(target.styles?.transform):null;
+      if(target?.matches!==1)return null;
+      return source==='svg-local'?planarRotationDegrees(target.svgLocalMatrix):rotationDegrees(target.styles?.transform);
     });
     let requested=0,opposite=0,movingSamples=0,ambiguousIntervals=0;
     const sign=contract.direction==='clockwise'?1:-1;
@@ -156,15 +183,15 @@ export function checkRotationContracts(report,contracts) {
     const failed=opposite>contract.maxOppositeDegrees||
       (interrupt&&remaining!==undefined&&remaining<interrupt.minRemainingDegrees)||
       (complete&&(requested<contract.minDegrees||movingSamples<2));
-    return {...contract,result:failed?'failed':complete?'passed':'unverified',
+    return {...contract,matrixSource:source,result:failed?'failed':complete?'passed':'unverified',
       samples:valid.length,missingSamples:angles.length-valid.length,ambiguousIntervals,movingSamples,
       observedDegrees:requested,oppositeDegrees:opposite,firstAngle:valid[0]??null,lastAngle:valid.at(-1)??null,
       ...(interrupt?{phaseEnded,minimumObservedRemainingDegrees:remaining??null}:{})};
   });
   return {status:checks.some(check=>check.result==='failed')?'failed':checks.every(check=>check.result==='passed')?'passed':'unverified',checks,
     limits:[
-      'Only explicit contiguous phase markers and actual sampled local CSS 2D matrices are checked.',
-      'Signed movement follows each shortest sampled angular interval; full turns between samples, 3D, reflection, skew, parent transforms and physical motion are not certified.',
+      'Only explicit contiguous phase markers and actual sampled CSS or declared SVG local 2D matrices are checked.',
+      'Signed movement follows each shortest sampled angular interval; full turns between samples, 3D, reflection, skew, arbitrary parent motion and physical motion are not certified.',
       'An interruption checks remaining angle in observed phase frames before the marker changes. A gap between frames can miss reaching an endpoint.',
       'Instant or reduced-motion controls require separate endpoint evidence. Rotation direction does not establish task correctness or visual quality.'
     ]};

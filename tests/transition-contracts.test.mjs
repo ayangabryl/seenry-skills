@@ -70,3 +70,22 @@ test('rotation declarations validate bounded degrees, unique targets and marker'
   assert.throws(()=>checkRotationContracts(report,[{...clockwise,interruptedBefore:{angleDegrees:360,minRemainingDegrees:2}}]),/target angle/);
   assert.throws(()=>checkRotationContracts(report,[clockwise,clockwise]),/unique IDs/);
 });
+
+test('declared SVG local matrix measures a presentation rotation without CSS transform',()=>{
+  const frames=[0,20,40].map((angle,i)=>{
+    const frame=rotationFrame(angle,'forward',i*16),target=frame.targets[0];
+    target.svgLocalMatrix=matrix(angle).slice(7,-1).split(',').map(Number);
+    target.styles.transform='none';
+    return frame;
+  });
+  const report={...rotationReport(frames),targets:[{label:'dial',svgLocalMatrix:true}]};
+  const svg={...clockwise,matrixSource:'svg-local'};
+  assert.equal(checkRotationContracts(report,[svg]).status,'passed');
+  assert.equal(checkRotationContracts(report,[clockwise]).status,'failed');
+  assert.equal(checkRotationContracts(report,[{...svg,direction:'counterclockwise'}]).status,'failed');
+  assert.equal(checkRotationContracts(rotationReport(frames),[svg]).status,'unverified');
+  const missing={...frames[1],targets:[{...frames[1].targets[0],svgLocalMatrix:null}]};
+  assert.equal(checkRotationContracts({...report,frames:[frames[0],missing,frames[2]]},[svg]).status,'unverified');
+  assert.throws(()=>checkRotationContracts(report,[{...svg,matrixSource:'attribute-string'}]),/bounded degrees/);
+  assert.throws(()=>checkRotationContracts(report,[{...svg,matrixSource:null}]),/bounded degrees/);
+});
