@@ -251,8 +251,8 @@ function subject(t, surface) {
     if (utilities.test(t)) return 'meter';
     if (/\b(royalt(?:y|ies)|revenue shar(?:e|ing)|(?:cost|revenue|expense|spend|payout|traffic|channel|sales) (?:breakdowns?|splits?|mix|by \w+)|channel contributions?)\b/.test(t)) return 'breakdown';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
-    if (/\bmulti[- ]?route\b/.test(t) && /\bfilter\b/.test(t) && /\b(?:rule|constraint|eligibility)\b/.test(t) &&
-        /\bhandoff\b/.test(t) && /\b(?:select|choose|assign|edit|adjust|set|correct)\b/.test(t)) return 'workflow';
+    if (/\bmulti[- ]?route\b/.test(t) && /\bfilter\b/.test(t) && /\b(?:rule|constraint|eligibility|thresholds?)\b/.test(t) &&
+        /\bhandoff\b/.test(t) && /\b(?:select|choose|assign|edit|adjust|set|correct|enter|measure|record)\b/.test(t)) return 'workflow';
     return everyday(t);
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);

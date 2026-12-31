@@ -824,3 +824,18 @@ test('record-owned toggle, full turns, comparable material and ordered timecode 
  const toggle=start('Build a compact accessible theme toggle with a saved state and Undo.');
  assert.doesNotMatch(toggle.check,/Select a different row before Undo/);
 });
+
+test('selected confirmation, conserved fluid geometry, annotated guide and independent threshold review stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional museum exhibition caption register unchanged except add a compact action to mark the selected caption ready for proofreading, with exact caption identity, an accessible confirmation and undo, original gallery artwork and editorial typography, and independent list scroll retained.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/select another record before Undo/);
+ const component=start('Build a tactile educational buoyancy float demonstrator with five exact mass detents, visible waterline and submerged fraction, conserved displaced volume in a rectangular tank, saved mass, cancellation and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/conserved physical relation/);
+ const page=start('Create a content-led fictional botanical museum seed-dispersal field guide comparing wind, water and animal transport, with three original annotated diagrams showing useful structures, an accessible comparison selector and local-font fallback.');
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual annotation bounds/);
+ const project=start('Build a dense multi-route fictional community bicycle fleet inspection workspace for inspection queue, wear measurement review and release handoff. Filter incomplete or held bikes, enter exact pad thickness and chain elongation under declared independent thresholds, verify correct eligibility and same bike at handoff, then undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/blank or invalid measurement from a genuine zero/);
+ assert.equal(start('Build a tactile educational fluid simulator website with an animated waterline.').scope,'page');
+ assert.equal(start('Build a field selector for a dashboard.').scope,'component');
+ assert.doesNotMatch(start('Build a settings page with a threshold for notifications.').check,/genuine zero/);
+});

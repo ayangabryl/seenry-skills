@@ -11,12 +11,13 @@ export function workScope(brief, {edit, surface, override} = {}) {
   const project = /\b(?:project[- ]wide|app[- ]wide|site[- ]wide|multi[- ]?(?:page|screen|route|view)|(?:across|throughout|all|multiple|every|several) (?:the |our |this |entire |whole )*(?:app|project|site|pages?|screens?|routes?|views?)|(?:list|queue|inbox|search|browse)\b.{0,45}\bdetails?\b.{0,45}\b(?:edit|back|save|return))\b/.test(text);
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
-  const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
+  const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in|comparing|explaining)\b|[,.;:\n]/,1)[0];
   const part = /\b(?:geneva indexing drives?|four[- ]wheel tally counters?|rack[- ]and[- ]pinion linear carriages?|ratchet indices|ratchet index(?:es)?|hydraulic piston demonstrators?|pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
-  const namedMechanism = /\b(?:tactile mechanical|mechanical tactile)\b/.test(noun)
+  const namedMechanism = (/\b(?:tactile mechanical|mechanical tactile)\b/.test(noun)
+    || /\btactile\b.*\b(?:demonstrators?|teaching components?)$/.test(noun))
     && !/\b(?:experience|exhibits?|exhibition|installation|showcase|theme|themed|simulators?|viewers?|browsers?)\b/.test(noun);
   const partFirst = (part.test(noun)||namedControl||namedMechanism) && !whole.test(noun)
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
@@ -234,6 +235,12 @@ export function inputCheck(brief) {
   if (/\b(?:toggle|switch)\b/.test(text) && /\b(?:selected|current) (?:[a-z]+ ){0,3}(?:row|record|item)\b/.test(text) &&
       /\bundo\b/.test(text) && /\b(?:saved|persist\w*)\b/.test(text))
     return 'Bind the state change and its prior value to the exact record identity. Select a different row before Undo, then repeat input and reload. Keep the selected row, accessible toggle state, visible per-record mark and saved value coherent; reserve both status labels and keep the original scroll owners and focus intact.';
+  if (/\b(?:mark|set)\b.{0,45}\b(?:selected|current)\b.{0,40}\b(?:ready|complete|approved)\b/.test(text) &&
+      /\b(?:confirm\w*|confirmation)\b/.test(text) && /\bundo\b/.test(text))
+    return 'Bind confirmation, committed status and prior value to the exact selected record. Confirm only once, cancel or Escape and restore its invoking focus, then select another record before Undo. Verify exact independent status and identity after reload. Reserve the longest feedback at enlarged text without changing the original artwork, list or scroll owners.';
+  if (/\b(?:tactile|detents?)\b/.test(text) && /\b(?:waterline|fluid level)\b/.test(text) &&
+      /\b(?:displaced volume|conserved|conservation)\b/.test(text))
+    return 'Derive the live level, submerged mark, volume and readout from one current painted value. Compare the conserved physical relation at each detent and every sampled intermediate frame, including rapid reversal. Render the meaningful scale, keep the widest detent reachable and lock Save during motion. Cancel to the exact committed value, then check keyboard endpoints, reduced motion and reload.';
   if (/\b(?:coarse|whole[- ]turn)\b/.test(text) && /\b(?:fine|fractional)\b/.test(text) &&
       /\b(?:carry|seam|signed motion)\b/.test(text) && /\b(?:turns?|rotation|rotary|mechanical)\b/.test(text))
     return 'Use one exact unwrapped value for the coarse and fine positions. Verify the actual rendered marks before measuring, including quoted SVG attributes and visible paint. Cross the carry and borrow seam in both directions, sample the signed full-turn travel and corresponding linear displacement, reverse from the current painted value, clamp the first frame’s elapsed time, and require no opposite drift during same-direction rapid input. Lock Save during movement. Check exact endpoints, cancellation, reduced motion and reload.';
@@ -253,6 +260,12 @@ export function inputCheck(brief) {
       /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:exact|scale|angles?|dimensions?|ratio)\b/.test(text) &&
       /\b(?:selector|comparison)\b/.test(text))
     return 'Derive the selected visible diagram from its stated measurements. Independently inspect actual mark positions, angles or scale and reconcile them with the exact readout and useful explanation at each choice. Keep the same selected detail readable during enlarged text, local asset failure and reload.';
+  if (/\bcontent[- ]led\b/.test(text) && /\bannotated\b/.test(text) &&
+      /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:selector|comparison)\b/.test(text))
+    return 'Inspect every selected diagram’s actual annotation bounds, leader and meaningful structure at the smallest size and enlarged text. Keep labels inside the specimen and the corresponding useful explanation in readable text. Try every choice, local-font failure and recovery, exact selection and reload.';
+  if (/\bmulti[- ]?route\b/.test(text) && /\b(?:independent|multiple|both)\b.{0,30}\bthresholds?\b/.test(text) &&
+      /\b(?:enter|measure|record|edit)\b/.test(text) && /\bhandoff\b/.test(text) && /\bundo\b/.test(text))
+    return 'Keep each measured input in its exact declared units and precision. Distinguish a blank or invalid measurement from a genuine zero. Check each inclusive threshold independently, both passing and one failing, and show no fake mark for a missing measurement. Keep drafts separate from committed records, repeat Save, and verify exact marks, eligibility, same identity, filter, handoff, reload and prior committed Undo.';
   if (/\bcontent[- ]led\b/.test(text) && /\b(?:pathways?|request paths?|procedures?)\b/.test(text) &&
       /\b(?:comparison|selector)\b/.test(text))
     return 'Keep each selected pathway’s exact eligibility, terms and next action together. Verify the complete ordered steps and linked facts at each choice; reflow the sequence itself at enlarged text so no arrow, index or connector separates from its step. Retain selection through local font fallback and reload.';
