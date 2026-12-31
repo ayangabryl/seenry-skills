@@ -4288,7 +4288,9 @@ export function outcomeStatus(report) {
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
     return c.before.some(before => before.selector === after.selector && before.property === after.property
       && before.name === after.name && before.children === after.children && before.order === after.order
-      && before.against === after.against && before.minGapPx === after.minGapPx && !sameAssertionValue(after.property,before.actual,after.actual));
+      && before.against === after.against && before.minGapPx === after.minGapPx
+      && (after.property!=='svgRectBounds'||(before.paint??'fill')===(after.paint??'fill'))
+      && !sameAssertionValue(after.property,before.actual,after.actual));
   }));
   return changed ? 'pass' : 'unchecked';
 }

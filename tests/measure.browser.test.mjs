@@ -774,6 +774,10 @@ test('rectangle geometry outcomes compare values rather than object identity',()
   assert.equal(outcomeStatus(scenario({...reading.actual})),'unchecked');
   assert.equal(outcomeStatus(scenario({...reading.actual,x:6})),'pass');
   assert.equal(outcomeStatus(scenario({...reading.actual,withinViewport:false})),'pass');
+  const paintScenario=(before,after)=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#assign'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(paintScenario(reading,{...reading,paint:'fill',actual:{...reading.actual,x:6}})),'pass');
+  assert.equal(outcomeStatus(paintScenario(reading,{...reading,paint:'stroke',actual:{...reading.actual,x:6}})),'unchecked');
+  assert.equal(outcomeStatus(paintScenario({...reading,paint:'stroke'},{...reading,paint:'stroke',actual:{...reading.actual,x:6}})),'pass');
 });
 
 test('circle grid evidence requires a changed measured grid and matching mark selector',()=>{

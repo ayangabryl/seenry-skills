@@ -67,6 +67,8 @@ export function assertions(list) {
       continue;
     }
     if (a.property === 'svgRectBounds') {
+      if(a.paint!==undefined&&!['fill','stroke'].includes(a.paint))
+        throw new TypeError('SVG rectangle bounds paint must be fill or stroke');
       const value=a.expected, fields=['x','y','width','height'];
       if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==5||
          fields.some(key=>!Number.isFinite(value[key])||Math.abs(value[key])>1e7||
@@ -406,16 +408,23 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const bounded=kind==='rect'||kind==='circle';
+  const strokeRect=kind?.rectPaint==='stroke';
+  const bounded=kind==='rect'||kind==='circle'||strokeRect;
   const label=kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
-  const shape=bounded?kind:'polygon';
+  const shape=strokeRect?'rect':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
-  if(style.visibility!=='visible'||style.fill==='none'||style.fill==='transparent'||
-     /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(style.fill)||Number(style.fillOpacity)===0||
+  const paint=strokeRect?style.stroke:style.fill;
+  const paintOpacity=Number(strokeRect?style.strokeOpacity:style.fillOpacity);
+  const strokeWidth=strokeRect?parseFloat(style.strokeWidth):0;
+  const slashAlpha=strokeRect?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
+  if(style.visibility!=='visible'||paint==='none'||paint==='transparent'||
+     /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(paint)||paintOpacity===0||
+     (strokeRect&&(!CSS.supports('color',paint)||(slashAlpha&&Number(slashAlpha[1])===0)||
+       !Number.isFinite(paintOpacity)||!Number.isFinite(strokeWidth)||strokeWidth<=0))||
      !element.getClientRects().length||rect.width<=0||rect.height<=0)
-    throw Error(label+' needs a rendered filled '+shape);
+    throw Error(label+' needs a rendered '+(strokeRect?'stroked':'filled')+' '+shape);
   for(let parent=element;parent;parent=parent.parentElement){
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
@@ -652,7 +661,7 @@ async function observe(page, a) {
   if (a.property === 'value') return el.inputValue();
   if (a.property === 'attribute') return el.getAttribute(a.name);
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
-  if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,'rect');
+  if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,a.paint==='stroke'?{rectPaint:'stroke'}:'rect');
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
