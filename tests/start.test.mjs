@@ -660,3 +660,15 @@ test('inspection disclosure, iris geometry, station marks and assembly prerequis
  const project=start('Build a dense multi-route fictional community puppet workshop for kit queue, assembly dependencies and handoff. Filter blocked kits, complete one exact dependency sequence under required parts, verify the same kit and dependency status at handoff and undo.');
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/prerequisites or required parts/);
 });
+
+test('canonical display units, two-pan masses, sensory seating and numeric dot patterns stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional mountain snowfall observation card unchanged except add a compact accessible centimetre/inch display switch which preserves the canonical millimetre reading, original snow-stake illustration, station identity and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/canonical millimetre measurement/);
+ const balance=start('Build a tactile mechanical two-pan balance with four independently selectable calibrated masses, exact difference, visible beam tilt, saved mass placement, cancellation and reset.');
+ assert.equal(balance.scope,'component');assert.match(balance.check,/actual visible masses/);
+ const guide=start('Create a content-led fictional public planetarium visitor guide with showtimes, dark-room transition, sensory-friendly show, step-free seating and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/actual aisle-light indication/);
+ const signs=start('Build a dense multi-route fictional municipal tactile-sign fabrication workspace for room-number plate queue, dot-pattern review and fabrication handoff. Filter invalid plates, correct one numeric Braille code using an explicit digit legend, verify exact embossed dot identities and the same room plate at handoff and undo.');
+ assert.equal(signs.decision.kind,'workflow');assert.match(signs.check,/all six actual slots in each physical two-column cell/);
+});

@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bcanonical millimet(?:re|er) reading\b/.test(text) && /\b(?:inch|inches)\b/.test(text))
+    return 'Keep one canonical millimetre measurement. Convert each display directly from it with explicit decimal precision and rounding, never from a previously rounded display. Toggle repeatedly and reload the exact unit preference; retain the original stake, station, complete measurement, focus and reading position at enlarged text.';
+  if (/\btwo[- ]pan balance\b/.test(text) && /\b(?:mass|masses|mass placement)\b/.test(text))
+    return 'Place each calibrated mass independently on the bench or either pan. Verify actual visible masses, each side total, signed difference, fixed pivot and level or correctly tilted beam from the same placement. Reverse before motion settles, cancel a native press before committing, exercise equal and unequal loads and save/reload the exact placement array.';
+  if (/\bshowtimes\b/.test(text) && /\b(?:sensory[- ]friendly|dark[- ]room transition)\b/.test(text))
+    return 'Put the actual showtime, duration, capacity, lighting and access conditions beside each choice. Selecting the sensory-friendly show changes its exact facts and actual aisle-light indication while the level entry remains fixed. Verify the same selected show and useful instructions after reload and font fallback.';
+  if (/\bnumeric braille code\b/.test(text) && /\b(?:digit legend|dot identities)\b/.test(text))
+    return 'Use explicit numeric sign and digit mappings. Reject a missing or extra dot, wrong digit or missing sign before saving. Check all six actual slots in each physical two-column cell and the exact raised subset, including a single-dot digit. Keep all six edit targets reachable at enlarged text, then verify identical room identity, pattern, handoff, filter, reload and Undo.';
   if (/\biris aperture\b/.test(text) && /\b(?:full[- ]stop|polygon opening)\b/.test(text))
     return 'Map every marked full stop to the actual hit coordinate and accessible value. Derive the opening radius inversely from the f-number and area from its square; compare actual polygon vertices, fixed center and relative area at each stop. Try both endpoints, keyboard, repeated input, native cancellation, exact save/reload and reset.';
   if (/\bassembly dependencies\b/.test(text) && /\b(?:required parts|dependency sequence)\b/.test(text))

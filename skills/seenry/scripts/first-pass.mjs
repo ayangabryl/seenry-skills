@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bnumeric braille code\b/.test(t) && /\b(?:digit legend|dot identities)\b/.test(t)) return 'workflow';
     if (/\bassembly dependencies\b/.test(t) && /\b(?:dependency sequence|required parts)\b/.test(t)) return 'workflow';
     if (/\b(?:graduated bar arrangement|engraved bar id)\b/.test(t) && /\b(?:pitch|order)\b/.test(t)) return 'workflow';
     if (/\b(?:mosaic|tile set)\b/.test(t) && /\b(?:stock reserve|reserve rule)\b/.test(t)) return 'workflow';

@@ -53,6 +53,9 @@ Coordinate phases rather than starting everything together. A reveal can open sp
 
 Use a directly reversible transition for changes that may be triggered again mid-flight. Use a velocity-carrying spring for a dragged, flicked, or repeatedly redirected object. Keep it strongly damped when the destination is an exact value or slot. Use a keyframed run for a loop, a single impact, or a finite gesture that does not need to reverse. A clock or genuine progress fill is linear because equal time should look equal. If an animation owns completion, its clock and the action timer must be the same clock.
 
+For an exact mechanical value, clamp normalized JavaScript frame progress on both ends of the interval. A requestAnimationFrame timestamp may precede a new event's performance.now() within the same frame. Retarget from the last rendered value, and apply the final geometry synchronously in reduced motion. Inspect the first frame after reversal as well as the final pose, including every linked mark and fixed pivot.
+
+
 Give one system ownership of each animated property. Two systems changing the same transform create a visible fight. A position animation and a decorative shake can live on separate nested layers. Use direct style or drawing updates for continuous input; update application state only when semantic state changes.
 
 ### 7. Design pointer, touch, keyboard, and assistive paths together
