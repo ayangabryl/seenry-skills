@@ -708,3 +708,15 @@ test('ambiguous clock changes, conserved fluid, glyph annotations and finite-acc
  const project=start('Build a dense multi-route fictional community equipment library workspace for kit checkout queue, accessory compatibility review and lending handoff. Filter incomplete kits, assign one exact compatible cable from finite inventory, verify the same kit and accessory identity at handoff and undo.');
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact cable identity and stock owner/);
 });
+
+test('coordinate carry, ratchet seam travel, gathering support and exact seed counts stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional geology sample label unchanged except add a compact accessible decimal-degree and degrees-minutes-seconds coordinate display switch with exact hemisphere identity and explicit rounding, preserving the original rock cross-section illustration, sample identifier and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/normalize a 60-second or 60-minute carry/);
+ const ratchet=start('Build a tactile mechanical ratchet index with twelve exact thirty-degree detents, a visible pawl and tooth engagement, a direction selector, cancellation, saved position and reset.');
+ assert.equal(ratchet.scope,'component');assert.match(ratchet.check,/actual clockwise and counterclockwise seam travel/);
+ const guide=start('Create a content-led fictional paper conservation studio guide explaining how to inspect a folded pamphlet, with original annotated gathering diagrams, a step selector, safe handling information and local-font fallback.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/support geometry under both sides/);
+ const project=start('Build a dense multi-route fictional community seed bank viability-testing workspace for sample queue, germination count review and storage handoff. Filter insufficient tests, enter one exact germinated count against a fixed denominator and threshold, verify the same sample and visible seed-cell identities at handoff and undo.');
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/visible ordered tally, each germinated cell identity/);
+});

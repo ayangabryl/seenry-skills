@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:hydraulic piston demonstrators?|pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:ratchet indices|ratchet index(?:es)?|hydraulic piston demonstrators?|pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bdegrees[- ]minutes[- ]seconds\b/.test(text) && /\b(?:coordinate display switch|hemisphere identity)\b/.test(text))
+    return 'Retain the exact signed coordinate at canonical precision. Round only the displayed arcseconds, normalize a 60-second or 60-minute carry, and retain the latitude/longitude hemisphere separately. Verify rounding boundaries, exact decimal return and reload, intact sample identity, original mark and reading position at enlarged text.';
+  if (/\bratchet index\b/.test(text) && /\b(?:pawl|tooth engagement|thirty[- ]degree detents)\b/.test(text))
+    return 'Map all twelve actual rim targets to their exact accessible angles. Measure rendered pawl-to-tooth contact, and sample the actual clockwise and counterclockwise seam travel at intermediate frames, including a rapid retarget from the current angle. Verify native cancellation, reduced motion, exact position and direction after reload and reset.';
+  if (/\bfolded pamphlet\b/.test(text) && /\b(?:gathering diagrams|safe handling)\b/.test(text))
+    return 'Link each selected observation to its exact instruction and actual crease, support or attachment mark. Show the support geometry under both sides with a free spine, check selected mark contrast against its backing, preserve the useful text and choice through local font failure and reload.';
+  if (/\bgermination count review\b/.test(text) && /\b(?:fixed denominator|seed[- ]cell identities)\b/.test(text))
+    return 'Validate integer counts including zero, the exact inclusive threshold, the full denominator and invalid values. Reconcile the visible ordered tally, each germinated cell identity and classification with the same count and sample. Keep labels separate from their symbols at enlarged text, then verify exact row-major order, filter, handoff, repeated saves, reload and prior committed Undo.';
   if (/\b(?:utc\/local time switch|clock[- ]change interval)\b/.test(text) && /\b(?:elapsed duration|reading position)\b/.test(text))
     return 'Keep canonical instants and compute elapsed duration from them. At a repeated autumn local hour show the time-zone offset or abbreviation for each endpoint, verify the distinct instants and exact reload, and preserve the original identity, artwork and reading position. Check enlarged text without fragmenting times.';
   if (/\bhydraulic piston demonstrator\b/.test(text) && /\b(?:conserved fluid volume|displacement detents)\b/.test(text))
