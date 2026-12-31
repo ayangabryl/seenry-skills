@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {collectTextCollisions} from '../skills/seenry/scripts/text_collisions.mjs';
+import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText} from '../skills/seenry/scripts/text_collisions.mjs';
 
 const index=process.argv.indexOf('--playwright');
 if(index<0)throw new Error('Pass --playwright /absolute/path/to/playwright/index.mjs');
-const {chromium}=await import(pathToFileURL(process.argv[index+1]).href);
-const browser=await chromium.launch({headless:true,...(process.env.SEENRY_CHROME_PATH?{executablePath:process.env.SEENRY_CHROME_PATH}:{})});
+const pw=await import(pathToFileURL(process.argv[index+1]).href);
+const engineIndex=process.argv.indexOf('--browser');
+const engine=engineIndex<0?'chromium':process.argv[engineIndex+1];
+const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.SEENRY_CHROME_PATH?{executablePath:process.env.SEENRY_CHROME_PATH}:{})});
 try {
   const page=await browser.newPage({viewport:{width:800,height:600}});
   await page.setContent(`<style>
@@ -28,5 +31,48 @@ try {
   await page.setContent(`<style>span{position:absolute;font:18px Arial}#a{left:20px;top:30px}#b{left:35px;top:34px}</style><span id="a">First label</span><span id="b">Second label</span>`);
   const textOverlap=await page.evaluate(collectTextCollisions);
   assert.ok(textOverlap.candidates.some(item=>item.first.element==='#a'&&item.second.element==='#b'));
+  // Two identically styled and labelled controls can collide only at
+  // short landscape or double text, without causing document overflow.
+  const landscape=broken=>`<!doctype html><style>
+    body{margin:12px;font:1rem Arial}main{position:relative}
+    .label{display:block;line-height:1.2}
+    ${broken?'@media(max-height:360px){.label{position:absolute;top:0}.label + .label{left:100px}}':'.label{margin-bottom:.5rem}'}
+    </style><main><span class="label">CHECK SHUTTER</span><span class="label">CHECK SHUTTER</span></main>`;
+  await page.setViewportSize({width:740,height:320});
+  await page.setContent(landscape(true));
+  if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`text-${engine}-broken-landscape.png`)});
+  const crowded=await page.evaluate(collectTextCollisions);
+  assert.ok(crowded.candidates.length, 'identical labels are distinct boxes');
+  await page.setContent(landscape(false));
+  assert.equal((await page.evaluate(collectTextCollisions)).candidates.length,0);
+  if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`text-${engine}-good-landscape.png`)});
+  await page.setContent(`<!doctype html><style>body{font:1rem Arial;margin:12px}
+    main{position:relative}span{position:absolute;top:0}span+span{left:155px}
+    </style><main><span>Shutter release</span><span>Exposure lock</span></main>`);
+  assert.equal((await page.evaluate(collectTextCollisions)).candidates.length,0);
+  assert.ok((await collectScaledTextCollisions(page)).candidates.length);
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize),'16px');
+  await page.setContent(landscape(false));
+  assert.equal((await collectScaledTextCollisions(page)).candidates.length,0);
+  // A two-sided specimen may retain its interactive 3D transform when
+  // printed. Both sides must be flat, upright, and readable in print media.
+  const print=broken=>`<!doctype html><style>
+    body{margin:24px;background:white;font:18px Georgia}
+    article{width:300px;height:145px;padding:18px;border:1px solid #48594a;margin:12px auto;background:#f2f0df;box-sizing:border-box}
+    #reverse{transform:rotateY(180deg)}
+    @media print {article{break-after:page} #reverse{transform:${broken?'rotateY(180deg)':'none'}}}
+    </style><article id="front"><h2>FIELD PERMIT</h2><p>Plot 12 / Day access</p></article>
+    <article id="reverse"><h2>RETURN BY 18:00</h2><p>Leave gate latched.</p></article>`;
+  await page.setViewportSize({width:420,height:420});
+  await page.emulateMedia({media:'print'});
+  for(const broken of [true,false]){
+    await page.setContent(print(broken));
+    const report=await page.evaluate(collectMirroredText);
+    assert.equal(report.candidates.length>0,broken);
+    if(broken)assert.ok(report.candidates.some(c=>c.text==='RETURN BY 18:00'));
+    if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`print-${engine}-${broken?'broken':'good'}.png`),fullPage:true});
+  }
+  await page.setContent('<div style="transform:scaleX(-1)"><p style="transform:scaleX(-1)">Readable</p></div>');
+  assert.equal((await page.evaluate(collectMirroredText)).candidates.length,0);
   console.log('Text collision probe: cross-element paint overlap at 320px, clean wide state and hidden content passed.');
 } finally {await browser.close();}

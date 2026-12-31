@@ -7,7 +7,7 @@ function string(value,label){if(typeof value!=='string'||!value.trim())throw new
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
   for (const a of list) {
-    if (a?.at !== undefined && a.type !== 'tap') throw new TypeError('Use at only with tap');
+    if (a?.at !== undefined && !['tap','cancelTap'].includes(a.type)) throw new TypeError('Use at only with tap or cancelTap');
     if (a?.type === 'back') continue;
     if (setup && a?.type === 'scroll') {
       string(a.selector, 'Scroll selector');
@@ -15,9 +15,9 @@ function actions(list, setup = false) {
       if (!offsets.length || !offsets.every(Number.isFinite)) throw new TypeError('Scroll setup needs a numeric top or left');
       continue;
     }
-    if (!a || !['click','tap','fill','press','select','check','uncheck'].includes(a.type)) throw new TypeError('Unsupported probe action');
+    if (!a || !['click','tap','cancelTap','fill','press','select','check','uncheck'].includes(a.type)) throw new TypeError('Unsupported probe action');
     string(a.selector,'Action selector');
-    if (a.at !== undefined) string(a.at,'Visible mark');
+    if (a.at !== undefined || a.type === 'cancelTap') string(a.at,'Visible mark');
     if (['fill','select'].includes(a.type) && typeof a.value !== 'string') throw new TypeError('Action value must be a string');
     if (a.type === 'press') string(a.key,'Key');
   }
@@ -37,7 +37,7 @@ export function assertions(list) {
   }
 }
 export function needsTouch(spec) {
-  return !!spec?.cases?.some(c => [...(c.setup || []), ...c.actions].some(a => a.type === 'tap'));
+  return !!spec?.cases?.some(c => [...(c.setup || []), ...c.actions].some(a => ['tap','cancelTap'].includes(a.type)));
 }
 export function validateProbe(spec){
  if(!spec||!Array.isArray(spec.controls)||!spec.controls.length||spec.controls.length>24||new Set(spec.controls).size!==spec.controls.length)throw new TypeError('Declare 1–24 distinct decisive control IDs');spec.controls.forEach(x=>string(x,'Control ID'));
@@ -51,7 +51,7 @@ export function validateProbe(spec){
 }
 // A range's native thumb inset and the marks under it need not agree.
 // Tap the rendered mark, never a guessed fraction or a scripted value.
-async function tapMark(page, control, selector, opts) {
+async function tapMark(page, control, selector, opts, cancel = false) {
   const mark = page.locator(selector);
   if (await mark.count() !== 1 || !await mark.isVisible() || !await control.isEnabled())
     throw Error('Tap needs one visible mark and an enabled control');
@@ -76,7 +76,22 @@ async function tapMark(page, control, selector, opts) {
       return first && last && first.x === last.x && first.y === last.y ? last : null;
     }, handle, opts);
     if (!point) throw Error('The mark must be stationary and hit the named control');
-    await page.touchscreen.tap(point.x, point.y);
+    if (!cancel) await page.touchscreen.tap(point.x, point.y);
+    else {
+      // Chromium exposes real touch cancellation through its input protocol.
+      // An engine without this interface leaves the case unchecked.
+      const session = await page.context().newCDPSession(page);
+      try {
+        await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+      } finally {
+        try {
+          await session.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]});
+        } finally {
+          await session.detach();
+        }
+      }
+    }
   } finally {
     await handle.dispose();
   }
@@ -99,6 +114,7 @@ async function act(page, action, stats) {
     switch (action.type) {
       case 'click': return el.click(opts);
       case 'tap': return action.at ? tapMark(page, el, action.at, opts) : el.tap(opts);
+      case 'cancelTap': return tapMark(page, el, action.at, opts, true);
       case 'fill': return el.fill(action.value, opts);
       case 'press': return el.press(action.key, opts);
       case 'select': return el.selectOption(action.value, opts);

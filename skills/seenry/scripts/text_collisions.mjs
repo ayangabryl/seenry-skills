@@ -39,7 +39,7 @@ export function collectTextCollisions() {
     for (let j = i + 1; j < boxes.length; j++) {
       const second = boxes[j], b = second.box;
       if (b.y >= a.y + a.height) break;
-      if (first.element === second.element && first.text === second.text) continue;
+      if (first.owner === second.owner && first.text === second.text) continue;
       const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
       const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
       if (width < 3 || height < 3) continue;
@@ -85,4 +85,80 @@ export function collectTextCollisions() {
   return {candidates:collisions, textAgainstPaint, textBoxes:boxes.length,
     truncated:truncated || allPaint.length > 250, scannedPaint:paint.length,
     limit:'Geometric intersections are review candidates, not visual-quality verdicts. Intentional layering, transforms and pseudo-element text need separate inspection.'};
+}
+
+
+// Capture the same geometry with doubled root-relative text and restore the
+// original inline declaration, including priority. Fixed-pixel text needs a
+// separate device text-size check.
+export async function collectScaledTextCollisions(page, capture) {
+  const original = await page.evaluate(() => {
+    const root = document.documentElement;
+    const size = parseFloat(getComputedStyle(root).fontSize);
+    if (!(size > 0)) return null;
+    const original = {size, value:root.style.getPropertyValue('font-size'), priority:root.style.getPropertyPriority('font-size')};
+    root.style.setProperty('font-size', size * 2 + 'px', 'important');
+    return original;
+  });
+  if (!original) return null;
+  try {
+    const reached = await page.evaluate(async size => {
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await document.fonts.ready;
+      return Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - size * 2) <= .5;
+    }, original.size);
+    if (!reached) return null;
+    const result = await page.evaluate(collectTextCollisions);
+    if (capture) await capture();
+    return result;
+  } finally {
+    await page.evaluate(({value, priority}) => {
+      const root = document.documentElement;
+      if (value) root.style.setProperty('font-size', value, priority);
+      else root.style.removeProperty('font-size');
+    }, original);
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+}
+
+// Print faces can retain a screen flip or a mirror. Inspect projected
+// orientation of DOM text through composed transforms. Perspective, canvas,
+// raster art and pagination still need inspection of the rendered document.
+export function collectMirroredText() {
+  const candidates = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let scanned = 0, truncated = false;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const text = node.data.trim();
+    const owner = node.parentElement;
+    if (!text || owner.closest('script,style,noscript,template,svg,[hidden]')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    if (!Array.from(range.getClientRects()).some(r => r.width > 1 && r.height > 1)) continue;
+    if (++scanned > 1500) { truncated = true; break; }
+    let matrix = new DOMMatrix(), visible = true;
+    for (let parent = owner; parent; parent = parent.parentElement) {
+      const css = getComputedStyle(parent);
+      if (css.display === 'none' || css.visibility !== 'visible' || Number(css.opacity) === 0) {
+        visible = false;
+        break;
+      }
+      const local = new DOMMatrix(css.transform === 'none' ? undefined : css.transform);
+      // Individual scale is applied before the transform property.
+      if (css.scale && css.scale !== 'none') {
+        const [x,y=x,z=1] = css.scale.split(/\s+/).map(v => v.endsWith('%') ? parseFloat(v)/100 : Number(v));
+        local.preMultiplySelf(new DOMMatrix().scale(x,y,z));
+      }
+      matrix = local.multiply(matrix);
+    }
+    if (!visible) continue;
+    const orientation = matrix.m11 * matrix.m22 - matrix.m12 * matrix.m21;
+    if (orientation < -.001) {
+      candidates.push({element:owner.id ? '#'+owner.id : owner.localName, text:text.slice(0,80)});
+      if (candidates.length >= 30) { truncated = true; break; }
+    }
+  }
+  return {candidates, scanned, truncated,
+    limit:'Projected CSS transform orientation is a review candidate. Confirm both print faces, pagination, individual rotation, perspective and artwork visually.'};
 }

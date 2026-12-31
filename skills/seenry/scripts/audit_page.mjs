@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
- *  node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
+ *  node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--height CSS_PX] [--print] [--root body] [--components "[data-component]"]
  *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright <folder or index.mjs>] [--strict]
  *
  *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright: from the project, a
@@ -15,17 +15,20 @@ import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadPlaywright, openBrowser} from './browser.mjs';
 import {measureDecisions, decisionChecks} from './decision-check.mjs';
+import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText} from './text_collisions.mjs';
 import {measureLargeText} from './text-fit.mjs';
 import {collectSystemAudit} from './system_audit.mjs';
 import {collectOpticalAudit} from './optical_audit.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--strict', '--all'].includes(args[i - 1])));
+const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--strict', '--all', '--print'].includes(args[i - 1])));
 if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
 const widths = flag('widths', '1440,1280,390,320').split(',').map(Number).filter(Boolean);
 
+const heightOverride = flag('height');
+if (heightOverride !== undefined && (!Number.isInteger(Number(heightOverride)) || Number(heightOverride) < 1)) throw new TypeError('Give --height as a positive CSS pixel height');
 const shots = flag('shots');
 const selectors = name => args.flatMap((arg, i) => {
   if (arg !== '--' + name) return [];
@@ -95,11 +98,14 @@ const engine = flag('browser', 'chromium');
 if (!['chromium', 'webkit'].includes(engine)) throw new TypeError('Choose --browser chromium or webkit');
 const browser = await loadPlaywright(flag('playwright')).then(pw => openBrowser(pw, engine)).catch(error => { console.error(error.message); process.exit(2); });
 if (shots) mkdirSync(shots, {recursive: true});
-const report = {url, engine, widths: {}};
+const print = args.includes('--print');
+const report = {url, engine, media:print?'print':'screen', widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
-    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : width === 1280 ? 720 : 900}, deviceScaleFactor: 2, offline: !!activate.length});
+    const height = Number(heightOverride) || (width < 768 ? 844 : width === 1280 ? 720 : 900);
+    const page = await browser.newPage({viewport: {width, height}, deviceScaleFactor: 2, offline: !!activate.length});
+    if (print) await page.emulateMedia({media:'print'});
     await page.goto(url, {waitUntil: 'networkidle'});
     const missingFonts = await page.evaluate(async () => {
       if (!document.fonts) return null;
@@ -115,8 +121,11 @@ try {
     const decisions = await page.evaluate(measureDecisions);
     const layout = await page.evaluate(measureLargeText);
     if (layout) Object.assign(layout, decisions);
+    const textCollisions = {normal:await page.evaluate(collectTextCollisions),
+      enlarged:await collectScaledTextCollisions(page, shots ? () => page.screenshot({path:join(shots, `page-${width}-enlarged.png`),fullPage:true}) : undefined)};
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
-    const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks};
+    const entry = report.widths[width] = {height, system, optical, missingFonts, layout, labelChecks, textCollisions};
+    if (print) entry.printOrientation = await page.evaluate(collectMirroredText);
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
       // same document so the records pictured match the ones just measured.
@@ -180,10 +189,18 @@ try {
     for (const f of optical.sideBearing) look(`optical    "${f.text}": ${f.fix}`);
     // A generous submit button or a poster can be right. Keep these out of --strict.
     const questions = Object.entries(decisionChecks).filter(([key]) => decisions[key]).map(([key, tip]) => tip + ' (' + decisions[key] + ')');
+    for (const [state, report] of Object.entries(textCollisions)) {
+      if (!report || report.truncated) unchecked.push(`Text collision coverage incomplete (${state}).`);
+      if (report?.candidates.length || report?.textAgainstPaint.length) {
+        questions.push(`Inspect ${report.candidates.length} text and ${report.textAgainstPaint.length} text/paint intersections (${state}).`);
+      }
+    }
+    if (entry.printOrientation?.truncated) unchecked.push('Print orientation coverage incomplete.');
+    if (entry.printOrientation?.candidates.length) questions.push(`Inspect ${entry.printOrientation.candidates.length} potentially mirrored print text boxes.`);
     entry.questions = questions;
     entry.findings = {faults, scale, close};
     const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;
-    const lines = [`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
+    const lines = [`\n■ ${width}×${height}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
     for (const text of unchecked) lines.push(`  unchecked  ${text}`);
     if (faults.length) lines.push(' Fix', ...faults.map(times));
     if (scale.length) lines.push(' One scale', ...scale.map(times));

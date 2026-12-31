@@ -36,6 +36,8 @@ const task = (action = mark, value = 'touch 4') => ({
 });
 assert.equal(needsTouch(undefined),false);
 assert.equal(needsTouch(task()),true);
+assert.equal(needsTouch(task({...mark,type:'cancelTap'})),true);
+assert.throws(()=>validateProbe(task({type:'cancelTap',selector:'#dial'})), /Visible mark/);
 const setupOnly = task({type:'click',selector:'#dial'});
 assert.equal(needsTouch(setupOnly),true);
 delete setupOnly.cases[0].setup;
@@ -44,7 +46,9 @@ assert.throws(() => validateProbe(task({...mark, at:''})), /Visible mark/);
 assert.throws(() => validateProbe(task({...mark, type:'click'})), /only with tap/);
 const i = process.argv.indexOf('--playwright');
 const pw = await loadPlaywright(i < 0 ? undefined : process.argv[i+1]);
-const browser = await openBrowser(pw, 'chromium');
+const engineIndex = process.argv.indexOf('--browser');
+const engine = engineIndex < 0 ? 'chromium' : process.argv[engineIndex+1];
+const browser = await openBrowser(pw, engine);
 const server = createServer((req,res) => {
   res.setHeader('Content-Type','text/html');
   res.end(html);
@@ -75,6 +79,65 @@ try {
   const [result] = await measureUrl({browser,url,widths:[390],outcomes:{task:spec},screenshots:false});
   assert.equal(result.task,'pass');
   assert.equal(result.interactivity.enlargedTask,'pass');
+  // Quarter-hour detents on an arc. The actual printed endpoint marks
+  // must map exactly; cancelling a new press must preserve the saved value.
+  const dial = kind => `<!doctype html><meta name="viewport" content="width=device-width">
+    <style>body{font:16px system-ui;margin:12px}#arc{position:relative;width:280px;height:230px;touch-action:none;background:#eee}
+    #arc span{position:absolute;width:12px;height:16px;background:#245e55;transform:translate(-50%,-50%)}
+    output{display:block;font-size:1.5rem}#arc:focus-visible{outline:2px solid #245e55}</style>
+    <div id="arc" role="slider" tabindex="0" aria-label="Time" aria-valuemin="360" aria-valuemax="600"></div>
+    <output id="time"></output><output id="cancelled">0</output>
+    <script>
+    const kind=${JSON.stringify(kind)}, arc=document.querySelector('#arc'), time=document.querySelector('#time');
+    let saved=Number(localStorage.getItem('detent')||480), pending=saved;
+    function render(n){arc.setAttribute('aria-valuenow',n);time.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+    function commit(n){saved=n;localStorage.setItem('detent',n);render(n)}
+    for(let i=0;i<=16;i++){const angle=(-120+15*i)*Math.PI/180, mark=document.createElement('span');
+      mark.id='detent-'+i;mark.style.left=140+95*Math.sin(angle)+'px';mark.style.top=120-95*Math.cos(angle)+'px';arc.append(mark)}
+    function value(e){const r=arc.getBoundingClientRect();const angle=Math.atan2(e.clientX-r.left-140,120-(e.clientY-r.top))*180/Math.PI;
+      const step=Math.max(0,Math.min(16,Math.round((angle+120)/15)));
+      return 360+15*(kind==='endpoint'?Math.max(1,Math.min(15,step)):step)}
+    arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);pending=value(e);render(pending);if(kind==='cancel')commit(pending)};
+    arc.onpointermove=e=>{if(arc.hasPointerCapture(e.pointerId)){pending=value(e);render(pending)}};
+    arc.onpointerup=()=>commit(pending);
+    arc.onpointercancel=()=>{render(saved);document.querySelector('#cancelled').textContent='1'};
+    arc.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();commit(Math.max(360,Math.min(600,saved+(e.key==='ArrowRight'?15:-15))))}};
+    render(saved);
+    </script>`;
+  const dialServer = createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end(dial(req.url.slice(1)))});
+  await new Promise(resolve=>dialServer.listen(0,'127.0.0.1',resolve));
+  try {
+    const markAt=(type,i)=>({type,selector:'#arc',at:'#detent-'+i});
+    const resultAt=(time,minutes)=>[{selector:'#time',property:'text',expected:time},
+      {selector:'#arc',property:'attribute',name:'aria-valuenow',expected:String(minutes)}];
+    const endpointSpec={controls:['arc'],cases:[
+      {id:'first',control:'arc',before:resultAt('8:00',480),actions:[markAt('tap',0)],after:resultAt('6:00',360),afterReload:resultAt('6:00',360)},
+      {id:'last',control:'arc',before:resultAt('6:00',360),actions:[markAt('tap',16)],after:resultAt('10:00',600),afterReload:resultAt('10:00',600)},
+      {id:'cancel',control:'arc',before:[{selector:'#cancelled',property:'text',expected:'0'}],actions:[markAt('cancelTap',4)],after:[{selector:'#cancelled',property:'text',expected:'1'}],keep:resultAt('10:00',600),afterReload:resultAt('10:00',600)},
+      {id:'keyboard',control:'arc',before:resultAt('10:00',600),actions:[{type:'press',selector:'#arc',key:'ArrowLeft'}],after:resultAt('9:45',585),afterReload:resultAt('9:45',585)}
+    ]};
+    for(const kind of engine==='chromium'?['endpoint','cancel','good']:['endpoint','good']){
+      const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:640}});
+      const dialPage=await ctx.newPage();
+      await dialPage.goto('http://127.0.0.1:'+dialServer.address().port+'/'+kind);
+      const spec=engine==='chromium'?endpointSpec:{...endpointSpec,cases:endpointSpec.cases.filter(c=>c.id!=='cancel')};
+      const result=await probeInteractions(dialPage,spec,{reload:async()=>{await dialPage.reload();return true}});
+      assert.equal(outcomeStatus(result),kind==='good'?'pass':'fail',kind+JSON.stringify(result));
+      if(kind==='endpoint')assert.equal(result.cases[0].status,'failed-result');
+      if(kind==='cancel'){
+        assert.equal(result.cases[2].status,'failed-result');
+        assert.ok(result.cases[2].after.some(a=>a.property==='text'&&a.actual==='7:00'&&!a.passed));
+      }
+      if(kind==='good'){
+        assert.equal(result.cases.every(c=>c.reopened.every(a=>a.passed)),true);
+        if(engine==='webkit'){
+          const unsupported={controls:['arc'],cases:[{...endpointSpec.cases[2],keep:resultAt('9:45',585),afterReload:resultAt('9:45',585)}]};
+          assert.equal(outcomeStatus(await probeInteractions(dialPage,unsupported)), 'unchecked');
+        }
+      }
+      await ctx.close();
+    }
+  } finally {dialServer.close();}
   console.log('Touch, labelled positions, unavailable marks, saved values and large text passed.');
 } finally {
   server.close();

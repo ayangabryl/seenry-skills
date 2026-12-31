@@ -4,7 +4,7 @@ Start with a real value. Name the object, what changes it and where the person e
 
 ## One control
 
-Place it beside a real sibling. Use the same type metrics, focus ring, elevation, alignment and hit areas. A larger invisible hit area must never steal an adjacent action. On a bare canvas take one cue from the object. For a mechanical dial, light stays fixed as the pointer turns. For a timetable, one selected departure aligns its time, destination and platform. Remove details that compete with the value.
+Place it beside a real sibling. Use the same type metrics, focus ring, elevation, alignment and hit areas. A larger invisible hit area must never steal an adjacent action. On a bare canvas take one cue from the object. For a mechanical dial, light stays fixed as the pointer turns. Draw marks and snap input from the same discrete values, including both endpoints. Preview during a press, commit on release, and restore the committed pointer and value on cancellation. For a timetable, one selected departure aligns its time, destination and platform. Remove details that compete with the value.
 
 Verify a label and an action with their intended font at the smallest supported width. A font request can succeed even when the declaration is ignored. Tab into the action from the preceding control in both target engines. Stack actions if enlarged text would push a label against the edge.
 
