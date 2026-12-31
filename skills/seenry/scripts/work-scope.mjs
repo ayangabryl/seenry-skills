@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bcalendar[- ]days?\b/.test(text) && /\b(?:elapsed|leap[- ]day|local[- ]date)\b/.test(text))
+    return 'Compare validated civil dates, not elapsed hours. Check exact zero, leap day, an invalid rollover date, a daylight-saving boundary and reload in different time zones. Keep the printed date, ticket identity, invoking focus and reading position.';
+  if (/\bfolding ruler\b/.test(text) && /\b(?:hinge|joint|reach)\w*\b/.test(text))
+    return 'Test each independent joint at every offered angle, including the second relative to the first. Derive the actual endpoint, equal section lengths and straight-line reach from the same geometry. Repeated changes and cancellation use current rendered angles; save exact angles, not a rounded distance, and verify reload/reset.';
+  if (/\b(?:mosaic|tile set)\b/.test(text) && /\b(?:stock reserve|reserve rule)\b/.test(text))
+    return 'Count the actual tiles by colour and reconcile every allocated panel with starting stock. Reject any allocation crossing a per-colour reserve and repeated allocation of the same panel. Check the exact boundary, same labelled tile sequence and remaining stock at handoff, surviving filter and Undo.';
+  if (/\bsession capacity\b/.test(text) && /\b(?:observation[- ]only|step[- ]free observation)\b/.test(text))
+    return 'Keep each session’s exact capacity, clothing or access condition and corresponding route mark together. Select the observation-only alternative and back, keep neighbouring marks stable, verify reload and readable guidance during font fallback.';
   if (/\b(?:lot[- ]code|batch[- ]code)\b/.test(text) && /\bchecksum\b/.test(text))
     return 'Use the stated checksum weights and modulus from canonical digits, including leading zeros. Verify a known valid code, a wrong digit, a zero check digit, malformed input and reload. Preserve the original printed identity, art and reading position.';
   if (/\bcombination[- ]lock\b/.test(text) && /\b(?:direction|gates?|stops?)\b/.test(text))

@@ -624,3 +624,15 @@ test('weighted lot checks, directional lock gates, fitted sizes and two-side cle
  const dispatch=start('Build a dense multi-route fictional municipal snow clearance dispatch workspace for street queue, clearance review and dispatch handoff. Filter blocked segments, assign one route under exact vehicle width and side-clearance rules, verify the same street and vehicle at handoff and undo.');
  assert.equal(dispatch.decision.kind,'workflow');assert.match(dispatch.check,/both required side clearances/);
 });
+
+test('civil date boundaries, independently hinged reach and tile reserve outcomes stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const clock=start('Keep the existing fictional independent clockmaker service tag unchanged except add a compact accessible elapsed calendar-days disclosure, including leap-day and local-date boundaries, preserving the original clock illustration, ticket identity and reading position.');
+ assert.equal(clock.scope,'edit');assert.match(clock.check,/invalid rollover date/);
+ const ruler=start('Build a tactile mechanical folding ruler with independently hinged 0, 90 and 180 degree joints, live end-to-end reach, exact saved geometry, cancellation and reset.');
+ assert.equal(ruler.scope,'component');assert.match(ruler.check,/second relative to the first/);
+ const guide=start('Create a content-led fictional community beekeeping open-day visitor guide with session capacity, protective clothing, step-free observation, an observation-only alternative and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/observation-only alternative/);
+ const mosaic=start('Build a dense multi-route fictional community mosaic tile fabrication workspace for panel queue, sheet layout and assembly handoff. Filter incomplete panels, allocate one exact tile set by colour and count under a stock reserve rule, verify the same panel and inventory totals at handoff and undo.');
+ assert.equal(mosaic.decision.kind,'workflow');assert.match(mosaic.check,/actual tiles by colour/);assert.match(mosaic.check,/repeated allocation/);
+});
