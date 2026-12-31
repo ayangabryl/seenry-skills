@@ -780,6 +780,14 @@ test('rectangle geometry outcomes compare values rather than object identity',()
   assert.equal(outcomeStatus(paintScenario({...reading,paint:'stroke'},{...reading,paint:'stroke',actual:{...reading.actual,x:6}})),'pass');
 });
 
+test('directed line geometry compares angle and containment with cyclic precision',()=>{
+  const reading={selector:'#ray',property:'svgLineDirection',actual:{degrees:359.999,withinViewport:true},passed:true};
+  const scenario=actual=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[{...reading,actual}]}]});
+  assert.equal(outcomeStatus(scenario({degrees:0,withinViewport:true})),'unchecked');
+  assert.equal(outcomeStatus(scenario({degrees:.004,withinViewport:true})),'pass');
+  assert.equal(outcomeStatus(scenario({degrees:359.999,withinViewport:false})),'pass');
+});
+
 test('circle grid evidence requires a changed measured grid and matching mark selector',()=>{
   const reading={selector:'#plate',property:'svgCircleGrid',children:'#dots > circle',
     actual:{rows:6,columns:8,pitchX:24,pitchY:24,withinViewport:true,regular:true,count:48},passed:true};
