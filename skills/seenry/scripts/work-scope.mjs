@@ -201,8 +201,12 @@ export function inputCheck(brief) {
     return 'Change tare at both bounds and one interior step. Derive net weight and physical pointer from the same gross-minus-tare value. Verify repeated input, exact save/reload, and reset without moving adjacent actions.';
   if (/\bcapacity rule\b/.test(text) && /\b(?:overload\w*|power|assigned load|circuit)\b/.test(text))
     return 'Reconcile the other assignments and candidate with the actual resource capacity. Check exact capacity, an excess and a zero load. Preserve the saved record on invalid input, keep the proportional limit mark and verify the same totals at handoff and Undo.';
-  if (/\bcopy\b/.test(text) && /\b(?:clipboard|code|reference)\b/.test(text))
-    return 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, retain the exact code in a selectable fallback, and recover on retry. Test a slow failed write followed by a successful retry; an older completion must not overwrite the latest confirmation. Keep invoking focus, the original mark and reading position when the fallback closes.';
+  if (/\bcopy\b/.test(text) && /\b(?:clipboard|code|reference)\b/.test(text)) {
+    const check = 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, retain the exact code in a selectable fallback, and recover on retry. Test a slow failed write followed by a successful retry; an older completion must not overwrite the latest confirmation. Keep invoking focus, the original mark and reading position when the fallback closes.';
+    return /\b(?:selected|selection)\b/.test(text)
+      ? check + ' Bind each pending write and its feedback to the selected identity. Change selection during a pending write, suppress its stale fallback and status, reserve feedback space and check both actual scroll owners at enlarged text.'
+      : check;
+  }
   if (/\bvolumetric[- ]weight\b/.test(text))
     return 'Derive volumetric and chargeable weight from the same measured dimensions and actual mass. Label units and divisor. Reject missing or invalid inputs; test equal and different weights, the exact saved label, filter counts and Undo.';
   if (/\b(?:celsius|fahrenheit|metric|imperial|measurement units?)\b/.test(text) && /\b(?:toggle|switch|convert|unit)\w*\b/.test(text))
@@ -213,6 +217,9 @@ export function inputCheck(brief) {
     return 'Inspect both actual print-media sides, check readable reverse orientation and exact retained values in Chromium and WebKit. Invoke the print action and distinguish browser preview from physical duplex output.';
   if (/\b(?:tactile|mechanical|detent\w*)\b/.test(text) && /\blevers?\b/.test(text))
     return 'Tap both endpoint marks and an interior detent. Verify the lever rail is fully visible, preview and resulting value use the same scale, cancellation restores the committed value, and exact keyboard/save/reload agree.';
+  if (/\b(?:two|dual)[- ](?:handles?|thumbs?)\b/.test(text) &&
+      /\b(?:range|interval|endpoints?|slider)\b/.test(text))
+    return 'Derive both handle positions, accessible bounds and selected span from the same exact pair. At both outer endpoints and the minimum allowed separation, reject crossing and preserve the other handle. Check actual hit reach of each handle when close, independent pointer ownership and cancellation, exact keyboard and saved reload values, and enlarged labels.';
   if (/\b(?:mixing|two[- ]axis|two[- ]dimensional) (?:control |touch )?pads?\b/.test(text))
     return 'Tap opposite corners and a separate interior cell. Change each axis independently, preserve the other value and verify the same swatch or result. Test both keyboard axes, edge clamping, exact saved pair and cancellation.';
   if (/\b(?:steppers?|rocker switches?|(?:tactile|mechanical|pressure|analog(?:ue)?)\b[^.,;]{0,50}\brockers?)\b/.test(text))
@@ -234,6 +241,12 @@ export function inputCheck(brief) {
       /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:exact|scale|angles?|dimensions?|ratio)\b/.test(text) &&
       /\b(?:selector|comparison)\b/.test(text))
     return 'Derive the selected visible diagram from its stated measurements. Independently inspect actual mark positions, angles or scale and reconcile them with the exact readout and useful explanation at each choice. Keep the same selected detail readable during enlarged text, local asset failure and reload.';
+  if (/\bcontent[- ]led\b/.test(text) && /\b(?:pathways?|request paths?|procedures?)\b/.test(text) &&
+      /\b(?:comparison|selector)\b/.test(text))
+    return 'Keep each selected pathway’s exact eligibility, terms and next action together. Verify the complete ordered steps and linked facts at each choice; reflow the sequence itself at enlarged text so no arrow, index or connector separates from its step. Retain selection through local font fallback and reload.';
+  if (/\bshared (?:inventory|stock|resource)\b/.test(text) && /\b(?:reserve\w*|reservations?|allocate\w*)\b/.test(text) &&
+      /\b(?:drafts?|handoff|undo)\b/.test(text))
+    return 'Keep each draft owned by its record, and revalidate at Save against live available stock plus that record’s existing reservation and its actual demand. Reject blank, fractional and excess quantities. Reconcile other reservations, this reservation and free units in the visible marks and totals. Repeat Save and Undo, test an Undo made impossible by another reservation, and carry the exact record, filter and counts through handoff and reload.';
   if (/\bmulti[- ]?route\b/.test(text) && /\bfilter\b/.test(text) && /\b(?:rule|constraint|eligibility)\b/.test(text) &&
       /\bhandoff\b/.test(text) && /\bundo\b/.test(text) && /\b(?:select|choose|assign|edit|adjust|set|correct)\b/.test(text)) {
     const check='Check an admissible and a rejected candidate against the complete stated rule. Keep the committed record until a valid Save; reconcile the actual supporting mark, filter, same identity at handoff, repeated Save, reload and prior committed Undo.';

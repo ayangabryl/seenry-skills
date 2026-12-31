@@ -788,3 +788,21 @@ test('new transactional, mechanical, diagram and rule handoff tasks receive reus
  const campaign=start('Create a content-led fictional science exhibit landing page with an annotated ray diagram and signup.');
  assert.notEqual(campaign.decision?.kind,'guide');
 });
+
+test('selected references, paired handles, ordered pathways and shared drafts receive scoped checks', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional oral-history transcript reader unchanged except add a compact accessible copy-reference action for a selected passage, preserving exact source line identities, the original transcript typography, selected passage and independent reading scroll position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/pending write and its feedback to the selected identity/);
+ const component=start('Build a tactile two-handle rehearsal tempo interval selector with exact integer BPM endpoints from 40–180, minimum 10 BPM separation, visible proportional positions, independent keyboard and touch ownership, cancellation, saved interval and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/minimum allowed separation/);assert.match(component.check,/actual hit reach of each handle/);
+ const page=start('Create a content-led fictional civic records guide explaining three document-request pathways with practical eligibility, fees, opening windows, a comparison selector and local-font fallback.');
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/complete ordered steps and linked facts/);
+ const project=start('Build a dense multi-route fictional neighborhood repair cafe parts-bin workspace for repair queue, reserved parts review and pickup handoff. Filter shortages, allocate exact quantities from shared inventory with independent draft records, verify available and reserved counts and the same repair identity at handoff and undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'inventory');assert.match(project.check,/live available stock plus that record’s existing reservation/);
+ const slider=start('Build a tactile volume slider with exact steps and reset.');
+ assert.doesNotMatch(slider.check,/minimum allowed separation/);
+ const compare=start('Create an editorial pricing page showing two service packages and a comparison selector.');
+ assert.doesNotMatch(compare.check,/complete ordered steps/);
+ const stock=start('Build a stock dashboard with incoming quantities and shipment dates.');
+ assert.doesNotMatch(stock.check,/Undo made impossible/);
+});
