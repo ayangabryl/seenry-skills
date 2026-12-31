@@ -744,3 +744,15 @@ test('humidity precision, mechanical tally carry, halftone geometry and dilution
  const project=start("Build a dense multi-route fictional community water-quality teaching lab workspace for sample queue, dilution review and report handoff. Filter invalid dilution records, edit one exact sample volume under a fixed total and allowed range, verify the corresponding diluent, exact rational factor and proportional fill marks, then retain the same sample at handoff and undo.");
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/actual contiguous proportional fill/);
 });
+
+test('reversible pickup, independent latch ownership, form fields and ingredient unions stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional botanical illustration archive loan card unchanged except add a compact accessible pickup-location change in a reversible popover, preserving the original specimen illustration, loan identifier and reading position until confirmed.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/saved location, draft choice/);
+ const latch=start("Build a tactile mechanical two-tab safety latch with two independent spring-loaded release tabs, simultaneous press required, an accessible sequential keyboard equivalent, native cancellation, saved latch state and reset.");
+ assert.equal(latch.scope,'component');assert.match(latch.check,/overlapping presses on distinct tabs/);
+ const page=start("Create a content-led fictional community repair workshop application guide with three original annotated form fragment diagrams, an application-step selector, practical preparation information and a local-font fallback.");
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/rendered highlight bounds and annotation endpoint/);
+ const project=start("Build a dense multi-route fictional community meal preparation teaching workspace for meal queue, ingredient substitution review and handoff. Filter blocked meals, choose one exact substitute under a declared allergen matrix, verify the actual ingredient and allergen identities and the same meal at handoff and undo.");
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/union of declared allergens/);
+});

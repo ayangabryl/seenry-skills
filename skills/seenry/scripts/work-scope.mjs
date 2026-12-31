@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bpickup[- ]location change\b/.test(text) && /\b(?:reversible popover|until confirmed)\b/.test(text))
+    return 'Keep the saved location, draft choice and prior committed value separate. Verify an unconfirmed choice, Cancel, Escape, repeat Confirm and exact reload/Undo. In the actual opened panel check its own horizontal overflow, scrollable actions at enlarged text, invoking focus recovery, unchanged artwork and reading position after deliberate panel travel.';
+  if (/\btwo[- ]tab safety latch\b/.test(text) && /\b(?:simultaneous press|spring[- ]loaded)\b/.test(text))
+    return 'Track each actual pointer owner independently and require overlapping presses on distinct tabs. Cancel one pending pointer, release the other, reject repeat presses on one tab and keep the saved latch untouched until Save. Provide a separate sequential keyboard path, verify exact bolt-to-catch clearance during real release, reduced motion and reload/reset.';
+  if (/\b(?:repair workshop application guide|application[- ]step selector)\b/.test(text) && /\b(?:form fragment|annotated form)\b/.test(text))
+    return 'Link each application step to a distinct useful instruction and the actual corresponding form field. Verify the rendered highlight bounds and annotation endpoint move with the selected field, preserve the original readable form and choice through enlarged text, font fallback and reload.';
+  if (/\bingredient substitution review\b/.test(text) && /\b(?:declared allergen matrix|allergen identities)\b/.test(text))
+    return 'Compare the union of declared allergens across the unchanged base ingredients and the exact substitute with the stated avoidance set. Reject a locally compatible substitute when another ingredient conflicts, retain the saved meal, and reconcile visible ingredient marks, allergen identities, filter, handoff, repeated Save, reload and prior committed Undo. Clearly label the fictional teaching matrix.';
   if (/\b(?:humidity alert threshold|upper humidity alert)\b/.test(text) && /\b(?:exact tenths|current reading)\b/.test(text))
     return 'Keep the reading and threshold in canonical integer tenths. Reject excess precision and invalid bounds, check the exact inclusive alert boundary and repeated Save, then restore the prior committed threshold with Undo after reload. Preserve the original illustration, identity and reading position.';
   if (/\bfour[- ]wheel tally counter\b/.test(text) && /\b(?:decimal carry|borrow|wrap)\b/.test(text))
