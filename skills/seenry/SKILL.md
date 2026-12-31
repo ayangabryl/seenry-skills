@@ -87,6 +87,7 @@ Only for an explicit critique, pass `--studio` on `verify`/`check.mjs` for teard
 | --- | --- |
 | Fonts, palette, brand; mockups | `seenry-identity` (`tokens.css`); `seenry-canvas` (`HANDOFF.md`) → Build |
 | Photos/icons/fonts; libraries | `seenry-assets`; `seenry-libraries` (`Stack:` line) → Build |
+| Build or repair a control | `seenry-components` → `seenry-review` |
 | Polish, spacing, states | `seenry-craft` (tokens) → `seenry-break` |
 | Motion, gestures, transitions | `seenry-motion` (`MOTION.md`, score) → `seenry-review` |
 | Critique/a11y; edge data; simplify | `seenry-review`; `seenry-break`; `seenry-subtract` → Fix / Review |

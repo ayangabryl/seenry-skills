@@ -1,6 +1,6 @@
 ---
 name: seenry-components
-description: "Design, implement and verify a web UI component in its real parent. Use for a new control, an affectUI-quality interaction, a reusable pattern or a repair to focus, loading, scrolling or layout shift. Covers small actions through compound components inside larger projects. Reuse existing parts before adding code."
+description: "Design, implement and verify a web UI component in its real parent. Use for a new control, an affectUI-quality interaction, a reusable pattern or a repair to focus, loading, scrolling or layout shift. Covers small actions through compound components inside larger projects. Reuse existing parts before adding code. Not for planning an entire page or reviewing a finished design (seenry-review)."
 license: Apache-2.0
 metadata:
   author: Seenry
@@ -10,6 +10,12 @@ metadata:
 # Seenry Components
 
 Deliver the working interaction in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Only make a separate showcase if requested.
+
+## Hand-off
+
+| Reads | Leaves | Next |
+| --- | --- | --- |
+| Calling view, existing controls, tokens and data contract | Working interaction in context and evidence from the states tested | `seenry-review` for a wider review |
 
 ## Find the part
 
