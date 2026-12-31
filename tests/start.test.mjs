@@ -696,3 +696,15 @@ test('minor-unit deposits, pulley geometry, enclosure routes and print registrat
  const project=start('Build a dense multi-route fictional community screenprinting registration workspace for edition queue, layer alignment and print handoff. Filter misregistered layers, adjust one exact signed X/Y registration offset under an alignment tolerance, verify matching visible registration marks and the same edition at handoff and undo.');
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/both distant corners and an enlarged registration detail/);
 });
+
+test('ambiguous clock changes, conserved fluid, glyph annotations and finite-accessory allocation stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional independent observatory transmission notice unchanged except add a compact accessible UTC/local time switch for an autumn clock-change interval, preserving the exact elapsed duration, original orbit illustration, notice identity and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/time-zone offset or abbreviation for each endpoint/);
+ const piston=start('Build a tactile educational hydraulic piston demonstrator with three exact displacement detents, a visible paired piston and conserved fluid volume, saved setup, cancellation and reset.');
+ assert.equal(piston.scope,'component');assert.match(piston.check,/actual widths, piston positions and filled fluid geometry/);
+ const guide=start('Create a content-led editorial letterform field guide for an imaginary independent type workshop, with original explanatory text, annotated baseline and x-height specimens, a reading size control and a local-font fallback.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/actual rendered glyph metrics/);
+ const project=start('Build a dense multi-route fictional community equipment library workspace for kit checkout queue, accessory compatibility review and lending handoff. Filter incomplete kits, assign one exact compatible cable from finite inventory, verify the same kit and accessory identity at handoff and undo.');
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact cable identity and stock owner/);
+});

@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:hydraulic piston demonstrators?|pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\b(?:utc\/local time switch|clock[- ]change interval)\b/.test(text) && /\b(?:elapsed duration|reading position)\b/.test(text))
+    return 'Keep canonical instants and compute elapsed duration from them. At a repeated autumn local hour show the time-zone offset or abbreviation for each endpoint, verify the distinct instants and exact reload, and preserve the original identity, artwork and reading position. Check enlarged text without fragmenting times.';
+  if (/\bhydraulic piston demonstrator\b/.test(text) && /\b(?:conserved fluid volume|displacement detents)\b/.test(text))
+    return 'Derive both piston displacements from the same transferred volume and visible piston-area ratio. Measure the actual widths, piston positions and filled fluid geometry at every marked detent; the drawn volume must stay conserved. Verify both endpoints, accessible values, native cancellation, keyboard, exact save/reload and reset.';
+  if (/\bletterform field guide\b/.test(text) && /\b(?:baseline|x[- ]height)\b/.test(text))
+    return 'Use actual rendered glyph metrics to locate the baseline and x-height annotation, and recheck them after the local font loads or fails. Compare the same original reading specimen at all offered sizes, including enlarged text, exact selected setting and reload. Keep labels readable and the editorial content useful without the font asset.';
+  if (/\baccessory compatibility review\b/.test(text) && /\b(?:finite inventory|compatible cable)\b/.test(text))
+    return 'Reject incompatible and already allocated accessories before committing. Reconcile every exact cable identity and stock owner, mark the actual connector type and compatibility visibly, and carry the same kit and accessory into handoff. Repeated saves must be idempotent; Undo restores the previous committed allocation, stock and filter after reload.';
   if (/\bdeposit and balance breakdown\b/.test(text) && /\bminor[- ]unit currency\b/.test(text))
     return 'Use integer minor units for the total, editable deposit and remaining balance. Check zero, one cent, exact total, overpayment, invalid precision and repeated saves. Undo the previous committed deposit and verify exact reload, original ticket identity, intact currency amounts and reading position at enlarged text.';
   if (/\bpulley demonstrator\b/.test(text) && /\b(?:reeving|supporting strands|pull force)\b/.test(text))

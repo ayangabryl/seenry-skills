@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\baccessory compatibility review\b/.test(t) && /\b(?:finite inventory|compatible cable)\b/.test(t)) return 'workflow';
     if (/\bregistration offset\b/.test(t) && /\b(?:screenprinting|registration marks|alignment tolerance)\b/.test(t)) return 'workflow';
     if (/\bdmx address\b/.test(t) && /\b(?:universe bounds|overlap rules|occupied channels)\b/.test(t)) return 'workflow';
     if (/\bnumeric braille code\b/.test(t) && /\b(?:digit legend|dot identities)\b/.test(t)) return 'workflow';
@@ -247,6 +248,7 @@ function subject(t, surface) {
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  if (surface !== 'ecommerce' && /\bletterform field guide\b/.test(t) && /\b(?:baseline|x[- ]height)\b/.test(t)) return 'guide';
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
   if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript|information|checklist)s?\b/.test(t)
