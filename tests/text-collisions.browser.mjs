@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {probeInteractions} from '../skills/seenry/scripts/interaction_probe.mjs';
 import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText} from '../skills/seenry/scripts/text_collisions.mjs';
 
 const index=process.argv.indexOf('--playwright');
@@ -87,6 +88,42 @@ try {
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize),'16px');
   await page.setContent(landscape(false));
   assert.equal((await collectScaledTextCollisions(page)).candidates.length,0);
+  // Whole-document intersections with an intentionally overlaid dialog are
+  // review candidates. Check the actual open panel independently, with a
+  // stable root and stable panel width in both good and broken cases.
+  const overlay = broken => `<!doctype html><style>body{margin:0;font:18px Arial}
+    #background{position:absolute;left:38px;top:40px}dialog{position:fixed;inset:20px auto auto 20px;margin:0;width:240px;height:130px;padding:16px}
+    #a,#b{display:block;line-height:24px}${broken?'#b{position:absolute;left:16px;top:16px}':''}
+    </style><button id="open" onclick="document.querySelector('dialog').showModal()">Open detail</button>
+    <span id="background">Background caption</span><dialog id="panel"><span id="a">Printed detail</span><span id="b">Close-up label</span></dialog>`;
+  const panelCheck={selector:'#panel',property:'textCollisions',expected:0};
+  for(const broken of [false,true]){
+    await page.setContent(overlay(broken));
+    await assert.rejects(page.evaluate(collectTextCollisions,'#panel'));
+    const report=await probeInteractions(page,{controls:['open'],cases:[{id:'detail',control:'open',
+      before:[{selector:'#panel',property:'visible',expected:false}],actions:[{type:'click',selector:'#open',check:[panelCheck,{selector:'#panel',property:'overflowX',expected:0}]}],
+      after:[{selector:'#panel',property:'visible',expected:true},{selector:'html',property:'overflowX',expected:0}]}]});
+    assert.equal(report.status,broken?'failed':'passed');
+    assert.ok((await page.evaluate(collectTextCollisions)).candidates.length>0,'global background intersection remains available for visual review');
+    const scoped=await page.evaluate(collectTextCollisions,'#panel');
+    assert.equal(scoped.candidates.length>0,broken);
+    assert.equal(report.cases[0].actions[0].checks[0].actual,scoped.candidates.length);
+    assert.equal(report.cases[0].actions[0].checks[1].actual,0);
+    if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`scoped-panel-${engine}-${broken?'broken':'good'}.png`)});
+  }
+  await page.setContent(overlay(false));
+  const hiddenReport=await probeInteractions(page,{controls:['open'],cases:[{id:'hidden',control:'open',
+    before:[{selector:'#panel',property:'visible',expected:false}],actions:[{type:'key',key:'Escape',check:[panelCheck]}],
+    after:[{selector:'#panel',property:'visible',expected:false}]}]});
+  assert.equal(hiddenReport.status,'failed');
+  assert.match(hiddenReport.cases[0].actions[0].checks[0].error,/rendered panel/);
+  await assert.rejects(page.evaluate(collectTextCollisions,'span'));
+  await page.setContent(`<button id="open">Check</button><section id="panel">${Array.from({length:501},(_,i)=>'<div>Row '+i+'</div>').join('')}</section>`);
+  const limited=await probeInteractions(page,{controls:['open'],cases:[{id:'limited',control:'open',
+    before:[{selector:'#panel',property:'visible',expected:true}],actions:[{type:'click',selector:'#open',check:[panelCheck]}],
+    after:[{selector:'#panel',property:'visible',expected:true}]}]});
+  assert.equal(limited.status,'failed');
+  assert.match(limited.cases[0].actions[0].checks[0].error,/sample limit/);
   // A two-sided specimen may retain its interactive 3D transform when
   // printed. Both sides must be flat, upright, and readable in print media.
   const print=broken=>`<!doctype html><style>

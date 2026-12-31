@@ -56,7 +56,7 @@ export function inputCheck(brief) {
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
   if (/\b(?:magnified detail|magnify|zoomed detail)\b/.test(text) && /\b(?:disclosure|focus|overlay)\b/.test(text))
-    return 'Open the actual artwork detail, verify its named panel and visible close action at double text, and check selected panel overflow independently of the root. Close with Escape and real touch, restore invoking focus and preserve the artwork, identifier and reading position.';
+    return 'Open the actual artwork detail, verify its named panel and visible close action at double text, and check selected panel overflow independently of the root and its internal text collisions. Close with Escape and real touch, restore invoking focus and preserve the artwork, identifier and reading position.';
   if (/\b(?:date[- ]stamp|impression)\b/.test(text) && /\b(?:press[- ]and[- ]hold|release|lever)\b/.test(text))
     return 'Hold the actual lever without committing, then release once. Cancel a native pointer press, release outside and blur during keyboard hold; each leaves the saved impression count untouched. Repeated keys must not stamp twice. Reserve the widest preview and check adjacent controls throughout press and release; verify exact saved count and reset.';
   if (/\baccession\b/.test(text) && /\b(?:unique identifier|duplicate validation)\b/.test(text))

@@ -755,6 +755,7 @@ test('self-changes and unchanged assertions cannot prove an outcome',()=>{
   assert.equal(outcomeStatus(scenario('#monthly','text',undefined,'month')),'unchecked');
   assert.equal(outcomeStatus(scenario('#tab','attribute','aria-pressed','month')),'unchecked');
   assert.equal(outcomeStatus(scenario('#total','text',undefined,'year')),'unchecked');
+  assert.equal(outcomeStatus(scenario('#panel','textCollisions',undefined,0)),'unchecked');
   assert.equal(outcomeStatus(scenario('#continue','attribute','href','month')),'pass');
 });
 

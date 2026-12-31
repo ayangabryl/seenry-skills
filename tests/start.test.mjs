@@ -566,7 +566,7 @@ test('bilingual fragments, independent guide coordinates and terminology export 
 test('magnification, one impression on release, public microscopy guide and unique accession rules', () => {
  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
  const stamp=start('Keep the existing fictional postal stamp catalogue card unchanged except add a magnified detail disclosure with focus recovery, preserving the printed stamp artwork, catalogue number and reading position.');
- assert.equal(stamp.scope,'edit');assert.match(stamp.check,/panel overflow independently of the root/);
+ assert.equal(stamp.scope,'edit');assert.match(stamp.check,/panel overflow independently of the root/);assert.match(stamp.check,/internal text collisions/);
  const lever=start('Build a tactile mechanical date-stamp lever with press-and-hold preview, one exact impression on release, cancellation, saved impression count and reset.');
  assert.equal(lever.scope,'component');assert.match(lever.check,/blur during keyboard hold/);assert.match(lever.check,/Reserve the widest preview/);
  const guide=start('Create a content-led fictional university microscopy open-day guide with specimen session capacity, accessible benches, screen-viewing alternatives and a preparation checklist.');

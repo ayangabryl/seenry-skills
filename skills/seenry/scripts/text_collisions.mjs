@@ -1,5 +1,5 @@
 /** Find rendered text boxes that occupy the same pixels. Candidates need visual review. */
-export function collectTextCollisions() {
+export function collectTextCollisions(selector) {
   const round = value => Math.round(value * 10) / 10;
   const label = element => {
     if (element.id) return `#${element.id}`;
@@ -42,8 +42,16 @@ export function collectTextCollisions() {
     }
     return true;
   };
+  let root = document.body;
+  if (selector !== undefined) {
+    const matches = document.querySelectorAll(selector);
+    if (matches.length !== 1) throw Error('Text collision check needs one selected panel');
+    root = matches[0];
+    const bounds = root.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || !rendered(root,true)) throw Error('Text collision check needs a rendered panel');
+  }
   const boxes = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   let truncated = false;
   while ((node = walker.nextNode())) {
@@ -81,7 +89,7 @@ export function collectTextCollisions() {
       if (collisions.length >= 30) break;
     }
   }
-  const allPaint = [...document.querySelectorAll('body *')].filter(element => {
+  const allPaint = [...root.querySelectorAll('*')].filter(element => {
     if (element.textContent.trim()) return false;
     const style = getComputedStyle(element), rect = element.getBoundingClientRect();
     if (rect.width < 5 || rect.height < 5 || rect.width * rect.height > innerWidth * innerHeight * 0.25) return false;

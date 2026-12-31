@@ -1,4 +1,5 @@
 // Trusted, project-authored scenarios. No page-supplied code or aesthetic scoring.
+import {collectTextCollisions} from './text_collisions.mjs';
 import {observeInteraction} from './interaction_layout.mjs';
 import {observeStability, recordStability, setupScroll, validateStability} from './interaction_stability.mjs';
 
@@ -11,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -54,7 +55,7 @@ export function assertions(list) {
     if (a.property === 'attribute') string(a.name,'Attribute');
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
     const kind = ['visible','checked','enabled','focused','focusWithin'].includes(a.property) ? 'boolean'
-      : ['count','overflowX'].includes(a.property) ? 'number' : 'string';
+      : ['count','overflowX','textCollisions'].includes(a.property) ? 'number' : 'string';
     if (a.expected !== null && typeof a.expected !== kind) throw new TypeError('Expected value has the wrong type');
     if (a.expected === null && a.property !== 'attribute') throw new TypeError('Only an absent attribute uses null');
     if (kind === 'number' && (!Number.isInteger(a.expected) || a.expected < 0)) throw new TypeError('Numeric assertion must be a nonnegative integer');
@@ -278,6 +279,11 @@ async function observe(page, a) {
   if (a.property === 'checked') return el.isChecked();
   if (a.property === 'focused') return el.evaluate(node => node.matches(':focus'));
   if (a.property === 'focusWithin') return el.evaluate(node => node.matches(':focus-within'));
+  if (a.property === 'textCollisions') {
+    const report = await page.evaluate(collectTextCollisions,a.selector);
+    if (report.truncated) throw Error('Selected panel collision scan exceeded its sample limit');
+    return report.candidates.length;
+  }
   if (a.property === 'overflowX') return el.evaluate(node => {
     // A hidden or collapsed panel has no meaningful horizontal boundary.
     if (!node.getClientRects().length || node.clientWidth <= 0) throw Error('Overflow check needs a rendered box');
