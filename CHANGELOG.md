@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.16.0
+
+- Catch a second scrollbar in a fixed workspace. Check the page and list on the axes that should fit, including overflow present for only a frame.
+- Keep a named design reference from changing a filter request into a website build. Compare the relevant state with the working result, using the project’s own content.
+- Preserve the main task and destination in short public MCP queries. Give standalone clients a direct path to the component checks for a repair.
+- Recognise a collection launch in a short brief. Keep it distinct from an online shop and a software release.
+
 ## 10.15.0
 
 - Replay stability checks with normal and reduced motion. Track the whole group when a scrollbar shifts a centered control. Keep the largest movement across both runs.

@@ -52,6 +52,20 @@ Reserve space from the first paint on the element that actually scrolls. For a f
 
 Try the last item that fits and then add one more. Toggle between empty and full, open the panel at a nonzero scroll offset and reverse during entry. Track a centered column and a fixed action as well as the trigger. Allow the intended content to expand. Use stable wrappers for the targets. Check the first moving frame and the return after focus changes. A final screenshot can miss a jump.
 
+## Check for a second scrollbar
+
+A fixed workspace can keep its header perfectly still while a long list makes the document scroll. Add a fit check only for an axis that must stay inside its box. For a full-height workspace whose list scrolls vertically, try this stability block.
+
+```json
+{"anchors":["#toolbar"],"fitWidth":["html","#list"],"fitHeight":["html"]}
+```
+
+At each sampled frame, including the initial state, compare the scrollable size with the available size. The list may scroll down. Its contents must fit across. The page must fit both ways. Use up to eight unique selectors per axis. Extra space above one CSS pixel fails. A missing, replaced or unmeasurable box leaves the observation unchecked.
+
+If only the page grows, inspect where absolutely positioned children take their coordinates. A visually hidden label inside a long list can still extend the document. Give the right container a positioning context and verify both the label and the last item. Keep scrolling available where people need it.
+
+`interactivity.fitWidthOverflowPx` and `fitHeightOverflowPx` give the largest excess on each declared axis. Omit the height check for a naturally scrolling page. A stable offset alone cannot rule out an unwanted scrollbar.
+
 ## Connected review
 
 Send numeric observations in `renders[].interactivity` for the matching width and theme. `heldScrollPeakPx` covers only cases where scroll positions should hold throughout. It excludes return-only locks. `scrollPeakPx` remains a local diagnostic across all cases. Keep the final drift measurement for both. Report viewport observations only when the task promises a steady viewport. A missing measurement stays unknown. Never send selectors, private field values or screenshots as metrics.

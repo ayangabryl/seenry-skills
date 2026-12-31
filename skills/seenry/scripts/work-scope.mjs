@@ -85,7 +85,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
 }
 
 export const continuity = 'List the requested views and the job of each. Apply page advice only where it fits. Share components and data for repeated roles. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
-export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
+export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. With the full skill, see references/stability.md.';
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
 export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. Retry with the longest name and after resizing. ' + compare;
 export function routeCheck(kind) {
@@ -100,7 +100,7 @@ const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 3
 const scopedPlans = {
   edit: {
     job: 'Preserve the approved structure, content and unrelated choices. Reproduce the problem in the smallest affected state.',
-    build: 'Use the approved component and tokens. Save an unchanged sibling with scripts/component_compare.mjs --save before editing. Compare it with --against after the change. Fix the cause at the narrowest shared owner. Keep the original focus and reading order.',
+    build: 'Use the approved component and tokens. Compare an untouched sibling before and after at matching widths. Use scripts/component_compare.mjs --save then --against with the full skill, or compare screenshots and element bounds in the project test. Fix the cause at the narrowest shared owner. Keep the original focus and reading order.',
     check: 'Check adjacent states, the longest label and the nearest breakpoint. ' + stable,
     delivery
   },

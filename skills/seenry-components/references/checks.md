@@ -50,6 +50,8 @@ Try the last row that fits, then one more. Turn on classic scrollbars, scroll th
 
 For a standalone installation, record each stationary target's four edges before, during and after the action in the project test runner. Keep a missing observation distinct from a pass. Recheck narrow and wide screens in Chromium and WebKit, with reduced motion and enlarged text.
 
+For a fixed workspace with a scrolling list, compare the document’s scroll height with its client height while the list fills. A second scrollbar can appear even when the trigger stays still. With the full kit, add `fitHeight: ['html']` to the observation. Leave it out on a page that should scroll. Reach the last row using keys and touch.
+
 ## Check the icon inside the target
 
 A 32px button with 12px padding on both sides leaves just 8px for its icon. An SVG set to 16px can shrink to fit that space while staying perfectly centred. Compare the rendered width and height with the intended size before adjusting the drawing. Check the winning padding rule, including CSS layers, and try the same control with a text label and without one.

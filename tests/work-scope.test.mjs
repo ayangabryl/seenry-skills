@@ -161,6 +161,27 @@ test('an opening visual reference leaves the requested object and action intact'
   ]) assert.equal(workScope(brief), scope, brief);
 });
 
+test('a quality comparison leaves the requested control or whole screen in charge', () => {
+  for (const [brief, scope] of [
+    ['Make the dashboard filters feel as polished as Otherkind’s Cloudflare site', 'component'],
+    ['Make our Django ticket filters look as refined as the Notion app', 'component'],
+    ['Build a price slider as precise as the Airbnb website', 'component'],
+    ['Adjust the ticket filters to feel as polished as the Notion app', 'edit'],
+    ['Build a dashboard with filters as polished as the Notion app', 'page'],
+    ['Build a dashboard as polished as Stripe’s filter menu.', 'page'],
+    ['Build a dashboard as polished as otherkind.design with inbox and workload views', 'project'],
+    ['Design the price slider website', 'page'],
+    ['Design a price slider for the website', 'component']
+  ]) assert.equal(workScope(brief),scope,brief);
+  const filter = start('Build a filter menu as polished as the affectUI website for our Django ticket dashboard');
+  assert.equal(filter.scope,'component');
+  assert.match(filter.component.check,/zero results/);
+  assert.equal(filter.component.reference,'https://www.affectui.com/components/filter-menu');
+  const report = start('Build a revenue dashboard as refined as the Stripe website with a comparison against budget.');
+  assert.equal(report.archetype,'dashboard');
+  assert.equal(report.decision.kind,'comparison');
+});
+
 test('reports of shifting controls are repairs even without the word fix', () => {
   for (const brief of [
     'Our dashboard shifts sideways every time the filter drawer opens. Keep the toolbar still.',

@@ -257,7 +257,10 @@ function subject(t, surface) {
   if (surface !== 'ecommerce') {
     // A client's audience can be a profession. Launching lighting for architects
     // is different from presenting the architect's own projects.
-    if (/\b(?:brand launch|editorial product launch)\b/.test(t)
+    const collection = /\b(?:launch|launching|unveil|introducing)\b/.test(t)
+      && /\b(?:stockists?|swatch(?:es)?|finishes|colourways?|colorways?|hand[- ]blown|kiln|collection|glass shades?|lighting|furniture|tableware)\b/.test(t)
+      && !/\b(?:app|platform|software|sdk|api|data collection|game|exhibition|launch funnel)\b/.test(t);
+    if ((collection || /\b(?:brand launch|editorial product launch)\b/.test(t))
         && !/\b(?:shop|store|storefront|cart|bag|checkout|buy|sell(?:ing)?|order online|portfolio|case stud(?:y|ies))\b/.test(t)) return 'launch';
     const reading = readingKind(t);
     if (reading) return reading;

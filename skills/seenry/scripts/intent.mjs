@@ -46,6 +46,9 @@ const client = String.raw`cloudflare(?: workers)?`;
 const project = String.raw`(?:the )?(?:${studio}(?: (?:(?:work (?:for|on)|for|×|x) )?${client})?|${client})(?: (?:site|website|case study|homepage|project|design))?(?: by ${studio})?`;
 const referenceBefore = new RegExp(String.raw`\b(?:inspired by|in the (?:style|spirit) of|(?:look|feel|quality|level) (?:of|like)|(?:visual )?reference[: ]+|like)\s*${project}\b`, 'g');
 const referenceAfter = new RegExp(String.raw`\b${project} (?:as (?:a |the )?(?:visual |design )?reference|(?:as|for) (?:visual |design )?inspiration)\b`, 'g');
+// "Make the filters as polished as their site" still asks for filters.
+// Stop before the host, the next requirement or the end of the sentence.
+const qualityReference = /\b(?:(?:look|feel) )?as (?:polished|refined|precise) as [^,;!?\n]{1,90}?(?=\s+(?:and|but|with|for|on|to|in|using|including|that|where)\b|[,;:!?\n]|\.(?:\s|$)|$)/g;
 
 // Keep requested sources available even when they introduce the task.
 export function briefText(brief) {
@@ -68,7 +71,7 @@ export function requestedText(brief) {
  const text = afterReuse(briefText(brief));
  // A visual modifier describes the treatment. Preserve the original brief
  // for art direction, and keep editorial publications and studios intact.
- const subject = text.replace(referenceBefore,' ').replace(referenceAfter,' ')
+ const subject = text.replace(qualityReference,' ').replace(referenceBefore,' ').replace(referenceAfter,' ')
   .replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
  if (!/\b(?:home ?page|marketing (?:site|page)|landing page|website)\b/.test(subject)) return subject;
  // In a pitch for a documentation product, “documentation” describes

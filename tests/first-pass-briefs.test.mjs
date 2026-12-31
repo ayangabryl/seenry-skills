@@ -150,6 +150,12 @@ test('the plan and price travel together through a mobile upgrade', () => {
 });
 
 test('a launch for an audience of designers is about the product', () => {
+  for(const q of ['Glass lighting launch, compare shades and request a sample', 'Launching furniture for architects. Show finishes and stockists.']) {
+    assert.equal(firstPass(q,'landing')?.kind,'launch',q);
+    assert.equal(plan(q).decision?.kind,'launch',q);
+  }
+  for(const q of ['Launch a lighting design app', 'Launch a data collection service', 'A portfolio case study on a furniture launch', 'Launch a collection with checkout'])
+    assert.notEqual(firstPass(q,'landing')?.kind,'launch',q);
   for (const q of ['A brand launch for hand-blown glass lamps for architects. Compare three shades and request a sample.',
     'An editorial product launch for a light designed for interior designers']) {
     assert.equal(plan(q).decision?.kind, 'launch', q);

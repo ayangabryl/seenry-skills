@@ -1,27 +1,22 @@
 # A named site in the request
 
-"Design it like lue.studio", "like Linear", "based on X", "inspired by X", "replicate X": the person wants to see that site in the result, wearing their brand. A one-line prompt asks for the same result as a long, careful one, so do all of this without being told.
+Identify what the person wants from the reference. Keep that separate from what they asked to build. A reference to Linear’s inbox might concern grouping, a keyboard interaction or the density of the whole page. The requested task and the existing project tell you which.
 
-## The steps
+| Request | What to inspect | What to preserve |
+| --- | --- | --- |
+| “Give this filter the polish of affectUI” | The corresponding control at rest, open and committed | Existing filter semantics, data, stack and siblings. Use the [component skill](../../seenry-components/SKILL.md). |
+| “Otherkind quality for our dashboard” | A specific [relationship between content and frame](otherkind-craft.md), then a comparable working dashboard | The operator’s job, real records and the product’s identity. Follow [level reference](level-reference.md). |
+| “A case study inspired by this site” | How someone enters the work, follows a sequence and reaches the credits | The new project’s subject, narrative and imagery. Give the work its own composition. |
+| “Match this layout” | The specified view and its responsive states | The requested arrangement. Measure the relevant columns, type, crops and breakpoints. Fit the actual content. |
 
-1. **Pull the whole site.** In Seenry: `list_sites` with its domain, then every captured page top to bottom, every section, every recording (`get_page_motion`) and its DESIGN.md, with notes per page in `.seenry/refs/<site>.md`. If it is missing, capture the live site with `bar.mjs`.
-2. **Measure before you design.** On the live page at 1440 and 390, measure the header in each state (over the hero and after scrolling: distance from the top, side padding, each control's position, size and gap), the hero type stack and scale, content widths and section order. Write the numbers into DESIGN.md and build to them. Eyeballed headers are the most common miss.
-3. **Map its patterns.** Write `.seenry/refs/patterns.md`, starting with a line `Reference: https://<the site>`, then its five to seven recognizable patterns (layout moves, type treatment, image medium and color mood in every state, signature components, motion), each with how this brand wears it.
-4. **Take its motion from the recordings.** Entrance order and timing, scroll choreography, the signature interaction, and the move between header states: a glide, never a jump.
-5. **Check every state it has.** Each time of day, theme or variant at its extremes, hover, the scrolled header and phone, side by side with the site.
+## Gather only what answers the question
 
-## How close
+Use the supplied capture first. If needed, look up the domain with `list_sites`, open the relevant section with `get_screenshot` and consult `get_page_motion` when movement matters. See [the reference guide](level-bar.md) for scope and alternatives. If the work is inaccessible, say which aspect you could not inspect. Keep private inputs and signed asset links out of shareable files.
 
-| Wording | Keep |
-| --- | --- |
-| "replicate", "clone", "like", "design it like", "based on" | Layout, type treatment, motion and interactions, as close as measured |
-| "inspired by" | The family stays recognizable; the composition changes more |
+Measure what might change the design. For a persistent header, compare the first screen, the scrolled state and the open menu at desktop and phone widths. Does the wordmark move when scrolling is locked? Does the longest link still fit? For a data table, compare the alignment of a typical row, a long row and its expanded state. A hero measurement will not answer those questions.
 
-Either way, never use its logo, name, copy, images or paid fonts. Use the brand's own name, copy and artwork in the site's image medium, and the nearest free fonts.
+## Build and verify
 
-## What changes in the flow
+Use the project’s own words, identity, licensed fonts and artwork. Confirm the task remains usable with the actual content at the narrowest width. Try the complete action, cancellation, recovery and reduced motion. Compare the result with the reference side by side in the same state. Explain meaningful departures when matching a specific layout was requested.
 
-- **The reference is the anchor for every option.** All options on the canvas stay inside its family; they differ in how this brand wears it.
-- **Its words are not yours.** Write every line in the brand's own voice. Never reuse a run of five or more of the site's words.
-- **Each state keeps the reference's light.** If the site's night stays luminous, yours does too.
-- **Compare side by side before showing.** Put screenshots of the site in `.seenry/canvas/refs/` next to your screens, state by state, and list in the report every recognizable element you did not carry.
+For an explicit site match using `check.mjs`, record the public address on the first line of `.seenry/refs/patterns.md` as `Reference: https://example.com/`. List each requested pattern, the observed evidence and how it translates to this project. That file activates comparison with the named site. Keep it out of general inspiration, unrelated work and minor repairs. Use Canvas only when the person requests alternatives.

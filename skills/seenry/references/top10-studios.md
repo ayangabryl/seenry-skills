@@ -1,8 +1,21 @@
-# Top 10 Global Design Studios — Empirical Craft & Case Study Reference
+# Studying design studios
 
-Measured live production CSS across **12 world-class studio websites** (10 canonical slots including 2 paired benchmarks: Gretel / Base Design and Dia Studio / Bureau Borsche), paired with **20+ case studies** and Seenry catalog cross-references. Use these real numbers to calibrate weight restraint, hairline opacity, shadow discipline, radii, optical display tension, and negative space — never fall back to loud SaaS template defaults.
+Use these notes to choose a comparison. Start with [the task and the scale of the work](level-reference.md). For a control, study it beside the content it changes. For a full project, study how the opening, working view and destination relate.
 
-## 1. Live Production CSS Matrix (12 Top-Studio Benchmarks)
+## What to look for
+
+| Decision | Where to look | What to try |
+| --- | --- | --- |
+| Several names share a small space | [Pentagram](https://www.pentagram.com/) and [Bureau Borsche](https://bureauborsche.com/) | Compare how you enter a project from its title and from its image. Try the longest title and a missing image. |
+| A technical explanation needs a visual | [Otherkind’s Cloudflare project](otherkind-craft.md) and [Work & Co](https://work.co/) | Identify what the visual explains. Change one input and keep its effect in view. Verify the new output. |
+| A title and a long passage live together | [Collins](https://www.wearecollins.com/) and [Dia](https://dia.tv/) | Read the first sentence after the title on a phone. Test punctuation, a byline and the first line of the next section. |
+| A sequence uses motion | [Studio Dumbar](https://studiodumbar.com/) and [Locomotive](https://locomotive.ca/) | Watch where the eye rests before and after the change. Try a fast reversal and a still version. Keep actions reachable. |
+
+Inspect the actual current work. A missing or unrelated page is a reason to choose a different example. For application controls use the [component checks](../../seenry-components/references/checks.md) and a relevant product reference. An agency’s project index cannot settle a question about an account form.
+
+## Earlier CSS observations
+
+These are historical notes from the library. Dates, coverage and viewport details vary. A declaration may be unused, inherited by many elements or overridden at the width you need. Counts describe the sampled stylesheets. Verify the loaded face, measured size and actual ink before applying an observation.
 
 | # | Studio | Site | Primary Families | Shipped `font-weight` Distribution | Display Tracking | Display `line-height` | Real `box-shadow`s | Dominant `border-radius` | Hairline / Border Colors |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,62 +32,10 @@ Measured live production CSS across **12 world-class studio websites** (10 canon
 | **10a** | **Dia Studio** | `dia.tv` | `JJannon-Book` (+ Italic) | Book (`~400`) serif only | Restrained literary serif | Editorial film framing | **0** | Sharp film frames | Zero UI border noise |
 | **10b** | **Bureau Borsche** | `bureauborsche.com` | `Arial, sans-serif` | `400`:1 (**100% `400`**) | System default | `1.0`, `1.2` | **0** (focus ring only) | `8px`/`16px` var, `50%` | `1px` (`4×`) minimal chrome |
 
-## 2. Studio Craft Signatures & Case Studies
+## Apply a finding
 
-- **Pentagram** (*Sentence-Filter Index & Monographs*): editorial prose navigation (`We design [Discipline] for [Sector]`), `350/375/400` weights, unbordered full-bleed exhibition plates, monochrome chrome letting client work supply 100% of color.
-- **Collins** (*Spotify, Robinhood, Bose*): `400/500` serif+grotesk pairing, delicate `#f8f8f7` off-white → `#140700` off-black polarity, surgical single orange accent (`#ff7600`), layered `4–10%` α shadows strictly on floating overlays.
-- **Metalab** (*Slack, Coinbase*): `0` declarations ≥ `600` across 300 KB of CSS; pure matte `#000` with `#cac5ca`/`#79767a` ink ladder, `8px`/`16px` two-step radii, 1 sculptural centerpiece, sparse 3-point top bar.
-- **Work & Co** (*Aesop, Gatorade Gx, Planned Parenthood Roo*): ruthless utility editing — `87%` `400/500`, sharp `0px` + `50px` pill, real shipped products shown straight-on, zero decorative chrome.
-- **Bakken & Bæck** (*Coinbase Custody, Sierra, Kron*): literally `0` `border` declarations — uses `0 0 0 1px` hairline rings + `oklch()` tonal steps (`#fff → #f5f5f5 → #ededed → #e5e5e5`) and `bbSans` + `jetBrainsMono`.
-- **Instrument** (*Google, Nike, Dropbox*): `100%` weight-`400` CSS proof that size ratio, serif/sans voice contrast, and tight leading (`0.79–0.85`) beat bold shouting. *(Borrow Instrument's weight-400 discipline — never clone `Instrument Serif` + 1 italic word as a universal AI default.)*
-- **Studio Dumbar / DEPT®** (*DEMO Festival, Refraction*): dead-still `400`-weight Swiss archival chrome amplifying ONE explosive kinetic typographic focal moment.
-- **Locomotive** (*Baillat Studio, Age of Union*): fearless `4.67×–7.33×` scale (`15px → 70px → 110px`), cool steel-gray hairlines (`#d4dae0`, `#e4eaed`, `#f0f4f7`), hard `#fff ↔ #000` chapter cuts, weighted scroll choreography.
-- **Gretel & Base Design** (*Netflix, Viceland, Whitney Museum, MoMA*): Gretel's whisper hairline formula (`rgba(0,0,0,.08–.12)` light / `rgba(255,255,255,.15)` dark) and Base Design's `97% ≤ 300` weight + `0px` sharp museum geometry.
-- **Dia Studio & Bureau Borsche** (*Squarespace, Balenciaga, Highsnobiety*): literary `JJannon-Book` framing kinetic reels (Dia) and pure `Arial 400` normcore catalog utility (Borsche) proving restraint and imagery beat 50 widgets.
+Test the project font with real names, dates, prices and units. Use the [type catalog](../../seenry-identity/references/type.md) to investigate an alternative only when the brief calls for one. Check the licence, supported languages and required weights. A similar classification does not guarantee matching metrics.
 
-## 3. The 12 Universal Laws of Top-10-Studio Craft
+Trade one change at a time. For a busy table, try grouping labels and values more closely before adding a divider. For a form with weak edges, compare the field boundary against the background and test focus. For a large heading, check the tightest pair of letters at the smallest width. Retain the treatment that helps the person read and act.
 
-| # | Universal Law | Quantitative Target |
-| --- | --- | --- |
-| **1** | **Weight-500 Ceiling Law** | `≥ 80%` of text at `300–500`. Body `400`; headings/KPIs/nav/buttons `400–500`. `700–900` banned on UI titles, KPIs, tables & buttons (`600` banned on UI labels) unless explicit brutalist/poster brief. |
-| **2** | **Zero Muddy Shadow Law** | `0` in-flow card/panel drop shadows (`blur >= 6px`). Use surface tone or a `1px` micro-ring (`0 0 0 1px rgba(0,0,0,0.06)` + optional `0 1px 1px rgba(0,0,0,0.04)`). Layered low-alpha (`4–12%`) shadow reserved for true floating overlays. |
-| **3** | **Whisper Hairline Law** | When a border exists: `1px` max width at `rgba(0,0,0,0.05–0.12)` light / `rgba(255,255,255,0.07–0.15)` dark (or cool neutral `#e4eaed` / `#f0f4f7` / `#f2f2f2`). Ban `>= 1.5px` strokes and perceived alpha `>= 0.14` (`#ccc`, `#999`, `#000`, `#cbd5e1`, `#d1d5db`). |
-| **4** | **Space-Before-Lines Law** | Separate sections with whitespace (`80–160px`) first, tonal step second, `1px` hairline last (`≤ 3` full-width rules outside ledger/index tables). |
-| **5** | **Two-Radius Camp Law** | Commit to `≤ 2` structural radii per system (+ `9999px`/`50%` for circular icons/pills): Camp A sharp (`0–4px`) OR Camp B soft refined (`8–12px` panels / `6–8px` controls / `16px` studio plates). |
-| **6** | **Optical Display Compression Law** | Any headline `≥ 36px` uses negative tracking (`-0.015em` to `-0.05em`) and tight leading (`0.85–1.12`). Body holds `1.40–1.58` leading and `≤ 65ch` measure. |
-| **7** | **Bimodal Scale Ratio Law** | Never sit in the timid `1.5×–2.2×` dead zone on brand/editorial pages: commit to expressive `3.4×–12×` OR Swiss monoscale `1.0×–1.4×`. (Dashboards hold ergonomic `1.35×–2.5×`.) |
-| **8** | **Anti-Inter / Anti-Cliché Voice Law** | `12/12` studios avoid untuned `Inter 700`. Rotate across OFL/Fontshare pairings matched to domain; zero blind `Instrument Serif` + single italic word inside a sans H1. |
-| **9** | **Flat Neutral Ground & Media-Owns-Chroma Law** | 1 crisp canvas + 1–2 tonal steps + 1 calibrated ink + `0–1` surgical accent. Real media supplies 90–100% of chroma; ban cream+terracotta & purple+indigo defaults. |
-| **10** | **`≥ 65–72%` Negative Space & Zero Box-Soup Law** | Landing/editorial/studio whitespace `≥ 0.65` (`5/5` empirical mean `70.5%`, edge density `≤ 0.105`); `nestedBorderDepth ≤ 1` across all products. |
-| **11** | **Zero Orphan Underline & Minimal Chrome Law** | Top nav `3–5` bare links; never put standalone underlined secondary CTAs beside filled hero buttons; never clone `"Darkroom"` toggles into unrelated headers. |
-| **12** | **Concentrated Kinetic Focal Law** | Chrome stays 100% still. Zero uniform fade-ups or hover-lifts (`translateY(-...)`). Concentrate motion into 1 intentional focal mechanic; hover tints color/opacity only (~`120ms`). |
-
-## 4. Verified Free / OFL Studio Equivalent Pairings
-
-Never claim or spoof a licensed foundry face without a commercial license — map each studio voice to its verified free/OFL or Fontshare (`ITF-FFL`) counterpart:
-
-| Studio Archetype | Licensed Studio Original | Verified Free / OFL Equivalent Pairing | Target Weights | Tracking / Leading |
-| --- | --- | --- | --- | --- |
-| **Swiss Editorial (Pentagram)** | `Plain` + `NeueHaas` | `Geist` or `Switzer` (`ITF-FFL`) + optional `Geist Mono` | `300`, `400`, `500` | `-0.025em` / `1.02` |
-| **Brand Cinema + Literary (Collins)** | `Portrait Text` + `Graphik` | `Newsreader` (or `Hedvig Letters Serif`) + `Hanken Grotesk` | `400`, `500` | `-0.02em` / `1.05` |
-| **Obsidian Product Stage (Metalab)** | `Basis Grotesque` + `PP Eiko` + `ABC Diatype Mono` | `Satoshi` / `General Sans` (`ITF-FFL`) + `Newsreader` + `Geist Mono` | `300`, `400`, `500` | `-0.02em` / `1.05` |
-| **Functional Product Minimal (Work & Co)** | `Helvetica Now Display` + `Adobe Garamond Pro` | `Geist` or `Albert Sans` + `EB Garamond` (rare editorial) | `400`, `500` | `-0.03em` / `1.00` |
-| **Scandinavian Warm Tech (Bakken & Bæck)** | `bbSans` + `JetBrains Mono` | `Manrope` or `Schibsted Grotesk` + `JetBrains Mono` | `400`, `500` | `-0.02em` / `1.10` |
-| **Weight-400 Restraint (Instrument)** | `Instrument Sans/Serif/Mono` *(cliché if blind)* | `Figtree` / `Host Grotesk` + `Literata` + `IBM Plex Mono` | **`400` only** | `-0.025em` / `0.90–1.05` |
-| **Kinetic Swiss Authority (Dumbar / Locomotive)** | `Haas Display` / `Locomotive New` | `Funnel Display` or `Geist` + `Geist Mono` | `400`, `500` | `-0.035em` / `0.92–1.00` |
-| **Light Museum Luxury (Base Design / Gretel)** | `baseGrotesk` (`100/300`) / `Akkurat` | `Archivo` / `General Sans` / `DM Sans` (`opsz`) light cuts | `300`, `400` | `-0.02em` / `1.05` |
-| **Normcore / Literary Anti-Luxury (Dia / Borsche)** | `J. Jannon Book` / `Arial` | `EB Garamond` (Dia) or `Helvetica Neue, Arial` (Borsche) | **`400` only** | `0` to `-0.015em` / `1.05–1.20` |
-
-See also [type catalog](../../seenry-identity/references/type.md) for the 16 Foundry Benchmarks and optical tracking formula, and [the base](base.md) for product UI tokens and parts.
-
-## 5. Quantitative Enforcement Targets (`measure.mjs` / `detect.mjs` / `review_board.mjs`)
-
-```json
-{
-  "weightCeiling": { "headingMax": 500, "kpiMax": 500, "uiLabelMax": 500, "heavyBoldElementRatioMax": 0.08, "minPctAtOrBelow500": 0.80 },
-  "borders": { "maxWidthPx": 1, "lightAlphaRange": [0.05, 0.12], "darkAlphaRange": [0.07, 0.15], "harshPerceivedAlphaGte": 0.14, "maxNestedBorderDepth": 1, "maxFullWidthRules": 3 },
-  "shadows": { "maxCardDropShadowCount": 0, "maxInFlowBlurSumPx": 8, "allowedMicroRing": "0 0 0 1px rgba(0, 0, 0, 0.06)", "overlayMaxAlpha": 0.12 },
-  "radii": { "maxStructuralRadii": 2, "campSharp": [0, 4], "campSoft": [8, 12, 16] },
-  "spaceAndChrome": { "minWhitespaceRatio": 0.65, "targetWhitespaceRatio": 0.705, "maxTopNavLinks": 5, "maxOrphanUnderlinedCtas": 0 }
-}
-```
+Use [local checks](outcome-checks.md) to confirm the result. Decide spacing, weight, use of a shadow and amount of motion from this product’s roles and content. Avoid applying global numerical targets from another site's stylesheet.

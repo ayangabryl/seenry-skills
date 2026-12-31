@@ -3,12 +3,13 @@
 export function validateStability(spec) {
   const valid = list => Array.isArray(list) && list.length <= 8 && new Set(list).size === list.length
     && list.every(s => typeof s === 'string' && s.trim());
-  if (!spec || Object.keys(spec).some(k => !['anchors', 'scroll', 'scrollMode', 'viewport'].includes(k)) ||
-      ['anchors', 'scroll'].some(k => k in spec && !valid(spec[k])) ||
+  const lists = ['anchors', 'scroll', 'fitWidth', 'fitHeight'];
+  if (!spec || Object.keys(spec).some(k => ![...lists, 'scrollMode', 'viewport'].includes(k)) ||
+      lists.some(k => k in spec && !valid(spec[k])) ||
       ('scrollMode' in spec && (!spec.scroll?.length || !['peak', 'return'].includes(spec.scrollMode))) ||
       ('viewport' in spec && typeof spec.viewport !== 'boolean') ||
-      !(spec.anchors?.length || spec.scroll?.length || spec.viewport === true)) {
-    throw new TypeError('Give stability anchors and/or scroll as lists of up to eight distinct CSS selectors, or viewport:true; scrollMode is peak or return');
+      !(lists.some(k => spec[k]?.length) || spec.viewport === true)) {
+    throw new TypeError('Give stability anchors, scroll, fitWidth or fitHeight as lists of up to eight distinct CSS selectors, or viewport:true. scrollMode is peak or return');
   }
 }
 
@@ -30,7 +31,7 @@ export async function setupScroll(page, {selector, top, left}) {
 
 // Runs in the page. Keep node identity through the whole interaction. A
 // replacement with the same selector is not evidence about the original.
-function watch({anchors = [], scroll = [], viewport = false}) {
+function watch({anchors = [], scroll = [], fitWidth = [], fitHeight = [], viewport = false}) {
   const root = document.scrollingElement;
   const resolve = selector => {
     const matches = document.querySelectorAll(selector);
@@ -51,12 +52,12 @@ function watch({anchors = [], scroll = [], viewport = false}) {
     return [el.offsetWidth - el.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth),
       el.offsetHeight - el.clientHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth)];
   };
-  const track = (el, read) => {
+  const track = (el, read, baseline) => {
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     if (el !== root && (!rect.width || !rect.height)) return null;
     if (read === edges && (rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight)) return null;
-    const start = read(el);
+    const start = baseline ?? read(el);
     let peak = 0, end = 0;
     return {
       el,
@@ -74,6 +75,14 @@ function watch({anchors = [], scroll = [], viewport = false}) {
   };
   const boxes = anchors.map(s => track(resolve(s), edges));
   const offsets = scroll.map(s => track(scroller(s), position));
+  // Compare with zero, not the opening frame. A fixed app shell may have
+  // its own unintended scrollbar even before the first action. Check only
+  // the axis the caller promised to fit. Inner lists still scroll freely.
+  const fit = (selectors, axis) => selectors.map(s => track(scroller(s), el => {
+    const available = el['client' + axis];
+    return [available > 0 ? Math.max(0, el['scroll' + axis] - available) : NaN];
+  }, [0]));
+  const widths = fit(fitWidth, 'Width'), heights = fit(fitHeight, 'Height');
   const gutters = [...new Set([root, ...offsets.map(o => o?.el)])].map(el => track(el, bars));
   const visual = viewport && window.visualViewport
     ? track(root, () => {
@@ -83,7 +92,7 @@ function watch({anchors = [], scroll = [], viewport = false}) {
       return [v.offsetLeft, v.offsetTop, v.width, v.height];
     }) : null;
   const scale = visual ? track(root, () => [window.visualViewport.scale]) : null;
-  const all = [...boxes, ...offsets, ...gutters, ...(viewport ? [visual, scale] : [])];
+  const all = [...boxes, ...offsets, ...widths, ...heights, ...gutters, ...(viewport ? [visual, scale] : [])];
   const sample = () => all.every(t => t?.sample());
   if (!sample()) return null;
   let frame, frames = 0, valid = true;
@@ -105,9 +114,13 @@ function watch({anchors = [], scroll = [], viewport = false}) {
       }
       if (!valid || frames < previous + 2 || !sample() ||
           boxes.some((t, i) => resolve(anchors[i]) !== t.el) ||
-          offsets.some((t, i) => scroller(scroll[i]) !== t.el)) return null;
+          offsets.some((t, i) => scroller(scroll[i]) !== t.el) ||
+          widths.some((t, i) => scroller(fitWidth[i]) !== t.el) ||
+          heights.some((t, i) => scroller(fitHeight[i]) !== t.el)) return null;
       return {
         anchors: boxes.map(t => t.result()), scroll: offsets.map(t => t.result()), frames,
+        ...(widths.length ? {fitWidth:widths.map(t => t.result())} : {}),
+        ...(heights.length ? {fitHeight:heights.map(t => t.result())} : {}),
         ...(visual ? {viewport: visual.result(), viewportScale: scale.result()} : {}),
         // Overlay scrollbars don't exercise a physical gutter.
         gutters: gutters.filter(t => t.hasBar()).map(t => t.result())
@@ -129,6 +142,7 @@ export async function observeStability(page, spec, perform) {
     if (!result) return {status:'unchecked'};
     const {anchors, scroll} = result;
     const failed = anchors.some(t => t.peak > 1) || scroll.some(t => (spec.scrollMode === 'return' ? t.end : t.peak) > 1)
+      || result.fitWidth?.some(t => t.peak > 1) || result.fitHeight?.some(t => t.peak > 1)
       || (result.viewport?.peak ?? 0) > 1 || (result.viewportScale?.peak ?? 0) > .001;
     return {status:failed ? 'fail' : 'pass', ...result, ...(spec.scrollMode === 'return' ? {scrollMode:'return'} : {})};
   } finally {
@@ -144,6 +158,8 @@ export function recordStability(stats, result) {
     if (values.length) stats[key] = Math.max(stats[key] ?? 0, ...values);
   };
   peak('anchorShiftPx', result.anchors.map(t => t.peak));
+  if (result.fitWidth) peak('fitWidthOverflowPx', result.fitWidth.map(t => t.peak));
+  if (result.fitHeight) peak('fitHeightOverflowPx', result.fitHeight.map(t => t.peak));
   peak('scrollDriftPx', result.scroll.map(t => t.end));
   peak('scrollPeakPx', result.scroll.map(t => t.peak));
   // Preserve the diagnostic peak for all cases. Only report a blocking

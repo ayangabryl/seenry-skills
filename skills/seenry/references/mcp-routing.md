@@ -7,10 +7,22 @@ Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. 
 ### 1. Director (taste, components, full page, verification)
 | Goal | Tool | Notes |
 | --- | --- | --- |
-| Plan a new page, screen or redesign | `design_direction` | Pass 1–3 short public terms + `surface`. Start with the person's `taste` and relevant `references`. Try the change in `moment` when it fits. Use project components first. Without them, `implementation.parts` offers files to download. Compare one `finish.pages` crop with the first render at the same size. |
+| Plan a new page, screen or redesign | `design_direction` | Pass `surface` and a short public task in `q`. Start with the person's `taste` and relevant `references`. Try the change in `moment` when it fits. Use project components first. Without them, `implementation.parts` offers files to download. Compare one `finish.pages` crop with the first render at the same size. |
 | Study a capture | `get_screenshot` for pages, `get_reference_asset` for screens | Follow the exact `inspect` arguments, with their `section`. On a tall page, `readable.shown` identifies the first picture when the server included a section. Use `sections` to open a different crop or cut the full link with `scripts/crop.mjs`. Check subject, state and missing media. |
 | Verify the render | `design_review` | Report measurements, `task`, `recovery` and `media` per width. Leave unverified results unchecked. [Local checks](outcome-checks.md) |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
+
+Keep `q` within 160 characters. Name the object and the decision. If the job crosses views, include the destination and the return. Keep private details, personal data, identifiers, client copy, raw prompts and code local.
+
+| Scope | Surface | Example public terms |
+| --- | --- | --- |
+| Repair | `component` | Fix filter menu layout shift |
+| Component | `component` | Filter menu with removable selections |
+| Report | `dashboard` | Compare monthly revenue against budget by region |
+| Project | `dashboard` | Ticket inbox, reassign a ticket and return to the filtered queue |
+| Campaign | `landing` | Glass lighting launch, compare shades and request a sample |
+
+On a repair, follow `implementation.checks` to read the component checks in either MCP mode. If the project only has the standalone skill, compare the affected control and a sibling with the project’s browser tests. For a new control, use `component.build`, `component.check` and `component.resource` when present. Look up references only when they help the requested change.
 
 ### 2. Research & Craft Synthesis (10 tools)
 | Goal | Tool | Notes |

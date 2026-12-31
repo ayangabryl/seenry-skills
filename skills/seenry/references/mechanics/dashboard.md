@@ -10,6 +10,8 @@ Name the person, the decision and the record that could change their mind. Choos
 
 **Operational workspace.** Which item needs attention first, and why? Put the queue in a useful order. Show the selected item, the evidence for acting and the permitted action together. After a change, show its effect on the record and queue, and make the next item easy to reach.
 
+On a fixed-height dashboard, fill the longest list. Check for [a second scrollbar](../stability.md#check-for-a-second-scrollbar) while changing views. Verify the last row can still clear the toolbar when it receives focus.
+
 **Parcel delivery example.** Last week 18 of 240 deliveries arrived late (7.5%), up from 12 of 240 (5%) the week before. Select the week to see late deliveries by route. North Quay accounts for eight. Open those rows to compare promised and actual arrival times. In the dispatch queue, assigning one of three unassigned cases drops that count to two. The report still shows eight late deliveries on North Quay.
 
 ## 2. What finished screens share

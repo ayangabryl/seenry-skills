@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {loadPlaywright, openBrowser} from '../skills/seenry/scripts/browser.mjs';
 import {probeInteractions, validateProbe} from '../skills/seenry/scripts/interaction_probe.mjs';
-import {observeStability} from '../skills/seenry/scripts/interaction_stability.mjs';
+import {observeStability, recordStability} from '../skills/seenry/scripts/interaction_stability.mjs';
 import {measureUrl, outcomeStatus} from '../skills/seenry/scripts/measure.mjs';
 
 const markup = kind => `<!doctype html>
@@ -68,7 +68,8 @@ const sample = {
   after:[label('Saved'),{selector:'#edit',property:'focused',expected:true}]
 };
 const task = (changes = {}) => ({controls:['edit'], cases:[{...sample,...changes}]});
-for (const stability of [{}, {anchors:['#row','#row']}, {scroll:['']}, {anchors:['html'],extra:true}, {anchors:null,scroll:['html']}]) {
+for (const stability of [{}, {anchors:['#row','#row']}, {scroll:['']}, {anchors:['html'],extra:true}, {anchors:null,scroll:['html']},
+  {fitHeight:['html','html']}, {fitWidth:['']}, {fitWidth:[],fitHeight:[]}]) {
   assert.throws(() => validateProbe(task({stability})), TypeError);
 }
 assert.throws(() => validateProbe(task({setup:[{type:'scroll',selector:'html',top:'80'}]})), TypeError);
@@ -177,13 +178,41 @@ try {
     assert.equal(await touch.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
     assert.equal(await touch.locator('#shell').evaluate(el=>el.scrollWidth-el.clientWidth),broken?120:0);
     if (process.env.SEENRY_EVIDENCE_DIR) await touch.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR, `shell-${broken?'broken':'good'}-before.png`)});
-    const result = await observeStability(touch,{anchors:['header'],scroll:['html','#shell'],viewport:true},
+    const result = await observeStability(touch,{anchors:['header'],scroll:['html','#shell'],fitWidth:['html','#shell'],viewport:true},
       ()=>touch.locator('#trigger').tap());
     assert.equal(await touch.locator('#destination').evaluate(el=>el===document.activeElement),true);
     assert.equal(result.status,broken?'fail':'pass',JSON.stringify(result));
     assert.equal(result.scroll[1].peak > 1, broken);
+    assert.deepEqual(result.fitWidth.map(x => x.peak), [0, broken ? 120 : 0]);
     if (process.env.SEENRY_EVIDENCE_DIR) await touch.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR, `shell-${broken?'broken':'good'}-after.png`)});
   }
+  // A visually hidden label outside the list's containing block creates
+  // a second scrollbar on an otherwise fixed workspace, even at rest.
+  const desk = positioned => `<!doctype html><style>
+    body { margin:0 }
+    main { height:100vh; overflow:auto; position:${positioned ? 'relative' : 'static'} }
+    span { position:absolute; top:850px; overflow:hidden; white-space:nowrap; width:1px; height:1px; clip-path:inset(50%) }
+    article { height:950px }
+    </style><main><article><span>Time left</span></article></main>`;
+  for (const fixed of [false,true]) {
+    await touch.setContent(desk(fixed));
+    const result = await observeStability(touch, {fitHeight:['html'],fitWidth:['main']},
+      () => touch.locator('main').evaluate(el=>el.scrollTop=90));
+    assert.equal(result.status, fixed ? 'pass' : 'fail');
+    const data = {};
+    recordStability(data,result);
+    assert.equal(data.fitHeightOverflowPx, fixed ? 0 : 211);
+    assert.equal(data.fitWidthOverflowPx, 0);
+    assert.equal(await touch.locator('main').evaluate(el=>el.scrollTop),90);
+  }
+  const missing = await observeStability(touch, {fitHeight:['#gone']},async()=>{});
+  assert.equal(missing.status,'unchecked');
+  const flash = await observeStability(touch,{fitHeight:['html']},()=>touch.evaluate(()=>{
+    document.querySelector('main').style.position='static';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector('main').style.position='relative'));
+  }));
+  assert.equal(flash.status,'fail');
+  assert.deepEqual(flash.fitHeight,[{peak:211,end:0}]);
   // Final restoration can mask visible intermediate scroll movement.
   await touch.setContent(shell(true));
   await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollTop=420});

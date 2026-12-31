@@ -2,9 +2,9 @@
 
 These examples describe captured CSS and composition. Inspect the current screen before using them. The choices depend on content, audience and available assets.
 
-## Benchmarks from Top 10 Global Design Studios (Live Production CSS)
+## Studio stylesheet samples
 
-Full case studies, 12 Universal Laws, and OFL equivalents in [Top 10 Studios](top10-studios.md).
+See [studio comparisons](top10-studios.md) for questions to test. These are earlier captures. Counts of CSS declarations cannot tell you what people actually saw.
 
 | Studio | Site | Families | Weight ≤500 Share | Tracking / Display `lh` | Real `box-shadow`s | Hairlines & Radii |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -73,9 +73,8 @@ Full case studies, 12 Universal Laws, and OFL equivalents in [Top 10 Studios](to
 | **`docs`** | Resend `page:0108e1dd4a3e456baa3e802c31135ac1` · Are.na `page:9ca5af3f63c8463ebfdbd3e4b3708b0b` | Mintlify `page:d0bbbcd9fcca406fae109003564e1e6d` · Fly.io `page:0badd2875ec549e192e91162a3282c13` | [docs-devtools](mechanics/docs-devtools.md) |
 | **`mobile-app`** | Atoms. `design:26d99337e4f60e77c3586ea8339a0836` · ChatGPT `design:08673395e0d8ec34849ec4a8f16b720b` | Airbnb `design:2c0a67a4f0d950e40fa7cb62bc244acc` · Opal `design:78de10da3c5768f9ae8a9b6fb4e1016f` | [mobile-app](mechanics/mobile-app.md) |
 
-## Key Measured Takeaways
+## Reading the samples
 
-- **Whitespace & clutter:** 5/5 benchmark work averages **70.5% whitespace** and **0.097 edge density** (vs 59.5% / 0.139 in 1–2/5 slop).
-- **Weight-500 Ceiling & Zero-shadow majority:** Across 12 top global studios, **`≥ 80%` of declarations are `300–500`** (`Instrument`, `Bureau Borsche`: 100% `400`; `Metalab`: `0` ≥ `600`; `Collins`: 100% `400/500`), and over half ship **0 resting `box-shadow`s**. `700+` requires explicit poster/brutalist justification.
-- **Scale & tracking:** Expressive display headlines run **48–284px** (`3.4×–16.2×` body) at `w300–500` (rare `600` max), `0.82–1.15` leading, `-0.015em` to `-0.055em` tracking. Phone display scales to `55–65%` of desktop (or deliberate `1.0×` Swiss monoscale).
-- **Re-measure live:** Pull fresh measurements from Seenry MCP via `compare_measurements`, `get_tokens`, `get_design(focus)` and `get_page_motion` (see [MCP routing](mcp-routing.md)).
+Choose a relevant role and verify the current rendered result. Compare a title with another title at a similar measure, a label beside its field or a price next to its unit. An editorial page may benefit from quiet margins. A dispatcher may need more live records in view. Try the hardest state at the intended width before deciding.
+
+Where available, compare the inspected screen with its measurements through [MCP](mcp-routing.md). Keep the actual task, content, project identity and accessibility requirements in charge of the decision.
