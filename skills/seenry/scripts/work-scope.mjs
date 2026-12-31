@@ -54,6 +54,12 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:calendar[- ]file|calendar export|icalendar|ics file)\b/.test(text))
+    return 'Download the actual local calendar file. Parse its event, start/end and timezone against the displayed session, including daylight-saving offset, and check escaped venue text and stable event identity.';
+  if (/\btare\b/.test(text) && /\b(?:scale|gross|net)\b/.test(text))
+    return 'Change tare at both bounds and one interior step. Derive net weight and physical pointer from the same gross-minus-tare value. Verify repeated input, exact save/reload, and reset without moving adjacent actions.';
+  if (/\bcapacity rule\b/.test(text) && /\b(?:overload\w*|power|assigned load|circuit)\b/.test(text))
+    return 'Reconcile the other assignments and candidate with the actual resource capacity. Check exact capacity, an excess and a zero load. Preserve the saved record on invalid input, keep the proportional limit mark and verify the same totals at handoff and Undo.';
   if (/\bcopy\b/.test(text) && /\b(?:clipboard|code|reference)\b/.test(text))
     return 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, keep the same code selectable, recover on retry and preserve invoking focus and adjacent content.';
   if (/\bvolumetric[- ]weight\b/.test(text))

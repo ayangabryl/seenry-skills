@@ -513,3 +513,17 @@ test('copy recovery, detented selectors, and measured parcel labels demand actua
  assert.match(parcel.check,/exact saved label/);
  assert.match(parcel.check,/opened decision at 200% text/);
 });
+
+test('calendar files, net tare and shared capacity check exact derived results', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const file=start('Keep the existing fictional cinema matinee ticket card unchanged except add a local calendar-file export with the exact screening date, time and venue, preserving ticket art.');
+ assert.equal(file.scope,'edit');
+ assert.match(file.check,/daylight-saving offset/);
+ const tare=start('Build a tactile mechanical kitchen scale tare control with gross and net readouts, exact 50 gram steps, saved tare and reset.');
+ assert.equal(tare.scope,'component');
+ assert.match(tare.check,/gross-minus-tare/);
+ const circuit=start('Build a dense multi-route fictional market stall power allocation workspace for assignments, load check and handoff. Filter overloaded circuits, edit one assigned load under a capacity rule, verify totals and undo.');
+ assert.equal(circuit.scope,'project');
+ assert.match(circuit.check,/exact capacity, an excess/);
+ assert.match(circuit.check,/same totals at handoff/);
+});
