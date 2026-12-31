@@ -776,6 +776,16 @@ test('rectangle geometry outcomes compare values rather than object identity',()
   assert.equal(outcomeStatus(scenario({...reading.actual,withinViewport:false})),'pass');
 });
 
+test('circle grid evidence requires a changed measured grid and matching mark selector',()=>{
+  const reading={selector:'#plate',property:'svgCircleGrid',children:'#dots > circle',
+    actual:{rows:6,columns:8,pitchX:24,pitchY:24,withinViewport:true,regular:true,count:48},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#fine'}}],before:[reading],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...reading,actual:{...reading.actual}})),'unchecked');
+  const fine={rows:12,columns:16,pitchX:12,pitchY:12,withinViewport:true,regular:true,count:192};
+  assert.equal(outcomeStatus(scenario({...reading,actual:fine})),'pass');
+  assert.equal(outcomeStatus(scenario({...reading,actual:fine,children:'.unrelated'})),'unchecked');
+});
+
 test('actual local exported bytes are an outcome even when the visible state is unchanged', {skip}, async () => {
   const fixture = value => `<!doctype html><button id="export">Export</button><output>Ready</output><script>
     document.querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(value)}]));a.download='sample.txt';a.click()};

@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgCircleGrid','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -73,6 +73,16 @@ export function assertions(list) {
            Math.abs(value[key]-Math.round(value[key]*1000)/1000)>1e-9)||
          value.width<=0||value.height<=0||typeof value.withinViewport!=='boolean')
         throw new TypeError('SVG rectangle bounds need x, y, positive width and height, up to three decimal places, and withinViewport');
+      continue;
+    }
+    if (a.property === 'svgCircleGrid') {
+      string(a.children,'Grid circle selector');
+      const v=a.expected;
+      if(!v||Array.isArray(v)||typeof v!=='object'||Object.keys(v).length!==5||
+         ![v.rows,v.columns].every(n=>Number.isInteger(n)&&n>=2&&n<=256)||v.rows*v.columns>512||
+         ![v.pitchX,v.pitchY].every(n=>Number.isFinite(n)&&n>=.01&&n<=1e7&&Math.abs(n-Math.round(n*1000)/1000)<=1e-9)||
+         typeof v.withinViewport!=='boolean')
+        throw new TypeError('SVG circle grid needs 2 or more rows and columns, up to 512 marks, positive three-decimal pitches and withinViewport');
       continue;
     }
     if (a.property === 'labelMarkSeparated') {
@@ -360,7 +370,45 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
-  const rectangle=kind==='rect', label=rectangle?'Rectangle bounds':'Area', shape=rectangle?'rect':'polygon';
+  if(kind?.grid){
+    if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
+      throw Error('Circle grid needs a single SVG viewport with explicit viewBox');
+    const circles=Array.from(element.querySelectorAll(kind.grid));
+    if(circles.length>512||circles.some(c=>c.localName!=='circle'||c.ownerSVGElement!==element))
+      throw Error('Circle grid needs up to 512 circles in the same nearest SVG viewport');
+    const boxes=circles.map(c=>observeSvgShape(c,'circle'));
+    const points=boxes.map(b=>({x:b.x+b.width/2,y:b.y+b.height/2}));
+    // Group nearly equal computed centres; the tolerance accounts for the
+    // three-decimal local geometry precision, not visible CSS displacement.
+    const tolerance=.002;
+    const round=n=>Math.round(n*1000)/1000;
+    const axis=key=>{
+      const groups=[];
+      for(const point of [...points].sort((a,b)=>a[key]-b[key])){
+        const last=groups.at(-1);
+        if(last&&point[key]-last.start<=tolerance)last.points.push(point);
+        else groups.push({start:point[key],points:[point]});
+      }
+      const centres=groups.map((group,index)=>{
+        for(const point of group.points)point[key+'Index']=index;
+        return group.points.reduce((sum,p)=>sum+p[key],0)/group.points.length;
+      });
+      const count=centres.length;
+      const rawPitch=count>1?(centres.at(-1)-centres[0])/(count-1):null;
+      const pitch=rawPitch===null?null:round(rawPitch);
+      return {count,pitch,regular:count>1&&pitch>=.01&&centres.every((value,index)=>
+        Math.abs(value-centres[0]-index*rawPitch)<=tolerance)};
+    };
+    const x=axis('x'),y=axis('y');
+    const occupied=new Set(points.map(p=>p.xIndex+':'+p.yIndex));
+    const count=boxes.length;
+    const regular=x.regular&&y.regular&&occupied.size===count&&count===x.count*y.count;
+    return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
+      withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
+  }
+  const bounded=kind==='rect'||kind==='circle';
+  const label=kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const shape=bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
@@ -375,7 +423,7 @@ function observeSvgShape(element, kind) {
     if(css.clipPath!=='none'||(css.clip&&css.clip!=='auto')||(css.maskImage&&css.maskImage!=='none')||
        (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d('))
       throw Error(label+' cannot verify clipped, masked or nonplanar shapes');
-    if(parent!==element&&(!rectangle||parent!==svg)){
+    if(parent!==element&&(!bounded||parent!==svg)){
       const bounds=parent.getBoundingClientRect();
       if((['hidden','clip'].includes(css.overflowX)&&(rect.left<bounds.left-.5||rect.right>bounds.right+.5))||
          (['hidden','clip'].includes(css.overflowY)&&(rect.top<bounds.top-.5||rect.bottom>bounds.bottom+.5)))
@@ -391,16 +439,16 @@ function observeSvgShape(element, kind) {
   if(![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f,determinant].every(Number.isFinite)||
      Math.abs(determinant)<1e-12)
     throw Error(label+' needs a nonsingular local SVG matrix');
-  if(rectangle){
+  if(bounded){
     // A viewBox is the explicit local coordinate system for a proportional
     // diagram. Its CSS viewport may additionally crop it (e.g. slice).
     const vb=svg.viewBox?.animVal;
     if(!svg.hasAttribute('viewBox')||!vb||
        ![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)
-      throw Error('Rectangle bounds need an explicit positive SVG viewBox');
+      throw Error(label+' need an explicit positive SVG viewBox');
     const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
     if(!aligned(matrix)||!aligned(viewport))
-      throw Error('Rectangle bounds need axis-aligned local and viewport matrices');
+      throw Error(label+' need axis-aligned local and viewport matrices');
     const box=element.getBBox();
     const boundsFor=m=>{
       const corners=[[box.x,box.y],[box.x+box.width,box.y],
@@ -413,9 +461,9 @@ function observeSvgShape(element, kind) {
     const local=boundsFor(matrix), screen=boundsFor(screenMatrix);
     if(Object.values(local).some(v=>!Number.isFinite(v)||Math.abs(v)>1e7)||
        local.right<=local.left||local.bottom<=local.top)
-      throw Error('Rectangle bounds exceeded supported finite geometry');
+      throw Error(label+' exceeded supported finite geometry');
     if(Object.keys(screen).some(key=>!Number.isFinite(screen[key])||Math.abs(screen[key]-rect[key])>.5))
-      throw Error('Rectangle bounds cannot reconcile the rendered border box');
+      throw Error(label+' cannot reconcile the rendered border box');
     const viewBox={left:vb.x,top:vb.y,right:vb.x+vb.width,bottom:vb.y+vb.height};
     const inside=(outer,inner,tolerance)=>inner.left>=outer.left-tolerance&&inner.top>=outer.top-tolerance&&
       inner.right<=outer.right+tolerance&&inner.bottom<=outer.bottom+tolerance;
@@ -433,7 +481,7 @@ function observeSvgShape(element, kind) {
       const w=length('width',css.width),h=length('height',css.height),aspect=svg.preserveAspectRatio?.animVal;
       if(horizontal||vertical||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!aspect||
          aspect.align<1||aspect.align>10||![1,2].includes(aspect.meetOrSlice))
-        throw Error('Rectangle bounds need a supported nested SVG viewport');
+        throw Error(label+' need a supported nested SVG viewport');
       if(aspect.align===1)contained=true;
       else{
         const scale=aspect.meetOrSlice===2?Math.max(w/vb.width,h/vb.height):Math.min(w/vb.width,h/vb.height);
@@ -447,7 +495,7 @@ function observeSvgShape(element, kind) {
       const outerWidth=parseFloat(css.width)+(css.boxSizing==='border-box'?0:horizontal);
       const outerHeight=parseFloat(css.height)+(css.boxSizing==='border-box'?0:vertical);
       if(!Number.isFinite(outerWidth)||!Number.isFinite(outerHeight)||outerWidth<=horizontal||outerHeight<=vertical)
-        throw Error('Rectangle bounds need a rendered SVG viewport box');
+        throw Error(label+' need a rendered SVG viewport box');
       const sx=svgRect.width/outerWidth,sy=svgRect.height/outerHeight;
       const visible={left:svgRect.left+(viewport.a>0?leftInset:rightInset)*sx,
         right:svgRect.right-(viewport.a>0?rightInset:leftInset)*sx,
@@ -457,7 +505,7 @@ function observeSvgShape(element, kind) {
     }
     const round=n=>Math.round(n*1000)/1000;
     const x=round(local.left),y=round(local.top),width=round(local.right-local.left),height=round(local.bottom-local.top);
-    if(width<=0||height<=0||width>1e7||height>1e7)throw Error('Rectangle bounds exceed supported size precision');
+    if(width<=0||height<=0||width>1e7||height>1e7)throw Error(label+' exceed supported size precision');
     return {x,y,width,height,withinViewport:
       inside(viewBox,local,.0005)&&contained};
   }
@@ -583,6 +631,8 @@ function observeLabelMarkSeparation(label,{against,minGapPx}) {
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
+  if(property==='svgCircleGrid')return !!actual&&!!expected&&actual.regular===true&&expected.regular!==false&&
+    ['rows','columns','pitchX','pitchY','withinViewport'].every(key=>actual[key]===expected[key]);
   if(property==='svgRectBounds')return !!actual&&!!expected&&
     ['x','y','width','height','withinViewport'].every(key=>actual[key]===expected[key]);
   return Object.is(actual,expected);
@@ -603,6 +653,7 @@ async function observe(page, a) {
   if (a.property === 'attribute') return el.getAttribute(a.name);
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,'rect');
+  if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
