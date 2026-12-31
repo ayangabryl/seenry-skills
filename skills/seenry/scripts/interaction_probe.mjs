@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgRectStrip','svgRectClearance','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgPolygonJoint','svgRectBounds','svgRectStrip','svgRectClearance','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -144,6 +144,12 @@ export function assertions(list) {
       continue;
     }
     if (a.property === 'rasterColorSamples') {validateRasterSamples(a);continue;}
+    if (a.property === 'svgPolygonJoint') {
+      string(a.against,'Joint polygon selector');
+      if(a.against===a.selector||typeof a.expected!=='boolean')
+        throw new TypeError('SVG polygon joint needs a distinct polygon and boolean expectation');
+      continue;
+    }
     if (a.property === 'svgRectClearance') {
       string(a.against,'Reference rectangle selector');
       const value=a.expected,fields=['left','right','top','bottom'];
@@ -507,6 +513,62 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
+  const livePolygon=(node,label)=>{
+    // WebKit can retain an old animatedPoints list after a real attribute
+    // change. Verify a candidate against the live geometry path, not the
+    // attribute text or bounding box. The base list is a valid fallback only
+    // if every edge agrees with that same rendered path.
+    const totalLength=node.getTotalLength();
+    const matchesPath=points=>{
+      if(!points||points.numberOfItems<3||points.numberOfItems>64||!Number.isFinite(totalLength)||totalLength<=0)return null;
+      const candidate=Array.from({length:points.numberOfItems},(_,i)=>{
+        const {x,y}=points.getItem(i);
+        return {x,y};
+      });
+      const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      const tolerance=Math.min(.01,Math.max(.001,totalLength*1e-7));
+      let offset=0;
+      for(let i=0;i<candidate.length;i++){
+        const a=candidate[i],b=candidate[(i+1)%candidate.length],length=distance(a,b);
+        const midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+        if(!Number.isFinite(length)||!(distance(a,node.getPointAtLength(offset))<=tolerance)||
+           !(distance(midpoint,node.getPointAtLength(offset+length/2))<=tolerance))return null;
+        offset+=length;
+      }
+      return Math.abs(offset-totalLength)<=tolerance?candidate:null;
+    };
+    const points=matchesPath(node.animatedPoints)||matchesPath(node.points);
+    if(!points)throw Error(label+' needs 3–64 SVG vertices matching the rendered geometry path');
+    return points;
+  };
+  const orientation=(a,b,c)=>{
+    const p=(b.x-a.x)*(c.y-a.y),q=(b.y-a.y)*(c.x-a.x);
+    const cross=p-q,tolerance=16*Number.EPSILON*(Math.abs(p)+Math.abs(q));
+    return Math.abs(cross)<=tolerance?0:Math.sign(cross);
+  };
+  const inBounds=(a,b,c)=>{
+    const tolerance=16*Number.EPSILON*Math.max(1,Math.abs(a.x),Math.abs(a.y),Math.abs(b.x),Math.abs(b.y),Math.abs(c.x),Math.abs(c.y));
+    return c.x>=Math.min(a.x,b.x)-tolerance&&c.x<=Math.max(a.x,b.x)+tolerance&&
+      c.y>=Math.min(a.y,b.y)-tolerance&&c.y<=Math.max(a.y,b.y)+tolerance;
+  };
+  const intersects=(a,b,c,d)=>{
+    const ac=orientation(a,b,c),ad=orientation(a,b,d),ca=orientation(c,d,a),cb=orientation(c,d,b);
+    return (ac*ad<0&&ca*cb<0)||(!ac&&inBounds(a,b,c))||(!ad&&inBounds(a,b,d))||
+      (!ca&&inBounds(c,d,a))||(!cb&&inBounds(c,d,b));
+  };
+  const validateSimplePolygon=(vertices,label)=>{
+    const n=vertices.length;
+    for(let i=0;i<n;i++){
+      const a=vertices[i],b=vertices[(i+1)%n],previous=vertices[(i+n-1)%n];
+      if(!orientation(previous,a,b))throw Error(label+' needs a simple polygon without degenerate or collinear turns');
+      for(let j=i+2;j<n;j++){
+        if(i===0&&j===n-1)continue; // the first and last edges share a vertex
+        if(intersects(a,b,vertices[j],vertices[(j+1)%n]))
+          throw Error(label+' needs a simple polygon without intersecting or touching edges');
+      }
+    }
+    return vertices;
+  };
   if(kind?.circleRing){
     const {children,name,centerX,centerY,ringRadius,markRadius,startAngleDeg,count}=kind.circleRing;
     if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
@@ -551,6 +613,69 @@ function observeSvgShape(element, kind) {
       maxAngleErrorDeg:maxAngleErrorDeg===null?null:roundError(maxAngleErrorDeg),maxGapErrorDeg:maxGapErrorDeg===null?null:roundError(maxGapErrorDeg),
       centres:coordinates.map(point=>[round(point.x),round(point.y)]),radii:coordinates.map(point=>round(point.radius)),
       radialDistances:coordinates.map(point=>round(point.radial)),gapsDeg:gapsDeg.map(round),minClearance:minClearance===null?null:round(minClearance)};
+  }
+  if(kind?.polygonJoint){
+    const matches=document.querySelectorAll(kind.polygonJoint.against);
+    if(matches.length!==1||matches[0]===element)throw Error('SVG polygon joint needs one distinct reference polygon');
+    const other=matches[0];
+    if(!element.ownerSVGElement||element.ownerSVGElement!==other.ownerSVGElement)
+      throw Error('SVG polygon joint needs polygons in the same nearest SVG viewport');
+    const subject=observeSvgShape(element,{jointPolygon:true}),reference=observeSvgShape(other,{jointPolygon:true});
+    const a=subject.vertices,b=reference.vertices,tolerance=.001;
+    const distance=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y),matchesAt=[];
+    for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(distance(a[i],b[j])<=tolerance)matchesAt.push({i,j});
+    const matchedSubject=new Set(matchesAt.map(pair=>pair.i)),matchedReference=new Set(matchesAt.map(pair=>pair.j));
+    const matchingEndpoints=matchesAt.length;
+    const empty={joint:false,matchingEndpoints,edgeLength:null,edgeLengthPx:null,edge:null,otherIntersections:null,interiorContacts:null,witnesses:[]};
+    if(matchedSubject.size!==matchingEndpoints||matchedReference.size!==matchingEndpoints)
+      throw Error('SVG polygon joint has ambiguous matching vertices');
+    if(matchingEndpoints!==2)return empty;
+    const [first,second]=matchesAt,edgeIndex=(vertices,u,v)=>(u+1)%vertices.length===v?u:(v+1)%vertices.length===u?v:-1;
+    const ai=edgeIndex(a,first.i,second.i),bi=edgeIndex(b,first.j,second.j);
+    if(ai<0||bi<0)return empty;
+    const u=a[ai],v=a[(ai+1)%a.length],edgeLength=distance(u,v),screen=element.ownerSVGElement.getScreenCTM();
+    const edgeLengthPx=Math.hypot(screen.a*(v.x-u.x)+screen.c*(v.y-u.y),screen.b*(v.x-u.x)+screen.d*(v.y-u.y));
+    if(edgeLength<=tolerance||!Number.isFinite(edgeLengthPx)||edgeLengthPx<.5)
+      throw Error('SVG polygon joint needs a distinguishable nondegenerate common edge');
+    const onEdge=(p,q,r)=>orientation(p,q,r)===0&&inBounds(p,q,r);
+    const includes=(index,vertex,size)=>index===vertex||(index+1)%size===vertex;
+    let otherIntersections=0;
+    for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){
+      if(i===ai&&j===bi)continue;
+      const p=a[i],q=a[(i+1)%a.length],r=b[j],s=b[(j+1)%b.length];
+      if(!intersects(p,q,r,s))continue;
+      const allowed=matchesAt.filter(pair=>includes(i,pair.i,a.length)&&includes(j,pair.j,b.length));
+      if(allowed.length!==1){otherIntersections++;continue;}
+      const pair=allowed[0],otherA=pair.i===i?q:p,otherB=pair.j===j?s:r;
+      if(onEdge(p,q,otherB)||onEdge(r,s,otherA)){otherIntersections++;continue;}
+      // Matching vertices within the allowance do not imply that almost
+      // parallel neighboring edges meet at that vertex. Locate the actual
+      // crossing before accepting it as an endpoint-only contact.
+      const dx=q.x-p.x,dy=q.y-p.y,ex=s.x-r.x,ey=s.y-r.y,denominator=dx*ey-dy*ex;
+      if(denominator!==0){
+        const t=((r.x-p.x)*ey-(r.y-p.y)*ex)/denominator,crossing={x:p.x+t*dx,y:p.y+t*dy};
+        if(![crossing.x,crossing.y].every(Number.isFinite)||distance(crossing,a[pair.i])>tolerance||distance(crossing,b[pair.j])>tolerance)otherIntersections++;
+      }
+    }
+    const inside=(node,geometry,point)=>node.isPointInFill(new DOMPoint(point.x,point.y).matrixTransform(geometry.inverse));
+    const interiorContacts=a.filter((point,i)=>!matchedSubject.has(i)&&inside(other,reference,point)).length+
+      b.filter((point,j)=>!matchedReference.has(j)&&inside(element,subject,point)).length;
+    const normal={x:-(v.y-u.y)/edgeLength,y:(v.x-u.x)/edgeLength},witnesses=[];
+    for(const fraction of [.2,.5,.8]){
+      const centre={x:u.x+(v.x-u.x)*fraction,y:u.y+(v.y-u.y)*fraction};
+      let witness=null;
+      for(const offset of [Math.min(.05,edgeLength/20),Math.min(.005,edgeLength/50)]){
+        if(offset<=tolerance)continue;
+        const points=[-1,1].map(sign=>({x:centre.x+sign*normal.x*offset,y:centre.y+sign*normal.y*offset}));
+        const one=points.map(p=>inside(element,subject,p)),two=points.map(p=>inside(other,reference,p));
+        if(one[0]!==one[1]&&two[0]!==two[1]){witness={fraction,offset,subject:one,reference:two,opposite:one[0]!==two[0]};break;}
+      }
+      if(!witness&&!otherIntersections&&!interiorContacts)
+        throw Error('SVG polygon joint has ambiguous filled interiors beside the shared edge');
+      witnesses.push(witness);
+    }
+    return {joint:otherIntersections===0&&interiorContacts===0&&witnesses.every(w=>w?.opposite===true),
+      matchingEndpoints,edgeLength,edgeLengthPx,edge:[u,v],otherIntersections,interiorContacts,witnesses};
   }
   if(kind?.rectClearance){
     const matches=document.querySelectorAll(kind.rectClearance.against);
@@ -752,12 +877,12 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const strictRect=kind?.rectGeometry==='strip'||kind?.rectGeometry==='clearance',strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
+  const jointPolygon=kind?.jointPolygon===true,strictRect=kind?.rectGeometry==='strip'||kind?.rectGeometry==='clearance',strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
   const strokePaint=strokeRect||line||(path&&!fillBoundary);
-  const bounded=strictRect||kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry||pathBounds;
-  const strictGeometry=strictRect||line||text||path||circleGeometry||pathBounds;
-  const label=strictRect?'SVG rectangle '+kind.rectGeometry:pathBounds?'SVG path bounds':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
-  const shape=strictRect?'rect':circleGeometry?'circle':path||pathBounds?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
+  const bounded=jointPolygon||strictRect||kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry||pathBounds;
+  const strictGeometry=jointPolygon||strictRect||line||text||path||circleGeometry||pathBounds;
+  const label=jointPolygon?'SVG polygon joint':strictRect?'SVG rectangle '+kind.rectGeometry:pathBounds?'SVG path bounds':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const shape=jointPolygon?'polygon':strictRect?'rect':circleGeometry?'circle':path||pathBounds?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
@@ -799,13 +924,14 @@ function observeSvgShape(element, kind) {
   const paintOpacity=Number(useStroke?style.strokeOpacity:style.fillOpacity);
   const strokeWidth=useStroke?parseFloat(style.strokeWidth):0;
   const slashAlpha=(useStroke||text)?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
-  if(strictRect){
+  if(strictRect||jointPolygon){
     const commaAlpha=paint.match(/^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/),slashAlpha=paint.match(/\/\s*([\d.]+%?)\s*\)$/);
     const alpha=(commaAlpha||slashAlpha)?.[1]??'1';
     const opaque=alpha.endsWith('%')?parseFloat(alpha)===100:Number(alpha)===1;
-    if(!visibleSolid(paint,paintOpacity)||!opaque||paintOpacity!==1||
-       [style.rx,style.ry].some(value=>value&&value!=='auto'&&parseFloat(value)!==0)||element.rx.animVal.value!==0||element.ry.animVal.value!==0)
-      throw Error(label+' needs a visible opaque solid square-cornered fill');
+    const rounded=strictRect&&([style.rx,style.ry].some(value=>value&&value!=='auto'&&parseFloat(value)!==0)||
+      element.rx.animVal.value!==0||element.ry.animVal.value!==0);
+    if(!visibleSolid(paint,paintOpacity)||!opaque||paintOpacity!==1||rounded)
+      throw Error(label+' needs a visible opaque solid '+(strictRect?'square-cornered ':'')+'fill');
   }
   if((fillBoundary||pathBounds)&&!visibleSolid(paint,paintOpacity))throw Error(label+' needs a visible solid fill');
   if(circleGeometry&&(!visibleSolid(paint,paintOpacity)||
@@ -823,8 +949,8 @@ function observeSvgShape(element, kind) {
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
       throw Error(label+' needs a visible '+shape);
-    if(strictRect&&(Number(css.opacity)!==1||css.mixBlendMode!=='normal'))
-      throw Error(label+' needs opaque unblended rectangle geometry');
+    if((strictRect||jointPolygon)&&(Number(css.opacity)!==1||css.mixBlendMode!=='normal'))
+      throw Error(label+' needs opaque unblended '+shape+' geometry');
     const nonplanarGeometry=strictGeometry&&((css.perspective&&css.perspective!=='none')||
       (css.rotate&&css.rotate!=='none'&&css.rotate.trim().split(/\s+/).length>1)||
       [css.scale,css.translate].some(value=>value&&value!=='none'&&value.trim().split(/\s+/).length>2));
@@ -889,14 +1015,14 @@ function observeSvgShape(element, kind) {
        ![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)
       throw Error(label+' need an explicit positive SVG viewBox');
     const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
-    if((!line&&!text&&!path&&!circleGeometry&&!aligned(matrix))||!aligned(viewport))
-      throw Error(label+' need '+(line||text||path||circleGeometry?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
+    if((!line&&!text&&!path&&!circleGeometry&&!jointPolygon&&!aligned(matrix))||!aligned(viewport))
+      throw Error(label+' need '+(line||text||path||circleGeometry||jointPolygon?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
     if(strictRect&&(matrix.a<=0||matrix.d<=0||viewport.a<=0||viewport.d<=0))
       throw Error(label+' needs positive upright axis-aligned matrices');
     const box=element.getBBox();
     const boxCorners=[[box.x,box.y],[box.x+box.width,box.y],
       [box.x,box.y+box.height],[box.x+box.width,box.y+box.height]];
-    let points=boxCorners;
+    let points=jointPolygon?livePolygon(element,label).map(({x,y})=>[x,y]):boxCorners;
     if(line){
       // Use the live path rather than nominal x1/y1/x2/y2 attributes.
       const length=element.getTotalLength();
@@ -940,7 +1066,7 @@ function observeSvgShape(element, kind) {
     // A browser can report the transformed local bounding rectangle for a
     // rotated SVG line, larger than the actual projected segment. Reconcile
     // either known representation, using only the true endpoints below.
-    if(!reconciles(screen)&&!((line||circleGeometry)&&reconciles(boundsFor(project(screenMatrix,boxCorners)))))
+    if(!reconciles(screen)&&!((line||circleGeometry||jointPolygon)&&reconciles(boundsFor(project(screenMatrix,boxCorners)))))
       throw Error(label+' cannot reconcile the rendered border box');
     const viewBox={left:vb.x,top:vb.y,right:vb.x+vb.width,bottom:vb.y+vb.height};
     const inside=(outer,inner,tolerance)=>inner.left>=outer.left-tolerance&&inner.top>=outer.top-tolerance&&
@@ -983,6 +1109,12 @@ function observeSvgShape(element, kind) {
     }
     const round=n=>Math.round(n*1000)/1000;
     const withinViewport=inside(viewBox,local,.0005)&&contained;
+    if(jointPolygon){
+      if(!withinViewport||Math.min(screen.right-screen.left,screen.bottom-screen.top)<.5||typeof element.isPointInFill!=='function')
+        throw Error(label+' needs contained distinguishable filled geometry');
+      validateSimplePolygon(localPoints,label);
+      return {vertices:localPoints,inverse:matrix.inverse()};
+    }
     if(strictRect){
       if(!withinViewport||Math.min(screen.right-screen.left,screen.bottom-screen.top)<.25)
         throw Error(label+' needs contained distinguishable rectangle geometry');
@@ -1074,64 +1206,12 @@ function observeSvgShape(element, kind) {
     if(width<=0||height<=0||width>1e7||height>1e7)throw Error(label+' exceed supported size precision');
     return {x,y,width,height,withinViewport};
   }
-  // WebKit can retain an old animatedPoints list after a real attribute
-  // change. Verify a candidate against the live geometry path, not the
-  // attribute text or bounding box. The base list is a valid fallback only
-  // if every edge agrees with that same rendered path.
-  const totalLength=element.getTotalLength();
-  const matchesPath=points=>{
-    if(!points||points.numberOfItems<3||points.numberOfItems>64||!Number.isFinite(totalLength)||totalLength<=0)return null;
-    const candidate=Array.from({length:points.numberOfItems},(_,i)=>{
-      const {x,y}=points.getItem(i);
-      return {x,y};
-    });
-    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-    const tolerance=Math.min(.01,Math.max(.001,totalLength*1e-7));
-    let offset=0;
-    for(let i=0;i<candidate.length;i++){
-      const a=candidate[i],b=candidate[(i+1)%candidate.length],length=distance(a,b);
-      const midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-      if(!Number.isFinite(length)||!(distance(a,element.getPointAtLength(offset))<=tolerance)||
-         !(distance(midpoint,element.getPointAtLength(offset+length/2))<=tolerance))return null;
-      offset+=length;
-    }
-    return Math.abs(offset-totalLength)<=tolerance?candidate:null;
-  };
-  const points=matchesPath(element.animatedPoints)||matchesPath(element.points);
-  if(!points)throw Error('Area needs 3–64 SVG vertices matching the rendered geometry path');
-  const vertices=points.map(({x,y})=>({
+  const vertices=livePolygon(element,'Area').map(({x,y})=>({
     x:matrix.a*x+matrix.c*y+matrix.e,y:matrix.b*x+matrix.d*y+matrix.f
   }));
   if(vertices.some(({x,y})=>!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>1e7||Math.abs(y)>1e7))
     throw Error('Area vertices exceeded finite coordinate bounds');
-  // Shoelace area is valid for a simple concave polygon too. Establish
-  // simplicity first: no degenerate turns and no intersection between
-  // non-adjacent edges (including a vertex touching or overlapping an edge).
-  const orientation=(a,b,c)=>{
-    const p=(b.x-a.x)*(c.y-a.y),q=(b.y-a.y)*(c.x-a.x);
-    const cross=p-q,tolerance=16*Number.EPSILON*(Math.abs(p)+Math.abs(q));
-    return Math.abs(cross)<=tolerance?0:Math.sign(cross);
-  };
-  const inBounds=(a,b,c)=>{
-    const tolerance=16*Number.EPSILON*Math.max(1,Math.abs(a.x),Math.abs(a.y),Math.abs(b.x),Math.abs(b.y),Math.abs(c.x),Math.abs(c.y));
-    return c.x>=Math.min(a.x,b.x)-tolerance&&c.x<=Math.max(a.x,b.x)+tolerance&&
-      c.y>=Math.min(a.y,b.y)-tolerance&&c.y<=Math.max(a.y,b.y)+tolerance;
-  };
-  const intersects=(a,b,c,d)=>{
-    const ac=orientation(a,b,c),ad=orientation(a,b,d),ca=orientation(c,d,a),cb=orientation(c,d,b);
-    return (ac*ad<0&&ca*cb<0)||(!ac&&inBounds(a,b,c))||(!ad&&inBounds(a,b,d))||
-      (!ca&&inBounds(c,d,a))||(!cb&&inBounds(c,d,b));
-  };
-  const n=vertices.length;
-  for(let i=0;i<n;i++){
-    const a=vertices[i],b=vertices[(i+1)%n],previous=vertices[(i+n-1)%n];
-    if(!orientation(previous,a,b))throw Error('Area needs a simple polygon without degenerate or collinear turns');
-    for(let j=i+2;j<n;j++){
-      if(i===0&&j===n-1)continue; // the first and last edges share a vertex
-      if(intersects(a,b,vertices[j],vertices[(j+1)%n]))
-        throw Error('Area needs a simple polygon without intersecting or touching edges');
-    }
-  }
+  validateSimplePolygon(vertices,'Area');
   const origin=vertices[0];
   let twice=0;
   for(let i=1;i<vertices.length-1;i++){
@@ -1497,6 +1577,7 @@ async function observe(page, a) {
   if (a.property === 'text') return (await el.textContent()).trim();
   if (a.property === 'value') return el.inputValue();
   if (a.property === 'attribute') return el.getAttribute(a.name);
+  if (a.property === 'svgPolygonJoint') return el.evaluate(observeSvgShape,{polygonJoint:{against:a.against}});
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
   if (a.property === 'svgPathBounds') return el.evaluate(observeSvgShape,{pathBounds:true});
   if (a.property === 'svgRectClearance') return el.evaluate(observeSvgShape,{rectClearance:{against:a.against}});
@@ -1548,9 +1629,9 @@ export async function verify(page, list) {
     try {
       const observed = await observe(page,a);
       const clearance = a.property==='labelMarkSeparated'||a.property==='svgTextSeparated';
-      const proximity=a.property==='svgPathProximity',withinFill=a.property==='svgPathWithinFill';
-      const actual = clearance?observed.separated:proximity?observed.near:withinFill?observed.within:observed;
-      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),...((proximity||withinFill)?{distance:observed.distance,lower:observed.lower,upper:observed.upper,subjectSamples:observed.subjectSamples,referenceSamples:observed.referenceSamples}:{}),...(withinFill?{outsideSamples:observed.outsideSamples}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
+      const proximity=a.property==='svgPathProximity',withinFill=a.property==='svgPathWithinFill',joint=a.property==='svgPolygonJoint';
+      const actual = clearance?observed.separated:proximity?observed.near:withinFill?observed.within:joint?observed.joint:observed;
+      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),...((proximity||withinFill)?{distance:observed.distance,lower:observed.lower,upper:observed.upper,subjectSamples:observed.subjectSamples,referenceSamples:observed.referenceSamples}:{}),...(withinFill?{outsideSamples:observed.outsideSamples}:{}),...(joint?{matchingEndpoints:observed.matchingEndpoints,edgeLength:observed.edgeLength,edgeLengthPx:observed.edgeLengthPx,edge:observed.edge,otherIntersections:observed.otherIntersections,interiorContacts:observed.interiorContacts,witnesses:observed.witnesses}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {
       result.push({...a, passed:false, error:String(error)});
     }

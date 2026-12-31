@@ -1263,3 +1263,16 @@ test('SVG rectangle clearance compares signed relative edges and matching refere
   const bad=scenario({...after,actual:{...after.actual,withinViewport:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
   assert.equal(outcomeStatus(bad),'fail');
 });
+
+
+test('SVG polygon joint is a consistency guard and requires a separate changed task result',()=>{
+  const before={selector:'#left',property:'svgPolygonJoint',against:'#right',actual:false,expected:false,matchingEndpoints:0,passed:true};
+  const after={...before,actual:true,expected:true,matchingEndpoints:2,edgeLength:40,witnesses:[{opposite:true}]};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const record={selector:'#caption',property:'text',actual:'Separate stones',passed:true};
+  scenario.cases[0].before.push(record);scenario.cases[0].after.push({...record,actual:'Joined stones'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,actual:false,passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});
