@@ -4284,10 +4284,11 @@ export function outcomeStatus(report) {
   const changed = report.cases.every(c => c.actions.some(step=>step.download?.passed) || c.after.some(after => {
     // A press, focus ring, selected tab or typed input alone says nothing about
     // what reached the result. Assert the dependent output or a saved state.
-    if (['focused','focusWithin','fontFamily','overflowX','textCollisions'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
+    if (['focused','focusWithin','fontFamily','overflowX','textCollisions','labelMarkSeparated'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
     return c.before.some(before => before.selector === after.selector && before.property === after.property
-      && before.name === after.name && before.children === after.children && before.order === after.order && !sameAssertionValue(after.property,before.actual,after.actual));
+      && before.name === after.name && before.children === after.children && before.order === after.order
+      && before.against === after.against && before.minGapPx === after.minGapPx && !sameAssertionValue(after.property,before.actual,after.actual));
   }));
   return changed ? 'pass' : 'unchecked';
 }

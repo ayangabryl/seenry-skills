@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -75,10 +75,15 @@ export function assertions(list) {
         throw new TypeError('SVG rectangle bounds need x, y, positive width and height, up to three decimal places, and withinViewport');
       continue;
     }
+    if (a.property === 'labelMarkSeparated') {
+      string(a.against,'Graphic selector');
+      if(a.against===a.selector||!Number.isFinite(a.minGapPx)||a.minGapPx<.5||a.minGapPx>64)
+        throw new TypeError('Label separation needs a distinct graphic selector and minGapPx from 0.5 to 64');
+    }
     if (a.property === 'svgPolygonArea' && (!Number.isSafeInteger(a.expected) || a.expected <= 0))
       throw new TypeError('Polygon area needs a positive safe integer');
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
-    const kind = ['visible','checked','enabled','focused','focusWithin'].includes(a.property) ? 'boolean'
+    const kind = ['visible','checked','enabled','focused','focusWithin','labelMarkSeparated'].includes(a.property) ? 'boolean'
       : ['count','overflowX','textCollisions','svgPolygonArea'].includes(a.property) ? 'number' : 'string';
     if (a.expected !== null && typeof a.expected !== kind) throw new TypeError('Expected value has the wrong type');
     if (a.expected === null && a.property !== 'attribute') throw new TypeError('Only an absent attribute uses null');
@@ -525,6 +530,56 @@ function observeSvgShape(element, kind) {
   return area;
 }
 
+// Explicit leaf-text / SVG-shape geometry only. This compares rendered
+// axis-aligned text-fragment and shape boxes, not empty SVG viewport space.
+function observeLabelMarkSeparation(label,{against,minGapPx}) {
+  const targets=document.querySelectorAll(against);
+  if(targets.length!==1)throw Error('Graphic selector must match exactly once');
+  const mark=targets[0],html='http://www.w3.org/1999/xhtml',svg='http://www.w3.org/2000/svg';
+  if(label.namespaceURI!==html||label.childElementCount||!label.textContent.trim())
+    throw Error('Label separation needs one leaf HTML text element');
+  if(mark.namespaceURI!==svg||!['path','polygon','polyline','rect','circle','ellipse','line'].includes(mark.localName))
+    throw Error('Label separation needs one SVG geometry shape');
+  const paintVisible=value=>value&&value!=='none'&&value!=='transparent'&&!/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(value);
+  const labelStyle=getComputedStyle(label),markStyle=getComputedStyle(mark);
+  if(!paintVisible(labelStyle.webkitTextFillColor||labelStyle.color)||parseFloat(labelStyle.fontSize)<=0)
+    throw Error('Label separation needs visible text paint');
+  if(!(paintVisible(markStyle.fill)&&Number(markStyle.fillOpacity)>0)&&
+     !(paintVisible(markStyle.stroke)&&Number(markStyle.strokeOpacity)>0&&parseFloat(markStyle.strokeWidth)>0))
+    throw Error('Label separation needs visible graphic paint');
+  const range=document.createRange();range.selectNodeContents(label);
+  const fragments=Array.from(range.getClientRects()).filter(r=>r.width>0&&r.height>0);
+  const shape=mark.getBoundingClientRect();
+  const finiteBox=r=>[r.left,r.right,r.top,r.bottom].every(Number.isFinite)&&r.width>0&&r.height>0;
+  if(!fragments.length||fragments.length>64||!fragments.every(finiteBox)||!finiteBox(shape))
+    throw Error('Label separation needs finite rendered text and shape boxes');
+  const matrix=mark.getScreenCTM(),determinant=matrix&&matrix.a*matrix.d-matrix.b*matrix.c;
+  if(!matrix||matrix.is2D===false||![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f,determinant].every(Number.isFinite)||Math.abs(determinant)<1e-12)
+    throw Error('Label separation needs nonsingular planar rendered SVG geometry');
+  const checkVisible=(node,boxes)=>{
+    for(let parent=node;parent;parent=parent.parentElement){
+      const css=getComputedStyle(parent);
+      if(css.display==='none'||css.visibility!=='visible'||Number(css.opacity)===0||css.contentVisibility==='hidden')
+        throw Error('Label separation needs visible label and mark');
+      if(css.clipPath!=='none'||(css.clip&&css.clip!=='auto')||(css.maskImage&&css.maskImage!=='none')||
+        (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d(')||(css.perspective&&css.perspective!=='none'))
+        throw Error('Label separation cannot verify clipped, masked or nonplanar geometry');
+      if(parent!==node){
+        const boundary=parent.getBoundingClientRect(),locked=value=>['hidden','clip'].includes(value);
+        if(boxes.some(box=>(locked(css.overflowX)&&(box.left<boundary.left-.5||box.right>boundary.right+.5))||
+          (locked(css.overflowY)&&(box.top<boundary.top-.5||box.bottom>boundary.bottom+.5))))
+          throw Error('Label separation crosses a locked clipping boundary');
+      }
+      if(parent.matches('dialog:modal, :popover-open'))break;
+    }
+  };
+  checkVisible(label,fragments);checkVisible(mark,[shape]);
+  const clearance=r=>Math.hypot(Math.max(0,shape.left-r.right,r.left-shape.right),
+    Math.max(0,shape.top-r.bottom,r.top-shape.bottom));
+  const gapPx=Math.round(Math.min(...fragments.map(clearance))*1000)/1000;
+  return {separated:gapPx>=minGapPx,gapPx};
+}
+
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
@@ -548,6 +603,7 @@ async function observe(page, a) {
   if (a.property === 'attribute') return el.getAttribute(a.name);
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,'rect');
+  if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
   if (a.property === 'checked') return el.isChecked();
@@ -573,8 +629,10 @@ export async function verify(page, list) {
   const result = [];
   for (const a of list) {
     try {
-      const actual = await observe(page,a);
-      result.push({...a, actual, passed:sameAssertionValue(a.property,actual,a.expected)});
+      const observed = await observe(page,a);
+      const clearance = a.property==='labelMarkSeparated';
+      const actual = clearance?observed.separated:observed;
+      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {
       result.push({...a, passed:false, error:String(error)});
     }
