@@ -93,6 +93,9 @@ export function siteKind(text) {
 export function pagePurpose(text) {
  if (workflowEditor(text)) return 'dashboard';
  const deliverable=text.split(breaks,1)[0];
+ if (/\bmulti[- ]?route\b/.test(deliverable) && /\b(?:desk|workspace|console|system)\s*$/.test(deliverable) &&
+     /\b(?:intake|review|reconciliation|queue)\b/.test(text) && /\bhandoff\b/.test(text) &&
+     /\b(?:assign\w*|reassign\w*|correct|record|reconcile|verify|commit|undo)\b/.test(text)) return 'dashboard';
  if (/\bcontent[- ]led\b/.test(deliverable)&&/\bguide\s*$/.test(deliverable)&&!/\b(?:style|developer|api|sdk) guide\s*$/.test(deliverable)) return 'landing';
  // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
  if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;

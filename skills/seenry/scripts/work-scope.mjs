@@ -24,6 +24,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // A preservation request can name its existing host before the edit verb.
   const changeText = text.replace(/^(?:on|in|within) (?:an? |the |our |this )?(?:existing|approved|current)\b[^,;:\n]{0,120}[,;:]\s*/, '');
   const preserve = /^(?:keep|preserve) (?:the |our |this )?(?:existing|approved|current)\b.*\b(?:except|only|just)\b/.test(text)
+    || /^(?:keep|preserve) (?:the |our |this )?(?:existing|approved|current)\b[^.!?\n]{1,180}[.!]\s+(?:add|adjust|fix|change|update|replace|remove)\b/.test(text)
     || /^keep\b.{1,140}\bunchanged\s+(?:except|apart from)\b/.test(text);
   const localChange = preserve || /^(?:fix|repair|prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|animate|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|add)\b/.test(changeText)
     || /^(?:make|keep)\b.*\b(?:responsive|smaller|bigger|larger|sticky|aligned|scrollable|stable|consistent|accessible|still|fixed|work)\b/.test(changeText)
@@ -229,6 +230,16 @@ export function inputCheck(brief) {
     return 'Tap the actual endpoint marks and an interior detent. Verify the exact dependent result, including a genuine zero state. Check cancellation, keyboard steps, saved value and reload, and keep adjacent actions stationary.';
   if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
     return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
+  if (/\b(?:prior|previous)\b/.test(text) && /\b(?:uncertainty interval|uncertainty intervals|measurement uncertainty)\b/.test(text) &&
+      /\b(?:preserv\w*|unchanged)\b/.test(text) && /\b(?:comparison|compare)\b/.test(text))
+    return 'Compute the previous and current uncertainty bounds from the exact record and units. Check the original artwork geometry and both scroll owners before, during and after the disclosure at enlarged text, including closing from a deliberately travelled root position where content shrink may clamp the scroll. Preserve the selected identity and invoking focus, then reload the comparison and its reading position with the exact intervals.';
+  if (/\bproportional divider\b/.test(text) && /\b(?:ratio|scaled output)\b/.test(text) && /\b(?:points|opening|detents?)\b/.test(text))
+    return 'Use one exact ratio and fixed input span to derive both output endpoints and the shared pivot on the two straight arms of conserved length. Reconcile the actual rendered opening, pivot and visible readout at each detent and intermediate reversal frame, reserving live numeric width. Verify native cancellation, keyboard endpoints, reduced motion, exact saved ratio and reload.';
+  if (/\bcontour intervals?\b/.test(text) && /\b(?:elevation|contour maps?)\b/.test(text) && /\b(?:guide|comparison)\b/.test(text))
+    return 'Maintain the same hill and scale across all intervals. Verify each actual visible contour identity and elevation step, the summit and the relative spacing on the same slope. Attach each label to its own line, declare meaningful annotation clearance pairs and inspect the actual map at narrow and enlarged sizes, local font fallback and reload.';
+  if (/\bmass reconciliation\b/.test(text) && /\b(?:contaminat\w*|quarantine)\b/.test(text) &&
+      /\b(?:parcel|stream|mass conservation)\b/.test(text) && /\bhandoff\b/.test(text))
+    return 'Keep each weighed parcel in canonical integer grams and exactly one eligible stream. Verify every actual stream sum and the unchanged total including small gram values, plus the visible distribution against those sums. Reject a contaminated parcel outside its mandatory stream. Keep the exact batch, parcel-owned focus and prior committed state across an unconfirmed edit, repeated commit, handoff, reload and Undo.';
   // Cross-domain checks are deliberately last: a more specific existing
   // instruction still takes precedence. These cues change verification only,
   // leaving the project's visual direction and layout open.

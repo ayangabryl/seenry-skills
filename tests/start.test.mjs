@@ -868,3 +868,19 @@ test('ink isolation, gear engagement, track geometry and graph reachability stay
  assert.doesNotMatch(start('Build a walking guide with stride information and access details.').check,/actual visible toe marks/);
  assert.doesNotMatch(start('Build a dashboard queue of protected records.').check,/graph reachability/);
 });
+
+test('record uncertainty disclosure, proportional divider, contour guide and mass reconciliation stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Preserve the existing fictional museum accession measurement card and its scrollable specimen register. Add a quiet reversible comparison of the previous and current measured length with exact uncertainty intervals, preserving artwork, selected accession, reading position and focus across the new disclosure and reload.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/previous and current uncertainty bounds/);assert.match(edit.check,/content shrink may clamp the scroll/);
+ const component=start('Build a tactile proportional divider teaching component with two opposing pairs of marked points, four exact ratio detents, a fixed input opening, an exact scaled output opening, actual endpoint geometry, saved ratio, interruption, cancellation and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/straight arms of conserved length/);
+ const page=start('Create a content-led fictional hill observatory field guide to reading contour intervals, with three original contour maps of the same hill, exact labelled elevation and interval, a useful steepness comparison, accessible choice and local font fallback.');
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual visible contour identity and elevation step/);
+ const project=start('Build a dense multi-route fictional community reuse sorting desk with batch intake, mass reconciliation and transfer handoff. Reassign one exact weighed material parcel among streams subject to the mandatory contamination rule, verify integer gram mass conservation and the same batch at handoff, then undo.');
+ assert.equal(project.scope,'project');assert.equal(project.archetype,'dashboard');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/canonical integer grams/);
+ assert.doesNotMatch(start('Build an editorial guide to contour map photography and image selection.').check,/actual visible contour identity/);
+ assert.doesNotMatch(start('Build a dashboard of body mass readings and monthly trends.').check,/canonical integer grams/);
+ assert.equal(start('Build a website for a multi-route operations desk with a review and handoff guide.').scope,'project');
+ assert.notEqual(start('Build a website for a multi-route operations desk with a review and handoff guide.').archetype,'dashboard');
+});
