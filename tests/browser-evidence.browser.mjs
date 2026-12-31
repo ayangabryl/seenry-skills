@@ -32,7 +32,7 @@ try {
   const result=expected=>({selector:'#result',property:'text',expected});
   await writeFile(scenario,JSON.stringify({
     viewports:[{name:'landscape',width:740,height:320,reduced:true}],
-    enlargedText:true,traverse:false,fontRoles:['#choose','#result'],
+    enlargedText:true,traverse:false,fontRoles:['#choose','#result'],touchRoles:['#choose'],
     probe:{controls:['choose'],cases:[{
       id:'saved minutes',control:'choose',before:[result('15')],
       actions:[{type:'tap',selector:'#choose'}],settle:{timeoutMs:1000,holdMs:100},
@@ -61,6 +61,8 @@ try {
     assert.equal(entry.measurements.height,320);
     assert.equal(entry.measurements.enlargedTextCollisions.candidates.length,0);
     assert.equal(entry.measurements.fontRoles.length,2);
+    assert.equal(entry.measurements.touchRoles[0].status,'pass');
+    assert.equal(entry.interactionProbe.cases[0].touchRoles[0].status,'pass');
     assert.equal(entry.measurements.fontRoles[0].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.cases[0].fontRoles[1].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.status,broken?'failed':'passed');

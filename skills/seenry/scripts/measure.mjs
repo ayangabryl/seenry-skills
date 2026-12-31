@@ -2790,9 +2790,11 @@ export function collectStudioTelemetry(opts = {}) {
 
   let minTouchTargetPx = Infinity;
   let touchTargetFailures = 0;
+  let touchTargetHitFailures = 0, touchTargetReachUnchecked = 0;
   const touchTargetFailureExamples = [];
   const interactiveMobileEls = visNodes.filter((el) => {
-    if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]):not(:disabled), select:not(:disabled)')) return false;
+    if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [role="spinbutton"], [role="combobox"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')) return false;
+    if (el.closest('[inert]') || el.getAttribute('aria-disabled') === 'true') return false;
     if (isOffscreenOverlay(el) || hasPointerEventsNone(el)) return false;
     if (el.matches('.skip-link, [class*="skip-link" i]')) return false;
     if (el.tagName === 'A' && el.closest('p, li, dd, blockquote, figcaption, small, address') && !el.closest('nav, header, [role="tablist"]')) return false;
@@ -2807,6 +2809,27 @@ export function collectStudioTelemetry(opts = {}) {
       const [top, right, bottom, left] = [cs.top, cs.right, cs.bottom, cs.left].map(parseFloat);
       if ([left, right].every(Number.isFinite)) w = Math.max(w, r.width - left - right);
       if ([top, bottom].every(Number.isFinite)) h = Math.max(h, r.height - top - bottom);
+    }
+    // CSS insets only estimate a pseudo-element's reach. A clipped halo or
+    // neighboring button may steal its expanded region. Check visible centers
+    // without moving scroll owners. Leave offscreen estimates explicitly unchecked.
+    const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+    const augmentedX=w>=43.5&&r.width<43.5,augmentedY=h>=43.5&&r.height<43.5;
+    if (augmentedX||augmentedY) {
+      const hit=(px,py)=>px>=0&&py>=0&&px<innerWidth&&py<innerHeight&&el.contains(document.elementFromPoint(px,py));
+      if (r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||!hit(x,y)||(window.visualViewport?.scale??1)!==1) {
+        touchTargetReachUnchecked++;
+      } else {
+        const distance=(dx,dy)=>{
+          let reached=0;
+          for(let step=1;step<=44;step++){if(!hit(x+dx*step,y+dy*step))break;reached=step}
+          return reached;
+        };
+        let lost=false;
+        if(augmentedX){const span=1+distance(-1,0)+distance(1,0);if(span<44){w=span;lost=true}}
+        if(augmentedY){const span=1+distance(0,-1)+distance(0,1);if(span<44){h=span;lost=true}}
+        if(lost)touchTargetHitFailures++;
+      }
     }
     return [w, h];
   };
@@ -3798,6 +3821,8 @@ export function collectStudioTelemetry(opts = {}) {
       bottomTabBarHeightPx,
       minTouchTargetPx,
       touchTargetFailures,
+      ...(touchTargetHitFailures?{touchTargetHitFailures}:{}),
+      ...(touchTargetReachUnchecked?{touchTargetReachUnchecked}:{}),
       thumbZonePrimaryCta,
       safeAreaRespected,
       hasDetentedSheetOrDrawer,

@@ -15,6 +15,7 @@ import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadPlaywright, openBrowser} from './browser.mjs';
 import {measureDecisions, decisionChecks} from './decision-check.mjs';
+import {collectTouchEvidence} from './touch_evidence.mjs';
 import {collectFontEvidence} from './font_evidence.mjs';
 import {collectTextCollisions, collectScaledTextCollisions, collectMirroredText} from './text_collisions.mjs';
 import {measureLargeText} from './text-fit.mjs';
@@ -39,6 +40,7 @@ const selectors = name => args.flatMap((arg, i) => {
 });
 const before = selectors('crop'), after = selectors('after'), activate = selectors('activate');
 const fontRoles=selectors('font-role').map(selector=>selector.slice(4));
+const touchRoles=selectors('touch-role').map(selector=>selector.slice(4));
 if ((before.length || after.length || activate.length) && (!shots || shots.startsWith('--'))) {
   throw new Error('Provide --shots DIR to save component crops.');
 }
@@ -128,6 +130,7 @@ try {
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
     const entry = report.widths[width] = {height, system, optical, missingFonts, layout, labelChecks, textCollisions};
     if (fontRoles.length) entry.fontRoles={before:await collectFontEvidence(page,fontRoles)};
+    if (touchRoles.length) entry.touchRoles={before:await page.evaluate(collectTouchEvidence,touchRoles)};
     if (print) entry.printOrientation = await page.evaluate(collectMirroredText);
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
@@ -140,6 +143,7 @@ try {
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
         if (fontRoles.length) entry.fontRoles.after=await collectFontEvidence(page,fontRoles);
+        if (touchRoles.length) entry.touchRoles.after=await page.evaluate(collectTouchEvidence,touchRoles);
       }
     }
     await page.close();
@@ -151,6 +155,10 @@ try {
     for (const [state, controls] of Object.entries(labelChecks)) {
       if (!controls) unchecked.push(`Label check (${state}) could not find the audit root.`);
       else for (const control of controls) fault(`label      ${control} (${state}): check that the accessible name includes the visible words in order`);
+    }
+    for(const [state,roles] of Object.entries(entry.touchRoles||{}))for(const role of roles){
+      if(role.status==='unchecked')unchecked.push(`Touch role ${role.selector} (${state}): ${role.reason}`);
+      else if(role.status==='fail')fault(`touch      ${role.selector} (${state}) has ${role.hitWidthPx}×${role.hitHeightPx}px sampled hit span`);
     }
     if (system.horizontalOverflow) fault('layout     Horizontal page overflow at the default size');
     if (missingFonts) fault(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);

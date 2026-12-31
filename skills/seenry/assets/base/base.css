@@ -770,12 +770,14 @@
     :root { --control-sm: 36px; --control-md: 44px; --control-lg: 48px; }
     .input, .search > input { font-size: 16px; }
     .nav-item, .menu-item { min-block-size: 44px; }
-    .btn[data-size="sm"]::before { content: ""; position: absolute; inset: -4px; }
+    .btn { min-block-size: max(44px, var(--control-md)); min-inline-size: 44px; }
+    .btn[data-size="sm"] { min-block-size: 44px; min-inline-size: 44px; }
+    .btn[data-size="lg"] { min-block-size: max(44px, var(--control-lg)); }
     .check, label:has(> .switch) { min-block-size: 44px; }
     .range { block-size: 44px; margin-block: -10px; }
     .btn:has(> .wide) { min-inline-size: var(--control-md); flex: none; }
     .segmented > :is(button, label)::before { content: ""; position: absolute; inset: -3px 0; }
-    .segmented[data-size="sm"] > :is(button, label)::before { inset: -7px 0; }
+    .segmented > :is(button, label), .segmented[data-size="sm"] > :is(button, label) { min-inline-size: 44px; min-block-size: max(38px, calc(var(--control-md) - 6px)); }
     .tabs > :is([role="tab"], a) { min-inline-size: 44px; padding-block: 12px; }
   }
   @keyframes turn { to { rotate: 1turn; } }

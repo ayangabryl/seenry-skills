@@ -72,7 +72,10 @@ export function collectSystemAudit(options = {}) {
       const curvesAround = [...el.children].some(c => { const cr = px(getComputedStyle(c).borderTopLeftRadius); return cr > 0 && Math.abs(r - cr - (c.getBoundingClientRect().left - box.left) / zoomed) <= 0.6; });
       if (!curvesAround) add(into.surfaces, Math.round(r * 10) / 10, where);
     }
-    if (painted && el.matches('button,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color],[type=file]),a[class],[role="button"],summary') && box.height / zoomed >= 20 && box.height / zoomed <= 64 && box.bottom + scrollY > 0 && box.right > 0 && !el.querySelector('p,h1,h2,h3,h4,img,small,li')) into.controls.push({where, name: (el.getAttribute('aria-label') || el.placeholder || el.textContent || '').trim().slice(0, 24), h: Math.round(box.height / zoomed * 2) / 2, box});
+    // Token scale uses layout height. Keep transformed rectangles for visible
+    // geometry and touch/transition checks; arrival animation is not token drift.
+    const controlHeight = el.offsetHeight || box.height / zoomed;
+    if (painted && el.matches('button,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color],[type=file]),a[class],[role="button"],summary') && controlHeight >= 20 && controlHeight <= 64 && box.bottom + scrollY > 0 && box.right > 0 && !el.querySelector('p,h1,h2,h3,h4,img,small,li')) into.controls.push({where, name: (el.getAttribute('aria-label') || el.placeholder || el.textContent || '').trim().slice(0, 24), h: Math.round(controlHeight * 2) / 2, box});
     if (s.boxShadow && s.boxShadow !== 'none') add(shadows, s.boxShadow, where);
     const spaces = {
       'padding-top': s.paddingTop, 'padding-right': s.paddingRight, 'padding-bottom': s.paddingBottom, 'padding-left': s.paddingLeft,

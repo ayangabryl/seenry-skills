@@ -2,7 +2,7 @@
 
 Ordinary parts decide whether a page looks finished, and they are where first drafts drift. Take them from here, already tuned to work together. Spend your own effort on the one piece only this product needs.
 
-When a native modal opens, the base locks the document. A menu or non-modal dialog leaves it scrollable. Pages with a dialog, app frame, switchable views, tabs or segmented controls reserve a stable scrollbar gutter. Keep nested lists responsible for their own scrolling. Avoid a second body lock, padding adjustment or full viewport width inside that gutter. Check [scroll return and neighbours](stability.md) when the result changes length.
+When a native modal opens, the base locks the document. A menu or non-modal dialog leaves it scrollable. Pages with a dialog, app frame, switchable views, tabs or segmented controls reserve a stable scrollbar gutter. Keep nested lists responsible for their own scrolling. Avoid a second body lock, padding adjustment or full viewport width inside that gutter. At touch widths compact neighboring buttons reserve their own 44px target; small segmented choices keep the halo within the group. Check [scroll return and neighbours](stability.md) when the result changes length.
 
 ## 1. Who owns the parts
 

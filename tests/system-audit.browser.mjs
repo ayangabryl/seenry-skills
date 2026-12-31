@@ -75,6 +75,15 @@ try {
   await page.addStyleTag({content:'i{font-size:14px}.odd{border-radius:8px}.tall{height:32px}'});
   const steady=await page.evaluate(collectSystemAudit,{base:2});
   assert.deepEqual(steady.scaleChecks,[]);assert.deepEqual(steady.unevenControls,[]);
+  // A transient transform is visual motion, not a new control-height token.
+  await page.setContent(`<!doctype html><style>button{height:40px;border:0;background:#ccc}
+    .arrival{transform:scale(.98);transform-origin:left top}.arrival button{height:44px}
+    </style><button>Desktop</button><div class="arrival"><button>Touch</button></div>`);
+  const moving=await page.evaluate(collectSystemAudit);
+  assert.equal(moving.scaleChecks.some(c=>c.kind==='control heights'),false);
+  await page.addStyleTag({content:'.arrival{transform:none}.arrival button{height:43px}'});
+  const realDrift=await page.evaluate(collectSystemAudit);
+  assert.ok(realDrift.scaleChecks.some(c=>c.kind==='control heights'&&c.merges.some(m=>m.from===40&&m.into===43)));
   // A product shown inside a page keeps its own sizes: each is read against itself, and drift inside it is still named.
   await page.setContent(`<style>body{margin:0;font:16px/24px Arial}h1{font-size:64px;line-height:72px}.frame{font-size:13px;line-height:20px}.frame b{font-size:14px}.frame i{font-size:14.5px}</style>
     <h1>Name</h1><p>One</p><p>Two</p><div class="frame"><span>Row</span><span>Row</span><b>Head</b><b>Head</b><i>Odd</i></div>`);
