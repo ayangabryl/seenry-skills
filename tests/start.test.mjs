@@ -1059,3 +1059,20 @@ test('frequency notation, U-tube liquid geometry, arch joints and whole-litre al
  assert.doesNotMatch(start('Create a masonry architecture portfolio.').check,/filled interiors occupy opposite sides/);
  assert.doesNotMatch(start('Build a street-tree watering service homepage.').check,/leading zeros and repeated Save/);
 });
+
+
+test('coin notation, projectile geometry, crevasse orientation and canal budget remain scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional antique coin archive and original coin impressions unchanged except add a quiet reversible old-pence and shillings-plus-pence face-value notation for the selected coin, preserving exact canonical integer pence including non-round values and the twelve-pence boundary, original index order, coin identity, independent reading positions and reload.");
+ const component=start("Build a tactile projectile-path teaching component with five exact horizontal velocity detents from 2 to 10 m/s, a declared ideal model with vertical launch speed 8 m/s and acceleration 8 m/s², actual quadratic flight path, fixed launch and ground, visible apex and impact, exact range and height labels, save, interruption, cancellation and reset.");
+ const page=start("Create a content-led fictional glacier crevasse field guide comparing transverse, longitudinal and marginal crevasses with three original plan-view teaching plates, meaningful actual crack orientations and positions relative to a visible flow arrow, linked plate selector and graceful local-font and texture failure.");
+ const project=start("Build a dense multi-route fictional canal-lock water budgeting workspace for passage intake, lockage review and gate handoff. Allocate exact whole cubic metres to chamber lift, seepage allowance and reserve under a selected reservoir capacity, verify actual contiguous water-use bands and remaining capacity, reject insufficient reserve or overcapacity, and preserve same committed passage through repeated Save, reload and Undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/integer quotient and remainder by twelve/);assert.match(edit.check,/Fully reveal the control intentionally/);
+ assert.equal(component.scope,'component');assert.match(component.check,/sample the live path/);assert.match(component.check,/lock Save until/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/drawn flow arrow/);assert.match(page.check,/opposite valley edges/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/record-owned prior/);assert.match(project.check,/trackMarkPosition/);
+ assert.doesNotMatch(start('Create an antique coin collecting portfolio.').check,/remainder by twelve/);
+ assert.doesNotMatch(start('Create a projectile physics exhibition website.').check,/sample the live path/);
+ assert.doesNotMatch(start('Create a glacier photography portfolio.').check,/drawn flow arrow/);
+ assert.doesNotMatch(start('Build a canal-lock visitor homepage.').check,/record-owned prior/);
+});
