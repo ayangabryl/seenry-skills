@@ -612,3 +612,15 @@ test('fractional ingredients, caliper jaw geometry and crop ratio use exact outc
  const crop=start('Build a dense multi-route fictional illustrated landscape print-proof workspace for proof queue, crop inspection and delivery handoff. Filter aspect-ratio exceptions, adjust one crop under pixel bounds and ratio rules, verify the exact crop dimensions and positioning, then undo.');
  assert.equal(crop.scope,'project');assert.equal(crop.decision.kind,'workflow');assert.match(crop.check,/cross multiplication/);
 });
+
+test('weighted lot checks, directional lock gates, fitted sizes and two-side clearance use exact outcomes', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const lot=start('Keep the existing fictional coastal saltworks jar label unchanged except add a compact lot-code checksum verification, preserving the original illustration, lot identity and reading position.');
+ assert.equal(lot.scope,'edit');assert.match(lot.check,/leading zeros/);
+ const lock=start('Build a tactile mechanical combination-lock dial with three exact numbered stops, visible gate alignment, reversible turn direction, cancellation, saved unlocked state and reset.');
+ assert.equal(lock.scope,'component');assert.match(lock.check,/wrong turn direction/);
+ const guide=start('Create a content-led fictional community ice-rink skate fitting guide with size bands, pickup hours, seated fitting, step-free access and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/each shared boundary/);
+ const dispatch=start('Build a dense multi-route fictional municipal snow clearance dispatch workspace for street queue, clearance review and dispatch handoff. Filter blocked segments, assign one route under exact vehicle width and side-clearance rules, verify the same street and vehicle at handoff and undo.');
+ assert.equal(dispatch.decision.kind,'workflow');assert.match(dispatch.check,/both required side clearances/);
+});

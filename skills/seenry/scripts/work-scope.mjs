@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\b(?:lot[- ]code|batch[- ]code)\b/.test(text) && /\bchecksum\b/.test(text))
+    return 'Use the stated checksum weights and modulus from canonical digits, including leading zeros. Verify a known valid code, a wrong digit, a zero check digit, malformed input and reload. Preserve the original printed identity, art and reading position.';
+  if (/\bcombination[- ]lock\b/.test(text) && /\b(?:direction|gates?|stops?)\b/.test(text))
+    return 'Try the entire sequence with correct numbers but wrong turn direction, then the exact ordered direction and stop pairs. Separate preview from gate commitment, cancel a pending turn, reverse actual motion midway and check repeated input, gate geometry, saved unlocked state and reset.';
+  if (/\b(?:vehicle width|side[- ]clearance)\b/.test(text) && /\b(?:dispatch|clearance review)\b/.test(text))
+    return 'Compare the vehicle width plus both required side clearances with the exact available width, including a boundary and insufficient clearance. Reject closed routes even when they fit, verify actual street and vehicle geometry, surviving filter counts, dispatch eligibility and Undo.';
+  if (/\bsize bands?\b/.test(text) && /\b(?:fit(?:ting)?|measure(?:ment)?)\b/.test(text))
+    return 'State which size band owns each shared boundary and what to do outside the offered range. Verify each selected band, exact fitting advice and matching mark, including reload. Keep measurements and units together at enlarged text.';
   if (/\bservings?\b/.test(text) && /\b(?:ingredient|recipe)\w*\b/.test(text))
     return 'Scale from canonical ingredient quantities. Verify exact fractions at every offered serving count, repeated changes and reload. Keep the original recipe identity, illustration, focus and reading position.';
   if (/\bcalipers?\b/.test(text) && /\b(?:jaw|millimetre|millimeter)\w*\b/.test(text))
