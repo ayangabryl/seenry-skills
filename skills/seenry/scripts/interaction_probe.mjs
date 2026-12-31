@@ -4,12 +4,21 @@ import {observeStability, recordStability, setupScroll, validateStability} from 
 
 class ProbeUnavailable extends Error {}
 
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','fontFamily']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
   for (const a of list) {
     if (a?.at !== undefined && !['tap','cancelTap'].includes(a.type)) throw new TypeError('Use at only with tap or cancelTap');
+    if (a?.check !== undefined) {
+      if (setup) throw new TypeError('Put action checks on the exercised sequence');
+      assertions(a.check);
+    }
+    if (a?.type === 'key') {
+      if (a.selector !== undefined) throw new TypeError('A key action has no selector and uses current focus');
+      string(a.key,'Key');
+      continue;
+    }
     if (a?.type === 'back') continue;
     if (setup && a?.type === 'scroll') {
       string(a.selector, 'Scroll selector');
@@ -31,7 +40,7 @@ export function assertions(list) {
     string(a.selector,'Assertion selector');
     if (a.property === 'attribute') string(a.name,'Attribute');
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
-    const kind = ['visible','checked','enabled','focused'].includes(a.property) ? 'boolean'
+    const kind = ['visible','checked','enabled','focused','focusWithin'].includes(a.property) ? 'boolean'
       : a.property === 'count' ? 'number' : 'string';
     if (a.expected !== null && typeof a.expected !== kind) throw new TypeError('Expected value has the wrong type');
     if (a.expected === null && a.property !== 'attribute') throw new TypeError('Only an absent attribute uses null');
@@ -109,6 +118,12 @@ async function tapMark(page, control, selector, opts, cancel = false) {
 }
 
 async function act(page, action, stats) {
+  if (action.type === 'key') {
+    const focused = page.locator(':focus');
+    const press = () => page.keyboard.press(action.key);
+    if (await focused.count() === 1) return observeInteraction(page, focused, stats, press);
+    return press();
+  }
   if (action.type === 'scroll') return setupScroll(page, action);
   if (action.type === 'back') {
     // Only URL-changing history entries in this fresh fixture can prove Back.
@@ -150,6 +165,7 @@ async function observe(page, a) {
   if (a.property === 'visible') return el.isVisible();
   if (a.property === 'checked') return el.isChecked();
   if (a.property === 'focused') return el.evaluate(node => node.matches(':focus'));
+  if (a.property === 'focusWithin') return el.evaluate(node => node.matches(':focus-within'));
   return el.isEnabled();
 }
 export async function verify(page, list) {
@@ -199,7 +215,16 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      const perform = async () => {
        for (const action of c.actions) {
          await act(page, action, observations);
-         record.actions.push({action, executed:true});
+         const step = {action, executed:true};
+         if (action.check) {
+           step.checks = await verify(page, action.check);
+           for (const a of step.checks) {
+             if (['focused','focusWithin'].includes(a.property) && !a.error) {
+               observations.focusSequenceFailures = (observations.focusSequenceFailures ?? 0) + Number(!a.passed);
+             }
+           }
+         }
+         record.actions.push(step);
        }
        if (c.settle) {
          const {after, ...settle} = await settleResult(page,[...c.after,...keep],c.settle);
@@ -210,7 +235,7 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      if (c.stability) record.stability = await observeStability(page, c.stability, perform);
      else await perform();
      if (!c.settle) record.after = await verify(page, [...c.after, ...keep]);
-     record.status = record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
+     record.status = record.actions.every(step => (step.checks || []).every(a=>a.passed)) && record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
      if (c.afterReload && record.status === 'passed') {
        // Only the caller with a read-only local context can authorize a reload.
        if (!reload || !await reload()) record.status = 'unverified';
@@ -235,5 +260,5 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
  const failed = cases.some(c => c.status !== 'passed' && !unchecked(c));
  const status = failed ? 'failed' : missing.length || cases.some(unchecked) ? 'unverified' : 'passed';
  return {schema:1,url:page.url(),viewport:page.viewportSize(),status,controls:spec.controls,exercised,missing,cases,observations,
-  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Assertions run after actual input; explicit settle windows sample asynchronous results. Use the application runner for deeper network and file invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
+  limits:['Covers only declared controls, cases and expected values; the author must identify the meaningful task.','Assertions run after actual input; action checks sample each requested step without forcing keyboard focus. Explicit settle windows sample asynchronous results. Use the application runner for deeper network and file invariants.','A passed probe is neither visual acceptance nor proof of complete product behavior.']};
 }

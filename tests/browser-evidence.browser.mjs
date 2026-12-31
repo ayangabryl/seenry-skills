@@ -16,7 +16,7 @@ const server = createServer((req,res)=>{
   res.setHeader('Content-Type','text/html');
   res.end(`<!doctype html><meta name="viewport" content="width=device-width">
     <style>body{font:1rem system-ui}button{font:inherit;min-height:44px}</style>
-    <button id="choose">Choose 45 minutes</button><output id="result"></output>
+    <button id="choose">Choose 45 minutes</button><button id="next">Next</button><output id="result"></output>
     <script>
     const result=document.querySelector('output');
     result.textContent=localStorage.getItem('minutes')||'15';
@@ -35,7 +35,7 @@ try {
     enlargedText:true,traverse:false,fontRoles:['#choose','#result'],touchRoles:['#choose'],
     probe:{controls:['choose'],cases:[{
       id:'saved minutes',control:'choose',before:[result('15')],
-      actions:[{type:'tap',selector:'#choose'}],settle:{timeoutMs:1000,holdMs:100},
+      actions:[{type:'tap',selector:'#choose'},{type:'press',selector:'#choose',key:'Tab',check:[{selector:'#next',property:'focused',expected:true}]},{type:'key',key:'Shift+Tab',check:[{selector:'#choose',property:'focused',expected:true}]}],settle:{timeoutMs:1000,holdMs:100},
       after:[result('45')],afterReload:[result('45')]
     }]}
   }));
@@ -66,6 +66,8 @@ try {
     assert.equal(entry.measurements.fontRoles[0].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.cases[0].fontRoles[1].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.status,broken?'failed':'passed');
+    assert.equal(entry.interactionProbe.observations.focusSequenceFailures,0);
+    assert.equal(entry.interactionProbe.cases[0].actions[2].checks[0].actual,true);
     assert.equal(entry.interactionProbe.cases[0].reopened[0].actual,broken?'15':'45');
     assert.equal(entry.interactionProbe.cases[0].settle.status,'held');
     for(const file of ['opening.png','enlarged-text.png','probe-0.png'])assert.ok((await stat(join(out,'landscape',file))).size>0);

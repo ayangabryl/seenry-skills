@@ -58,6 +58,8 @@ export function inputCheck(brief) {
     return 'Tap both adjacent actions, including near their shared edge, and prove their actual hit reach. Check each endpoint, exact saved and reloaded values, rapid steps, undo or reset, and enlarged labels.';
   if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
     return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
+  if (/\b(?:modals?|dialogs?|drawers?)\b/.test(text))
+    return 'Open from the actual invoker; use current-focus Tab and Shift+Tab. Check each focus step inside a modal or along a nonmodal reading order. Reverse, Escape, return to the invoker or a surviving record, and verify the saved result.';
   return '';
 }
 

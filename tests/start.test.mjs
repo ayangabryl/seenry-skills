@@ -443,3 +443,12 @@ test('rockers and calibration workspaces use outcome-specific checks', () => {
   assert.match(project.moment.change,/preserves the saved probe/);
   assert.notEqual(start('Create a landing page for sensor calibration services').decision?.kind,'calibration');
 });
+
+test('overlay requests exercise current-focus input and recovery', () => {
+  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const drawer=start('Fix the layout shift when opening the filter drawer');
+  assert.equal(drawer.scope,'edit');
+  assert.match(drawer.check,/current-focus Tab and Shift\+Tab/);
+  assert.match(drawer.check,/surviving record/);
+  assert.match(drawer.check,/peak drift/);
+});
