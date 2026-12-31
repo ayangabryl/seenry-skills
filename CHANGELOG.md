@@ -1,5 +1,9 @@
 # Changelog
 
+## 10.19.1
+
+- Match a map to its list by record identity. Distinguish monitoring live positions from scheduling or assigning a vehicle.
+
 ## 10.19.0
 
 - Use the content of a brief to choose what needs to be visible together. Keep instructions, comparisons, illustrated sequences and time limits free of unrelated product demos.

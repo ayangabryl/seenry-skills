@@ -228,6 +228,14 @@ const everyday = t => {
   if (/\b(jobs?|work orders?|tickets?|kanban|tasks?|to[- ]?dos?|orders?|requests?|repairs?|queue|triage|picking|dispatch|maintenance|submissions?|approvals?|issues?|backlog|deliver(?:y|ies)|shipments?|claims?|cases?)\b/.test(t)) return 'queue';
 };
 
+// The person watching a dispatch board may have no authority to dispatch.
+// Read what the two views show together before assuming a writable queue.
+function locationReport(t) {
+  return /\bmaps?\b/.test(t) && /\b(?:tables?|lists?|rows?|markers?)\b/.test(t)
+    && /\b(?:routes?|locations?|vehicles?|stations?|regions?|sites?|facilities|shipments?|delays?)\b/.test(t)
+    && !/\b(?:(?:re)?assign\w*|(?:re)?allocat\w*|reschedul\w*|schedul(?:e|ing) (?:a |the )?(?:shift|vehicle|driver|crew|job)s?|move|drag|edit|manage|approv\w*|triage|book|dispatch (?:a |the )?(?:crews?|vehicles?|drivers?|jobs?))\b/.test(t);
+}
+
 function subject(t, surface) {
   if (surface === 'crm') {
     // A directory can include sales information without granting write access.
@@ -245,6 +253,7 @@ function subject(t, surface) {
     if (!preferenceScreen(t)) {
       const view = operatingKind(t) || reportKind(t);
       if (view) return view;
+      if (locationReport(t)) return;
     }
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
@@ -420,6 +429,13 @@ export function contentPlan(brief, archetype, kind) {
     return make('interval', 'Can the complete activity fit in the available time? Show the finish and the margin together. State what limits the interval.',
       'Use the actual subject to explain the interval. Place the start, finish and boundary in one frame. If distance encodes time, keep a common scale. Let the changing margin stand out. Keep its sign, unit and meaning together on a phone.',
       'Calculate the result independently. Test just before, at and after the boundary, a start outside the interval and a gap between intervals. Reconcile each label with the same inputs. Preserve all supplied limitations.');
+  }
+  if (report && locationReport(t)) {
+    const selection = /\b(?:select\w*|highlight\w*|click\w*|tap|pick|focus|filter\w*)\b/.test(t);
+    return make('location', 'Which location or route explains this reading? Keep the same identifier on the map and in the corresponding record.',
+      'Use geography to show where and aligned values to show how much. Match a marker to its row by name or number as well as colour. Keep that relationship visible when the views stack. Distinguish stale or missing positions.',
+      selection ? 'Select a record by keyboard and touch. Verify the corresponding markers, then change the row order and refresh the values. Track the selection by ID. Check a missing location.'
+        : 'Match the two closest markers to the correct records. Verify labels and values in the source data. Check a missing location.', selection);
   }
   if (report && /\b(?:thresholds?|capacity|occupancy|limits?|targets?|allowance|safety margin)\b/.test(t)) {
     return make('limits', 'Which readings are near or beyond the limit? Put the distance to it beside the measured value.',

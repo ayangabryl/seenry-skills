@@ -619,3 +619,15 @@ test('no motion keeps product actions and their evidence, including in a studio 
     assert.doesNotMatch(JSON.stringify(plan),/travel to the bag|reverse movement midway|pause halfway|swap, count/i);
   }
 });
+
+test('an operational map can be for monitoring without granting permission to dispatch', () => {
+  const plan = brief => JSON.parse(run(['--json','--no-taste',brief]).stdout);
+  const view = plan('A dispatch dashboard for a bus fleet. Show live delays by route on a map and table. Selecting a route highlights its vehicles.');
+  assert.match(view.check,/markers.*selection by ID/);
+  assert.doesNotMatch(JSON.stringify(view),/booking|clash|Undo|drag/i);
+  const snapshot = plan('Delivery dashboard. Show shipment locations on a map beside a list. Read only.');
+  assert.match(snapshot.check,/closest markers/);
+  assert.doesNotMatch(snapshot.check,/select|edit/i);
+  const edit = plan('Fleet dispatch dashboard. Assign drivers to vehicles on the map and table.');
+  assert.equal(edit.decision.kind,'allocation');
+});
