@@ -67,7 +67,12 @@ export function measureDecisions({preview = false, root = 'body'} = {}) {
   const groups = new Map(), styles = [];
   const protectedArea = 'table,[role=table],[role=grid],[role=row],[role=treegrid],[role=tablist],nav,button,input,select,textarea,[role=button],[role=tab],[aria-current],[aria-selected=true],[aria-pressed=true],svg,[data-audit-ignore]';
   const region = document.querySelector(root);
+  // Native showModal makes the rest of the document inert without adding
+  // inert attributes. A background list is not part of the open panel.
+  const modal = document.activeElement?.closest('dialog:modal,[aria-modal=true][role=dialog]') ||
+    [...document.querySelectorAll('dialog:modal,[aria-modal=true][role=dialog]')].find(visible);
   for (const el of region?.querySelectorAll('hr,section,article,div,li,dt,dd,header,footer,details,aside,a[href],[role=listitem]') || []) {
+    if (modal && !modal.contains(el)) continue;
     if (el.parentElement.childElementCount < 3 || el.closest(protectedArea) || el.parentElement.closest('a') || !visible(el)) continue;
     const box = el.getBoundingClientRect();
     if (box.width < 120 || box.width < el.parentElement.clientWidth * .6) continue;

@@ -1113,6 +1113,15 @@ test('repeated separators compare siblings in a narrow pane without erasing cont
     assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,1);
     await page.locator('main a').first().focus();
     assert.equal((await page.evaluate(measureDecisions)).repeatedRuleGroupCount,0);
+    await page.evaluate(() => {
+      const panel = document.createElement('dialog');
+      panel.innerHTML = '<button>Close</button>';
+      document.body.append(panel);
+      panel.showModal();
+    });
+    const modal = await page.evaluate(measureDecisions,{preview:true});
+    assert.equal(modal.counts.repeatedRuleGroupCount,0);
+    assert.equal(modal.style,'');
   } finally { await browser.close(); }
 });
 

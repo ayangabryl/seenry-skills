@@ -131,7 +131,7 @@ try {
   assert.ok([0,1].includes(comparison.status),comparison.stderr);
   const row = read()[390];
   assert.equal(row.layout.repeatedRuleGroupCount,1);
-  assert.ok(row.layoutAfter.repeatedRuleGroupCount >= 1);
+  assert.equal(row.layoutAfter.repeatedRuleGroupCount,1,'only the active dialog list counts');
   assert.deepEqual(row.rulePreviews.map(pair=>pair.state),['before','after']);
   for (const pair of row.rulePreviews) {
     const original=readFileSync(join(work,pair.original)), alternate=readFileSync(join(work,pair.comparison));
