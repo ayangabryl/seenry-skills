@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bcrop\b/.test(t) && /\b(?:aspect[- ]ratio|pixel bounds)\b/.test(t)) return 'workflow';
     if (/\b(?:wall[- ]length|wall spacing)\b/.test(t) && /\b(?:gap|placement|artwork)\b/.test(t)) return 'workflow';
     if (/\b(?:language exchange|reciprocal[- ]language)\b/.test(t) && /\b(?:pairing|compatible|reciprocal)\b/.test(t)) return 'workflow';
     if (/\baccession\b/.test(t) && /\b(?:unique identifier|duplicate validation)\b/.test(t)) return 'workflow';

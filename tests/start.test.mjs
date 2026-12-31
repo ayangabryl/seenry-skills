@@ -600,3 +600,15 @@ test('low-light preservation, exact retained timer and wall gaps drive targeted 
  const wall=start('Build a dense multi-route fictional exhibition wall-hanging layout workspace for artwork list, spacing review and installation handoff. Filter unplaced works, place one work under an exact wall-length and gap rule, verify the proportional layout and undo.');
  assert.equal(wall.decision.kind,'workflow');assert.match(wall.check,/gaps between neighbors/);
 });
+
+test('fractional ingredients, caliper jaw geometry and crop ratio use exact outcomes', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const recipe=start('Keep the existing fictional community bakery recipe card unchanged except add an accessible 2/4/6 serving selector with exact fractional ingredient amounts, preserving the original illustration, recipe identity and reading position.');
+ assert.equal(recipe.scope,'edit');assert.match(recipe.check,/exact fractions/);
+ const caliper=start('Build a tactile mechanical two-jaw caliper with exact half-millimetre steps, a live jaw-gap preview, saved measurement and reset.');
+ assert.equal(caliper.scope,'component');assert.match(caliper.check,/opposing jaw faces/);
+ const guide=start('Create a content-led fictional municipal lost-property collection guide with opening hours, proof-of-ownership options, step-free access and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');
+ const crop=start('Build a dense multi-route fictional illustrated landscape print-proof workspace for proof queue, crop inspection and delivery handoff. Filter aspect-ratio exceptions, adjust one crop under pixel bounds and ratio rules, verify the exact crop dimensions and positioning, then undo.');
+ assert.equal(crop.scope,'project');assert.equal(crop.decision.kind,'workflow');assert.match(crop.check,/cross multiplication/);
+});
