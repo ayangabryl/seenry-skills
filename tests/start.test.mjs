@@ -732,3 +732,15 @@ test('bidirectional caption preservation, proportional rack travel, wing geometr
  const project=start('Build a dense multi-route fictional community sewing pattern cutting workspace for pattern queue, seam allowance review and cut handoff. Filter insufficient allowances, set one exact uniform seam allowance under a minimum rule, verify actual cut bounds and the same pattern piece at handoff and undo.');
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/rendered gap independently on all four sides/);
 });
+
+test('humidity precision, mechanical tally carry, halftone geometry and dilution stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional archive climate observation card unchanged except add a compact accessible editable upper humidity alert threshold with exact tenths, current reading and Undo, preserving the original hygrometer illustration, observation identity and reading position.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/canonical integer tenths/);
+ const tally=start("Build a tactile mechanical four-wheel tally counter with exact decimal carry, borrow and wrap at 0099/0100 and 9999/0000, press-and-hold cancellation, saved four-digit count and reset.");
+ assert.equal(tally.scope,'component');assert.match(tally.check,/one-row directional travel/);
+ const page=start("Create a content-led fictional print workshop halftone field guide with three original dot-screen plates, exact rows, columns and pitch, a comparison selector and local-font fallback.");
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual mark count/);
+ const project=start("Build a dense multi-route fictional community water-quality teaching lab workspace for sample queue, dilution review and report handoff. Filter invalid dilution records, edit one exact sample volume under a fixed total and allowed range, verify the corresponding diluent, exact rational factor and proportional fill marks, then retain the same sample at handoff and undo.");
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/actual contiguous proportional fill/);
+});

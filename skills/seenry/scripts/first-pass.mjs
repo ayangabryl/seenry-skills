@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bdilution review\b/.test(t) && /\b(?:fixed total|rational factor|proportional fill)\b/.test(t)) return 'workflow';
     if (/\bseam allowance review\b/.test(t) && /\b(?:uniform seam allowance|cut bounds)\b/.test(t)) return 'workflow';
     if (/\bgermination count review\b/.test(t) && /\b(?:fixed denominator|seed[- ]cell identities)\b/.test(t)) return 'workflow';
     if (/\baccessory compatibility review\b/.test(t) && /\b(?:finite inventory|compatible cable)\b/.test(t)) return 'workflow';
@@ -250,6 +251,7 @@ function subject(t, surface) {
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  if (surface !== 'ecommerce' && /\bhalftone field guide\b/.test(t) && /\b(?:dot screen plates|pitch)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bwing shape field guide\b/.test(t) && /\b(?:diagram span|aspect ratio)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bfolded pamphlet\b/.test(t) && /\b(?:gathering diagrams|safe handling)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bletterform field guide\b/.test(t) && /\b(?:baseline|x[- ]height)\b/.test(t)) return 'guide';
