@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -113,6 +113,20 @@ export function assertions(list) {
       continue;
     }
     if (a.property === 'rasterColorSamples') {validateRasterSamples(a);continue;}
+    if (a.property === 'trackSegmentPartition') {
+      string(a.children,'Track segment selector');
+      string(a.name,'Track segment identity attribute');
+      const value=a.expected,segments=value?.segments;
+      if(!['x','y'].includes(a.axis)||!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==1||
+         !Array.isArray(segments)||segments.length<2||segments.length>32||
+         segments.some((segment,index)=>!segment||Array.isArray(segment)||typeof segment!=='object'||Object.keys(segment).length!==2||
+           typeof segment.id!=='string'||!segment.id.trim()||segment.id.length>120||
+           !Number.isFinite(segment.end)||segment.end<=(index?segments[index-1]?.end:0)||segment.end>1||
+           Math.abs(segment.end-Math.round(segment.end*1e6)/1e6)>1e-12)||
+         new Set(segments.map(segment=>segment.id)).size!==segments.length||segments.at(-1).end!==1)
+        throw new TypeError('Track partition needs 2–32 distinct segment identities, physical x or y axis and increasing cumulative ends to six decimals, ending at 1');
+      continue;
+    }
     if (a.property === 'trackMarkPosition') {
       string(a.against,'Track selector');
       const value=a.expected;
@@ -775,10 +789,8 @@ function observeLabelMarkSeparation(label,{against,minGapPx}) {
 
 // Explicit HTML boxes. The mark can sit in a separate lane or overhang an
 // endpoint. Its centre on the declared physical axis is the only measurement.
-function observeTrackMarkPosition(mark,{against,axis}) {
-  const matches=document.querySelectorAll(against);
-  if(matches.length!==1||matches[0]===mark)throw Error('Track selector must resolve to one distinct element');
-  const track=matches[0],html='http://www.w3.org/1999/xhtml';
+function observeTrackGeometry(mark,{against,axis,partition}) {
+  const html='http://www.w3.org/1999/xhtml';
   const visibleColor=color=>CSS.supports('color',color)&&color!=='transparent'&&
     !/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(color)&&
     !/\/\s*0(?:\.0+)?%?\s*\)$/.test(color);
@@ -790,7 +802,8 @@ function observeTrackMarkPosition(mark,{against,axis}) {
     const hasBorder=['Top','Right','Bottom','Left'].some(edge=>
       !['none','hidden'].includes(css['border'+edge+'Style'])&&parseFloat(css['border'+edge+'Width'])>0&&
       visibleColor(css['border'+edge+'Color']));
-    if(!visibleColor(css.backgroundColor)&&!hasBorder)
+    const colorClip=css.backgroundClip.split(',').at(-1).trim();
+    if(!(visibleColor(css.backgroundColor)&&['border-box','padding-box','content-box'].includes(colorClip))&&!hasBorder)
       throw Error('Track position needs a visible solid background or border for each role');
     if(![rect.left,rect.right,rect.top,rect.bottom,rect.width,rect.height].every(Number.isFinite)||
        rect.width<.5||rect.height<.5)
@@ -837,6 +850,50 @@ function observeTrackMarkPosition(mark,{against,axis}) {
     }
     return rect;
   };
+  if(partition){
+    const track=mark,t=box(track),css=getComputedStyle(track);
+    const edges=['Top','Right','Bottom','Left'];
+    const corners=['TopLeft','TopRight','BottomLeft','BottomRight'];
+    const rectangular=style=>corners.every(corner=>style['border'+corner+'Radius'].split(/\s+/).every(value=>parseFloat(value)===0));
+    const border=Object.fromEntries(edges.map(edge=>[edge,parseFloat(css['border'+edge+'Width'])]));
+    const outerWidth=parseFloat(css.width)+(css.boxSizing==='border-box'?0:border.Left+border.Right);
+    const outerHeight=parseFloat(css.height)+(css.boxSizing==='border-box'?0:border.Top+border.Bottom);
+    if(!rectangular(css)||edges.some(edge=>parseFloat(css['padding'+edge])!==0)||
+       ![outerWidth,outerHeight,...Object.values(border)].every(Number.isFinite)||
+       outerWidth<=border.Left+border.Right||outerHeight<=border.Top+border.Bottom)
+      throw Error('Track partition needs a rectangular track with zero padding and finite content box');
+    const sx=t.width/outerWidth,sy=t.height/outerHeight;
+    if(Math.abs(outerWidth-border.Left-border.Right-track.clientWidth)>1||Math.abs(outerHeight-border.Top-border.Bottom-track.clientHeight)>1)
+      throw Error('Track partition cannot verify a track with scrollbar or ambiguous content box');
+    const inner={left:t.left+border.Left*sx,right:t.right-border.Right*sx,
+      top:t.top+border.Top*sy,bottom:t.bottom-border.Bottom*sy};
+    const [start,end,crossStart,crossEnd]=axis==='x'?['left','right','top','bottom']:['top','bottom','left','right'];
+    const span=inner[end]-inner[start];
+    if(!Number.isFinite(span)||span<8||span>1e5||inner[crossEnd]-inner[crossStart]<.5)
+      throw Error('Track partition needs a distinguishable bounded content span of at least 8 CSS pixels');
+    const nodes=Array.from(track.querySelectorAll(partition.children));
+    if(nodes.length<2||nodes.length>32||nodes.some(node=>node.parentElement!==track)||
+       Array.from(track.children).some(node=>!nodes.includes(node)&&getComputedStyle(node).display!=='none'))
+      throw Error('Track partition needs all 2–32 direct rendered segment boxes');
+    const boxes=nodes.map(node=>{
+      const id=node.getAttribute(partition.name),style=getComputedStyle(node),rect=box(node);
+      if(!id?.trim()||id.length>120)throw Error('Track partition needs exact nonempty segment identities');
+      if(!rectangular(style)||style.backgroundImage!=='none'||style.backgroundClip!=='border-box'||!/^rgb\(/.test(style.backgroundColor)||
+         Number(style.opacity)!==1||style.mixBlendMode!=='normal')
+        throw Error('Track partition needs solid rectangular segment fills');
+      return {id,rect};
+    }).sort((a,b)=>a.rect[start]-b.rect[start]);
+    if(new Set(boxes.map(item=>item.id)).size!==boxes.length)
+      throw Error('Track partition needs distinct segment identities');
+    const near=(a,b)=>Math.abs(a-b)<=.5+1e-9;
+    const contiguous=boxes.every(({rect},index)=>near(rect[start],index?boxes[index-1].rect[end]:inner[start])&&
+      near(rect[crossStart],inner[crossStart])&&near(rect[crossEnd],inner[crossEnd]))&&near(boxes.at(-1).rect[end],inner[end]);
+    return {segments:boxes.map(({id,rect})=>({id,start:(rect[start]-inner[start])/span,end:(rect[end]-inner[start])/span})),
+      trackSpanPx:span,contiguous};
+  }
+  const matches=document.querySelectorAll(against);
+  if(matches.length!==1||matches[0]===mark)throw Error('Track selector must resolve to one distinct element');
+  const track=matches[0];
   const t=box(track),m=box(mark);
   const span=axis==='x'?t.width:t.height;
   const offset=axis==='x'?(m.left+m.right)/2-t.left:(m.top+m.bottom)/2-t.top;
@@ -866,6 +923,20 @@ export function sameAssertionValue(property,actual,expected) {
   if(property==='svgTextBounds')return !!actual&&!!expected&&typeof expected.withinViewport==='boolean'&&
     [actual.x,actual.y,actual.width,actual.height].every(Number.isFinite)&&actual.width>0&&actual.height>0&&actual.withinViewport===expected.withinViewport;
   if(property==='rasterColorSamples')return sameRasterSampleValue(actual,expected);
+  if(property==='trackSegmentPartition'){
+    if(!actual?.contiguous||!Number.isFinite(actual.trackSpanPx)||actual.trackSpanPx<8||
+       !Array.isArray(actual.segments)||!Array.isArray(expected?.segments)||actual.segments.length<2||actual.segments.length>32||actual.segments.length!==expected.segments.length)return false;
+    const secondSpan=expected.trackSpanPx;
+    if(secondSpan!==undefined&&(!expected.contiguous||!Number.isFinite(secondSpan)||secondSpan<8))return false;
+    const tolerance=.5/actual.trackSpanPx+(secondSpan===undefined?0:.5/secondSpan)+Number.EPSILON*8;
+    return actual.segments.every((segment,index)=>{
+      const other=expected.segments[index];
+      if(!segment||!other)return false;
+      const start=secondSpan===undefined?(index?expected.segments[index-1]?.end:0):other.start;
+      return segment.id===other.id&&[segment.start,segment.end,start,other.end].every(Number.isFinite)&&
+        Math.abs(segment.start-start)<=tolerance&&Math.abs(segment.end-other.end)<=tolerance;
+    });
+  }
   if(property==='trackMarkPosition'){
     if(!actual||!expected||actual.withinTrack!==true||!Number.isFinite(actual.fraction)||
        !Number.isFinite(expected.fraction)||!Number.isFinite(actual.trackSpanPx)||actual.trackSpanPx<8)return false;
@@ -902,7 +973,8 @@ async function observe(page, a) {
   if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
-  if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackMarkPosition,{against:a.against,axis:a.axis});
+  if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackGeometry,{against:a.against,axis:a.axis});
+  if (a.property === 'trackSegmentPartition') return el.evaluate(observeTrackGeometry,{axis:a.axis,partition:{children:a.children,name:a.name}});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();

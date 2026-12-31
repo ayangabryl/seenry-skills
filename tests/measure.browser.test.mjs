@@ -835,6 +835,21 @@ test('track mark outcomes compare physical fractions with measured span and the 
   assert.equal(outcomeStatus(scenario({...after,axis:'y'})),'unchecked');
 });
 
+test('track partition outcomes compare actual physical boundaries and axis across resized tracks',()=>{
+  const reading={selector:'#bar',property:'trackSegmentPartition',children:':scope > span',name:'data-stream',axis:'x',
+    actual:{segments:[{id:'reuse',start:0,end:.5},{id:'recycle',start:.5,end:1}],trackSpanPx:100,contiguous:true},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#assign'}}],before:[reading],after:[after]}]});
+  const resized={...reading,actual:{...reading.actual,trackSpanPx:400}};
+  assert.equal(outcomeStatus(scenario(resized)),'unchecked');
+  const shifted=(end)=>({...resized,actual:{...resized.actual,segments:[{id:'reuse',start:0,end},{id:'recycle',start:end,end:1}]}});
+  assert.equal(outcomeStatus(scenario(shifted(.505))),'unchecked');
+  assert.equal(outcomeStatus(scenario(shifted(.508))),'pass');
+  assert.equal(outcomeStatus(scenario({...shifted(.75),axis:'y'})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...shifted(.75),name:'class'})),'unchecked');
+  const bad=scenario({...shifted(.75),actual:{...shifted(.75).actual,contiguous:false},passed:false});
+  bad.status='failed-result';bad.cases[0].status='failed-result';assert.equal(outcomeStatus(bad),'fail');
+});
+
 test('raster color outcomes require a changed measured color at the same physical sample points',()=>{
   const reading={selector:'#plate',property:'rasterColorSamples',points:[{x:.25,y:.5}],actual:{colors:['#345678'],spread:[0]},passed:true};
   const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});

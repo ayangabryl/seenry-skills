@@ -79,6 +79,7 @@ try{
     ['', '', 'x',0],['','left:100%','x',1],['direction:rtl','left:50%','x',.5],
     ['height:200px;width:20px','left:0;top:100%;transform:translateY(-50%)','y',1],
     ['background:none;border-bottom:2px solid #555','left:50%','x',.5],
+    ['','left:50%;background-clip:text;border:1px solid #b62','x',.5],
     ['','left:25%;translate:50px 0','x',.5],['transform:scale(1.2,.8)','left:50%','x',.5]
   ]){await page.setContent(markup(track,mark));const result=(await verify(page,[position(fraction,axis)]))[0];assert.ok(result.passed,JSON.stringify(result));}
   // Deliberate travel moves the two boxes together and leaves the physical
@@ -94,7 +95,7 @@ try{
   assert.ok(second.passed,JSON.stringify(second));
   assert.deepEqual(second.actual,first.actual);
   const guards=[
-    [markup('background:none',''),/solid background/], [markup('','background:none'),/solid background/],
+    [markup('background:none',''),/solid background/], [markup('','background:none'),/solid background/], [markup('','background-clip:text'),/solid background/],
     [markup('','opacity:0'),/visible/], [markup('','visibility:hidden'),/visible/],
     [markup('width:6px',''),/distinguishable/], [markup('transform:rotate(10deg)',''),/axis-aligned/],
     [markup('','transform:scaleX(-1)'),/axis-aligned/], [markup('','rotate:y 25deg'),/axis-aligned/],
