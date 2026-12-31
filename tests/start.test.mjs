@@ -931,3 +931,19 @@ test('overnight clocks, cam contact, geological boundaries and booking intervals
  assert.doesNotMatch(start('Design a geology museum homepage with sediment photos.').check,/actual sampled layer coverage/);
  assert.doesNotMatch(start('Build a costume booking landing page.').check,/strict overlap/);
 });
+
+
+test('accented cultivar identity, scissor links, actual leaf veins and signature imposition stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional seed-library accession register and its original seed packet illustration unchanged except add a quiet reversible common-name/scientific-name display for the selected specimen, preserving exact cultivar and accented name identity, original list order and reading positions through reload.");
+ const component=start("Build a tactile scissor-lift teaching component with five exact platform-height detents from 30 to 110 drawing units, two visible crossed links of constant 130-unit length, an exact hinge and platform-contact model, saved height, interruption, native cancellation and reset.");
+ const page=start("Create a content-led fictional botanical museum leaf venation field guide comparing pinnate, palmate and parallel venation in three original leaf diagrams, with meaningful vein branching and tip identities, actual vein containment and an accessible selector with local-font fallback.");
+ const project=start("Build a dense multi-route fictional community bookbinding imposition desk for signature intake, folio reconciliation and two-sided print handoff. Choose an exact 8, 12 or 16-page signature under a declared complementary page-pair rule, verify every unique folio on front and back in their intended reading orientation, retain the same job and print state at handoff and reload, then undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/including accents and punctuation/);assert.match(edit.check,/out-of-flow measurement/);assert.match(edit.check,/latest focused\/row anchors/);
+ assert.equal(component.scope,'component');assert.match(component.check,/actual directed link endpoints and lengths/);assert.match(component.check,/hinge midpoint/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual vein centreline inside its rendered blade/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/print reverse for upright glyphs/);assert.match(project.check,/printed page count/);
+ assert.doesNotMatch(start('Create a seed exchange homepage with botanical names.').check,/shared common or scientific name/);
+ assert.doesNotMatch(start('Create a botanical photography portfolio with leaf textures.').check,/actual vein centreline/);
+ assert.doesNotMatch(start('Build a bookbinding studio webpage with print photos.').check,/complementary pair/);
+});
