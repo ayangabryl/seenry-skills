@@ -92,7 +92,7 @@ const decisions = {
   inventory: [
     'Put the item, SKU, location and available quantity where the stock decision happens. Distinguish on-hand, committed and incoming units when the data supports it.',
     'Keep the item and available quantity visible when columns collapse. Group phone filters in one sheet and edit the count beside the item.',
-    'Find a low-stock SKU, change a filter, inspect the location and return. Verify quantities, units and the retained filter on a phone.'
+    'Find a low-stock or expiring batch, filter and return. For reservations or transfers, test zero, the available boundary and an invalid excess. Reconcile the saved record and all affected quantities, retain the filter and offer Undo.'
   ],
   meter: [
     'Start from one measured interval. Distinguish a rate from an accumulated total and label the unit, time range and source. Let the readings determine the scale.',
@@ -239,7 +239,7 @@ function subject(t, surface) {
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
-  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript)s?\b/.test(t)
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript|information|checklist)s?\b/.test(t)
       && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)
       && !/\b(?:download|sales|landing page|marketing|campaign|signup|ebook)\b/.test(requested)) return 'guide';

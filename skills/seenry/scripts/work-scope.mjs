@@ -54,6 +54,10 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:celsius|fahrenheit|metric|imperial|measurement units?)\b/.test(text) && /\b(?:toggle|switch|convert|unit)\w*\b/.test(text))
+    return 'Keep canonical measurements. Switch units repeatedly and reload, checking every exact converted value, preserved chart marks, selection, focus and reading position. Never convert rounded display values back into stored data.';
+  if (/\btab[- ]stops?\b/.test(text) && /\b(?:independent|selectable|ruler)\w*\b/.test(text))
+    return 'Toggle each actual stop independently, including the first and last. Verify the sample line and exact saved pattern, an empty pattern, keyboard navigation and reset. Keep all targets reachable at enlarged text.';
   if (/\b(?:two[- ]sided|double[- ]sided|duplex)\b/.test(text) && /\bprint\w*\b/.test(text))
     return 'Inspect both actual print-media sides, check readable reverse orientation and exact retained values in Chromium and WebKit. Invoke the print action and distinguish browser preview from physical duplex output.';
   if (/\b(?:tactile|mechanical|detent\w*)\b/.test(text) && /\blevers?\b/.test(text))

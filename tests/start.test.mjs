@@ -483,3 +483,18 @@ test('duplex print, a detented lever, reading and resource conflicts target thei
   assert.match(booking.check,/adjacent interval and an overlap/);
   assert.match(booking.decision.phone,/marks proportional/);
 });
+
+test('canonical unit conversion, independent stops and content-led inventory evidence stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const weather=start('Keep the existing weather forecast card unchanged except add a compact Celsius/Fahrenheit unit toggle, preserving every forecast value, chart mark, and reading position.');
+ assert.equal(weather.scope,'edit');
+ assert.match(weather.check,/canonical measurements/);
+ const ruler=start('Build a tactile mechanical typewriter tab-stop ruler with six independently selectable stops, a live sample line, save and reset.');
+ assert.equal(ruler.scope,'component');
+ assert.match(ruler.check,/each actual stop independently/);
+ const guide=start('Create a content-led public bicycle parking and repair station information page for a fictional civic location, with actual station amenities, a repair checklist and location selection.');
+ assert.equal(guide.decision.kind,'guide');
+ const pantry=start('Build a dense multi-route community food pantry batch inventory workspace for receipts, stock review and dispatch reconciliation. Filter by expiry, reserve a quantity under an availability rule, verify totals and undo.');
+ assert.equal(pantry.decision.kind,'inventory');
+ assert.match(pantry.check,/invalid excess/);
+});
