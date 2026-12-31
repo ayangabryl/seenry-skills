@@ -4,12 +4,12 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.8.0"
+  version: "10.9.0"
 ---
 
 # Seenry
 
-Build directly in the project's own stack, components and tokens. Use Canvas only when alternatives are requested. Skip setup questions.
+Use project components and tokens. Use Canvas only when alternatives are requested. Skip setup questions.
 
 **Read little, build early.** `node scripts/start.mjs "<brief>"` scopes the job. Override a mismatch with `--scope edit|component|page|project`. For pages read the named [playbook](references/mechanics/index.md), [moments](references/moments.md) and [base](references/base.md).
 
@@ -19,11 +19,11 @@ Build directly in the project's own stack, components and tokens. Use Canvas onl
 2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing. Without Seenry, open the real products the playbook names.
 3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Only this product has it.
 4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
-5. **Build the whole product.** Wire every view. Use a believable day of data. Refine the [key components](references/components.md). Show software working. Draw from data.
-6. **Compare and refine.** Compare 2× crops. [Recheck the whole page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest, at most three times.
-7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
+5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Refine the [key components](references/components.md). Show software working. Draw from data.
+6. **Compare and refine.** Compare 2× crops. [Recheck the page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest, at most three times.
+7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
-Edits need steps 1, 6 and 7. Keep real neighbours. Across views [compare shared parts](references/existing-project.md#compare-shared-parts). [Measure stability](references/stability.md) through real input in both scroll owners and the visual viewport.
+For edits reproduce first. Keep real neighbours. [Compare shared parts](references/existing-project.md#compare-shared-parts) before and after, including [hover and focus](references/component-states.md). [Measure stability](references/stability.md) through real input in both scroll owners and the visual viewport.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
 
@@ -32,7 +32,7 @@ Edits need steps 1, 6 and 7. Keep real neighbours. Across views [compare shared 
 ## Practical checks ([UX Science](references/ux-science.md))
 
 - **One family, two weights, one short scale.** Preserve brand assets. Set new names alone first. Test long labels, figures and selection without colour.
-- **Every state.** Empty, loading, error, selected, reduced motion. [Check the transition](references/continuity.md) with real input. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
+- **Every state.** Empty, loading, error, selected, reduced motion. [Check clipping](references/clipping.md). [Check the transition](references/continuity.md) with real input. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
 - **Act in place.** [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface): edit in the row before opening a dialog, and never open a dialog from a dialog. Check Back, focus and reload. Keep private values out of links.
 - **Reachable.** Visible labels, contrast, hit areas and one focus indicator, also after arrow keys. SVG icons from one set, never emoji or typed symbols.
 - **Plain words.** Read new subtitles aloud. Skip em dashes and lines beside labels. Preserve supplied wording. Check [type and separators](references/outcome-checks.md#type-and-separators).

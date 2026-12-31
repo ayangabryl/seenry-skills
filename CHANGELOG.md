@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.9.0
+
+- Keep a small fix or a choice of components in its original setting. Recognise connected views and give record editors, multilingual trip searches and precise controls their own checks. Let the work determine the layout and density.
+- Compare shared controls at rest, on hover and with keyboard focus. Check more views with `--also` and save an optional local screenshot board with `--board`. Capture new version 2 baselines before editing. Version 1 snapshots lack the new measurements and return exit 2.
+- Check for clipped text at ordinary size, including after an action. Inspect search placeholders, compact heights and partial checks. Wait for the page to finish parsing before counting type.
+- Keep search shortcuts clear of a query, preserve native clear buttons by default and report retained accent settings correctly. Prefer the project's browser runtime and the installed skill's runtime over global packages.
+
 ## 10.8.0
 
 - Scope the first build to the requested edit, component, page or project. Compare repeated controls across routes, themes or a local before snapshot.

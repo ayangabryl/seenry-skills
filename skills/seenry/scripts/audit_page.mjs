@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Audit any rendered page: system drift, ink-level alignment and optical alignment, at several widths.
  *
- *  node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
+ *  node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--height 844] [--browser chromium|webkit] [--root body] [--components "[data-component]"]
  *                      [--json report.json] [--grid 2|4|8] [--all] [--shots dir] [--crop CSS ...] [--activate CSS --after CSS ...] [--playwright <folder or index.mjs>] [--strict]
  *
  *  Works on any project: a dev server URL, a deployed page or a local HTML file. Needs Playwright: from the project, a
@@ -22,10 +22,19 @@ import {collectOpticalAudit} from './optical_audit.mjs';
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !['--strict', '--all'].includes(args[i - 1])));
-if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
+if (!target) { console.error('Usage: node audit_page.mjs <url | file.html> [--widths 1440,1280,390,320] [--height 844] [--browser chromium|webkit] [--json out.json] [--shots dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
-const widths = flag('widths', '1440,1280,390,320').split(',').map(Number).filter(Boolean);
+const widths = (flag('widths', '1440,1280,390,320') || '').split(',').map(Number);
+if (!widths.every(w => Number.isSafeInteger(w) && w > 0)) {
+  console.error('Expected positive integer viewport widths, e.g. --widths 320,390,1440');
+  process.exit(2);
+}
 
+const height = args.includes('--height') ? Number(flag('height')) : null;
+if (height !== null && (!Number.isSafeInteger(height) || height < 1)) {
+  console.error('Expected a positive viewport height, e.g. --widths 844 --height 390');
+  process.exit(2);
+}
 const shots = flag('shots');
 const selectors = name => args.flatMap((arg, i) => {
   if (arg !== '--' + name) return [];
@@ -79,6 +88,89 @@ function checkNames(root) {
   return issues;
 }
 
+// A page can fit the viewport while a single row cuts off its last word.
+// Compare actual text fragments with clipping boxes, not scrollWidth, which
+// can include decorative art. Keep the copy out of these diagnostics.
+function checkClipping(root) {
+  const scope = document.querySelector(root);
+  if (!scope) return null;
+  const describe = el => el.id ? '#' + el.id : el.localName + [...el.classList].slice(0, 2).map(c => '.' + c).join('');
+  const nodes = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  const range = document.createRange(), issues = new Map();
+  let scanned = 0, truncated = false;
+  while (nodes.nextNode()) {
+    if (++scanned > 3000 || issues.size >= 40) { truncated = true; break; }
+    const node = nodes.currentNode, el = node.parentElement;
+    if (!el || issues.has(el) || !node.data.trim() ||
+        el.closest('script,style,noscript,svg,select,textarea,[hidden],[inert],[aria-hidden="true"],[data-audit-ignore]')) continue;
+    if (el.checkVisibility && !el.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+    const boxes = [];
+    for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.visibility !== 'visible' || Number(s.opacity) === 0 || s.writingMode !== 'horizontal-tb' ||
+          parseInt(s.webkitLineClamp) > 0 || s.clipPath !== 'none' || s.clip !== 'auto') {
+        boxes.length = 0;
+        break;
+      }
+      const x = ['clip', 'hidden'].includes(s.overflowX), y = ['clip', 'hidden'].includes(s.overflowY);
+      // Stop at a scrollport. Its descendants can be brought into view.
+      if (!x && !y && /auto|scroll/.test(s.overflowX + s.overflowY)) break;
+      if ((x || y) && s.display !== 'inline' && s.display !== 'contents') {
+        if (s.textOverflow.includes('ellipsis') || parseFloat(s.overflowClipMargin) > 0) break;
+        const rect = p.getBoundingClientRect();
+        // Exclude visually hidden text and transformed coordinate systems.
+        if (p.clientWidth <= 2 || p.clientHeight <= 2 || Math.abs(rect.width - p.offsetWidth) > 1 ||
+            Math.abs(rect.height - p.offsetHeight) > 1) break;
+        const left = rect.left + p.clientLeft, top = rect.top + p.clientTop;
+        boxes.push({p, x, y, left, top, right:left + p.clientWidth, bottom:top + p.clientHeight});
+      }
+      // A positioned descendant can escape an ancestor's overflow bounds.
+      if (s.position === 'absolute' || s.position === 'fixed') break;
+    }
+    if (!boxes.length) continue;
+    range.setStart(node, node.data.search(/\S/));
+    range.setEnd(node, node.data.trimEnd().length);
+    const lines = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+    for (const b of boxes) {
+      // Require some of this same text to be visible. Offstage slides and
+      // collapsed panels should not count. Allow space for tight type leading.
+      if (!lines.some(r => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom)) continue;
+      for (const r of lines) {
+        const dx = b.x ? Math.max(b.left - r.left, r.right - b.right) : 0;
+        const dy = b.y ? Math.max(b.top - r.top, r.bottom - b.bottom) : 0;
+        const horizontal = dx > Math.max(3, r.height * .15);
+        if (!horizontal && dy <= Math.max(3, r.height * .25)) continue;
+        issues.set(el, {element:describe(el), container:describe(b.p), axis:horizontal ? 'x' : 'y',
+          overflowPx:Math.round(horizontal ? dx : dy)});
+        break;
+      }
+      if (issues.has(el)) break;
+    }
+  }
+  // Native hints have no text node and clientWidth includes padding reserved
+  // for icons. Estimate only shown hints. Never read a field's value.
+  const hints = 'input:placeholder-shown';
+  const inputs = [...scope.querySelectorAll(hints)];
+  if (scope.matches(hints)) inputs.unshift(scope);
+  const ctx = inputs.length && document.createElement('canvas').getContext('2d');
+  for (const el of inputs) {
+    if (++scanned > 3000 || issues.size >= 40 || !ctx) { truncated = true; break; }
+    if (!el.clientWidth || !el.clientHeight || el.closest('[inert],[aria-hidden="true"],[data-audit-ignore]') ||
+        el.checkVisibility && !el.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+    const field = getComputedStyle(el), hint = getComputedStyle(el, '::placeholder');
+    if (field.writingMode !== 'horizontal-tb' || field.textOverflow === 'ellipsis' || hint.textOverflow === 'ellipsis' ||
+        hint.visibility !== 'visible' || Number(hint.opacity) === 0 || hint.textTransform !== 'none') continue;
+    const available = el.clientWidth - parseFloat(field.paddingLeft) - parseFloat(field.paddingRight);
+    ctx.font = [hint.fontStyle, hint.fontWeight, hint.fontSize, hint.fontFamily].join(' ');
+    ctx.letterSpacing = hint.letterSpacing === 'normal' ? '0px' : hint.letterSpacing;
+    ctx.wordSpacing = hint.wordSpacing === 'normal' ? '0px' : hint.wordSpacing;
+    const dx = ctx.measureText(el.placeholder).width - available;
+    if (dx > 3) issues.set(el, {element:describe(el), container:describe(el), axis:'x',
+      kind:'placeholder', overflowPx:Math.round(dx)});
+  }
+  return {issues:[...issues.values()], truncated};
+}
+
 async function capture(page, width, state, list) {
   const images = [];
   for (const [index, selector] of list.entries()) {
@@ -99,8 +191,11 @@ const report = {url, engine, widths: {}};
 let problems = 0;
 try {
   for (const width of widths) {
-    const page = await browser.newPage({viewport: {width, height: width < 768 ? 844 : width === 1280 ? 720 : 900}, deviceScaleFactor: 2, offline: !!activate.length});
+    const page = await browser.newPage({viewport: {width, height: height ?? (width < 768 ? 844 : width === 1280 ? 720 : 900)}, deviceScaleFactor: 2, offline: !!activate.length});
     await page.goto(url, {waitUntil: 'networkidle'});
+    // With inline artwork or long scripts the network can be idle while
+    // the HTML parser is still building the page and discovering fonts.
+    await page.waitForLoadState('domcontentloaded');
     const missingFonts = await page.evaluate(async () => {
       if (!document.fonts) return null;
       await document.fonts.ready;
@@ -109,6 +204,7 @@ try {
     const options = {root: flag('root', 'body'), components: flag('components', '[data-component]')};
     const system = await page.evaluate(collectSystemAudit, {...options, base: Number(flag('grid', '2')) || 2});
     const optical = await page.evaluate(collectOpticalAudit, {root: options.root});
+    const clipping = {before: await page.evaluate(checkClipping, options.root)};
     if (shots) await page.screenshot({path: join(shots, `page-${width}.png`), fullPage: true});
     // Keep the ordinary capture intact. A font request can fail on file: even
     // when its HTTP preview looks correct, particularly with cross-origin preloads.
@@ -116,7 +212,7 @@ try {
     const layout = await page.evaluate(measureLargeText);
     if (layout) Object.assign(layout, decisions);
     const labelChecks = {before: await page.evaluate(checkNames, options.root)}; let skipped;
-    const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks};
+    const entry = report.widths[width] = {system, optical, missingFonts, layout, labelChecks, clipping};
     if (before.length || activate.length) {
       // The text probe restores the type scale. Let the layout settle in the
       // same document so the records pictured match the ones just measured.
@@ -127,6 +223,7 @@ try {
         await page.locator(activate[0]).click({timeout: 5000});
         entry.crops.after = await capture(page, width, 'after', after.length ? after : before);
         labelChecks.after = await page.evaluate(checkNames, options.root);
+        clipping.after = await page.evaluate(checkClipping, options.root);
       }
     }
     await page.close();
@@ -138,6 +235,16 @@ try {
     for (const [state, controls] of Object.entries(labelChecks)) {
       if (!controls) unchecked.push(`Label check (${state}) could not find the audit root.`);
       else for (const control of controls) fault(`label      ${control} (${state}): check that the accessible name includes the visible words in order`);
+    }
+    for (const [state, sample] of Object.entries(clipping)) {
+      if (!sample) unchecked.push(`Clipping check (${state}) could not find the audit root.`);
+      else {
+        if (sample.truncated) unchecked.push(`Clipping check (${state}) reached its sample limit.`);
+        for (const {element, container, axis, overflowPx, kind} of sample.issues) {
+          if (kind === 'placeholder') look(`clipping   ${element} (${state}): placeholder may exceed the input by ${overflowPx}px. Check space reserved for icons.`);
+          else fault(`clipping   ${element} (${state}): text extends ${overflowPx}px past ${container} on the ${axis} axis. Check the cut edge at 2×.`);
+        }
+      }
     }
     if (system.horizontalOverflow) fault('layout     Horizontal page overflow at the default size');
     if (missingFonts) fault(`fonts      ${missingFonts} failed face(s). Check actual URLs in the delivered file, including font preloads.`);
@@ -181,16 +288,16 @@ try {
     // A generous submit button or a poster can be right. Keep these out of --strict.
     const questions = Object.entries(decisionChecks).filter(([key]) => decisions[key]).map(([key, tip]) => tip + ' (' + decisions[key] + ')');
     entry.questions = questions;
-    entry.findings = {faults, scale, close};
+    entry.findings = {faults, scale, close, unchecked};
     const times = text => { const n = seen.get(text); return `  ${text}${n > 1 ? ` (×${n})` : ''}`; }, shown = args.includes('--all') ? close.length : 8;
-    const lines = [`\n■ ${width}px  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
+    const lines = [`\n■ ${width}px${height ? " × " + height + "px" : ""}  sizes ${t.fontSizes} · weights ${t.fontWeights} · families ${t.families} · radii ${t.radii} · shadows ${t.shadows} · colors ${t.colors}${system.horizontalOverflow ? ' · HORIZONTAL OVERFLOW' : ''}`];
     for (const text of unchecked) lines.push(`  unchecked  ${text}`);
     if (faults.length) lines.push(' Fix', ...faults.map(times));
     if (scale.length) lines.push(' One scale', ...scale.map(times));
     if (close.length) lines.push(' Look closely', ...close.slice(0, shown).map(times), ...(close.length > shown ? [`  … ${close.length - shown} more with --all or in the JSON report`] : []));
     if (args.includes('--all')) for (const text of notes) lines.push('  ' + text);
     if (questions.length) lines.push(' Compare', ...questions.map(s => '  ' + s));
-    if (!questions.length && !faults.length && !scale.length && !close.length) lines.push('  Nothing to fix.');
+    if (!unchecked.length && !questions.length && !faults.length && !scale.length && !close.length) lines.push('  Nothing to fix.');
     console.log(lines.join('\n'));
   }
 } finally { await browser.close(); }

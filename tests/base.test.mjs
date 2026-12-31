@@ -132,6 +132,10 @@ test('the command writes a kit, tunes it again and never overwrites an edit', ()
     // A second run changes the colour and keeps the rest: the theme, the chosen icons, the fonts and the page's own files.
     writeFileSync(join(out, 'fonts.css'), 'fonts'); const tuned = run(['--out', out, '--accent', '#7a2e3a']);
     assert.equal(tuned.status, 0, tuned.stderr); assert.match(tuned.stdout, /tuned again/); const css2 = readFileSync(join(out, 'base.css'), 'utf8');
+    const kept = run(['--out', out]);
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.doesNotMatch(kept.stdout, /interface is neutral/);
+    assert.equal(readFileSync(join(out, 'base.css'), 'utf8'), css2);
     assert.match(css2, /--color-accent-solid: #7a2e3a;/); assert.match(css2, /^:root \{\n  color-scheme: light;/m); assert.equal(readFileSync(join(out, 'fonts.css'), 'utf8'), 'fonts');
     assert.equal([...readFileSync(join(out, 'icons.js'), 'utf8').matchAll(/<symbol /g)].length, 2);
     writeFileSync(join(out, 'base.css'), css2.replace('--text-base: 14px', '--text-base: 15px')); const mended = run(['--out', out]);

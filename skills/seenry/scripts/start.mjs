@@ -743,21 +743,26 @@ async function main(args) {
   const archetype=detectArchetype(brief);
   const action=buildMode(args,brief,mine);
   const scope=workScope(brief,{edit,override:flag('scope')});
-  const local=action==='build' && scopedPlan(scope, brief);
+  const local=scopedPlan(scope, brief, action);
+  const pageOptions=action==='options' && !local;
+  const scopeCheck=local?.check || [inputCheck(brief),scope==='project' && projectCheck,scope==='project' && stable].filter(Boolean).join(' ');
   const directSteps=local ? [local.job, local.build, local.delivery] : [
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
     identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
-    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix what is broken, then move every value it says left the scale. Open the delivered file in Chromium and WebKit. Try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
+    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. Try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
   ];
   if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
-  const plan=args.includes('--no-steps')?[]:action==='options'?steps():directSteps;
+  const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
   if (!slug && !args.includes('--studio')) {
     const subject = requestedText(brief);
-    const account = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
+    const accountStep = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
       && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
+    // Account access can be a step on the way to the main product.
+    const account = accountStep && !(scope === 'project' && /\b(?:dashboard|workspace|inbox|queue|storefront|catalog|orders?)\b/.test(subject));
+    const accountCheck = 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.';
     const decision = local || account || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
     const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
       archetype, journey:visitor.journey, kind:decision?.kind,
@@ -767,7 +772,7 @@ async function main(args) {
     if (interaction && plan.length) plan[0] += ' ' + firstBuild;
     const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
-    let test = local ? local.check : account ? 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.' : decision?.check || {
+    let test = local ? local.check : account ? accountCheck : decision?.check || {
       pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
       dashboard:'Find an exception, filter the actual records and return without losing the selection.',
       crm:'Edit one record, verify persistence and recover from a failed save.',
@@ -779,9 +784,8 @@ async function main(args) {
         : 'Open a real project. Verify that its images, captions and contact path work.',
       vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
     }[archetype] || 'Test the main action and explain what the person can do next.';
-    const cue = !local && action==='build' && inputCheck(brief);
-    if (cue) test += ' ' + cue;
-    if (scope==='project' && action==='build') test += ' ' + projectCheck + ' ' + stable;
+    if (!local && scopeCheck) test += ' ' + scopeCheck;
+    if (accountStep && !account && action==='build') test += ' ' + accountCheck;
     const building = !local && !account && !edit && action === 'build' && brief;
     const moment = building ? momentPlan({archetype, kind:decision?.kind, settings:/\b(settings|preferences)\b/.test(subject)}) : null;
     const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
@@ -799,9 +803,9 @@ async function main(args) {
     if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
     if (study) block('Build', study.content, study.craft, interaction.motion);
     if (brief) block('Check for this task', test, interaction?.verify);
-    if (plan.length && action !== 'options') block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
+    if (plan.length && !pageOptions) block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
     else if (plan.length) out.push(...plan);
-    if (plan.length && action==='options') out.push(...modeLines());
+    if (plan.length && pageOptions) out.push(...modeLines());
     console.log(out.join('\n').trimStart());
     return 0;
   }
@@ -812,7 +816,7 @@ async function main(args) {
   const iconic=resolveIconicDirection(archetype,industryWorld,dials.polarity,studioLineage,brief);
   const otherkind=resolveOtherkindDirection(archetype,industryWorld,dials.polarity,studioLineage,brief,dials);
   const playbook=ARCHETYPE_PLAYBOOKS[archetype]||ARCHETYPE_PLAYBOOKS.landing;
-  if (args.includes('--json')) { console.log(JSON.stringify({edit,archetype,industryWorld,studioLineage,playbook,dials,...iconic,...otherkind,briefExpansion,matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
+  if (args.includes('--json')) { console.log(JSON.stringify({edit,scope,archetype,industryWorld,studioLineage,dials,...(local ? {} : {playbook,...iconic,...otherkind,briefExpansion}),...(scopeCheck ? {check:scopeCheck} : {}),matches, bans: bans(), steps: plan, action, visitor, mode: projectMode(), taste: mine}, null, 2)); return 0; }
 
   const out = [];
   if (slug) {
@@ -830,18 +834,19 @@ async function main(args) {
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first; use this where they leave a choice open:', ...mine.split('\n').filter(l => !/^# Taste\s*$/.test(l)).map(l => `  ${l}`.trimEnd()));
   if(edit)out.push('Requested preset change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
   const heroNote = iconic.iconicHeroBlueprint ? ` · Hero: ${iconic.iconicHeroBlueprint} (${iconic.headerSilhouette})` : '';
-  if (brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}${heroNote}`);
-  if (brief.trim() && otherkind.culturalConcept) {
+  if (scopeCheck) out.push(scopeCheck);
+  if (!local && brief.trim()) out.push(`Archetype: ${archetype} (${playbook}) · World: ${industryWorld} · Lineage: ${studioLineage} · Dials: Var${dials.variance} Warm${dials.warmth} Art${dials.artDirection} Den${dials.density} Mot${dials.motion} ${dials.polarity}${heroNote}`);
+  if (!local && brief.trim() && otherkind.culturalConcept) {
     out.push(`Concept: ${otherkind.culturalConcept} · Toy: ${otherkind.signatureCraftToy} · Close: ${otherkind.closingGrammar} (references/otherkind-craft.md)`);
   }
-  if (brief.trim() && briefExpansion.underSpecified) {
+  if (!local && brief.trim() && briefExpansion.underSpecified) {
     const iconicTail = iconic.iconicHeroBlueprint ? ` · Zero-photo: ${iconic.zeroPhotoFallback} · Scale >=5x · >=2 tonal bands (references/iconic-direction.md)` : '';
     out.push(`Expand (<25w — references/brief-expansion.md): ${briefExpansion.palette} (dark ${briefExpansion.darkPalette}) · ${briefExpansion.fontPairing} · Centerpiece: ${briefExpansion.signatureInteractive}`);
     out.push(`Shots & proof: ${briefExpansion.artDirectionShots} · Units: ${briefExpansion.authenticDomainProof} · Ban AI_SLOP_BRAND_NAME · Collapse mobile nav <=3 items${iconicTail}`);
   }
   if(visitor.journey)out.push('Visitor goal hint: '+visitor.journey+'. Explicit instructions win.');
-  if (plan.length && action==='build') out.push('', ...plan);
-  if (plan.length && action==='options') out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());
+  if (plan.length && !pageOptions) out.push('', ...plan);
+  if (plan.length && pageOptions) out.push('', 'Steps (SKILL.md):', ...plan.map(s => '  '+s), '', ...modeLines());
   // Keep CLI summary strictly within budget (<=47 lines options, <=60 lines build => <=61 stdout lines) by trimming tail bans while keeping taste/expansion/steps intact.
   const lineCap = slug ? 0 : (action === 'options' ? 47 : 60);
   if (lineCap > 0 && out.length > lineCap) {

@@ -25,3 +25,11 @@ Build the busiest and quietest views side by side. Share primitives and state, i
 Find the width where actual content stops fitting. Test just above and below it. Keep the record identifier, decisive value and action together. After saving, a person should be able to confirm the new value in that same row on a phone. Switch a table to labelled rows when the job is handling one record. Keep an accessible, clearly bounded scroll area when the job is comparing columns. Hidden duplicate controls must leave the focus order. Size the action with the widest supported translation before laying out neighbouring fields. Update dates, units, controls and names together.
 
 **Try it.** Change one filtered record, rotate the viewport while it is open, return and undo. Compare [shared components](existing-project.md#compare-shared-parts) across routes at matching widths and themes. Inspect the result in context. A match between two unusable controls still needs a fix.
+
+## Proof at the smallest scale
+
+Check the shortest screen as well as the narrowest. Before resizing an illustration, mark the part that identifies the subject, where the longest heading can sit and where the first action lands. For a railway, keep the train and landmark visible, the title clear of the tree line and the trip search within reach. Recompose the crop before reducing type. Compare a short laptop and a phone in [landscape](clipping.md).
+
+Test with two plausible choices that are easy to confuse. Open the second one, then check its identifier and changed value after a filter, resize and return. In a print queue, the same poster can have two editions. Keep the job number with the thumbnail and on the proof. Store unfinished work by job so a draft never moves to the other edition. In a departure list, keep service number and departure time together through a language change. On a dial, supply precise touch steps when marks crowd together and ignore taps in the inactive arc.
+
+Use a [local board](existing-project.md#side-by-side) to compare a shared action in context. Trace each unintended difference back to its component, token or state. Keep contrasting treatment where the job genuinely changes, such as a destructive action or a compact table row.

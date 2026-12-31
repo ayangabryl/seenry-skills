@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/** Compare named, rendered parts of a local project. No screenshots, model or clicks.
- *  node component_compare.mjs settings.html --against profile.html --match 'save=footer .primary'
+/** Compare named, rendered parts of a local project. Screenshots only with --board.
+ *  node component_compare.mjs settings.html --against profile.html --match 'save=footer .primary' --states rest,hover,focus
  *  Use --save before.json in place of --against, then --against before.json after editing.
  *  Exit 0 for equal or saved, 1 for differences, 2 for an incomplete comparison. */
 import {createHash} from 'node:crypto';
@@ -10,9 +10,10 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {loadPlaywright, openBrowser} from './browser.mjs';
 import {activateDarkThemeIfDeclared, serveFolder} from './measure.mjs';
+import {createBoard} from './component_board.mjs';
 import {runDirectly} from './workdir.mjs';
 
-const usage = "Usage: node component_compare.mjs <local-url | file.html> (--against <page | before.json> | --save before.json) --match 'name=CSS' [--match ...] [--widths 390,1440] [--themes light,dark] [--playwright path]";
+const usage = "Usage: node component_compare.mjs <local-url | file.html> (--against <page | before.json> | --save before.json) --match 'name=CSS' [--match ...] [--widths 390,1440] [--themes light,dark] [--states rest,hover,focus] [--also page ...] [--board new-folder] [--playwright path]";
 class Incomplete extends Error {}
 
 function options(args) {
@@ -20,13 +21,16 @@ function options(args) {
   const value = {type: 'string'};
   try {
     parsed = parseArgs({args, allowPositionals: true, options: {
-      against: value, save: value, match: {...value, multiple: true}, widths: value, themes: value, playwright: value,
+      against: value, save: value, also: {...value, multiple: true}, board: value, match: {...value, multiple: true}, widths: value, themes: value, states: value, playwright: value,
     }});
   } catch { throw new Incomplete(usage); }
   const {positionals, values: v} = parsed;
   if (positionals.length !== 1 || !!v.save === !!v.against || (v.save && !/\.json$/i.test(v.save)) || !v.match?.length)
     throw new Incomplete(usage);
-  for (const target of [positionals[0], v.against]) if (/^https?:/i.test(target)) {
+  if (v.save && (v.also || v.board) || v.board === '' || v.also?.some(page => !page))
+    throw new Incomplete(usage);
+  const targets = [...positionals, ...(v.also || [])];
+  for (const target of [...targets, v.against]) if (/^https?:/i.test(target)) {
     const url = URL.canParse(target) && new URL(target);
     if (!url || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.username || url.password)
       throw new Incomplete('Use a local development URL without credentials or a local HTML file.');
@@ -41,12 +45,15 @@ function options(args) {
   if (widths.some(w => !Number.isInteger(w) || w < 1 || w > 8192) || themes.some(t => !['light', 'dark'].includes(t))
     || [widths, themes, matches.map(m => m.name)].some(list => new Set(list).size !== list.length))
     throw new Incomplete('Use distinct match names, pixel widths and light or dark themes.');
-  return {...v, target: positionals[0], matches, widths, themes};
+  const states = (v.states ?? 'rest').split(',').map(s => s.trim());
+  if (states.some(s => !['rest', 'hover', 'focus'].includes(s)) || new Set(states).size !== states.length)
+    throw new Incomplete('Use distinct states from rest, hover and focus.');
+  return {...v, targets, matches, widths, themes, states};
 }
 
 // Browser side. Select the part with the style (e.g. the label as well as its button).
 // No content, accessible names, values, links, class names or positions are read.
-function sample(matches) {
+function sample({matches, mode, forInput}) {
   const visible = el => el.checkVisibility({opacityProperty: true, visibilityProperty: true})
     && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
   const transitions = s => {
@@ -62,15 +69,19 @@ function sample(matches) {
     let found;
     try { found = [...document.querySelectorAll(selector)]; }
     catch { return {name, error: 'invalid CSS selector'}; }
-    for (const el of found) for (let node = el; node; node = node.parentElement) {
+    for (const el of found.filter(el => el.checkVisibility({visibilityProperty: true}))) for (let node = el; node; node = node.parentElement) {
       if (node.getAnimations().some(a => a.playState === 'running')) moving = true;
     }
     found = found.filter(visible);
     if (found.length !== 1) return {name, error: 'expected one visible match, found ' + found.length};
-    const [el] = found, s = getComputedStyle(el);
+    const [el] = found;
+    if (forInput) return el;
+    if (mode === 'focus' && document.activeElement !== el) return {name, error: 'did not retain keyboard focus'};
+    if (mode === 'hover' && !el.matches(':hover')) return {name, error: 'did not retain pointer hover'};
+    const s = getComputedStyle(el);
     const aria = key => {
       const value = el.getAttribute('aria-' + key);
-      return value === null ? '-' : ['true', 'false', 'mixed'].includes(value) ? value : 'set';
+      return value === null ? '-' : ['true', 'false', 'mixed', 'page', 'step', 'location', 'date', 'time'].includes(value) ? value : 'set';
     };
     const interactive = el.matches('button,input,select,textarea,a[href],[role],[tabindex]');
     const native = el.matches('a[href]') ? 'link' : el.matches('button') ? 'button' : el.matches('select') ? 'combobox'
@@ -81,7 +92,10 @@ function sample(matches) {
       disabled: String(el.matches(':disabled') || aria('disabled') === 'true'),
       inert: String(!!el.closest('[inert]')), tabIndex: String(el.tabIndex), pointerEvents: s.pointerEvents,
       readOnly: String(el.readOnly === true || aria('readonly') === 'true'),
-      checked: el.matches('input:is([type=checkbox],[type=radio])') ? String(el.checked) : aria('checked'),
+      checked: el.indeterminate === true ? 'mixed' : el.matches('input:is([type=checkbox],[type=radio])') ? String(el.checked) : aria('checked'),
+      required: String(el.required === true || aria('required') === 'true'),
+      invalid: aria('invalid'), busy: aria('busy'), hidden: String(!!el.closest('[aria-hidden="true"]')),
+      focused: String(el.matches(':focus')), focusVisible: String(el.matches(':focus-visible')), hovered: String(el.matches(':hover')),
       pressed: aria('pressed'), selected: aria('selected'), expanded: aria('expanded'), current: aria('current'),
     };
     // Avoid content widths, auto heights and positions. Keep declared control height,
@@ -89,12 +103,19 @@ function sample(matches) {
     const radius = s.borderRadius;
     const pill = /^\d+(?:\.\d+)?px$/.test(radius) && parseFloat(radius) >= Math.min(el.offsetWidth, el.offsetHeight) / 2;
     const family = s.fontFamily.match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
+    const layout = /flex|grid/.test(s.display);
     const style = {
       fontFamily: (family?.[1] || family?.[2] || family?.[3] || '').trim().toLowerCase(),
       fontSize: s.fontSize, fontWeight: s.fontVariationSettings.match(/["']wght["']\s+(\d+(?:\.\d+)?)/)?.[1] ?? s.fontWeight,
       lineHeight: s.lineHeight, fontStyle: s.fontStyle, letterSpacing: s.letterSpacing, textTransform: s.textTransform,
       color: s.color, backgroundColor: s.backgroundColor, opacity: s.opacity, boxShadow: s.boxShadow,
-      padding: s.padding, gap: /flex|grid/.test(s.display) ? s.gap.replaceAll('normal', '0px') : '-',
+      textAlign: s.textAlign, whiteSpace: s.whiteSpace, accentColor: s.accentColor,
+      textDecoration: s.textDecorationLine === 'none' ? '-' : s.textDecoration,
+      outline: s.outlineStyle === 'none' || s.outlineWidth === '0px' ? '-' : s.outline + ' ' + s.outlineOffset,
+      transform: s.transform, translate: s.translate, scale: s.scale, rotate: s.rotate,
+      padding: s.padding, gap: layout ? s.gap.replaceAll('normal', '0px') : '-',
+      alignItems: layout ? s.alignItems : '-', justifyContent: layout ? s.justifyContent : '-',
+      flexDirection: /flex/.test(s.display) ? s.flexDirection : '-',
       borderRadius: pill ? 'pill' : radius, borderWidth: s.borderWidth,
       borderColor: s.borderWidth === '0px' ? '-' : s.borderColor, borderStyle: s.borderStyle,
       height: interactive ? String(el.computedStyleMap().get('height')) : '-',
@@ -105,11 +126,37 @@ function sample(matches) {
     };
     return {name, state, style};
   });
-  return moving || document.fonts.status !== 'loaded' ? null : rows;
+  if (moving || document.fonts.status !== 'loaded') return null;
+  return forInput ? rows[0] : rows;
 }
 
-async function capture(browser, target, {widths, themes, matches}, side) {
+// Use the same visible element resolution as the sample, including responsive duplicates.
+// Real Tab input catches missing tab stops and triggers :focus-visible without scripting focus.
+async function resolvePart(page, match, label) {
+  const handle = await page.waitForFunction(sample, {matches: [match], forInput: true}, {timeout: 4000});
+  const element = handle.asElement();
+  if (!element) throw new Incomplete(label + ' ' + (await handle.jsonValue()).error);
+  return element;
+}
+
+async function interact(page, match, mode, label) {
+  const element = await resolvePart(page, match, label);
+  if (mode === 'hover') {
+    try { await element.hover({timeout: 3000}); }
+    catch { throw new Incomplete(label + ' could not receive pointer hover. Check visibility and overlays.'); }
+  } else {
+    for (let i = 0; i < 100; i++) {
+      await page.keyboard.press('Tab');
+      if (await element.evaluate(el => document.activeElement === el)) return;
+    }
+    throw new Incomplete(label + ' was not reached within 100 Tab presses. Check keyboard order or isolate the component.');
+  }
+}
+
+async function capture(browser, target, {widths, themes, matches, states, board}, side) {
   const samples = {};
+  // Isolate every interaction so hover popovers and focus handlers cannot affect the next part.
+  const runs = states.flatMap(mode => mode === 'rest' ? [{mode, parts: matches}] : matches.map(match => ({mode, parts: [match]})));
   let server, url;
   try {
     if (/^https?:/i.test(target)) {
@@ -120,9 +167,9 @@ async function capture(browser, target, {widths, themes, matches}, side) {
       server = await serveFolder(dirname(file));
       url = new URL('/' + encodeURIComponent(basename(file)), server.origin);
     }
-    for (const width of widths) for (const theme of themes) {
+    for (const width of widths) for (const theme of themes) for (const {mode, parts} of runs) {
       const height = width < 768 ? 844 : width <= 1024 ? 768 : width === 1280 ? 720 : 900;
-      const view = width + 'x' + height + '/' + theme;
+      const view = width + 'x' + height + '/' + theme + (mode === 'rest' ? '' : '/' + mode);
       const context = await browser.newContext({viewport: {width, height}, colorScheme: theme, serviceWorkers: 'block'});
       try {
         await context.route('**/*', route => {
@@ -130,15 +177,18 @@ async function capture(browser, target, {widths, themes, matches}, side) {
           return new URL(req.url()).origin === url.origin && ['GET', 'HEAD'].includes(req.method()) ? route.continue() : route.abort();
         });
         const page = await context.newPage();
+        await page.mouse.move(-1, -1);
         let failedAsset = false;
-        const essential = req => ['stylesheet', 'font', 'script'].includes(req.resourceType());
+        const essential = req => ['stylesheet', 'font', 'script'].includes(req.resourceType()) || (board && req.resourceType() === 'image');
         page.on('requestfailed', req => { if (essential(req)) failedAsset = true; });
         page.on('response', res => { if (res.status() >= 400 && essential(res.request())) failedAsset = true; });
         const response = await page.goto(url.href, {waitUntil: 'networkidle', timeout: 15000});
+        await page.waitForLoadState('domcontentloaded', {timeout:15000});
         if (!response?.ok() || page.url() !== url.href) throw new Incomplete(side + ' ' + view + ' failed or redirected.');
         if (theme === 'dark') await activateDarkThemeIfDeclared(page);
-        const rows = await page.waitForFunction(sample, matches, {timeout: 4000}).then(handle => handle.jsonValue());
-        if (failedAsset) throw new Incomplete(side + ' ' + view + ' could not load a stylesheet, script or font. Use a self-contained local fixture.');
+        if (mode !== 'rest') await interact(page, parts[0], mode, side + ' ' + parts[0].name + '@' + view);
+        const rows = await page.waitForFunction(sample, {matches: parts, mode}, {timeout: 4000}).then(handle => handle.jsonValue());
+        if (page.url() !== url.href) throw new Incomplete(side + ' ' + view + ' navigated during comparison.');
         for (const {name, state, style, error} of rows) {
           const key = name + '@' + view;
           if (error) throw new Incomplete(side + ' ' + key + ' ' + error);
@@ -146,9 +196,15 @@ async function capture(browser, target, {widths, themes, matches}, side) {
           style.fontFamily = createHash('sha256').update(style.fontFamily).digest('hex');
           samples[key] = {state, style};
         }
+        if (board) {
+          await board.capture(page, view, parts, mode, match => resolvePart(page, match, side + ' ' + match.name + '@' + view));
+          if (page.url() !== url.href) throw new Incomplete(side + ' ' + view + ' navigated during capture.');
+        }
+        if (failedAsset || await page.evaluate(() => [...document.fonts].some(face => face.status === 'error')))
+          throw new Incomplete(side + ' ' + view + ' could not load a required asset. Use a self-contained local fixture.');
       } finally { await context.close(); }
     }
-    return {schema: 'seenry-components-1', samples};
+    return {schema: 'seenry-components-2', samples};
   } catch (e) {
     if (e instanceof Incomplete) throw e;
     throw new Incomplete(side + ' could not be rendered. Check the local page, assets and running animations.');
@@ -158,9 +214,9 @@ async function capture(browser, target, {widths, themes, matches}, side) {
 /** Only compare the same roles at the same viewports. A different state explains
  *  different paint, so report that first and request a like-for-like rerun. */
 export function compareComponents(before, after) {
-  const invalid = new Incomplete('Incomplete or incompatible snapshot. Repeat the same names, widths and themes.');
+  const invalid = new Incomplete('Incomplete or incompatible snapshot. Save a new baseline with the same version, names, widths, themes and states.');
   const keys = Object.keys(after?.samples || {});
-  if (!keys.length || after.schema !== 'seenry-components-1' || before?.schema !== after.schema
+  if (!keys.length || after.schema !== 'seenry-components-2' || before?.schema !== after.schema
     || Object.keys(before.samples || {}).length !== keys.length) throw invalid;
   const changes = [];
   for (const key of keys) {
@@ -186,6 +242,7 @@ async function main() {
   const spec = options(process.argv.slice(2));
   let before;
   if (spec.against && !/^https?:/i.test(spec.against) && /\.json$/i.test(spec.against)) {
+    if (spec.board) throw new Incomplete('A board needs a local reference page. Snapshots contain no images.');
     try { before = JSON.parse(await readFile(spec.against, 'utf8')); }
     catch { throw new Incomplete('Could not read the local snapshot JSON.'); }
   }
@@ -193,18 +250,33 @@ async function main() {
     throw new Incomplete('Could not open Chromium. Check Playwright, --playwright and SEENRY_CHROME_PATH.');
   });
   try {
-    if (spec.against && before === undefined) before = await capture(browser, spec.against, spec, 'Reference');
-    const after = await capture(browser, spec.target, spec, 'Target');
-    const count = Object.keys(after.samples).length;
-    if (spec.save) {
-      try { await writeFile(spec.save, JSON.stringify(after, null, 2) + '\n', {flag: 'wx', mode: 0o600}); }
-      catch { throw new Incomplete('Could not save. Choose a new JSON filename in a writable directory.'); }
-      console.log('Saved ' + count + ' component samples.');
-      return;
+    if (spec.board) {
+      try { spec.board = await createBoard(spec.board); }
+      catch { throw new Incomplete('Use a new board folder in a writable directory.'); }
     }
-    const changes = compareComponents(before, after);
-    console.log(changes.length ? changes.join('\n') : 'Matched ' + count + ' component samples.');
-    if (changes.length) process.exitCode = 1;
+    if (spec.against && before === undefined) before = await capture(browser, spec.against, spec, 'Reference');
+    const diffs = [], messages = [];
+    for (const [index, target] of spec.targets.entries()) {
+      const label = spec.targets.length > 1 ? 'View ' + (index + 1) : 'Target';
+      const after = await capture(browser, target, spec, label);
+      const count = Object.keys(after.samples).length;
+      if (spec.save) {
+        try { await writeFile(spec.save, JSON.stringify(after, null, 2) + '\n', {flag: 'wx', mode: 0o600}); }
+        catch { throw new Incomplete('Could not save. Choose a new JSON filename in a writable directory.'); }
+        console.log('Saved ' + count + ' component samples.');
+        return;
+      }
+      const changes = compareComponents(before, after);
+      diffs.push(changes);
+      if (spec.targets.length > 1) messages.push(label);
+      messages.push(...(changes.length ? changes : ['Matched ' + count + ' component samples.']));
+    }
+    if (spec.board) {
+      await spec.board.finish(diffs);
+      messages.push('Open index.html in the board folder. Screenshots may contain private data.');
+    }
+    console.log(messages.join('\n'));
+    if (diffs.some(changes => changes.length)) process.exitCode = 1;
   } finally { await browser.close(); }
 }
 

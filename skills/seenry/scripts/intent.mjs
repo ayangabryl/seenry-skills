@@ -33,7 +33,10 @@ const links = new RegExp(String.raw`\b${targets}(?:\s*(?:,|and|&|\/)\s*${targets
 export function requestedText(brief) {
  const text = String(brief || '').slice(0,4096).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
- return /\b(?:home ?page|marketing site|landing page|website)\b/.test(text) ? text.replace(links,' ') : text;
+ // A visual modifier describes the treatment. Preserve the original brief
+ // for art direction, and keep editorial publications and studios intact.
+ const subject = text.replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
+ return /\b(?:home ?page|marketing site|landing page|website)\b/.test(subject) ? subject.replace(links,' ') : subject;
 }
 
 // A sample record or the document a rule sends can name another type of page.

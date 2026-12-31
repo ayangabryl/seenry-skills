@@ -58,6 +58,16 @@ try {
   await page.locator('[data-open=new]').click(); await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => document.activeElement.dataset.open), 'new');
   await page.keyboard.press('/'); assert.equal(await page.evaluate(() => document.activeElement.type), 'search');
 
+  // The shortcut never covers a typed query, including after blur.
+  const search = page.locator('.search input').first(), shortcut = page.locator('.search kbd').first();
+  assert.equal(await shortcut.isVisible(), false);
+  await search.fill('A long guest name and a booking reference');
+  await search.blur();
+  assert.equal(await shortcut.isVisible(), false);
+  await search.fill('');
+  await search.blur();
+  assert.equal(await shortcut.isVisible(), await page.evaluate(() => !matchMedia('(max-width:600px), (pointer:coarse)').matches));
+
   // An object travels: real state first, one copy in flight, nothing left behind, and Undo runs it back.
   await page.locator('#shelf [data-person]').first().click();
   assert.equal(await page.locator('#seat .tile').count(), 1, 'the state changes before the animation ends');

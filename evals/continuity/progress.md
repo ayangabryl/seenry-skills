@@ -19,3 +19,16 @@ Use synthetic data and retain the first build before inspection. Compare screens
 - Tests: `python scripts/validate.py` passed (13 skills, 55 schemas, 23 example calls, 46 scenarios, 633 links); `SEENRY_CHROME_PATH=/usr/bin/chromium node tests/stability.browser.mjs` passed with tap, transient two-owner scroll, zoom/recovery, deliberate travel, fixed lock and existing regressions. `node --test tests/transition-contracts.test.mjs tests/start.test.mjs tests/level-flow.test.mjs tests/suite-orchestration.test.mjs` passed (62 tests).
 - Limitations: frame sampling cannot see changes entirely between sampled frames. Visual viewport assertion is explicit; real-device keyboard and pinch behavior not yet verified. WebKit downloaded but missing host libraries; system dependency install requires administrator authentication. Remaining workflow browser suite is in progress.
 - Next: quarter-hour endpoint and cancellation tests, text crowding at short landscape/double text, and actual print-media rear-side orientation. Then new original edit/component/page/project trials.
+
+## 10.9.0 local design trials
+
+Three synthetic builds used the local starter and kit during development. First HTML files were preserved before rendering. These were iterative engineering trials, with no blind ranking, live account, remote reference service or comparison against other systems.
+
+| Trial | Observed problem | Revision and evidence |
+| --- | --- | --- |
+| Tea timer | The initial five-second increments sat too close for reliable touch adjustment. The blank arc could set an endpoint. | Added five-second controls, kept the dial and ignored fresh touches in its gap. Verified exact touch values, keyboard steps, cancelled drag, pause, reload and completion in Chromium. |
+| Regional railway | Adding editorial art direction caused portfolio guidance. The first title crowded the trees and the search fell below the short laptop view. | Kept the trip as the task. Reframed the illustration at 1280 × 720. The selected departure survived switching to French and reloading. Reviewed 320, 390, 1280 and 1440px renders. |
+| Print queue | The generic queue plan suggested moving jobs between stages. The requested change was a run size. Filtering during an edit could discard a draft. | Used a list, proof and editor with shared record IDs. At 320, 390 and 1440px tested the second of two similar jobs, cancel, save, retained filter, return focus, reload, undo and no results. Checked draft recovery on desktop. |
+| Small edit within the queue | At 320px the search prompt lost its last letter without page overflow. | The new placeholder check estimated a 6px overrun on the first file and none after the fix. A local board showed the right padding change from 36 to 4px at rest and focus on the empty field. The 1440px samples agreed. |
+
+The original cues now have regression coverage in `tests/work-scope.test.mjs`. The browser controls in `tests/audit-clipping.browser.mjs`, `tests/component-compare.browser.mjs`, `tests/component-board.browser.mjs` and `tests/system-audit.browser.mjs` reproduce failure modes independently of these demos. The small edit used the same workspace as the project. No separate long-queue edit trial, physical device check or WebKit result is claimed here.

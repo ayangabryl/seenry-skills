@@ -27,7 +27,21 @@ Use trusted, self-contained local HTML or a local development URL with same-orig
 
 The local command stores names, viewports, theme, computed styling and control state. It omits selectors, text, field values, URLs and screenshots. Exit 0 means saved or matched. Exit 1 lists measured differences from reference to target. Check state differences first, then compare styles again. Exit 2 means unverified, including missing or ambiguous parts and incompatible snapshots. Keep the same names, widths and themes on both runs.
 
-Check the surrounding layout and [exercise the real action](stability.md) too. The comparison samples the named elements at rest, including CSS timing. It cannot prove focus behavior, motion quality, task completion or the absence of changes elsewhere. If running the broader model-assisted \`existing_check.mjs\` review, pass the same \`--against\` and \`--match\` arguments to check shared parts first.
+Check the surrounding layout and [exercise the real action](stability.md) too. By default the comparison samples the named elements at rest, including CSS timing. Add [hover and focus](component-states.md) for interactive controls. It cannot prove focus behavior, motion quality, task completion or the absence of changes elsewhere. If running the broader model-assisted `existing_check.mjs` review, pass the same `--against` and `--match` arguments, including `--states` if used, to check shared parts first.
+
+### Side by side
+
+For more than two views, pick a reference where the control works well. Pass the next view as the target and repeat `--also` for every other place that uses it. The CLI reports View 1, View 2 and so on, in that order. Each comparison uses the same reference.
+
+```sh
+node scripts/component_compare.mjs settings.html --against profile.html --also billing.html \
+  --match 'save=footer .primary' --states rest,hover,focus --widths 320,390,1280,1440 \
+  --board .seenry/settings-check
+```
+
+The optional board saves **screenshots of visible content**, including neighbouring fields. Use synthetic data, a fresh private directory and a local page as the reference. A saved JSON file has no pictures. Leave out `--board` to compare without images. A failed capture can leave partial PNGs. Only completed runs have an index.
+
+Open `index.html`. Inspect each viewport before the close-ups. Open a crop at full size to judge focus clearance, icon weight, label alignment and the surrounding surface. Each crop shows the visible portion with up to 16 CSS pixels around it. Rest captures can scroll a part into view. Check sticky layers and offscreen content directly. If an intentional variant differs, compare it with its own peer. Fix accidental differences in the shared implementation and repeat into a new folder.
 
 ## 2. Keep the behavior
 

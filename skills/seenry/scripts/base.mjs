@@ -95,7 +95,7 @@ async function main(argv) {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
     console.log(`Wrote ${Object.keys(files).join(', ')} to ${dir}${Object.keys(past.settings).length ? ', tuned again' : ''}`);
     for (const note of made.notes) console.log(note);
-    if (!o.accent) console.log('No --accent given, so the interface is neutral. Pass the product\'s own colour for selection, links and the first chart series.');
+    if (!options.accent) console.log('No --accent given, so the interface is neutral. Pass the product\'s own colour for selection, links and the first chart series.');
     console.log(`Markup for every part: ${join(HERE, '../references/base.md')}`);
     console.log(`Font: node ${join(HERE, '../../seenry-identity/scripts/identity.mjs')} fetch "${options.font}" --variable --out ${join(dir, 'fonts')} writes the real font. Load its fonts.css before base.css.`);
   }

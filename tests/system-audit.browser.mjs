@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
@@ -87,3 +91,16 @@ try {
   assert.deepEqual((await page.evaluate(collectSystemAudit,{base:2})).nestedRadius.map(n=>[n.parent,n.child,n.childRadius,n.expected]),[['div.p.bad','div.foot',8,20]]);
   console.log('system audit: ok');
 } finally { await browser.close(); }
+
+// A request-free document can hit network idle in the middle of parsing.
+const dir = mkdtempSync(join(tmpdir(), 'seenry-parsing-'));
+try {
+  const file = join(dir, 'page.html'), json = join(dir, 'report.json');
+  const chunk = '<script>{const until=performance.now()+100;while(performance.now()<until){}}</script>' + '<!--x-->'.repeat(400);
+  writeFileSync(file, '<!doctype html><h1>Heading</h1>' + chunk.repeat(13) + '<p style="font:16px sans-serif">Later content</p>');
+  execFileSync(process.execPath, ['skills/seenry/scripts/audit_page.mjs', file, '--widths', '320',
+    '--json', json, '--playwright', process.argv[index + 1]], {timeout: 60000});
+  const {system} = JSON.parse(readFileSync(json, 'utf8')).widths[320];
+  assert.equal(system.totals.fontSizes, 2);
+  assert.equal(system.totals.families, 2);
+} finally { rmSync(dir, {recursive: true, force: true}); }

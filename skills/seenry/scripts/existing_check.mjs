@@ -21,7 +21,7 @@ const run = (script, extra) => spawnSync(process.execPath, [join(here, script), 
 let blockers = 0;
 if (args.some(arg => /^--(against|match)(=|$)/.test(arg))) {
   const comparison = args.flatMap((arg, i) => {
-    if (!/^--(against|match|widths|themes)(=|$)/.test(arg)) return [];
+    if (!/^--(against|match|widths|themes|states)(=|$)/.test(arg)) return [];
     return arg.includes('=') ? [arg] : [arg, args[i + 1] ?? ''];
   });
   const result = run('component_compare.mjs', [target, ...comparison]);

@@ -66,6 +66,7 @@ try {
 
   // Do not silently compare a subset, or mistake a missing part for agreement.
   for (const mutate of [
+    s => { s.schema = 'seenry-components-1'; },
     s => delete s.samples['pin@390x844/light'], s => delete s.samples['save@390x844/light'].style.fontSize,
     s => { s.samples['different@390x844/light'] = s.samples['pin@390x844/light']; delete s.samples['pin@390x844/light']; },
   ]) {
@@ -77,5 +78,36 @@ try {
   assert.match(run(2, [...one, 'save=#missing', '--against', saved], 'existing_check'), /found 0/);
   assert.match(run(2, [...one, 'save=input', '--against', peer, '--match', 'save=button']), /distinct/);
   assert.match(run(2, [...one, 'save=input', '--against', 'https://example.invalid/private']), /local development URL/);
+  assert.match(run(2, [...one, 'save=input', '--against', peer, '--states', 'focus,focus']), /distinct states/);
+
+  // A resting match cannot certify hover paint or an accessible keyboard ring.
+  const states = [...one, 'save=.private-action', '--states', 'rest,hover,focus'];
+  const controls = (extra = '', attrs = '') => fixture('Save', `
+    .private-action:hover { color: purple; transform: translateY(-2px) }
+    .private-action:focus-visible { outline: 3px solid green; outline-offset: 2px }
+    ${extra}
+  `).replace('<button class="private-action"', '<a href="#">First</a><button ' + attrs + ' class="private-action"');
+  const interactive = join(dir, 'interactive.json');
+  writeFileSync(page, controls());
+  assert.match(run(0, [...states, '--save', interactive]), /Saved 3/);
+  const data = readFileSync(interactive, 'utf8');
+  assert.doesNotMatch(data, /private|secret|example\.invalid|button\[|\.html|aria-label|selector/i);
+  const {samples} = JSON.parse(data);
+  assert.equal(samples['save@390x844/light/focus'].state.focusVisible, 'true');
+  assert.equal(samples['save@390x844/light/hover'].state.hovered, 'true');
+  assert.equal(samples['save@390x844/light'].state.hovered, 'false');
+  assert.match(run(2, [...one, 'save=.private-action', '--against', interactive]), /incompatible snapshot/);
+  writeFileSync(page, controls(`
+    .private-action:hover { color: orange; transform: none }
+    .private-action:focus-visible { outline: none }
+  `));
+  const inputDrift = run(1, [...states, '--against', interactive]);
+  assert.match(inputDrift, /light\/hover .*color .*transform/);
+  assert.match(inputDrift, /light\/focus .*outline .*→ -/);
+  assert.doesNotMatch(inputDrift, /light |state differs/);
+  writeFileSync(page, controls('', 'tabindex="-1"'));
+  assert.match(run(2, [...one, 'save=.private-action', '--states', 'focus', '--against', interactive]), /100 Tab/);
+  writeFileSync(page, controls('', 'aria-invalid="true" aria-busy="true"'));
+  assert.match(run(1, [...states, '--against', interactive]), /state differs .*invalid - → true, busy - → true/);
   console.log('Matched named parts across pages and edits, isolated state changes and rejected incomplete evidence.');
 } finally { rmSync(dir, {recursive: true, force: true}); }

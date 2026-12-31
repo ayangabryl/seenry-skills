@@ -386,10 +386,17 @@
   select.input:dir(rtl) { background-position-x: 10px; }
   .search { position: relative; display: flex; align-items: center; min-inline-size: 0; }
   .search > .icon { position: absolute; inset-inline-start: 10px; color: var(--color-text-tertiary); pointer-events: none; }
-  .search > input { inline-size: 100%; min-block-size: var(--control-md); padding: 4px 10px 4px 34px; border: 1px solid var(--color-border); border-radius: min(var(--radius-control), 10px); background: var(--color-bg-hover); font-size: var(--text-sm); }
+  .search > input { inline-size: 100%; min-block-size: var(--control-md); min-inline-size: 0; padding-block: 4px; padding-inline: 34px 10px; border: 1px solid var(--color-border); border-radius: min(var(--radius-control), 10px); background: var(--color-bg-hover); font-size: var(--text-sm); }
   .search > input::placeholder { color: var(--color-text-tertiary); opacity: 1; }
   .search > input:focus-visible { border-color: transparent; outline-offset: -1px; }
-  .search > input::-webkit-search-cancel-button { display: none; }
+  /* Leave the browser's clear action available unless this field supplies one. */
+  .search:has(> [data-clear]) > input::-webkit-search-cancel-button { display: none; }
+  .search:has(> kbd) > input:placeholder-shown:not(:focus) { padding-inline-end: 32px; }
+  .search > input:is(:focus, :not(:placeholder-shown)) ~ kbd { display: none; }
+  @media (max-width: 600px), (pointer: coarse) {
+    .search > kbd { display: none; }
+    .search:has(> kbd) > input:placeholder-shown:not(:focus) { padding-inline-end: 10px; }
+  }
   .search > kbd { position: absolute; inset-inline-end: 6px; pointer-events: none; }
   kbd { display: inline-grid; place-items: center; min-inline-size: 18px; block-size: 18px; padding-inline: 4px; border-radius: var(--radius-xs); background: var(--color-bg-hover); box-shadow: var(--ring); font: var(--weight-regular) var(--text-xs) / var(--line-label) var(--font-sans); color: var(--color-text-tertiary); }
 

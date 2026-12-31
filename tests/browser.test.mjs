@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import test from 'node:test';
@@ -24,6 +24,38 @@ test('Playwright can be named by its file, its folder or a project that has it',
     for (const path of [dir, pack, join(pack, 'index.mjs')]) assert.equal((await loadPlaywright(path)).chromium.name, 'found', path);
     await assert.rejects(loadPlaywright(join(dir, 'nowhere')), /No Playwright at .*nowhere/);
   } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('a global NODE_PATH copy cannot shadow a project, skill or explicit browser runtime', () => {
+  const root = mkdtempSync(join(tmpdir(), 'seenry-resolution-'));
+  try {
+    const project = join(root, 'project'), skill = join(root, 'skill');
+    mkdirSync(project); mkdirSync(skill);
+    copyFileSync(new URL('../skills/seenry/scripts/browser.mjs', import.meta.url), join(skill, 'browser.mjs'));
+    const runtime = (location, name, label) => {
+      const folder = join(location, 'node_modules', name);
+      mkdirSync(folder, {recursive:true});
+      writeFileSync(join(folder, 'index.js'), 'exports.chromium = {name: ' + JSON.stringify(label) + '};');
+      return folder;
+    };
+    const global = join(root, 'global');
+    runtime(global, 'playwright', 'global');
+    const check = (expected, explicit = '', arg = '') => {
+      const code = "import {loadPlaywright} from '../skill/browser.mjs'; console.log((await loadPlaywright(process.argv[1])).chromium.name)";
+      const r = spawnSync(process.execPath, ['--input-type=module', '-e', code, arg], {
+        cwd:project, encoding:'utf8', env:{...process.env, NODE_PATH:join(global, 'node_modules'), SEENRY_PLAYWRIGHT:explicit}
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(r.stdout.trim(), expected);
+    };
+    check('global');
+    const pinned = runtime(skill, 'playwright', 'skill');
+    check('skill');
+    runtime(project, 'playwright-core', 'project');
+    check('project');
+    check('skill', pinned);
+    check('project', pinned, project);
+  } finally { rmSync(root, {recursive:true, force:true}); }
 });
 
 test('an audit that cannot start says what to do, not where it crashed', () => {

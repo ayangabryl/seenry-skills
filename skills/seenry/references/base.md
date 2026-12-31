@@ -139,7 +139,7 @@ Change the real state first, then let the move explain it. All of them survive i
 const held = kit.hold(card);                       // before the change removes it
 kit.reflow(shelf, () => card.remove());            // the neighbours close the gap
 kit.travel(held, seat, {spin: 1, ring: true});     // it flies to where it now lives
-kit.swap(label, 'Callum is seated');               // words change letter by letter
+await kit.swap(label, 'Callum is seated');               // words change letter by letter
 kit.count(total, 65);                              // a number runs to its value
 kit.radiate(button, rows, (row, ms) => …);         // nearest first
 kit.chart(el, {series: next});                     // same chart, new data, it moves there
@@ -173,3 +173,12 @@ Which one to use, and when: [moments](moments.md).
 Three whole pages made of these parts, to open and take apart: [a public page whose picture is drawn from its data](../assets/examples/spyhole.html), [a price that follows a slider](../assets/examples/pricing.html) and [settings that save, say so and can be undone](../assets/examples/settings.html). Their subject and layout are theirs. Take the behaviour.
 
 Then build the piece this file cannot give you: the floor plan, the waveform, the route, the fitting. Draw it with these tokens so it belongs, and let real data decide its lines.
+
+
+### Search in a crowded toolbar
+
+Give the input a permanent accessible name. Keep the shortcut to one key. It hides on focus, with a query or on compact and touch layouts. Use the native search clear action where supported. For a custom clear button use a `div.search` with a labelled input and a sibling `button type="button" data-clear` with its own accessible name. Wire it to clear the query, update results and return focus. Reserve its space only when shown. Check the empty placeholder at 320px, a long value, the final result and the empty list. If the toolbar runs out of space, stack its controls before cutting off the query.
+
+For an app with an independently scrolling pane and a permanently fixed viewport, put the stable scrollbar gutter on the scrolling pane. Override the base rule with `html { scrollbar-gutter: auto }` only when the root never scrolls. [Test both scroll owners](stability.md) before and after a dialog.
+
+Keep a draft with its record when a filter changes or a layout switches panes. Await `kit.swap()` before inspecting the final text. Its temporary animation layers include both old and new words. Check the saved value against the data separately.

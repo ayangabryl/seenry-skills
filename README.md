@@ -1,6 +1,6 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.8.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.9.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
@@ -48,7 +48,9 @@ node skills/seenry/scripts/start.mjs --scope edit "Fix the shift when opening th
 node skills/seenry/scripts/component_compare.mjs settings.html --against profile.html --match 'save=footer .primary' --widths 390,1440
 ```
 
-The comparison needs trusted local pages and Playwright. It checks the selected components at rest. Verify focus, actions and intentional differences separately.
+Use trusted local pages and Playwright. Add [`--states rest,hover,focus`](skills/seenry/references/component-states.md) to compare a control with real pointer and keyboard input. Repeat `--also billing.html` for more views. With fixture data, [save a local comparison board](skills/seenry/references/existing-project.md#side-by-side) with `--board .seenry/review`. This writes screenshots, so keep the folder private.
+
+Inspect [cut-off text](skills/seenry/references/clipping.md) on narrow screens. Verify the actual action separately. Matching measurements can still describe two unusable controls.
 
 For a release trial, [keep the first build and check what changes](evals/continuity/README.md) before and after a revision.
 

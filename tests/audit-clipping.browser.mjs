@@ -1,0 +1,94 @@
+// node tests/audit-clipping.browser.mjs --playwright /path/to/playwright/index.mjs [--browser webkit]
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const work = mkdtempSync(join(tmpdir(), 'seenry-clipping-'));
+const file = join(work, 'brief.html'), report = join(work, 'result.json');
+const audit = (...args) => spawnSync(process.execPath, ['skills/seenry/scripts/audit_page.mjs', file,
+  '--json', report, '--strict', ...args, ...process.argv.slice(2)], {encoding:'utf8', timeout:90000});
+const read = () => JSON.parse(readFileSync(report)).widths;
+try {
+  writeFileSync(file, `<!doctype html><style>
+    body { margin:0; font:16px/24px monospace }
+    button { font:inherit; border:0; padding:0; background:none }
+    #row { overflow:hidden; white-space:nowrap; width:300px }
+    #bio { overflow:clip; width:180px }
+    #edit { overflow:hidden; display:block; width:120px; white-space:nowrap }
+    @media (max-width:350px) { #row { width:80px } #bio { height:24px } }
+  </style>
+  <div id="row"><button id="send"><span id="destination">Private destination</span></button></div>
+  <div id="bio">More than a single line of descriptive copy</div>
+  <button id="edit" onclick="this.textContent='Save all changes now'">Edit</button>`);
+  const result = audit('--widths', '320,390', '--shots', work, '--activate', '#edit', '--crop', '#edit');
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /candidate issue/, result.stderr);
+  assert.match(result.stdout, /clipping\s+#destination \(before\).*#row/);
+  assert.match(result.stdout, /clipping\s+#edit \(after\)/);
+  const pages = read();
+  assert.equal(pages[320].system.horizontalOverflow, false);
+  assert.equal(pages[320].layout.enlargedClippedCount, 0);
+  const narrow = pages[320].clipping.before;
+  assert.equal(narrow.truncated, false);
+  assert.deepEqual(narrow.issues.map(i => [i.element, i.container, i.axis]),
+    [['#destination','#row','x'], ['#bio','#bio','y']]);
+  assert.ok(narrow.issues.every(i => i.overflowPx > 5));
+  assert.doesNotMatch(JSON.stringify(narrow), /Private/);
+  assert.deepEqual(pages[390].clipping.before.issues, []);
+  assert.deepEqual(pages[390].clipping.after.issues.map(i => i.element), ['#edit']);
+  assert.deepEqual(pages[320].clipping.after.issues.map(i => i.element), ['#destination', '#bio', '#edit']);
+
+  // Intentional truncation, scrollable rails, hidden labels, decorative
+  // overflow, display leading and copy outside the chosen root.
+  writeFileSync(file, `<!doctype html><style>
+    body { margin:0; font:16px/24px monospace }
+    div { overflow:hidden; width:84px; white-space:nowrap }
+    .art::after { display:block; width:600px; content:"" }
+    .clamp { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; white-space:normal }
+    .tight { line-height:1 }
+  </style>
+  <div id="outside">Not in scope</div>
+  <main>
+    <div style="text-overflow:ellipsis"><span>Summary statement</span></div>
+    <div class="clamp">This description is clamped</div>
+    <div><div style="overflow:auto">Scroll horizontally</div></div>
+    <div style="opacity:0">Hidden label</div>
+    <div style="width:1px;height:1px">Accessible name</div>
+    <div data-audit-ignore>Ignored on purpose</div>
+    <div><span style="display:block;margin-left:160px">Offstage</span></div>
+    <div class="tight">Small</div>
+    <div class="art">Title</div>
+  </main>`);
+  const intentional = audit('--widths', '320', '--root', 'main');
+  assert.equal(intentional.status, 0, intentional.stderr + intentional.stdout);
+  assert.deepEqual(read()[320].clipping.before.issues, []);
+  writeFileSync(file, `<!doctype html><style>
+    p { margin:0; font:16px/24px monospace; white-space:pre-line }
+    @media (max-height: 400px) { p { overflow:hidden; height:24px } }
+  </style><p id="schedule">Central station\nLast train 22:40</p>`);
+  const landscape = audit('--widths','844','--height','390');
+  assert.equal(landscape.status,1,landscape.stderr + landscape.stdout);
+  assert.equal(read()[844].system.viewport.height,390);
+  assert.equal(read()[844].clipping.before.issues[0].element,'#schedule');
+  assert.equal(audit('--widths','844','--height','0').status,2);
+  writeFileSync(file, `<!doctype html><style>
+    input { box-sizing:border-box; width:160px; padding:0 8px; font:16px monospace }
+    @media(max-width:340px) { input { padding:0 45px } }
+  </style><input id="lookup" type="search" placeholder="Secret term">
+  <input placeholder="Short"><input placeholder="Another hint" value="Set">
+  <input placeholder="A hidden hint" hidden><input placeholder="Intentional" style="text-overflow:ellipsis">`);
+  const hints = audit('--widths','320,390');
+  assert.equal(hints.status,1,hints.stderr + hints.stdout);
+  assert.match(hints.stdout,/#lookup .*placeholder/);
+  assert.doesNotMatch(hints.stdout,/Secret term/);
+  assert.deepEqual(read()[320].clipping.before.issues.map(i=>[i.element,i.kind]),[['#lookup','placeholder']]);
+  assert.deepEqual(read()[390].clipping.before.issues,[]);
+  for (const widths of ['uh', '320,', '390,no', '-300', '0', '360.5']) {
+    assert.equal(audit('--widths', widths).status, 2);
+  }
+  console.log('Checked scoped text clipping across widths and after control activation.');
+} finally {
+  rmSync(work, {recursive:true, force:true});
+}

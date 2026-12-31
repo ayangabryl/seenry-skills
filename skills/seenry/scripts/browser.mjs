@@ -2,7 +2,7 @@
  *  has not downloaded a Chromium of its own, the Google Chrome or Edge on this computer does the job. */
 import {execFileSync} from 'node:child_process';
 import {existsSync, statSync} from 'node:fs';
-import {createRequire} from 'node:module';
+import {createRequire, globalPaths} from 'node:module';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -12,7 +12,15 @@ export const MISSING = `Playwright was not found, so nothing was checked. Do one
   SEENRY_PLAYWRIGHT=<path>     the same, for every check`;
 
 const NAMES = ['playwright', 'playwright-core'];
-const beside = folder => { for (const name of NAMES) try { return createRequire(join(folder, 'package.json')).resolve(name); } catch {} };
+function beside(folder, allowGlobal = false) {
+  const req = createRequire(join(folder, 'package.json'));
+  // require.resolve also consults NODE_PATH. A global copy can point at a
+  // different browser revision, even when the skill has installed its own.
+  for (const name of NAMES) {
+    if (!allowGlobal && !req.resolve.paths(name).some(dir => !globalPaths.includes(dir) && existsSync(join(dir, name)))) continue;
+    try { return req.resolve(name); } catch {}
+  }
+}
 const load = async file => { const m = await import(pathToFileURL(file).href); return m.chromium ? m : m.default; };
 /** A path can name the package folder, a project that has it, or the file itself. */
 function named(path) {
@@ -31,9 +39,9 @@ function shared() {
 
 export async function loadPlaywright(path) {
   const explicit = path || process.env.SEENRY_PLAYWRIGHT; if (explicit) return load(named(explicit));
-  const near = beside(process.cwd()) || beside(resolve('..')); if (near) return load(near);
+  const near = beside(process.cwd()); if (near) return load(near);
   for (const name of NAMES) try { const m = await import(name); return m.chromium ? m : m.default; } catch {}
-  const far = shared(); if (far) return load(far);
+  const far = beside(process.cwd(), true) || shared(); if (far) return load(far);
   throw new Error(MISSING);
 }
 
