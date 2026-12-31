@@ -672,3 +672,15 @@ test('canonical display units, two-pan masses, sensory seating and numeric dot p
  const signs=start('Build a dense multi-route fictional municipal tactile-sign fabrication workspace for room-number plate queue, dot-pattern review and fabrication handoff. Filter invalid plates, correct one numeric Braille code using an explicit digit legend, verify exact embossed dot identities and the same room plate at handoff and undo.');
  assert.equal(signs.decision.kind,'workflow');assert.match(signs.check,/all six actual slots in each physical two-column cell/);
 });
+
+test('clipboard recovery, interlocked levers, table availability and DMX ranges stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional municipal water meter service tag unchanged except add a compact accessible copy-to-clipboard action for the exact meter serial with confirmation and fallback, preserving the original illustrated meter, serial identity and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/older completion must not overwrite the latest confirmation/);
+ const lever=start('Build a tactile mechanical signal-box lever pair with three exact detents per lever, a visible linkage, interlocking incompatible positions, saved lever pair, cancellation and reset.');
+ assert.equal(lever.scope,'component');assert.match(lever.check,/actual linkage and gate clearance/);
+ const page=start('Create a content-led fictional municipal public chess garden visitor guide with table availability, beginner session times, step-free seating, quiet practice tables and a preparation checklist.');
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/individual table identities and availability/);
+ const patch=start('Build a dense multi-route fictional community theatre lighting patch workspace for fixture queue, DMX address review and crew handoff. Filter unpatched fixtures, assign one exact contiguous address range under universe bounds and overlap rules, verify the same fixture and occupied channels at handoff and undo.');
+ assert.equal(patch.decision.kind,'workflow');assert.match(patch.check,/legible proportional address window/);
+});

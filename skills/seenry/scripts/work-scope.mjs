@@ -53,6 +53,12 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\b(?:signal[- ]box|signal lever pair)\b/.test(text) && /\binterlock\w*\b/.test(text))
+    return 'Exercise every offered detent on both levers, including the incompatible pair in both input orders. Compare the actual linkage and gate clearance for every admitted pair; a visually overlapping allowed gate is still a defect. Keep the exact pair and accessible value together, cancel a native hold without committing, verify rapid input, save/reload and reset.';
+  if (/\btable availability\b/.test(text) && /\b(?:beginner session|quiet practice tables)\b/.test(text))
+    return 'Show actual individual table identities and availability, not a generic group placeholder. Reconcile the exact free and occupied table counts, selected area, session time and step-free route together; check quiet practice, checklist and selection through font fallback and reload.';
+  if (/\bdmx address\b/.test(text) && /\b(?:universe bounds|overlap rules|occupied channels)\b/.test(text))
+    return 'Validate whole-number start and inclusive end against the universe and every other occupied interval, excluding the fixture itself. Test overlap, adjacent ranges and exact upper endpoint, reject invalid values before saving. Pair the full universe overview with a legible proportional address window that contains every proposed channel, reconcile actual occupied channels, and verify the same fixture and range at handoff and reload. Repeated saves are idempotent; Undo restores the prior committed allocation and filter counts.';
   if (/\bcanonical millimet(?:re|er) reading\b/.test(text) && /\b(?:inch|inches)\b/.test(text))
     return 'Keep one canonical millimetre measurement. Convert each display directly from it with explicit decimal precision and rounding, never from a previously rounded display. Toggle repeatedly and reload the exact unit preference; retain the original stake, station, complete measurement, focus and reading position at enlarged text.';
   if (/\btwo[- ]pan balance\b/.test(text) && /\b(?:mass|masses|mass placement)\b/.test(text))
@@ -138,7 +144,7 @@ export function inputCheck(brief) {
   if (/\bcapacity rule\b/.test(text) && /\b(?:overload\w*|power|assigned load|circuit)\b/.test(text))
     return 'Reconcile the other assignments and candidate with the actual resource capacity. Check exact capacity, an excess and a zero load. Preserve the saved record on invalid input, keep the proportional limit mark and verify the same totals at handoff and Undo.';
   if (/\bcopy\b/.test(text) && /\b(?:clipboard|code|reference)\b/.test(text))
-    return 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, keep the same code selectable, recover on retry and preserve invoking focus and adjacent content.';
+    return 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, retain the exact code in a selectable fallback, and recover on retry. Test a slow failed write followed by a successful retry; an older completion must not overwrite the latest confirmation. Keep invoking focus, the original mark and reading position when the fallback closes.';
   if (/\bvolumetric[- ]weight\b/.test(text))
     return 'Derive volumetric and chargeable weight from the same measured dimensions and actual mass. Label units and divisor. Reject missing or invalid inputs; test equal and different weights, the exact saved label, filter counts and Undo.';
   if (/\b(?:celsius|fahrenheit|metric|imperial|measurement units?)\b/.test(text) && /\b(?:toggle|switch|convert|unit)\w*\b/.test(text))
