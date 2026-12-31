@@ -720,3 +720,15 @@ test('coordinate carry, ratchet seam travel, gathering support and exact seed co
  const project=start('Build a dense multi-route fictional community seed bank viability-testing workspace for sample queue, germination count review and storage handoff. Filter insufficient tests, enter one exact germinated count against a fixed denominator and threshold, verify the same sample and visible seed-cell identities at handoff and undo.');
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/visible ordered tally, each germinated cell identity/);
 });
+
+test('bidirectional caption preservation, proportional rack travel, wing geometry and four-edge allowance stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional maritime instrument catalogue card unchanged except add a compact accessible English and Arabic caption switch with correct bidirectional text and intact accession, preserving the original compass illustration, catalogue identity and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/Isolate the unchanged Latin accession/);
+ const rack=start('Build a tactile mechanical rack-and-pinion linear carriage with seven exact tooth-pitch detents, visible gear engagement and proportional carriage travel, saved position, cancellation and reset.');
+ assert.equal(rack.scope,'component');assert.match(rack.check,/same tooth pitch/);
+ const page=start('Create a content-led fictional natural history wing-shape field guide with three original teaching silhouettes, exact diagram span, area and aspect ratio, a comparison selector and local-font fallback.');
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual selected silhouette/);
+ const project=start('Build a dense multi-route fictional community sewing pattern cutting workspace for pattern queue, seam allowance review and cut handoff. Filter insufficient allowances, set one exact uniform seam allowance under a minimum rule, verify actual cut bounds and the same pattern piece at handoff and undo.');
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/rendered gap independently on all four sides/);
+});
