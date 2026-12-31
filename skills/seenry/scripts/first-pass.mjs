@@ -249,6 +249,8 @@ function subject(t, surface) {
     if (utilities.test(t)) return 'meter';
     if (/\b(royalt(?:y|ies)|revenue shar(?:e|ing)|(?:cost|revenue|expense|spend|payout|traffic|channel|sales) (?:breakdowns?|splits?|mix|by \w+)|channel contributions?)\b/.test(t)) return 'breakdown';
     if (/\b(time series|trends?|traffic analysis|historical (?:data|readings)|usage (?:chart|trends?)|hourly (?:readings|metrics))\b/.test(t)) return 'series';
+    if (/\bmulti[- ]?route\b/.test(t) && /\bfilter\b/.test(t) && /\b(?:rule|constraint|eligibility)\b/.test(t) &&
+        /\bhandoff\b/.test(t) && /\b(?:select|choose|assign|edit|adjust|set|correct)\b/.test(t)) return 'workflow';
     return everyday(t);
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
@@ -259,6 +261,9 @@ function subject(t, surface) {
   if (surface !== 'ecommerce' && /\bletterform field guide\b/.test(t) && /\b(?:baseline|x[- ]height)\b/.test(t)) return 'guide';
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:lesson|teaching page|explanation|field notes)\b/.test(requested)
+      && /\bannotated\b/.test(t) && /\b(?:diagrams?|specimens?|drawings?)\b/.test(t) && /\b(?:selector|comparison)\b/.test(t)
+      && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript|information|checklist)s?\b/.test(t)
       && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)

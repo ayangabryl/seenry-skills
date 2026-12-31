@@ -16,7 +16,9 @@ export function workScope(brief, {edit, surface, override} = {}) {
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
-  const partFirst = (part.test(noun)||namedControl) && !whole.test(noun)
+  const namedMechanism = /\b(?:tactile mechanical|mechanical tactile)\b/.test(noun)
+    && !/\b(?:experience|exhibits?|exhibition|installation|showcase|theme|themed|simulators?|viewers?|browsers?)\b/.test(noun);
+  const partFirst = (part.test(noun)||namedControl||namedMechanism) && !whole.test(noun)
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
   // A preservation request can name its existing host before the edit verb.
   const changeText = text.replace(/^(?:on|in|within) (?:an? |the |our |this )?(?:existing|approved|current)\b[^,;:\n]{0,120}[,;:]\s*/, '');
@@ -219,6 +221,26 @@ export function inputCheck(brief) {
     return 'Tap the actual endpoint marks and an interior detent. Verify the exact dependent result, including a genuine zero state. Check cancellation, keyboard steps, saved value and reload, and keep adjacent actions stationary.';
   if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
     return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
+  // Cross-domain checks are deliberately last: a more specific existing
+  // instruction still takes precedence. These cues change verification only,
+  // leaving the project's visual direction and layout open.
+  if (/\bdraft\b/.test(text) && /\bconfirm\b/.test(text) && /\bcancel\b/.test(text) &&
+      /\b(?:undo|preserv\w*|unchanged|saved)\b/.test(text))
+    return 'Separate the unconfirmed draft, current committed value and prior committed value. Confirm only a changed valid draft once, discard it on Cancel or Escape, and reopen to the committed choice. Verify invoking focus, reading position, exact reload and idempotent Save/Undo.';
+  if (/\b(?:tactile mechanical|mechanical tactile)\b/.test(text) && /\b(?:detents?|indexed|stops?)\b/.test(text) &&
+      /\b(?:visible|contact|lift|engagement|geometry|motion)\b/.test(text))
+    return 'Derive actual mechanical geometry and the visible readout from one current painted value. Tap every offered detent, measure contact or the specified physical relation at rest and during a real interruption, and keep the saved exact state separate from motion. Verify cancellation, keyboard, reduced motion and reload/reset.';
+  if (/\bcontent[- ]led\b/.test(text) && /\bannotated\b/.test(text) &&
+      /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:exact|scale|angles?|dimensions?|ratio)\b/.test(text) &&
+      /\b(?:selector|comparison)\b/.test(text))
+    return 'Derive the selected visible diagram from its stated measurements. Independently inspect actual mark positions, angles or scale and reconcile them with the exact readout and useful explanation at each choice. Keep the same selected detail readable during enlarged text, local asset failure and reload.';
+  if (/\bmulti[- ]?route\b/.test(text) && /\bfilter\b/.test(text) && /\b(?:rule|constraint|eligibility)\b/.test(text) &&
+      /\bhandoff\b/.test(text) && /\bundo\b/.test(text) && /\b(?:select|choose|assign|edit|adjust|set|correct)\b/.test(text)) {
+    const check='Check an admissible and a rejected candidate against the complete stated rule. Keep the committed record until a valid Save; reconcile the actual supporting mark, filter, same identity at handoff, repeated Save, reload and prior committed Undo.';
+    return /\b(?:delayed|asynchronous|async|loading|availability check|stale response)\b/.test(text)
+      ? check+' Complete two availability checks out of order, require the latest selected candidate and record, lock Save while pending and revalidate at commit.'
+      : check;
+  }
   if (/\b(?:modals?|dialogs?|drawers?)\b/.test(text))
     return 'Open from the actual invoker; use current-focus Tab and Shift+Tab. Check each focus step inside a modal or along a nonmodal reading order. Reverse, Escape, return to the invoker or a surviving record, and verify the saved result.';
   return '';

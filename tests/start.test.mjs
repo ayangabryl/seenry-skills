@@ -768,3 +768,23 @@ test('roll identity, Geneva dwell, true drainage scale and exact included angles
  const project=start("Build a dense multi-route fictional community tool sharpening teaching workspace for blade queue, two-side bevel review and release handoff. Filter mismatched bevels, edit one exact side angle under a required included-angle rule, verify actual edge directions and the same blade at handoff and undo.");
  assert.equal(project.decision.kind,'workflow');assert.match(project.check,/equality to the required included angle/);
 });
+
+test('new transactional, mechanical, diagram and rule handoff tasks receive reusable scoped checks', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional coastal ferry lost-property collection confirmation unchanged except add a compact accessible collection-time change with an unconfirmed draft, Confirm, Cancel and Undo, preserving the original receipt illustration, claim identity and reading position.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/unconfirmed draft, current committed value/);
+ const cam=start("Build a tactile mechanical eccentric cam follower with five exact thirty-degree detents, visible follower lift and contact, saved angle, cancellation and reset.");
+ assert.equal(cam.scope,'component');assert.match(cam.check,/one current painted value/);
+ const lesson=start("Create a content-led fictional science centre prism lesson with three original annotated ray diagrams, exact incident and refracted angles, a comparison selector and local-font fallback.");
+ assert.equal(lesson.decision.kind,'guide');assert.match(lesson.check,/actual mark positions, angles or scale/);
+ const project=start("Build a dense multi-route fictional community ceramics kiln workspace for load queue, firing eligibility review and handoff. Filter blocked loads, select one exact firing schedule under required temperature and available capacity rule with delayed local availability, verify the same load and schedule at handoff and undo.");
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/availability checks out of order/);
+ const marketing=start('Build a tactile mechanical-themed landing page for a cam manufacturer with pricing and contact.');
+ assert.equal(marketing.scope,'page');
+ const simulator=start('Build a tactile mechanical simulator for a science centre with a dashboard and settings.');
+ assert.notEqual(simulator.scope,'component');
+ const queue=start('Build a dense multi-route fictional community kiln workspace for load queue and handoff with filters and status notes.');
+ assert.equal(queue.decision.kind,'queue');
+ const campaign=start('Create a content-led fictional science exhibit landing page with an annotated ray diagram and signup.');
+ assert.notEqual(campaign.decision?.kind,'guide');
+});
