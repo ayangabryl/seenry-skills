@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -66,9 +66,11 @@ export function assertions(list) {
         throw new TypeError('Attribute sequence needs DOM or row-major order and up to 120 exact string values');
       continue;
     }
+    if (a.property === 'svgPolygonArea' && (!Number.isSafeInteger(a.expected) || a.expected <= 0))
+      throw new TypeError('Polygon area needs a positive safe integer');
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
     const kind = ['visible','checked','enabled','focused','focusWithin'].includes(a.property) ? 'boolean'
-      : ['count','overflowX','textCollisions'].includes(a.property) ? 'number' : 'string';
+      : ['count','overflowX','textCollisions','svgPolygonArea'].includes(a.property) ? 'number' : 'string';
     if (a.expected !== null && typeof a.expected !== kind) throw new TypeError('Expected value has the wrong type');
     if (a.expected === null && a.property !== 'attribute') throw new TypeError('Only an absent attribute uses null');
     if (kind === 'number' && (!Number.isInteger(a.expected) || a.expected < 0)) throw new TypeError('Numeric assertion must be a nonnegative integer');
@@ -341,6 +343,92 @@ function observeAttributeSequence(root,{children,name,order}) {
   return rows.flatMap(row=>row.items.sort((a,b)=>a.rect.left-b.rect.left).map(item=>item.value));
 }
 
+// Report the geometric area of a simple, filled convex polygon in the
+// nearest SVG viewport's user coordinates, independent of responsive scale.
+function observeSvgPolygonArea(element) {
+  if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='polygon'||!element.ownerSVGElement)
+    throw Error('Area needs one SVG polygon in an SVG viewport');
+  const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
+  if(style.visibility!=='visible'||style.fill==='none'||style.fill==='transparent'||
+     /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(style.fill)||Number(style.fillOpacity)===0||
+     !element.getClientRects().length||rect.width<=0||rect.height<=0)
+    throw Error('Area needs a rendered filled polygon');
+  for(let parent=element;parent;parent=parent.parentElement){
+    const css=getComputedStyle(parent);
+    if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
+      throw Error('Area needs a visible polygon');
+    if(css.clipPath!=='none'||(css.maskImage&&css.maskImage!=='none')||
+       (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d('))
+      throw Error('Area cannot verify clipped, masked or nonplanar polygons');
+    if(parent!==element){
+      const bounds=parent.getBoundingClientRect();
+      if((['hidden','clip'].includes(css.overflowX)&&(rect.left<bounds.left-.5||rect.right>bounds.right+.5))||
+         (['hidden','clip'].includes(css.overflowY)&&(rect.top<bounds.top-.5||rect.bottom>bounds.bottom+.5)))
+        throw Error('Area polygon crosses a locked clipping boundary');
+    }
+    if(parent.matches('dialog:modal, :popover-open'))break;
+  }
+  const viewport=svg.getScreenCTM(), polygon=element.getScreenCTM();
+  if(!viewport||!polygon||viewport.is2D===false||polygon.is2D===false)
+    throw Error('Area needs finite planar SVG matrices');
+  const matrix=viewport.inverse().multiply(polygon);
+  const determinant=matrix.a*matrix.d-matrix.b*matrix.c;
+  if(![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f,determinant].every(Number.isFinite)||
+     Math.abs(determinant)<1e-12)
+    throw Error('Area needs a nonsingular local SVG matrix');
+  // WebKit can retain an old animatedPoints list after a real attribute
+  // change. Verify a candidate against the live geometry path, not the
+  // attribute text or bounding box. The base list is a valid fallback only
+  // if every edge agrees with that same rendered path.
+  const totalLength=element.getTotalLength();
+  const matchesPath=points=>{
+    if(!points||points.numberOfItems<3||points.numberOfItems>64||!Number.isFinite(totalLength)||totalLength<=0)return null;
+    const candidate=Array.from({length:points.numberOfItems},(_,i)=>{
+      const {x,y}=points.getItem(i);
+      return {x,y};
+    });
+    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const tolerance=Math.min(.01,Math.max(.001,totalLength*1e-7));
+    let offset=0;
+    for(let i=0;i<candidate.length;i++){
+      const a=candidate[i],b=candidate[(i+1)%candidate.length],length=distance(a,b);
+      const midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      if(!Number.isFinite(length)||!(distance(a,element.getPointAtLength(offset))<=tolerance)||
+         !(distance(midpoint,element.getPointAtLength(offset+length/2))<=tolerance))return null;
+      offset+=length;
+    }
+    return Math.abs(offset-totalLength)<=tolerance?candidate:null;
+  };
+  const points=matchesPath(element.animatedPoints)||matchesPath(element.points);
+  if(!points)throw Error('Area needs 3–64 SVG vertices matching the rendered geometry path');
+  const vertices=points.map(({x,y})=>({
+    x:matrix.a*x+matrix.c*y+matrix.e,y:matrix.b*x+matrix.d*y+matrix.f
+  }));
+  if(vertices.some(({x,y})=>!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>1e7||Math.abs(y)>1e7))
+    throw Error('Area vertices exceeded finite coordinate bounds');
+  // Every non-edge vertex must lie strictly on the same side of every
+  // directed edge. This excludes repeated points, collinearity and stars.
+  let orientation=0;
+  for(let i=0;i<vertices.length;i++){
+    const a=vertices[i],next=(i+1)%vertices.length,b=vertices[next];
+    for(let j=0;j<vertices.length;j++){
+      if(j===i||j===next)continue;
+      const c=vertices[j],sign=Math.sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
+      if(!sign||(orientation&&orientation!==sign))throw Error('Area needs a strictly convex simple polygon');
+      orientation=sign;
+    }
+  }
+  const origin=vertices[0];
+  let twice=0;
+  for(let i=1;i<vertices.length-1;i++){
+    const a=vertices[i],b=vertices[i+1];
+    twice+=(a.x-origin.x)*(b.y-origin.y)-(a.y-origin.y)*(b.x-origin.x);
+  }
+  const area=Math.round(Math.abs(twice)/2);
+  if(!Number.isSafeInteger(area)||area<=0)throw Error('Area is outside the supported positive integer range');
+  return area;
+}
+
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
@@ -360,6 +448,7 @@ async function observe(page, a) {
   if (a.property === 'text') return (await el.textContent()).trim();
   if (a.property === 'value') return el.inputValue();
   if (a.property === 'attribute') return el.getAttribute(a.name);
+  if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgPolygonArea);
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
   if (a.property === 'checked') return el.isChecked();
