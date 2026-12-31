@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -122,15 +122,16 @@ export function assertions(list) {
         throw new TypeError('Track mark position needs a distinct track, physical x or y axis, and fraction in [0,1] with up to six decimal places');
       continue;
     }
-    if (a.property === 'labelMarkSeparated') {
-      string(a.against,'Graphic selector');
+    if (a.property === 'labelMarkSeparated' || a.property === 'svgTextSeparated') {
+      const textPair=a.property==='svgTextSeparated';
+      string(a.against,textPair?'Other text selector':'Graphic selector');
       if(a.against===a.selector||!Number.isFinite(a.minGapPx)||a.minGapPx<.5||a.minGapPx>64)
-        throw new TypeError('Label separation needs a distinct graphic selector and minGapPx from 0.5 to 64');
+        throw new TypeError(textPair?'SVG text separation needs a distinct text selector and minGapPx from 0.5 to 64':'Label separation needs a distinct graphic selector and minGapPx from 0.5 to 64');
     }
     if (a.property === 'svgPolygonArea' && (!Number.isSafeInteger(a.expected) || a.expected <= 0))
       throw new TypeError('Polygon area needs a positive safe integer');
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
-    const kind = ['visible','checked','enabled','focused','focusWithin','labelMarkSeparated'].includes(a.property) ? 'boolean'
+    const kind = ['visible','checked','enabled','focused','focusWithin','labelMarkSeparated','svgTextSeparated'].includes(a.property) ? 'boolean'
       : ['count','overflowX','textCollisions','svgPolygonArea'].includes(a.property) ? 'number' : 'string';
     if (a.expected !== null && typeof a.expected !== kind) throw new TypeError('Expected value has the wrong type');
     if (a.expected === null && a.property !== 'attribute') throw new TypeError('Only an absent attribute uses null');
@@ -407,6 +408,21 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
+  if(kind?.textSeparation){
+    const {against,minGapPx}=kind.textSeparation,matches=document.querySelectorAll(against);
+    if(matches.length!==1||matches[0]===element)throw Error('SVG text separation needs a distinct text selector matching exactly once');
+    const other=matches[0];
+    if(!element.ownerSVGElement||element.ownerSVGElement!==other.ownerSVGElement)
+      throw Error('SVG text separation needs two annotations in the same nearest SVG viewport');
+    const annotations=[observeSvgShape(element,'text'),observeSvgShape(other,'text')];
+    if(annotations.some(a=>!a.withinViewport))throw Error('SVG text separation needs two contained annotations');
+    const [a,b]=[element,other].map(node=>node.getBoundingClientRect());
+    const finiteBox=r=>[r.left,r.right,r.top,r.bottom].every(Number.isFinite)&&r.width>0&&r.height>0;
+    if(!finiteBox(a)||!finiteBox(b))throw Error('SVG text separation needs finite rendered text rectangles');
+    const gapPx=Math.round(Math.hypot(Math.max(0,a.left-b.right,b.left-a.right),
+      Math.max(0,a.top-b.bottom,b.top-a.bottom))*1000)/1000;
+    return {separated:gapPx>=minGapPx,gapPx};
+  }
   if(kind?.grid){
     if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
       throw Error('Circle grid needs a single SVG viewport with explicit viewBox');
@@ -883,6 +899,7 @@ async function observe(page, a) {
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
   if (a.property === 'svgLineEndpoints') return el.evaluate(observeSvgShape,{lineEndpoints:true});
   if (a.property === 'svgTextBounds') return el.evaluate(observeSvgShape,'text');
+  if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
   if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackMarkPosition,{against:a.against,axis:a.axis});
@@ -913,7 +930,7 @@ export async function verify(page, list) {
   for (const a of list) {
     try {
       const observed = await observe(page,a);
-      const clearance = a.property==='labelMarkSeparated';
+      const clearance = a.property==='labelMarkSeparated'||a.property==='svgTextSeparated';
       const actual = clearance?observed.separated:observed;
       result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {

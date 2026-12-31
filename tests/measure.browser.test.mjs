@@ -810,6 +810,20 @@ test('SVG annotation containment can fail but cannot alone prove a changed task 
   assert.equal(outcomeStatus(scenario),'fail');
 });
 
+test('SVG annotation clearance is a layout guard and requires a separate changed outcome',()=>{
+  const before={selector:'#driver',property:'svgTextSeparated',against:'#driven',minGapPx:2,actual:true,gapPx:20,passed:true};
+  const after={...before,actual:false,expected:false,gapPx:0};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  scenario.cases[0].after[0]={...before,gapPx:4};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const caption={selector:'#caption',property:'text',actual:'24 teeth',passed:true};
+  scenario.cases[0].before.push(caption);scenario.cases[0].after.push({...caption,actual:'12 teeth'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:true,passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});
+
 test('track mark outcomes compare physical fractions with measured span and the same axis and track',()=>{
   const reading={selector:'#mark',property:'trackMarkPosition',against:'#track',axis:'x',actual:{fraction:.25,trackSpanPx:100,withinTrack:true},passed:true};
   const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});
