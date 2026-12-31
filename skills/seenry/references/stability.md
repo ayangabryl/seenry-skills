@@ -2,6 +2,8 @@
 
 Pick one visible control that should stay still and one real result that should change. On the local fixture, scroll the page and the list far enough to reveal a lost position. Open the editor, apply a change and close it. Check the row, focus and result. Use the same check on a short and long list and with a classic scrollbar.
 
+For a calculator or a live result, keep the adjustment controls within reach. Change a one-digit result to three digits. Cross the boundary and try an invalid value. Watch the controls while the result wraps, disappears or changes type size. A clean initial screenshot misses this. Let the longest real message determine the space it needs. Check at 320px with a classic scrollbar and enlarged type. Keep all text readable.
+
 Add `stability` to a [task or recovery case](outcome-checks.md#local-web-checks). Put the whole round trip in one case. Use the project's real CSS selectors and a reversible change with local data.
 
 ```json

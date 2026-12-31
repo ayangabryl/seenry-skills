@@ -2,6 +2,18 @@
 
 Pick the closest job. Write a test against the user's data model. Read the result in the place where it matters, including another view if one exists. Keep the rest of the interface intact.
 
+## Visual part
+
+Set a status in the same type as its row. Compare two similar states and a row with no state. Can the words alone distinguish them? Try placement or weight before adding an icon, fill or outline. Check with colour removed and the longest translation wrapped. Keep the record name easy to scan.
+
+For a portrait, test two different crops and a missing image. Reserve the same space for the fallback. If the name is already next to the picture, check that the screen reader announces the person once.
+
+## Quantity and linked values
+
+Fit the largest supported amount in the actual font. Compare the controls at 9 and 10, then at the limit. Keep the targets in place. Repeated taps and keyboard presses must respect the limit. Step back once. Verify the visible quantity, accessible value and dependent total agree.
+
+For recurring amounts, distinguish the price per period from the amount due now. Change the amount and period in both orders. Compare the summary and the test payload, including currency and rounding. Stop before a real charge.
+
 ## Approval or recommendation
 
 Show who requested what, the affected record and the exact change. Keep the prior value available until the decision settles. Put the consequence in the action label. A recommendation can express uncertainty. Explain its evidence and offer a way to reject it.

@@ -2,7 +2,7 @@
 // string fixed. The caller may be working with a private brief.
 import {briefText, requestedText} from './intent.mjs';
 
-import {languageTask, siteNavigation} from './work-scope.mjs';
+import {displayComponent, languageTask, siteNavigation, workSubject} from './work-scope.mjs';
 
 // A component explicitly requested inside a larger view supplements its main task.
 const interactions = [
@@ -38,6 +38,58 @@ const code = {
   build:'Keep the active snippet, version, language tab and copy action together. Preserve indentation and keep long lines inside the code area.',
   check:'Switch language with the keyboard and copy. Compare the clipboard with the visible snippet, excluding line numbers. Deny clipboard access and keep the code selectable.'
 };
+
+// Plan from the relationship between values before choosing a menu, slider
+// or other implementation. Only a component request can take this path.
+function linkedChoice(text, head) {
+  // A checkout progress stepper can describe a sequence of screens.
+  const numericStep = /\bsteppers?\b/.test(head) && /\b(?:quantity|qty|count|number|numeric|increment|decrement)\b/.test(text);
+  const stepButtons = /\b(?:steppers?|controls?|selectors?|buttons?|inputs?)\b/.test(head)
+    && /\b(?:plus(?: and | ?\/ ?| )minus|minus(?: and | ?\/ ?| )plus|increment and decrement)\b/.test(text);
+  if ((numericStep || stepButtons) && !/\b(?:sliders?|dials?|scrubbers?)\b/.test(head)) return {
+    build:'Give the decrease and increase buttons accessible names. Reserve room for the widest value so both targets stay still. Show when a limit prevents a change.',
+    check:'Repeat taps and keyboard presses at each limit. Step back once. Verify the displayed value, announced value and any dependent total agree.'
+  };
+  // An export button on a billing screen is still an export button.
+  if (!/\b(?:pickers?|selectors?|switch(?:es|ers?)?|toggles?|sliders?|dials?|controls?|components?|inputs?|fields?|editors?|widgets?|seat maps?|segmented controls?)\b/.test(head)) return null;
+  if (/\b(?:language|locale|date|time|calendar)(?: range)? (?:picker|switcher|selector|input|field)\b/.test(head)) return null;
+  if (/\b(?:colou?r pickers?|colou?r editors?|(?:hex|rgb|hsl) (?:fields?|inputs?|editors?))\b/.test(text)
+      || (/\b(?:sliders?|dials?|swatch(?:es)?)\b/.test(text) && /\b(?:precise|exact|numeric|editable|number) (?:fields?|inputs?|values?|entry)\b/.test(text)))
+    return {
+      build:'Pair the visual choice with its exact value. Derive both from one stored value. If direct entry is supported, preserve partial input separately and leave the last valid preview intact.',
+      check:'Choose visually and verify the stored value. For typed input, test both directions for lost precision. Try an incomplete entry and an invalid one. Verify cancellation restores the original preview and value.'
+    };
+  if (/\b(?:seats?|berths?|lockers?|rooms?|parking (?:spaces?|spots?)|(?:time |appointment )?slots?|availability) (?:pickers?|selectors?|selection|choosers?|maps?)\b/.test(text)
+      || /\b(?:select(?:ing)?|choos(?:e|ing)|reserv(?:e|ing)|pick(?:ing)?|book(?:ing)?) (?:\w+ ){0,3}(?:seats?|berths?|lockers?|rooms?|parking (?:spaces?|spots?)|slots?)\b/.test(text)
+      || (/\b(?:selector|picker|choose|select)\b/.test(text) && /\b(?:unavailable|already taken|sold out|fully booked)\b/.test(text)))
+    return {
+      build:'Keep each option beside the feature that distinguishes it. Show available, selected and unavailable states without relying on colour. Preserve position on a map or time on a schedule. Use the same option IDs for keyboard selection and the summary.',
+      check:'Select by keyboard. Make that option unavailable in a fixture before confirmation. Explain the conflict beside the choice, keep the other selections and offer another valid option. Never silently substitute one.'
+    };
+  if (/\b(?:amounts?|billing|payments?|prices?|plans?|subscriptions?|donations?|pledges?|contributions?|fees?)\b/.test(text)
+      && /\b(?:monthly|annually|annual|yearly|weekly|recurring|billing (?:cycle|period|interval)|frequency|cadence)\b/.test(text))
+    return {
+      build:'Set the amount beside the billing period. Make a recurring commitment explicit where the person confirms it. If a per-period equivalent differs from the amount due, label both.',
+      check:'Change the amount, switch the period and go back. Verify the amount, currency and recurrence in the summary and test payload. Check rounding and a rejected value. Stop before a real charge.'
+    };
+  return null;
+}
+
+function visualPart(head) {
+  if (/\bavatars?\b/.test(head)) return {
+    build:'Frame the identifying feature at the smallest size. Keep the portrait and fallback in the same footprint. Let an adjacent name carry identity when it already does the job.',
+    check:'Try a tall image, a wide one and a failed load beside the same name. Check the crop and text baseline. Verify that the name is announced once.'
+  };
+  if (/\b(?:badges?|status[- ](?:indicators?|labels?))\b/.test(head)) return {
+    build:'Place the state next to the item it describes. Start with the word or number alone. Keep a shape or mark only if it helps distinguish states at reading size.',
+    check:'Compare adjacent items with similar states and one without a state. Try the longest label and verify that the row is still legible without colour.'
+  };
+  return {
+    build:'Identify the detail this part adds to its parent. Match the optical weight and spacing of its neighbours. Give the content a clear silhouette without adding a control.',
+    check:'Compare the composition with and without this part. Verify the useful detail still reads at its smallest size and no decoration implies an action.'
+  };
+}
+
 const patterns = [
   {
     match:/\b(?:download(?:able)?|export)\b/,
@@ -57,7 +109,7 @@ const patterns = [
   {
     match:/\b(?:disclosures?|accordions?|(?:expandable|collapsible) (?:\w+ )?(?:rows?|panels?|sections?|faq))\b/,
     build:'Keep the summary in the trigger. Reveal the related content below it. Use a native disclosure where possible. Keep other actions outside the trigger.',
-    check:'Toggle with the keyboard, reverse mid-open and close again. Verify the expanded state and focus. If answers have links, open one directly and try Back.'
+    check:'Toggle with the keyboard and close again. If animated, reverse mid-open. Verify the expanded state and focus. If answers have links, open one directly and try Back.'
   },
   {
     match:/\b(?:date|time|calendar)(?: range)? (?:picker|input|field)\b/,
@@ -115,7 +167,7 @@ const patterns = [
     check:'Resize through the first collision while sorted and selected. Verify the same IDs, units, action and focus on both sides. Keep column comparison where it matters.'
   },
   {
-    match:/\b(?:sliders?|dials?|timers?|scrubbers?|steppers?|volume control)\b/,
+    match:/\b(?:sliders?|dials?|timers?|scrubbers?|volume control)\b/,
     build:'Let marks express a real increment. Derive the pointer, readout and accessible value from one scale. Keep digits steady and provide a precise step without dragging.',
     check:'Try the limit, move one step back and cancel an interrupted drag. Verify the result, including where it is used next.'
   }
@@ -123,7 +175,8 @@ const patterns = [
 
 export function componentPlan(brief, scope, action = 'build') {
   if (action !== 'build' || scope === 'edit') return null;
-  const text = requestedText(brief).replace(/before\/after/g,'before after').replace(/[-_]+/g,' ').replace(/\s+/g,' ');
+  const text = requestedText(brief).replace(/before\/after/g,'before after')
+    .replace(/\+\s*\/\s*[-−]|[-−]\s*\/\s*\+/g,'plus minus').replace(/[-_]+/g,' ').replace(/\s+/g,' ');
   // A product category in a marketing brief isn't a request to implement
   // its internals. Keep explicit actions and components in the brief.
   const context = scope === 'component' ? text : text
@@ -132,13 +185,15 @@ export function componentPlan(brief, scope, action = 'build') {
   const candidates = scope === 'component' ? [...interactions,...patterns] : interactions;
   // A page may mention several controls. Keep the main task and add just
   // the first relevant interaction, never a whole second direction.
+  const head = scope === 'component' && workSubject(brief).head.replace(/[-_]+/g,' ');
+  const choice = head && (displayComponent(brief) ? visualPart(head) : linkedChoice(context,head));
   const selected = languageTask(brief).code || code.match.test(context) && scope === 'component'
-    ? code : candidates.map(item => ({item,at:context.search(item.match)}))
+    ? code : choice || candidates.map(item => ({item,at:context.search(item.match)}))
     .filter(({at})=>at>=0).sort((a,b)=>a.at-b.at)[0]?.item;
   if (!selected && scope !== 'component') return null;
   const {build,check} = selected || {
-    build:'Start with the nearest existing control. Fit the longest state in its actual parent. Keep the object, current value and action together.',
-    check:'Verify the result on the correct record. For repeated controls, try two instances. Check keyboard focus, narrow containers and recovery.'
+    build:'Identify what someone can see or do here that the surrounding view cannot show alone. Use the nearest existing part. Fit its longest state beside a real neighbour.',
+    check:'Compare the result with the source value. For repeated controls, try two instances and verify only the intended one changes. Keep keyboard focus visible through recovery.'
   };
   const source = referenceFor(context, brief);
   return {skill:'seenry-components',build,check,...(source ? {reference:source} : {})};
@@ -156,7 +211,7 @@ function referenceFor(text, brief) {
     [/\bdate picker\b/,'date-picker'], [/\btime picker\b/,'time-picker'],
     [/\btree view\b/,'tree-view'], [/\bthinking loader\b/,'thinking-loader'],
     [/\bsegmented control\b/,'segmented-control'], [/\bcontext menu\b/,'context-menu'],
-    [/\bcomment thread\b/,'comment-thread'], [/\bcolor picker\b/,'color-picker']
+    [/\bcomment thread\b/,'comment-thread'], [/\bcolou?r picker\b/,'color-picker']
   ].find(([pattern]) => pattern.test(text))?.[1];
   return page ? 'https://www.affectui.com/components/' + page : 'https://github.com/flohoeller/affectui';
 }

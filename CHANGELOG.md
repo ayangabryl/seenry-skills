@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.19.0
+
+- Use the content of a brief to choose what needs to be visible together. Keep instructions, comparisons, illustrated sequences and time limits free of unrelated product demos.
+- Respect requests for stillness in build directions. Treat a web page that must work on a phone as a web page.
+- Distinguish passive components from actions. Check linked values, unavailable choices and recurring charges in the actual parent. Test quantity buttons at each limit.
+- Keep audio portfolios playable and check real changes in a live result for layout shifts, including with classic scrollbars.
+
 ## 10.18.0
 
 - Start lists, tables, tabs and workspace panes with spacing and alignment. Opt into row guides with `.divide` where a wide comparison needs them. Regenerated kits may gain 2 px of pane width and lose 1 px per stacked row. Recheck existing layouts.

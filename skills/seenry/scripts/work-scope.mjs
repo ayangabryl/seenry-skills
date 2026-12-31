@@ -21,6 +21,8 @@ function interactivePart(head) {
   // Match the requested object, not a topic such as global navigation satellites.
   const navigation = siteNavigation.exec(head);
   if (navigation && head.endsWith(navigation[0])) return true;
+  if (/\bselectors?(?:$| offering | between )/.test(head) && !/\b(?:css|dom|query|attribute|class|element) selectors?\b/.test(head)) return true;
+  if (/\b(?:status (?:indicators?|labels?)|colou?r swatch(?:es)?|seat maps?)$/.test(head)) return true;
   if (/\b(?:search box(?:es)?|drop ?zones?|(?:sortable|draggable) (?:\w+ )?lists?|(?:expandable|collapsible) (?:faq|sections?|panels?)|tree[- ]views?|multi[- ]?selects?|usage (?:meters?|indicators?)|(?:decision|approval) inbox(?:es)?|(?:comment|reply) threads?|context menus?|notification stacks?|reaction bars?|scroll areas?|progress trackers?|toggle groups?|drag and drop)\b/.test(head)) return true;
   if (/\b(?:code[- ](?:blocks?|snippets?|samples?|examples?)|(?:expandable|collapsible) (?:\w+ )?rows?|disclosures?(?: (?:rows?|panels?|sections?|navigation))?)$/.test(head))
     return !/\b(?:financial|legal|privacy|risk) disclosures?$/.test(head);
@@ -58,8 +60,19 @@ export function workSubject(brief) {
     .replace(/\b(sign|log) in\b/g, '$1-in')
     // A meter or button after "upgrade flow from" is the starting point.
     .replace(/\b(upgrade flows?) from .*/, '$1')
-    .split(/ (?:for|about|with|on|inside|within|that|where|so|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
+    .split(/ (?:for|about|with|on|inside|within|that|where|so|next to|beside|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
   return {text, head};
+}
+
+// A mark beside a control does not inherit the control's interaction. Keep
+// interactive variants ("an avatar that opens the menu") on the control path.
+export function displayComponent(brief) {
+  const {head,text} = workSubject(brief);
+  const subject = head.replace(/-/g,' ').replace(/ components?$/,'');
+  if (/\b(?:clickable|interactive|editable|selectable|dismissible|pressable|button|picker|selector|switch|toggle|slider|link|input|filter|control)s?\b/.test(subject.replace(/\bnon interactive\b/g,''))) return false;
+  if (/\b(?:opens|to open|clicks?|taps?|press(?:es)?|reveals?|triggers?|dismiss|edit|select|links? to|expands?|changes? on|on hover|with (?:an? )?(?:\w+ ){0,2}(?:button|menu|link|popover|tooltip))\b/.test(text)) return false;
+  return /\b(?:avatars?|badges?|status (?:indicators?|labels?)|colou?r swatch(?:es)?)$/.test(subject)
+    || /\b(?:static|display only|read only|non interactive|presentational|purely visual)\b/.test(subject);
 }
 
 export function workScope(brief, {edit, surface, override} = {}) {
@@ -91,7 +104,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
 }
 
 export const continuity = 'List the requested views and the job of each. Apply page advice only where it fits. Share components and data for repeated roles. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
-export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. With the full skill, see references/stability.md.';
+export const stable = 'Scroll the page and any inner list first. Open and reopen. If animated, reverse halfway. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. With the full skill, see references/stability.md.';
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
 export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. Retry with the longest name and after resizing. ' + compare;
 export function routeCheck(kind) {
@@ -103,6 +116,12 @@ export function routeCheck(kind) {
   return projectCheck;
 }
 const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
+const displayPlan = {
+  job:'Build only the requested visual part. Place it beside real content in its smallest and largest uses.',
+  build:'Compare the visible shape to the text baseline and line height. Keep informative content accessible. Hide purely decorative duplicates from assistive technology.',
+  check:'Inspect at actual size and twice the text size. Try the longest content and a missing value. Check that meaning survives in monochrome and neighbouring items keep their alignment.',
+  delivery:'Check 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.'
+};
 const scopedPlans = {
   edit: {
     job: 'Preserve the approved structure, content and unrelated choices. Reproduce the problem in the smallest affected state.',
@@ -155,7 +174,8 @@ export function inputCheck(brief) {
 }
 
 export function scopedPlan(scope, brief, action='build') {
-  const plan = scopedPlans[scope];
+  const display = scope === 'component' && displayComponent(brief);
+  const plan = display ? displayPlan : scopedPlans[scope];
   if (!plan) return null;
   const text = requestedText(brief);
   const shared = multipleViews(text) || /\b(?:shared|reusable|across \w+ and \w+)\b/.test(text);
@@ -164,6 +184,6 @@ export function scopedPlan(scope, brief, action='build') {
     : '';
   return {...plan,
     job:options + plan.job,
-    check:[plan.check, inputCheck(brief), shared && compare].filter(Boolean).join(' ')
+    check:[plan.check, !display && inputCheck(brief), shared && compare].filter(Boolean).join(' ')
   };
 }

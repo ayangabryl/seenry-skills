@@ -12,7 +12,9 @@ Use `https://mcp.seenry.design` for all 55 tools or `?mode=build` for 10 tools. 
 | Verify the render | `design_review` | Report measurements, `task`, `recovery` and `media` per width. Leave unverified results unchecked. [Local checks](outcome-checks.md) |
 | Save an explicit user correction | `design_feedback` | Only when `allowFeedback: true` and the human explicitly corrected a design choice. Never infer from silence. |
 
-Keep `q` within 160 characters. Name the object and the decision. If the job crosses views, include the destination and the return. Keep private details, personal data, identifiers, client copy, raw prompts and code local.
+Keep `q` within 160 characters. Name the actual deliverable first, then the material and what the user needs to compare or do. Keep constraints that affect the layout or interaction. “Photo essay with transcripts, no motion” gives more direction than “modern portfolio”. “Dashboard comparing readings with a threshold” says more than “analytics”. If the job crosses views, include the destination and the return. Keep private details, personal data, identifiers, client copy, raw prompts and code local.
+
+Check the returned job against the full brief and the local plan. A short query or an older server can lose important context. Keep relevant preferences and captures. Discard suggestions for an unsupported demo, booking, app shell or transition. Report an inapplicable check honestly instead of building a feature to pass it.
 
 | Scope | Surface | Example public terms |
 | --- | --- | --- |

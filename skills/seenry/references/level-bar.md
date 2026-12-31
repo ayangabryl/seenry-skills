@@ -20,6 +20,16 @@ Choose a reference for a specific decision. Start with the person's examples and
 
 For a named reference, follow [the person's example](level-reference.md). Without MCP, use the project and [available examples](benchmarks.md). For options, record the source and the decision in the brief. Transfer the reasoning, never third-party media.
 
+## Make a decision the reference cannot supply
+
+Before assembling sections, choose one real piece of material locally. Work at final reading size and ask what would disappear if the content changed. A picture behind a generic slogan rarely answers that question.
+
+- **Single control.** Start with the hardest value and its neighbour. For a choice with a price, can someone tell what will be charged before committing? Try an unavailable choice. Keep the explanation next to it. Reuse an existing interaction where possible.
+- **Whole page.** Let a meaningful property of the source set an edge, proportion or change of scale. For a landscape photograph, preserve the relationship between the subject and the horizon. Check the second photograph before fixing the crop system. For a written piece, start with its best passage and a byline at actual size.
+- **Dashboard.** Pick two real records whose difference changes a decision. Can someone see that difference in the first view and still read the unit and time? Move the explanation into the comparison if a separate summary forces the reader to look back and forth.
+
+Test the idea once at phone width with real content. Look at it again with the brand and supporting adjectives covered. If only decorative treatment tells the work apart, change what leads and how the next item relates to it. Preserve any layout or workflow the user has already approved.
+
 ## The example
 
 [Waterline](../assets/examples/waterline/README.md) is a worked example. The same structure or subject may be wrong for another project.

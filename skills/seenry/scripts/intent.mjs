@@ -114,7 +114,7 @@ export function workflowEditor(text) {
 // People name the thing they want before they say who it is for: "a dashboard for a coffee shop", "a landing page for
 // booking software". Read that noun. Whatever follows "for" is the subject, never the screen.
 const nouns = [
- ['site',/\b(?:landing(?: ?pages?)?|web ?sites?|home ?pages?|marketing (?:site|page)s?|launch page|one[- ]pager|micro ?site|coming soon(?: page)?|sites?)\b/g],
+ ['site',/\b(?:landing(?: ?pages?)?|web ?sites?|web ?pages?|home ?pages?|marketing (?:site|page)s?|launch page|one[- ]pager|micro ?site|coming soon(?: page)?|sites?)\b/g],
  ['docs',/\b(?:docs(?: site)?|documentation|api reference|changelog|knowledge base|style ?guide|design system|component library(?: page)?|(?:developer|docs|documentation|quick ?start) portal|help cent(?:er|re)|wiki|handbook)\b/g],
  ['shop',/\b(?:product (?:detail )?pages?|pdp|storefront|online (?:store|shop)|web ?(?:store|shop)|e-?commerce(?: (?:site|store|shop|website))?)\b/g],
  ['pricing',/\b(?:pricing(?: (?:page|table|screen)s?)?|plans page|paywall|(?:cart and )?checkout(?: (?:page|flow|screen|form))?|payment form|order summary|billing page|plan (?:comparison|selector|picker))\b/g],

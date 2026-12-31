@@ -287,13 +287,14 @@ function subject(t, surface) {
   if (surface === 'ecommerce' && screen.test(t)) return;
   const offer = t.split(/\b(?:with|using|featuring|styled in)\b/, 1)[0];
   if (surface !== 'ecommerce' && /\b(?:field (?:stations?|research|observations?)|(?:marine|wildlife|wetlands?|ecology|ecological|conservation) (?:research|observator(?:y|ies)|surveys?))\b/.test(offer)) return 'fieldwork';
-  if (surface !== 'ecommerce' && /\b(?:pottery|ceramics?|printmaking|drawing|weaving|painting|bookbinding) workshops?\b/.test(offer)) return 'timetable';
+  if (surface !== 'ecommerce' && /\b(?:pottery|ceramics?|printmaking|letterpress|drawing|weaving|painting|bookbinding) workshops?\b/.test(offer)) return 'timetable';
   if (/\b(?:type (?:shop|foundr(?:y|ies)|specimens?)|font (?:shop|store|specimens?|tester)|typeface (?:shop|specimens?|tester)|variable (?:fonts?|typefaces?))\b/.test(offer)) return 'specimen';
   if (/\b(?:(?:independent|repertory|arthouse) cinema|cinema (?:programme?|listings?|tickets?|showtimes?|screenings?|schedule|website)|(?:film|movie) (?:screenings?|showtimes?|listings?)|movie theat(?:er|re))\b/.test(offer)) return 'screenings';
   if (/\b(?:custom|personalized|personalised|on demand)\b.{0,42}\bprint(?:ing|ed)?\b/.test(t)) return 'print';
   if (surface !== 'ecommerce' && /\bworkshops?\b/.test(t) && /\b(?:teaches|classes|lessons?|weekends?|schedules?|timetable|every|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/.test(t)
       && !/\b(?:repair|mechanic) workshops?\b/.test(t)) return 'timetable';
   if (/\b(art prints?|print (?:shop|studio|store)|printmaking|risograph|screen print(?:ing)?|posters?|letterpress|fine art prints?)\b/.test(t)) return 'print';
+  if (/\bcoffee\b/.test(t) && /\b(?:grinds?|whole beans?|decaf)\b/.test(t)) return 'coffee';
   if (/\b(coffee (?:beans?|roast\w*|subscription|bags?)|specialty coffee|roaster(?:y|ies))\b/.test(t)) return 'coffee';
   if (/\b(ceramics?|pottery|stoneware|furniture|homeware|jewell?ery|eyewear|tableware)\b/.test(t)) return 'goods';
   if (/\b(florists?|flower shops?|bouquets?|floral arrangements?)\b/.test(t)) return 'flowers';
@@ -349,7 +350,7 @@ export function websiteIdea(surface, kind) {
 // content, independent of any reference's typeface, colour or composition.
 const compositions = [
   [['network', 'workflow', 'software', 'calculator', 'monitor'],
-    'Let the changed step set the geometry. Align input and result across a common edge. Draw from the example itself. Pause halfway and inspect the cause and effect without animation.'],
+    'Let the changed step set the geometry. Align input and result across a common edge. Draw from the example itself. Make the cause and effect legible in a still image.'],
   [['fieldwork', 'outing', 'stay', 'visit', 'dining'],
     'Choose the viewpoint a participant would have. Frame one detail that gives the place scale. Set the type against a quiet edge or outside the image. On a phone choose the viewpoint again.'],
   [['specimen', 'print', 'work', 'proofing'],
@@ -386,9 +387,88 @@ function visualEvidence(brief) {
   return null;
 }
 
+// Read prohibitions before requestedText removes negated examples. A static
+// build target or a request for reduced-motion support isn't a ban on motion.
+export function wantsStillness(brief) {
+  return /\b(?:(?:no|zero|avoid|skip|without|remove|disable|never use|do not use|don['’]t use)\s+(?:any |all |the |decorative |unnecessary |extra )?(?:animations?|motion|transitions?|animated effects?)|(?:do not|don['’]t|never) animate|(?:animation|motion)[ -]free|keep (?:it|the page|the interface) (?:still|static))\b/i.test(String(brief || '').slice(0,4096));
+}
+
+// A reading, comparison or calculation can be complete in one view. Pick
+// evidence by the relationship in the brief, independent of the brand.
+// Everything returned here is authored text, including the fallback.
+export function contentPlan(brief, archetype, kind) {
+  if (kind || !['landing','marketing','studio','editorial','dashboard','docs'].includes(archetype)) return null;
+  const t = requestedText(brief).replace(/[-_]+/g,' ');
+  const report = archetype === 'dashboard';
+  const interactive = /\b(?:choose|adjust|enter|change|set|select|interactive|picker|controls?|calculator|sliders?|links?|sign up|register|playback|inputs?)\b/.test(t);
+  const make = (focus, job, composition, check, active = interactive) => ({focus,job,composition,interactive:active,
+    check:active && ['interval','limits','compare','schedule'].includes(focus)
+      ? check + ' Measure a control that should stay put while the shortest, longest and error results replace one another. Use references/stability.md with classic scrollbars. Fix jumps over 1px and retest.' : check,
+    finish:'Set the actual words, figures or images first. At reading size, check the first thing you notice and what you look at next. Remove a heading, icon or frame if the work already says it.'});
+  if (/\b(?:reassign|approve|triage|manage|edit records?|checkout|cart|payment form|api|sdk|cli|documentation|settings|log ?in|sign ?in)\b/.test(t)) return null;
+  if (!report && /\b(?:listen|audition|play(?:back)?)\b/.test(t)
+      && /\b(?:recordings?|audio|sound design|podcasts?|tracks?|voice reels?|sound clips?)\b/.test(t)) {
+    return make('listening', 'Which excerpt lets a visitor hear the work? Put the first playable example within reach and credit the people involved.',
+      'Keep the title, role and actual recording together. Use duration and current position to tell samples apart. A waveform needs real audio data. Leave room for long credits while keeping the playing item identifiable.',
+      'Start with silence. Play, pause and switch excerpts by keyboard and touch. Check that only the chosen clip plays. Preserve focus and handle a missing recording. Verify any requested contact route.', true);
+  }
+  // A duration must fit inside an interval. A timetable alone doesn't
+  // imply there is an input, a reservation or even a choice to make.
+  if (/\b(?:duration|takes?|minutes?|hours?|buffer|time left)\b/.test(t)
+    && /\b(?:deadline|window|time to spare|to spare|cut ?off|before|in time|how late|closing time)\b/.test(t)
+    && /\b(?:start(?:ing)?|leav\w*|departure|depart|arrival|arrive|finish|return|end time)\b/.test(t)) {
+    return make('interval', 'Can the complete activity fit in the available time? Show the finish and the margin together. State what limits the interval.',
+      'Use the actual subject to explain the interval. Place the start, finish and boundary in one frame. If distance encodes time, keep a common scale. Let the changing margin stand out. Keep its sign, unit and meaning together on a phone.',
+      'Calculate the result independently. Test just before, at and after the boundary, a start outside the interval and a gap between intervals. Reconcile each label with the same inputs. Preserve all supplied limitations.');
+  }
+  if (report && /\b(?:thresholds?|capacity|occupancy|limits?|targets?|allowance|safety margin)\b/.test(t)) {
+    return make('limits', 'Which readings are near or beyond the limit? Put the distance to it beside the measured value.',
+      'Align the actual and allowed values by unit. Mark the boundary where the eye compares them. Keep unequal capacities explicit. Preserve location, time and unit in narrow layouts.',
+      'Check a reading on each side and one exactly at the limit. Show missing readings separately from zero. Verify source and time.');
+  }
+  if (report && /\b(?:closures?|availability|open or closed|unavailable|out of service|outages?)\b/.test(t)) {
+    return make('schedule', 'What is unavailable, where, and for how long?', 'Keep each location, status and affected time together. Distinguish a scheduled closure from a current one in words. Leave room for an unknown reopening time.',
+      'Verify the date and time zone at both edges of an interval. Test an overnight closure and missing updates.');
+  }
+  const evidence = visualEvidence(brief);
+  if (evidence && (report || /\b(?:translations?|bilingual|original text|revised text|lenses|same scene|canopies|test conditions)\b/.test(t))
+      && !/\b(?:book|save|filter|sort|register|apply|buy|purchase|subscribe|sell|signup|sign up)\b/.test(t)) {
+    return make('compare', 'What changes between the supplied examples? Make the difference visible in the work itself.', evidence,
+      'Compare the closest pair at actual size. Use the longest labels and unequal content on a phone. Check that the shared point of comparison survives.');
+  }
+  if (report || /\b(?:portfolio|purchase|order online|booking engine|software|product launch)\b/.test(t)) return null;
+  if (/\b(?:photo(?:graphic)? essays?|visual essays?|oral histor(?:y|ies)|portrait series|documentary photography)\b/.test(t)
+      || /\b(?:photographs?|portraits?|illustrations?)\b/.test(t) && /\b(?:captions?|transcripts?|interviews?|editorial)\b/.test(t)) {
+    return make('caption', 'Which image introduces the subject, and what can only the accompanying words tell us?',
+      'Read the sequence as a contact sheet first. Choose the lead for its subject, then set the next image to change distance or point of view. Place each caption, credit or speaker beside its source. Use natural proportions where a crop loses evidence.',
+      'Read from the first image into the next passage. Check the phone crop, the longest caption and attribution. Keep transcripts readable in source order.');
+  }
+  if (/\b(?:step by step|instructions?|tutorial|how to|illustrated guide|recipe|(?:two|three|four|five|six|seven|eight|nine|ten|\d+) steps)\b/.test(t) && !/\b(?:registration|onboarding|sign ?up)\b/.test(t)) {
+    return make('instruction', 'What should the reader see at the end of each step?',
+      'Set one instruction beside the exact detail it explains. Keep a consistent viewpoint between adjacent steps. Preserve sequence on a phone, placing the detail before the next instruction.',
+      'Follow the instructions in order without relying on effects. Check that a reader can match every illustration and warning to the correct step.');
+  }
+  if (/\b(?:opening times?|visiting hours|opening hours|business hours|hours of operation|when to visit|service times?)\b/.test(t)
+      || /\b(?:address|venue|location)\b/.test(t) && /\b(?:ceremony|invitation|memorial|event|date and time)\b/.test(t)) {
+    return make('schedule', 'When and where can someone attend? Keep the identifying name, time and place within a glance.',
+      'Set the name at its natural length. Group the time with the day it applies to. Keep the address together for reading and copying. Use a supplied image to establish the place or occasion.',
+      'Check the longest date and the full address on a phone. Match exceptions to the right day. Verify any supplied directions or links.');
+  }
+  if (/\b(?:question|problem|poem|prompt|puzzle|story|quote) of the (?:day|week|month)\b/.test(t)) {
+    return make('passage', 'Let someone read this edition’s actual contribution before deciding whether to join.',
+      'Give the featured material enough room to be read in full. Keep its date and author close. Distinguish participation details from the contribution itself.',
+      'Try a longer edition and check that its reading order and the route to participate still make sense.');
+  }
+  if (wantsStillness(brief) || /\b(?:static (?:page|poster|guide|illustration)|read only page|single poster|no interaction)\b/.test(t)) {
+    return make('still', 'What should someone understand in one reading?', 'Start with the source material at reading size. Use scale and placement to connect it to the one detail that explains it.',
+      'Check what remains clear at a glance and when enlarged. Preserve requested links and actions without adding a demonstration.');
+  }
+  return null;
+}
+
 export function artDirection(archetype, kind, brief = '') {
   if (Object.hasOwn(screenJourneys, kind)) return screenJourneys[kind].composition;
-  if (!['landing', 'marketing', 'studio', 'ecommerce', 'vsl'].includes(archetype)) return null;
+  if (!['landing', 'marketing', 'studio', 'ecommerce', 'vsl'].includes(archetype)) return archetype === 'dashboard' && brief ? visualEvidence(brief) : null;
   const compose = (brief && visualEvidence(brief)) || compositions.find(([kinds]) => kinds.includes(kind))?.[1]
     || 'Pick the actual line, object or record that would change a visitor’s choice. Set that first at reading size. Try the same content with its consequence first. Keep the arrangement that makes the connection easier to see.';
   return compose + ' Compare the opening, a later view and the result at actual size. Hide the brand. If another client could inherit the sequence, change the composition or the words. Keep a repeated grid when people compare peers.';
@@ -437,21 +517,27 @@ const moments = {
   calculator: ['Change spreads from the touch', 'Changing one input updates the affected entries and the result together. Keep the original value available for comparison.', 'Let the visitor keep the change or restore the original without retyping.', 'count, swap'],
   monitor: ['The number follows the hand', 'Moving through time changes the subject, the reading and the next available action together. Stop at the instant the state changes.', 'Explain the change there and let the visitor move back one step.', 'chart, swap'],
   software: ['The object travels', 'The visitor does the product’s main job once, inside the real interface on the page. What they changed is still changed further down.', 'Carry what they made into sign-up, so they continue instead of starting over.', 'the product in a .frame, travel, count'],
-  landing: ['The number follows the hand', 'The visitor tries one real part of the offer and sees what it would mean for them.', 'Put the next step where the result appears.', 'swap, count'],
   video: ['Change spreads from the touch', 'Choosing a chapter moves the poster, the transcript and the written offer to the same point, with or without sound.', 'Keep the next step beside whatever they are reading.', 'swap'],
   pricing: ['The number follows the hand', 'Dragging real usage changes the total on every plan, and the plan that fits best comes forward.', 'Say what happens at the next step up.', 'count, swap'],
   docs: ['Change spreads from the touch', 'Running the example shows its real reply, and every later step fills in the value it returned.', 'Offer the next request with that value already in it.', 'swap']
 };
 const momentAlias = {ecommerce:'goods', vsl:'video', studio:'work', marketing:'landing'};
 
-export function momentPlan({archetype, kind, settings = false}) {
-  if (settings) return null;
+export function momentPlan({archetype, kind, settings = false, brief = ''}) {
+  if (settings || wantsStillness(brief) || contentPlan(brief, archetype, kind)) return null;
   if (Object.hasOwn(screenJourneys, kind)) {
     const {change, next} = screenJourneys[kind];
     return {pattern:'One identity everywhere', change, next, use:'Keep the transition immediate unless movement clarifies the change. Try the complete path by keyboard and touch.'};
   }
   const key = Object.hasOwn(moments, kind) ? kind : momentAlias[archetype] || archetype;
   if (!Object.hasOwn(moments, key)) return null;
+  if (brief && key === 'work' && !/\b(?:morph|expand|zoom|shared (?:image|element)|image transition)\b/.test(requestedText(brief))) return null;
+  if (brief && !kind && ['dashboard','mobile-app','docs','pricing','work'].includes(key)) {
+    const t = requestedText(brief);
+    if (key === 'dashboard' && !/\b(?:inspect|open|filter|select|drill down|detail|records?)\b/.test(t)) return null;
+    if (key === 'mobile-app' || key === 'docs' && !/\b(?:request|command|response|run|code sample)\b/.test(t)) return null;
+    if (key === 'pricing' && !/\b(?:calculator|usage|estimate|metered|slider)\b/.test(t)) return null;
+  }
   const [pattern, change, next, moves] = moments[key];
   return {pattern, change, next, moves};
 }
@@ -470,17 +556,28 @@ export function firstPass(brief, surface = 'landing', journey) {
   const text = requestedText(brief).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const product = ['mobile-app','dashboard','crm'].includes(surface);
   const task = product && !preferenceScreen(text) ? text.replace(/\b(?:settings|preferences)\b/g, '') : text;
+  // The deliverable takes precedence over the industry mentioned inside
+  // an article. A shop in a photograph isn't a shopping request.
+  if (!product && /\b(?:photo(?:graphic)? essays?|portrait series|illustrated guide|oral histor(?:y|ies))\b/.test(workSubject(text).head)
+      && contentPlan(brief, surface)) return null;
   let kind = subject(task, surface);
   if (!kind) return null;
+  if (kind === 'work' && contentPlan(brief, surface)?.focus === 'listening') return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
       && !(surface === 'crm' && ['crm','app'].includes(journey))
       && !(surface === 'mobile-app' && journey === 'app' && ['upgrade','journey'].includes(kind))
       && !(journey === 'portfolio' && isReading(kind))
       && !(surface === 'docs' && journey === 'docs')
       && !(kind === 'work' && journey === 'portfolio')
-      && !(journey === 'product' && ['flowers','specimen'].includes(kind))) return null;
+      && !(journey === 'product' && ['flowers','specimen','goods','coffee','print'].includes(kind))) return null;
   if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)
       && !/\b(?:cart|bag|buy|shop|checkout|purchase|order online)\b/.test(text)) kind = 'launch';
+  if (['visit','dining','stay'].includes(kind) &&
+      /\b(?:opening (?:times?|hours)|visiting hours|hours of operation|business hours)\b/.test(text)
+      && !/\b(?:reserve|reservations?|booking|book|order|checkout|menu|services|appointments?|price|rooms?)\b/.test(text)) {
+    const info = contentPlan(brief, surface);
+    if (info?.focus === 'schedule') return {kind, lead:info.job, phone:info.composition, check:info.check, informationOnly:true};
+  }
   if (Object.hasOwn(screenJourneys, kind)) {
     const {lead, phone, check} = screenJourneys[kind];
     return {kind, lead, phone, check};
@@ -647,14 +744,17 @@ export function componentStudy(interaction, kind) {
 export const decisionPass = 'Second pass on the whole page, phone and short laptop (1280×720). Name the decision and its answer. Try smaller titles, content-width buttons with comfortable targets, and no dividers. Restore what aids scanning or action. Keep large type when it is the work. Hide each chart. If a value or list answers as well, use it. Otherwise label the pattern, units and range.';
 
 // Keep this common build step in the default path, even with no references.
-export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. Reverse movement midway and repeat with keys and reduced motion.';
+export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. For animated interactions, reverse movement midway and repeat with keys and reduced motion.';
+export function buildCheck(brief, still = wantsStillness(brief)) {
+  return still ? 'Keep changes immediate. Verify the action, its result and Back with a keyboard. Preserve the reading position. Check crop and loaded type at phone size.' : firstBuild;
+}
 
 // What separates a finished first draft from a wireframe. Things to count, not taste.
 const finish = {
   app: 'Compare the busiest view with a single result. Fit three real rows together. Align comparable fields, keep labels closer to their values than to the next record and reserve space for the widest count. Remove a badge or icon that repeats nearby text. Match glyph weight to the type at actual size. Keep the source and required disclosures visible. Label illustrative data beside the figures. Test a long name, a missing value, an exception and totals that agree.',
   phone: 'Start with one hand, safe areas and the keyboard open. Put the frequent action within reach. Keep the identifying detail and next action together as the view narrows. Try a long name, a missing value and an exception. In a wide window keep phone size or show list and detail together. Never draw a handset around it.',
   docs: 'Put the reader’s task beside a working example. Keep the current step visible and let the reader copy, run and recover from an error. Verify commands and results against the project.',
-  site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Let a specific detail recur at a different scale further down. Show software working. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Use real prices, times and terms.'
+  site: 'Respect the requested layout. Where open, try two arrangements with different dominant shapes and reading order. Let a specific detail recur at a different scale further down. For software, show one real operation. Hide words, colour and imagery (scripts/silhouette.mjs for local HTML). Compare the opening and next step with recent work on desktop and phone. If both repeat, change scale, density or sequence to suit this task. Verify supplied facts.'
 };
 export function finishPass(archetype, kind) {
   if (kind === 'careers') return 'Check the openings against the supplied listings. Distinguish a search with no matches from a team with no open positions. Keep any sample roles clearly labelled.';

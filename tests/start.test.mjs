@@ -23,7 +23,10 @@ test('asking how to use it, or a mistyped option, reads no brief and calls nobod
 
 test('the first call names one playbook for the page, then the parts, before any other guide', () => {
   for (const [brief, playbook, mode] of [['phone app for splitting a restaurant bill', 'mobile-app', 'phone'], ['job board for a bike workshop', 'dashboard', 'app'], ['website for a clay studio', 'studio-editorial', 'site']]) {
-    const {stdout} = run(['--no-taste', brief]); assert.match(stdout, new RegExp(`Read first\\n  references/mechanics/${playbook}\\.md`)); assert.match(stdout, new RegExp(`--mode ${mode} `)); assert.ok(stdout.indexOf('Read first') < stdout.indexOf('The moment'), brief);
+    const {stdout} = run(['--no-taste', brief]); assert.match(stdout, new RegExp(`Read first\\n  references/mechanics/${playbook}\\.md`)); assert.match(stdout, new RegExp(`--mode ${mode} `));
+    assert.ok(stdout.indexOf('Read first') < stdout.indexOf('Start from finished parts'), brief);
+    if (playbook === 'studio-editorial') assert.doesNotMatch(stdout,/The moment|morph|grows its picture/);
+    else assert.ok(stdout.indexOf('Read first') < stdout.indexOf('The moment'), brief);
   }
 });
 
@@ -571,4 +574,48 @@ test('the evidence in a homepage brief changes the composition even when the cat
     directions.add(plan.composition);
   }
   assert.equal(directions.size,6);
+});
+
+test('a page read on a phone stays a page, and still work does not acquire a made-up demo', () => {
+  const plan = brief => JSON.parse(run(['--json','--no-taste',brief]).stdout);
+  const cases = [
+    ['A web page for a tool library showing visiting hours. It has to work on a phone.', /day it applies/],
+    ['A photo essay with interviews and street portraits.', /point of view/],
+    ['A still illustrated guide to darning wool in three steps', /instruction beside/],
+    ['A web page for a club. Show the puzzle of the week and where to participate.', /featured material/],
+    ['A dashboard comparing two translations side by side', /paragraph/],
+    ['Dashboard of reservoir levels compared with the flood threshold', /unequal capacities/],
+    ['A dashboard showing the temporary closures of public footpaths', /reopening/]
+  ];
+  for (const [brief,composition] of cases) {
+    const output = plan(brief + ' PRIVATE_CLIENT_86');
+    assert.equal(output.scope, 'page',brief);
+    assert.notEqual(output.archetype,'mobile-app');
+    assert.match(output.composition,composition,brief);
+    assert.ok(output.job && output.check);
+    assert.doesNotMatch(JSON.stringify(output), /PRIVATE_CLIENT_86|swap, count|Show software working|The number follows|reverse movement|to the bag/i);
+    assert.equal(output.moment,undefined);
+  }
+  const timing = 'Make a web page for a community oven. Does a bake fit before closing time? I can set the start time and duration in minutes. Works on a phone. No animations.';
+  const output = run(['--no-taste',timing]).stdout;
+  assert.match(output,/finish and the margin/);
+  assert.match(output,/at and after the boundary/);
+  assert.match(output,/shortest, longest and error results.*classic scrollbars/);
+  const audio = plan('Build a portfolio website for a sound design studio. Let directors listen to clips from six films and get in touch.');
+  assert.match(audio.check,/Play, pause and switch/);
+  assert.equal(audio.moment,undefined);
+  assert.doesNotMatch(JSON.stringify(audio),/morph|grows its picture/);
+  assert.doesNotMatch(output,/mobile-app|hold, travel|moments.md|undo|counter|playbook|animated interactions/i);
+  assert.equal(plan('A native phone app to split a dinner bill').archetype,'mobile-app');
+});
+
+test('no motion keeps product actions and their evidence, including in a studio build', () => {
+  for (const extra of [[],['--studio']]) {
+    const plan = JSON.parse(run(['--json','--no-taste',...extra,'A product page selling custom coffee. Choose weight and grind. No motion.']).stdout);
+    assert.equal(plan.decision.kind,'coffee');
+    assert.match(plan.check,/pack size/);
+    assert.equal(plan.moment,undefined);
+    assert.match(plan.steps[0],/No animation/);
+    assert.doesNotMatch(JSON.stringify(plan),/travel to the bag|reverse movement midway|pause halfway|swap, count/i);
+  }
 });

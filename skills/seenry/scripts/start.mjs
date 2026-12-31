@@ -21,7 +21,7 @@
 import {workScope, workSubject, scopes, scopedPlan, inputCheck, continuity, stable, routeCheck} from './work-scope.mjs';
 import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
-import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
+import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,buildCheck,contentPlan,wantsStillness,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
 import {accountReport, readingKind} from './screen-journeys.mjs';
 import {intent,buildMode,requestedText,withoutHosting,preferenceScreen,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
@@ -771,25 +771,35 @@ async function main(args) {
   const settings = ['dashboard','crm','mobile-app'].includes(archetype) && preferenceScreen(subject);
   const settingsCheck = 'Change a preference, reopen the screen and check the saved value. Cancel a second change and verify the original value and focus.';
   const accountCheck = 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.';
-  const decision = local || account || settings || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
-  const directSteps=local ? [local.job, local.build, local.delivery] : [
+  const classified = local || account || settings || edit || action === 'options' ? null : firstPass(brief, archetype, visitor.journey);
+  const decision = classified?.informationOnly ? null : classified;
+  const still = wantsStillness(brief);
+  const content = !local && !account && !settings && !edit && action === 'build'
+    ? contentPlan(brief, archetype, decision?.kind) : null;
+  const directSteps=local ? [local.job, local.build, local.delivery] : content ? [
+    'Work from the supplied material. Call design_direction with public terms. Study a reference for one comparable detail. ' + content.finish,
+    'Use existing type and controls. Make two small composition trials locally, one starting from the subject and one from the answer. Keep the clearer one. Build only the requested page or views.',
+    'Test at 320px, 390px and 1440px, including enlarged text, in Chromium and WebKit. Inspect the actual output. Run scripts/audit_page.mjs and send measured observations to design_review.'
+  ] : [
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype, decision?.kind)),
     identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
     (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. For reversible changes in a fixture, try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
   ];
+  if (still) directSteps[0] = 'No animation. Show state changes immediately, including on first load. ' + directSteps[0];
   if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
   const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
-  const interaction = !local && !account && !edit && action === 'build' && brief ? interactionPlan({
+  const interaction = !content && !local && !account && !edit && action === 'build' && brief ? interactionPlan({
     archetype, journey:visitor.journey, kind:decision?.kind,
     settings
   }) : null;
-  const detail = !edit && (scope === 'component' || (!account && !settings)) && componentPlan(brief, scope, action);
+  if (interaction && still) interaction.motion = 'Keep controls in place and show the result immediately.';
+  const detail = !content && !edit && (scope === 'component' || (!account && !settings)) && componentPlan(brief, scope, action);
   const study = detail ? null : componentStudy(interaction, decision?.kind);
-  if (interaction && plan.length) plan[0] += ' ' + firstBuild;
-  const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+  if (interaction && plan.length) plan[0] += ' ' + buildCheck(brief);
+  const idea = !content && !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
     ? websiteIdea(archetype, decision?.kind) : null;
-  let test = local ? local.check : account ? accountCheck : settings ? settingsCheck : decision?.check || {
+  let test = local ? local.check : account ? accountCheck : settings ? settingsCheck : content?.check || decision?.check || {
     pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
     dashboard:'Find an exception, filter the actual records and return without losing the selection.',
     crm:'Move one deal to another stage. Check both totals, persistence and recovery from a failed save.',
@@ -813,11 +823,11 @@ async function main(args) {
       test += ' Find a low-stock SKU and verify the location and available units. Return to the same item with its filter intact.';
   }
   const building = !local && !account && !edit && action === 'build' && brief;
-  const moment = building && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
-  const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
-  const composition = building ? artDirection(archetype, decision?.kind, brief) : null;
+  const moment = building && !content && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings, brief}) : null;
+  const mode = projectMode(), parts = building && !content ? basePlan(archetype) : null, playbook = building && !content ? ARCHETYPE_PLAYBOOKS[archetype] : null;
+  const composition = building ? content?.composition || artDirection(archetype, decision?.kind, brief) : null;
   const component = detail;
-  const report = {taste:mine,edit,scope,...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
+  const report = {taste:mine,edit,scope,...(content ? {job:content.job} : {}),...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
   // Studio adds optional references to the same task. A narrow change, component
   // or access screen never needs a page concept or a new visual identity.
   if (!slug && (!args.includes('--studio') || local || edit || account || settings)) {
@@ -828,12 +838,13 @@ async function main(args) {
     if (edit) out.push('Requested change '+JSON.stringify(edit)+'. Preserve unrelated choices.');
     // Short labelled blocks, in the order the work happens. Everything else stays in --json.
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
+    if (content) block('The job', content.job);
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
     if (composition) block('Composition', composition);
     if (component) block('Component in context', 'Use seenry-components in the existing view. Reuse project parts first.', component.reference, component.build, component.check);
-    if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
+    if (playbook) block('Read first', playbook + ' for the requested work. Skip any example mechanics the brief does not support.');
     if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, moment.use || 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
-    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
+    if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Check the real content and the hardest state in context before reusing the part.');
     if (study) block('Build', study.content, study.craft, interaction.motion);
     if (brief) block('Check for this task', test, interaction?.verify);
     if (plan.length && !pageOptions) block('Steps', ...plan.map((line, i) => (i + 1) + '. ' + line));
@@ -845,7 +856,7 @@ async function main(args) {
   const dials=defaultDialsFor(archetype,brief);
   const studioLineage=resolveStudioLineage(archetype,brief,dials);
   const world=detectIndustryWorld(subject,archetype);
-  const examples=studioExamples(brief, archetype, world, decision?.kind);
+  const examples=!content && !still && studioExamples(brief, archetype, world, decision?.kind);
   const briefExpansion=examples ? expandBrief(brief,archetype,dials,world) : null;
   const studyNote='Optional study only. Keep the task, assets and project constraints. Discard any example whose form or action the content cannot support.';
   if (briefExpansion && building) {
@@ -874,6 +885,7 @@ async function main(args) {
     for (const s of matches) out.push(`  ${s.slug.padEnd(20)} ${s.for}  [${s.matched.slice(0, 4).join(', ')}]`);
     out.push('One direction may take a style; the others answer the brief differently.');
   }
+  if (content) out.push('', 'The job', content.job);
   if (decision) out.push('', 'The job', decision.lead, decision.phone);
   if (idea) out.push(idea);
   if (composition) out.push(composition);

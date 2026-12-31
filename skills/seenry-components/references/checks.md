@@ -33,7 +33,7 @@ Without Playwright, resize the same panel in the project at a fixed viewport. Ta
 
 ## Interaction stability
 
-When the full Seenry kit is installed, import `observeStability` from `seenry/scripts/interaction_stability.mjs`. Measure only stationary elements. A disclosure can move the content it reveals. Wait for the visible result inside the observation and assert its status. The helper reports a failed or missing measurement without throwing.
+When the full Seenry kit is installed, import `observeStability` from `seenry/scripts/interaction_stability.mjs`. With MCP, read `implementation.stability.helper` for the same source. Measure only stationary elements. A disclosure can move the content it reveals. Wait for the visible result inside the observation and assert its status. Take full-page screenshots outside the measurement so the capture cannot resize the viewport. The helper reports a failed or missing measurement without throwing.
 
 ```js
 const stability = await observeStability(page, {

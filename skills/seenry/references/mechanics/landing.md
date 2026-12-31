@@ -6,7 +6,7 @@ Pure brand campaigns, launches of physical things and emotional stories use [mar
 
 What did visitors come to resolve? Use their entry point to choose a specific claim, the material that supports it and a next action with an accurate label. Keep the action usable on first paint. Compare the real phone crop, the no-image state and the destination. Use [the outcome test](../ux-science.md#test-the-decision-before-styling) to define success.
 
-Then choose [the moment](../moments.md): what can a visitor try right here and understand without reading?
+When visitors actually have something to try, choose [the moment](../moments.md) that makes the result clear. A schedule, portrait or essay can answer the question on its own.
 
 ## 2. What finished pages share
 
@@ -15,7 +15,7 @@ Open two or three real ones at full size. Then hold yours against this list.
 | Look at | In finished pages | In first drafts |
 | --- | --- | --- |
 | **First screen** | A claim only this company could make, one action and the thing itself | A general promise on a gradient |
-| **Product** | The real interface with a believable day in it, large enough to read, and it responds | A drawn box with fake bars |
+| **Product** | For software, a real operation with a readable input and result | A drawn box with fake bars |
 | **Subject** | Photography or drawing made for this place or object, cropped on purpose | Stock people and laptops |
 | **Type** | One family: a large quiet headline, copy at 16–18px, few sizes between | Several faces, an italic accent word, small capitals over every title |
 | **Pace** | Sections change because the content does: a statement, a close-up, a comparison, a story | A heading on the left and a paragraph on the right, four times. Three small columns under coloured labels |

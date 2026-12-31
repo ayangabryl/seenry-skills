@@ -4,14 +4,14 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.18.0"
+  version: "10.19.0"
 ---
 
 # Seenry
 
 Use project components and tokens. Use Canvas only when alternatives are requested. Skip setup questions.
 
-**Read little, build early.** `node scripts/start.mjs "<brief>"` scopes the job. Override a mismatch with `--scope edit|component|page|project`. For pages read the named [playbook](references/mechanics/index.md), [moments](references/moments.md) and [base](references/base.md).
+**Read little, build early.** `node scripts/start.mjs "<brief>"` scopes the job. Override a mismatch with `--scope edit|component|page|project`. Follow a named [playbook](references/mechanics/index.md) only where it fits. Discard any suggested feature or effect the brief cannot support.
 
 **Repair or single control?** Reproduce the issue first. Use [seenry-components](../seenry-components/SKILL.md) in place. [Compare shared parts](references/existing-project.md#compare-shared-parts) before and after, including [hover and focus](references/component-states.md). [Measure stability](references/stability.md) in both scroll owners and the visual viewport. Skip page planning.
 
@@ -19,11 +19,11 @@ Use project components and tokens. Use Canvas only when alternatives are request
 
 1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). Current instructions beat saved preferences.
 2. **Study the evidence.** Inspect up to three relevant captures at full size, loved ones first. [Keep one visible decision](references/level-bar.md) from each.
-3. **Choose the moment.** Trace the change, consequence and return. Compose around the details people must compare. Group by proximity and alignment before drawing lines.
-4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Reuse ordinary controls.
+3. **Compose from the material.** Choose the exact passage, object or measurement that answers the question. Let its proportions set the layout. Compare two reading orders privately. For a real interaction, trace the [change](references/moments.md) and return. Let still work stay still.
+4. **Reuse parts.** Prefer the project’s components. If missing, `node scripts/base.mjs --mode app|phone|site` supplies [parts](references/base.md). Choose only what the work needs.
 5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Apply the component pass to the main action.
 6. **Compare and refine.** Inspect 2× crops. [Recheck](references/outcome-checks.md#second-pass) competing type, buttons and charts. Audit with `--shots DIR` to compare repeated dividers with spacing alone. Keep guides that prevent misreading. Fix and retest.
-7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
+7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Check keyboard use and supported recovery paths. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
 

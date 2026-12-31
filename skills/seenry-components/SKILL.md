@@ -4,18 +4,18 @@ description: "Design, implement and verify a web UI component in its real parent
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.18.0"
+  version: "10.19.0"
 ---
 
 # Seenry Components
 
-Deliver the working interaction in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Only make a separate showcase if requested.
+Build the requested part in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Only make a separate showcase if requested.
 
 ## Hand-off
 
 | Reads | Leaves | Next |
 | --- | --- | --- |
-| Calling view, existing controls, tokens and data contract | Working interaction in context and evidence from the states tested | `seenry-review` for a wider review |
+| Calling view, existing controls, tokens and data contract | Working component in context and evidence from the states tested | `seenry-review` for a wider review |
 
 ## Find the part
 
@@ -27,6 +27,8 @@ Deliver the working interaction in the project. Keep a one-control request that 
 
 ## Make the decision visible
 
+**Display only?** For an avatar, status label or other [visual part](references/interactions.md#visual-part), start with the meaning it adds beside its neighbour. Check the fallback, longest text, contrast and fit in context. Skip the action steps. Avoid implying that a passive element opens or changes anything.
+
 Put the real object, present value and next action together. Identify the information that would change someone's mind before they act. Leave it visible. A file retry needs the filename and failed step. A merge needs both values. A filter needs the active criteria and the result count.
 
 Build the hardest state beside a normal one using realistic data. At reading size, check which word or figure leads, where its unit sits and how far the eye must travel to the action. Align icons by visible weight and text by baseline. Group by spacing first. Hide decorative layers. Restore a layer only if it clarifies grouping, priority, material or response.
@@ -37,7 +39,7 @@ Choose one [interaction review](references/interactions.md) that fits. Use the a
 
 - Decide which value is committed, which is a draft and who owns each. Derive visible state, accessible names and submitted data from the same record. Keep identity through sort, filtering and resize.
 - Use semantic controls. Supply labels, keyboard and touch paths and a visible focus indicator. When a control disappears, move focus to the next useful place. An icon's drawing and hit area can have different sizes.
-- Reflect input immediately. Confirm only after the operation succeeds. Cancel or ignore stale responses. Prevent duplicate commits, preserve work on failure and retry only the failed step. After retry, clear that file’s error and update the batch count. Leave other failures intact.
+- Reflect input immediately. Confirm only after the operation succeeds. Cancel or ignore stale responses. Prevent duplicate commits, preserve work on failure and retry only the failed step. Leave other failures intact.
 - Keep stationary controls still. Size for the widest actual state in the current font. Reserve space on the element that scrolls before a classic scrollbar appears. Measure both page and panel. Reflow around content at the first collision in the parent, even on a wide monitor.
 - Animate a change only when it explains cause or destination. Reverse from the current position. A second press during motion must work. Repeat with reduced motion and with no hover.
 

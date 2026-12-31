@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {componentPlan} from '../skills/seenry/scripts/component-plan.mjs';
-import {workScope} from '../skills/seenry/scripts/work-scope.mjs';
+import {workScope, scopedPlan} from '../skills/seenry/scripts/work-scope.mjs';
 import {detectArchetype} from '../skills/seenry/scripts/start.mjs';
 
 test('reuse instructions leave the requested component, behavior and reference in charge', () => {
@@ -115,6 +115,84 @@ test('dates filter records without implying appointment availability', () => {
   const {check} = componentPlan('Build a date picker to filter revenue by day','component');
   assert.match(check,/boundary.*time zone.*inside and outside/);
   assert.doesNotMatch(check,/slot|booking|appointment/);
+});
+
+test('quantity buttons step within bounds while sliders and dials keep their scale', () => {
+  for (const brief of [
+    'Build an inline quantity stepper for a bakery basket with a stock limit of six.',
+    'A ticket count control with minus/plus buttons',
+    'A quantity selector with +/- buttons',
+    'A numeric stepper'
+  ]) {
+    const scope = workScope(brief);
+    assert.equal(scope,'component',brief);
+    const {build,check} = componentPlan(brief,scope);
+    assert.match(build,/buttons.*widest value/i,brief);
+    assert.match(check,/repeat.*limit.*step back.*total/i,brief);
+    assert.doesNotMatch(build + check,/marks|pointer|scale|drag/i,brief);
+  }
+  for (const brief of ['A quantity slider control with +/- buttons','A volume dial']) {
+    const part = componentPlan(brief,workScope(brief));
+    assert.match(part.build,/one scale/,brief);
+    assert.match(part.check,/interrupted drag/,brief);
+  }
+  const progress = componentPlan('A checkout progress stepper','component');
+  assert.doesNotMatch(progress.build + progress.check,/increment|drag|widest value/i);
+});
+
+test('plan the relationship that can break when a value changes', () => {
+  for (const [brief, build, check] of [
+    ['A colour picker with an editable hex field', /partial input/, /incomplete.*invalid/],
+    ['An angle dial and numeric input', /exact value/, /both directions.*precision/],
+    ['A component to select a seat with extra legroom', /option IDs/, /unavailable.*conflict/],
+    ['A selector for choosing a parking space', /option IDs/, /unavailable.*conflict/],
+    ['A locker picker', /selected and unavailable/, /never silently/i],
+    ['A donation amount selector offering one-time or monthly giving', /recurring commitment/, /currency and recurrence/],
+    ['A billing toggle between monthly and annual plans', /billing period/, /rejected value/]
+  ]) {
+    const scope = workScope(brief);
+    assert.equal(scope,'component',brief);
+    const part = componentPlan(brief + ' for PRIVATE_NAME',scope);
+    assert.match(part.build,build,brief);
+    assert.match(part.check,check,brief);
+    assert.doesNotMatch(JSON.stringify(part),/PRIVATE_NAME/i);
+  }
+});
+
+test('visual parts have their own checks without an invented trigger or action', () => {
+  for (const [brief,check] of [
+    ['A status badge for open support requests',/longest label/],
+    ['A static approval badge',/without colour/],
+    ['A status label for a pending transaction',/without colour/],
+    ['An avatar beside the author name',/failed load/],
+    ['A read-only temperature card',/smallest size/],
+    ['A non-interactive seat map component',/smallest size/],
+    ['A colour swatch',/smallest size/]
+  ]) {
+    const scope = workScope(brief);
+    assert.equal(scope,'component',brief);
+    const plan = scopedPlan(scope,brief);
+    const part = componentPlan(brief,scope);
+    assert.match(part.check,check,brief);
+    assert.match(plan.check,/monochrome/);
+    assert.doesNotMatch(JSON.stringify([plan,part]),/trigger|main action|click|focus|swatch with a keyboard|submit|approval|conflict/i,brief);
+  }
+  for (const brief of ['An avatar that opens a menu', 'An avatar with a menu', 'A clickable badge', 'A badge with a dismiss button'])
+    assert.match(scopedPlan('component',brief).check,/trigger/,brief);
+});
+
+test('host content does not replace another interaction or expand the task', () => {
+  for (const [brief, check] of [
+    ['An export button for monthly payments', /test file/],
+    ['A date picker for selecting a room', /time zone/],
+    ['A filter menu for monthly subscriptions', /zero results/],
+    ['A code block showing a color picker', /clipboard/]
+  ]) assert.match(componentPlan(brief,'component').check,check,brief);
+  for (const brief of ['A CSS selector', 'A plan selector app', 'A dashboard with a seat selector', 'A homepage with a donation amount selector']) {
+    assert.equal(workScope(brief),'page',brief);
+    assert.equal(componentPlan(brief,'page'),null,brief);
+  }
+  assert.equal(workScope('Fix the seat selector on the checkout page'),'edit');
 });
 
 test('site navigation keeps its scope when written as a bar, menu or shared header', () => {
