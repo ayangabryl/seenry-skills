@@ -979,3 +979,19 @@ test('ceramic notation, pantograph linkage, cloud altitude and combined spoke st
  assert.doesNotMatch(start('Create a cloud photography gallery.').check,/actual transformed outline extents/);
  assert.doesNotMatch(start('Build a bicycle spare parts inventory dashboard.').check,/aggregate both sides by identical stock length/);
 });
+
+
+test('star plate orientation, embossing depth, cyanotype paint and exact coverage reconciliation stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional astronomical photographic plate reader and its original synthetic star field unchanged except add a quiet reversible as-captured/north-up orientation for the selected star, preserving its exact plate and star identity, the actual visible star anchor, the original index order and independently scrolling plate and index reading positions through reload.');
+ const component=start('Build a tactile embossing pressure teaching control with five exact depth detents from 0 to 4 drawing units, a visibly raised original geometric stamp whose face, offset relief and declared depth correspond to the same painted state, using keyboard and touch, saved depth, interruption, native cancellation and reset.');
+ const page=start('Create a content-led fictional cyanotype print museum tonal field guide comparing three original silent specimen plates, pale, balanced and dense blue, with a declared three-step tonal sample strip, matching actual painted swatches and useful interpretation, an accessible selector and local-font fallback.');
+ const project=start('Build a dense multi-route fictional community theater scenery paint batch review for panel intake, coverage reconciliation and build handoff. Choose exact integer panel width and height in centimetres, one or two coats and a whole number of 250 mL cans under a declared 6 square metre per litre coverage model; test exact equality and insufficient stock, verify actual panel outline proportions and the same committed paint batch, reload and undo.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/actual visible selected star/);assert.match(edit.check,/north direction and handedness/);assert.match(edit.check,/near-integer scroll requests/);assert.match(edit.check,/fallback versus loaded heading wraps/);
+ assert.equal(component.scope,'component');assert.match(component.check,/actual face-to-relief vector length/);assert.match(component.check,/Zero relief/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/local rasterColorSamples/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/integer square centimetres/);assert.match(project.check,/one shared scale/);assert.match(project.check,/late focus theft/);
+ assert.doesNotMatch(start('Create an astronomical photography portfolio.').check,/north direction and handedness/);
+ assert.doesNotMatch(start('Create a cyanotype artist portfolio.').check,/local rasterColorSamples/);
+ assert.doesNotMatch(start('Build a theater paint stock dashboard.').check,/integer square centimetres/);
+});
