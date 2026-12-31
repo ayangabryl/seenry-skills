@@ -1076,3 +1076,20 @@ test('coin notation, projectile geometry, crevasse orientation and canal budget 
  assert.doesNotMatch(start('Create a glacier photography portfolio.').check,/drawn flow arrow/);
  assert.doesNotMatch(start('Build a canal-lock visitor homepage.').check,/record-owned prior/);
 });
+
+
+test('stained glass notation, lens focus, fungal surface and tray placement remain scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional stained-glass conservation palette register and original leaded-glass panel unchanged except add a quiet reversible hexadecimal and decimal RGB notation for the selected glass sample, preserving exact canonical 8-bit channels including zero and leading-zero boundaries, original index order, actual painted sample, independent reading positions and reload.");
+ const component=start("Build a tactile thin-lens focusing teaching component with five exact object-distance detents of 25, 30, 40, 60 and 100 millimetres for a declared ideal converging lens of focal length 20 millimetres, actual object and inverted image arrows, two connected principal rays, exact image distance and signed magnification, save, interruption, cancellation and reset.");
+ const page=start("Create a content-led fictional fungal surface morphology field guide comparing gills, pores and teeth with three original underside teaching plates, meaningful actual radial structures, distinct pore openings or tooth marks and their counts, linked specimen selection and graceful local font and texture failure.");
+ const project=start("Build a dense multi-route fictional community seed-library tray planning workspace for seed-lot intake, planting layout review and bench handoff. Assign exact labelled seed-lot quantities to individual cells of a six-by-eight tray under per-lot available stock, allow reversible touch and keyboard placement, verify actual occupied cell positions and counts with a visible empty state, reject overstock and preserve the same committed tray through repeated Save, reload and Undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/two digits/);assert.match(edit.check,/local rasterColorSamples/);assert.match(edit.check,/both axes/);
+ assert.equal(component.scope,'component');assert.match(component.check,/centre ray passes through/);assert.match(component.check,/local svgPathChord/);assert.match(component.check,/shortest image shaft/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/separate pore contours/);assert.match(page.check,/stroke paint and overlap/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/physical row-major attributeSequence/);assert.match(project.check,/roving keyboard focus/);assert.match(project.check,/intake rows content-height/);assert.match(project.check,/tray-owned prior/);
+ assert.doesNotMatch(start('Create a stained-glass artist portfolio.').check,/two digits/);
+ assert.doesNotMatch(start('Create a thin-lens camera product homepage.').check,/centre ray passes through/);
+ assert.doesNotMatch(start('Create a fungal photography portfolio.').check,/separate pore contours/);
+ assert.doesNotMatch(start('Build a seed-library visitor homepage.').check,/tray-owned prior/);
+});
