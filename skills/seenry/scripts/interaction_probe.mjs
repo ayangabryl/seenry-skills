@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgPathProximity','svgCircleClearance','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -151,6 +151,12 @@ export function assertions(list) {
          fields.some(key=>!Number.isFinite(value[key])||Math.abs(value[key])>1e7||Math.abs(value[key]-Math.round(value[key]*1000)/1000)>1e-9)||
          value.subjectRadius<=0||value.referenceRadius<=0)
         throw new TypeError('SVG circle clearance needs a distinct reference circle, signed gap and positive radii to three decimal places');
+      continue;
+    }
+    if (a.property === 'svgPathWithinFill') {
+      string(a.against,'Filled outline selector');
+      if(a.against===a.selector||!Number.isFinite(a.maxOutside)||a.maxOutside<.5||a.maxOutside>64||typeof a.expected!=='boolean')
+        throw new TypeError('SVG path within fill needs a distinct filled outline, maxOutside from 0.5 to 64 SVG units and a boolean expectation');
       continue;
     }
     if (a.property === 'svgPathProximity') {
@@ -457,6 +463,51 @@ function observeSvgShape(element, kind) {
     return {gap,subjectRadius:round(subject.radius),referenceRadius:round(reference.radius),
       subjectCenter:[round(subject.x),round(subject.y)],referenceCenter:[round(reference.x),round(reference.y)]};
   }
+  if(kind?.pathWithinFill){
+    const {against,maxOutside}=kind.pathWithinFill,matches=document.querySelectorAll(against);
+    if(matches.length!==1||matches[0]===element)throw Error('SVG path within fill needs one distinct filled outline');
+    const outline=matches[0];
+    if(!element.ownerSVGElement||element.ownerSVGElement!==outline.ownerSVGElement)
+      throw Error('SVG path within fill needs paths in the same nearest SVG viewport');
+    const sampleInterval=Math.min(.5,maxOutside/2);
+    const subject=observeSvgShape(element,{pathSample:true,sampleInterval});
+    const reference=observeSvgShape(outline,{pathSample:true,fillBoundary:true,sampleInterval});
+    if(subject.points.length*reference.points.length>4000000)
+      throw Error('SVG path within fill exceeds the pair sampling limit');
+    const insideAt=p=>outline.isPointInFill(new DOMPoint(p.x,p.y).matrixTransform(reference.inverse));
+    const witnessRadius=Math.min(.05,sampleInterval/4),witnesses=new Map();
+    const hasNearbyInterior=index=>{
+      if(witnesses.has(index))return witnesses.get(index);
+      const q=reference.points[index],sample=angle=>insideAt({x:q.x+witnessRadius*Math.cos(angle),y:q.y+witnessRadius*Math.sin(angle)});
+      // A retraced spur can be near an outside sample while having no filled
+      // interior nearby. Require actual noncollinear interior witnesses.
+      let found=false;
+      for(let i=0;i<16&&!found;i++){
+        const angle=i*Math.PI/8;
+        found=sample(angle)&&(sample(angle+.1)||sample(angle-.1));
+      }
+      witnesses.set(index,found);
+      return found;
+    };
+    let distance=0,outsideSamples=0;
+    for(const p of subject.points){
+      if(insideAt(p))continue;
+      outsideSamples++;
+      let nearest=Infinity,index=0;
+      for(let i=0;i<reference.points.length;i++){
+        const q=reference.points[i],squared=(p.x-q.x)**2+(p.y-q.y)**2;
+        if(squared<nearest){nearest=squared;index=i;}
+      }
+      const gap=Math.sqrt(nearest);
+      distance=Math.max(distance,gap);
+      if(gap<=maxOutside+reference.halfStep+.01&&!hasNearbyInterior(index))
+        throw Error('SVG path within fill needs nearby actual filled interior at an accepted boundary sample');
+    }
+    const lower=Math.max(0,distance-reference.halfStep-.01);
+    const upper=distance+subject.halfStep+.01+(outsideSamples?witnessRadius:0);
+    if(lower<=maxOutside&&upper>maxOutside)throw Error('SVG path within fill is ambiguous within the sampling allowance: '+lower.toFixed(3)+'–'+upper.toFixed(3)+' SVG units');
+    return {within:upper<=maxOutside,distance,lower,upper,outsideSamples,subjectSamples:subject.points.length,referenceSamples:reference.points.length};
+  }
   if(kind?.pathProximity){
     const {against,maxGap}=kind.pathProximity,matches=document.querySelectorAll(against);
     if(matches.length!==1||matches[0]===element)throw Error('SVG path proximity needs one distinct reference path');
@@ -531,10 +582,10 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true;
-  const strokePaint=strokeRect||line||path;
+  const strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true;
+  const strokePaint=strokeRect||line||(path&&!fillBoundary);
   const bounded=kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry;
-  const label=circleGeometry?'SVG circle clearance':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const label=circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
   const shape=circleGeometry?'circle':path?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
@@ -543,8 +594,12 @@ function observeSvgShape(element, kind) {
     const d=style.d&&style.d!=='none'?style.d:element.getAttribute('d');
     const pathAnimation=Array.from(document.querySelectorAll('animate[attributeName="d"],set[attributeName="d"]'))
       .some(animation=>animation.targetElement===element||animation.parentElement===element);
-    if(!d||d.length>65536||d.match(/[Mm]/g)?.length!==1||pathAnimation||style.strokeDasharray!=='none'||style.fill!=='none'||
-       (style.vectorEffect&&style.vectorEffect!=='none'))
+    if(!d||d.length>65536||d.match(/[Mm]/g)?.length!==1||pathAnimation)
+      throw Error(label+' needs one continuous path without explicit path-data animation');
+    if(fillBoundary){
+      if(d.match(/[Zz]/g)?.length!==1||!/[Zz]\s*["']?\s*\)?$/.test(d.trim()))
+        throw Error(label+' needs one closed outline');
+    }else if(style.strokeDasharray!=='none'||style.fill!=='none'||(style.vectorEffect&&style.vectorEffect!=='none'))
       throw Error(label+' needs one continuous solid-stroked unfilled path');
   }
   if(text){
@@ -572,6 +627,7 @@ function observeSvgShape(element, kind) {
   const paintOpacity=Number(useStroke?style.strokeOpacity:style.fillOpacity);
   const strokeWidth=useStroke?parseFloat(style.strokeWidth):0;
   const slashAlpha=(useStroke||text)?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
+  if(fillBoundary&&!visibleSolid(paint,paintOpacity))throw Error(label+' needs a visible solid fill');
   if(circleGeometry&&(!visibleSolid(paint,paintOpacity)||
      (useStroke&&(style.strokeDasharray!=='none'||!Number.isFinite(strokeWidth)||strokeWidth<=0))))
     throw Error(label+' needs solid visible circle fill or stroke');
@@ -761,7 +817,18 @@ function observeSvgShape(element, kind) {
       });
       if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>1e7||Math.abs(p.y)>1e7))
         throw Error(label+' has invalid sampled coordinates');
-      return {points,halfStep:length*stretch/(2*steps)};
+      const halfStep=length*stretch/(2*steps);
+      if(fillBoundary){
+        const first=element.getPointAtLength(0),last=element.getPointAtLength(length);
+        if(Math.hypot(first.x-last.x,first.y-last.y)>.001||typeof element.isPointInFill!=='function')
+          throw Error(label+' needs one closed rendered fill boundary');
+        let interior=false;
+        for(let y=1;y<10&&!interior;y++)for(let x=1;x<10&&!interior;x++)
+          interior=element.isPointInFill(new DOMPoint(box.x+box.width*x/10,box.y+box.height*y/10));
+        if(!interior)throw Error(label+' needs a distinguishable filled interior');
+        return {points,halfStep,inverse:matrix.inverse()};
+      }
+      return {points,halfStep};
     }
     if(line){
       const [a,b]=localPoints,[u,v]=screenPoints;
@@ -1131,6 +1198,7 @@ async function observe(page, a) {
   if (a.property === 'svgLineEndpoints') return el.evaluate(observeSvgShape,{lineEndpoints:true});
   if (a.property === 'svgTextBounds') return el.evaluate(observeSvgShape,'text');
   if (a.property === 'svgCircleClearance') return el.evaluate(observeSvgShape,{circleClearance:{against:a.against}});
+  if (a.property === 'svgPathWithinFill') return el.evaluate(observeSvgShape,{pathWithinFill:{against:a.against,maxOutside:a.maxOutside}});
   if (a.property === 'svgPathProximity') return el.evaluate(observeSvgShape,{pathProximity:{against:a.against,maxGap:a.maxGap}});
   if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
@@ -1166,9 +1234,9 @@ export async function verify(page, list) {
     try {
       const observed = await observe(page,a);
       const clearance = a.property==='labelMarkSeparated'||a.property==='svgTextSeparated';
-      const proximity=a.property==='svgPathProximity';
-      const actual = clearance?observed.separated:proximity?observed.near:observed;
-      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),...(proximity?{distance:observed.distance,lower:observed.lower,upper:observed.upper,subjectSamples:observed.subjectSamples,referenceSamples:observed.referenceSamples}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
+      const proximity=a.property==='svgPathProximity',withinFill=a.property==='svgPathWithinFill';
+      const actual = clearance?observed.separated:proximity?observed.near:withinFill?observed.within:observed;
+      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),...((proximity||withinFill)?{distance:observed.distance,lower:observed.lower,upper:observed.upper,subjectSamples:observed.subjectSamples,referenceSamples:observed.referenceSamples}:{}),...(withinFill?{outsideSamples:observed.outsideSamples}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {
       result.push({...a, passed:false, error:String(error)});
     }

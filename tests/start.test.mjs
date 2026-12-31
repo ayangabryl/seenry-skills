@@ -941,7 +941,7 @@ test('accented cultivar identity, scissor links, actual leaf veins and signature
  const project=start("Build a dense multi-route fictional community bookbinding imposition desk for signature intake, folio reconciliation and two-sided print handoff. Choose an exact 8, 12 or 16-page signature under a declared complementary page-pair rule, verify every unique folio on front and back in their intended reading orientation, retain the same job and print state at handoff and reload, then undo.");
  assert.equal(edit.scope,'edit');assert.match(edit.check,/including accents and punctuation/);assert.match(edit.check,/out-of-flow measurement/);assert.match(edit.check,/latest focused\/row anchors/);
  assert.equal(component.scope,'component');assert.match(component.check,/actual directed link endpoints and lengths/);assert.match(component.check,/hinge midpoint/);
- assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual vein centreline inside its rendered blade/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual vein centreline inside its rendered blade/);assert.match(page.check,/svgPathWithinFill/);
  assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/print reverse for upright glyphs/);assert.match(project.check,/printed page count/);
  assert.doesNotMatch(start('Create a seed exchange homepage with botanical names.').check,/shared common or scientific name/);
  assert.doesNotMatch(start('Create a botanical photography portfolio with leaf textures.').check,/actual vein centreline/);

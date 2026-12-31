@@ -1182,3 +1182,16 @@ test('signed circle relation verifies exact radii and requires a separate change
   scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...moved,expected:{gap:0,subjectRadius:8,referenceRadius:38},passed:false};
   assert.equal(outcomeStatus(scenario),'fail');
 });
+
+
+test('sampled path fill containment guards geometry and needs a separate changed result',()=>{
+  const before={selector:'#vein',property:'svgPathWithinFill',against:'#leaf',maxOutside:.5,actual:true,distance:0,lower:0,upper:.135,outsideSamples:0,passed:true};
+  const after={...before,actual:false,expected:false,distance:6,lower:5.865,upper:6.135,outsideSamples:21};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const caption={selector:'#caption',property:'text',actual:'First specimen',passed:true};
+  scenario.cases[0].before.push(caption);scenario.cases[0].after.push({...caption,actual:'Second specimen'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:true,passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});

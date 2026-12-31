@@ -71,10 +71,13 @@ try{
  // A fast second filter must win even when the earlier request finishes last.
  const asyncFixture = broken => `<!doctype html><button id="slow">Bench A</button><button id="fast">Bench B</button>
  <output>All benches</output><script>{
- let revision=0;for(const [id,delay,label] of [['slow',350,'Bench A'],['fast',60,'Bench B']]){
- document.getElementById(id).onclick=()=>{const current=++revision;document.querySelector('output').textContent='Loading '+label;
- setTimeout(()=>{if(${broken}||current===revision)document.querySelector('output').textContent=label},delay)};
- }}</script>`;
+ let revision=0,completeSlow;
+ document.getElementById('slow').onclick=()=>{const current=++revision;document.querySelector('output').textContent='Loading Bench A';
+ completeSlow=()=>{if(${broken}||current===revision)document.querySelector('output').textContent='Bench A'};};
+ document.getElementById('fast').onclick=()=>{const current=++revision;document.querySelector('output').textContent='Loading Bench B';
+ setTimeout(()=>{if(${broken}||current===revision)document.querySelector('output').textContent='Bench B';
+ // Resolve the first request after the second result regardless of input scheduling.
+ setTimeout(()=>completeSlow?.(),250)},60)}; }</script>`;
  const resultText=expected=>({selector:'output',property:'text',expected});
  const asyncSpec={controls:['filter'],cases:[{id:'latest filter',control:'filter',before:[resultText('All benches')],
   actions:[{type:'click',selector:'#slow'},{type:'click',selector:'#fast'}],
