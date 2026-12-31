@@ -958,7 +958,7 @@ test('anchored film zoom, symmetric governor links, actual reed openings and exa
  assert.equal(edit.scope,'edit');assert.match(edit.check,/same visible viewport point/);assert.match(edit.check,/actually reachable scroll limit/);assert.match(edit.check,/root and index scroll owners/);
  assert.equal(component.scope,'component');assert.match(component.check,/all four actual directed link lengths/);assert.match(component.check,/intermediate reversal frame/);
  assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual two selected surfaces/);assert.match(page.check,/airflow centreline through the open region/);
- assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact seven-character digit string/);assert.match(project.check,/one-leading-zero checksum/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact seven-character digit string/);assert.match(project.check,/one-leading-zero checksum/);assert.match(project.check,/local svgTextStrip/);
  assert.doesNotMatch(start('Create a microfilm photography portfolio.').check,/same visible viewport point/);
  assert.doesNotMatch(start('Create a silent instrument museum landing page.').check,/actual two selected surfaces/);
  assert.doesNotMatch(start('Build a watershed dashboard with water levels.').check,/exact seven-character digit string/);

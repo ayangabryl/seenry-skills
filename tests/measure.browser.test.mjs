@@ -1195,3 +1195,15 @@ test('sampled path fill containment guards geometry and needs a separate changed
   scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:true,passed:false};
   assert.equal(outcomeStatus(scenario),'fail');
 });
+
+
+test('SVG text strip compares exact physical values and matching measurement contract',()=>{
+  const reading={selector:'#seal',property:'svgTextStrip',children:'.digit text',axis:'x',minGapPx:2,actual:{values:['0','1'],aligned:true,separated:true,gapsPx:[12]},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...reading,actual:{...reading.actual,gapsPx:[24]}})),'unchecked');
+  const after={...reading,actual:{...reading.actual,values:['0','2']}};
+  assert.equal(outcomeStatus(scenario(after)),'pass');
+  for(const change of [{axis:'y'},{children:'.other'},{minGapPx:4}])assert.equal(outcomeStatus(scenario({...after,...change})),'unchecked');
+  const bad=scenario({...after,actual:{...after.actual,separated:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
+  assert.equal(outcomeStatus(bad),'fail');
+});

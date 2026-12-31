@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -142,6 +142,14 @@ export function assertions(list) {
          typeof value!=='object'||Object.keys(value).length!==1||!Number.isFinite(value.fraction)||
          value.fraction<0||value.fraction>1||Math.abs(value.fraction-Math.round(value.fraction*1e6)/1e6)>1e-12)
         throw new TypeError('Track mark position needs a distinct track, physical x or y axis, and fraction in [0,1] with up to six decimal places');
+      continue;
+    }
+    if (a.property === 'svgTextStrip') {
+      string(a.children,'Text strip descendant selector');
+      if(!['x','y'].includes(a.axis)||!Number.isFinite(a.minGapPx)||a.minGapPx<.5||a.minGapPx>64||
+         !Array.isArray(a.expected)||a.expected.length<2||a.expected.length>32||
+         a.expected.some(value=>typeof value!=='string'||!value.trim()||value.length>120))
+        throw new TypeError('SVG text strip needs a physical x or y axis, minGapPx from 0.5 to 64 and 2–32 nonempty exact strings');
       continue;
     }
     if (a.property === 'svgCircleClearance') {
@@ -451,6 +459,32 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
+  if(kind?.textStrip){
+    const {children,axis,minGapPx}=kind.textStrip;
+    if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
+      throw Error('SVG text strip needs one explicit SVG viewport');
+    const roles=Array.from(element.querySelectorAll(children));
+    if(roles.length>32||roles.some(role=>role.namespaceURI!==element.namespaceURI||role.localName!=='text'||role.ownerSVGElement!==element))
+      throw Error('SVG text strip needs up to 32 text roles in the same nearest viewport');
+    const items=roles.map(role=>{
+      const value=role.textContent.trim(),style=getComputedStyle(role);
+      if(!value||value.length>120||role.childElementCount||
+         (style.textTransform&&style.textTransform!=='none'))
+        throw Error('SVG text strip needs bounded plain text roles without transformed text content');
+      if(!observeSvgShape(role,'text').withinViewport)throw Error('SVG text strip needs contained annotations');
+      const rect=role.getBoundingClientRect();
+      if(![rect.left,rect.top,rect.right,rect.bottom].every(Number.isFinite)||rect.width<=0||rect.height<=0)
+        throw Error('SVG text strip needs positive finite rendered text rectangles');
+      return {value,start:axis==='x'?rect.left:rect.top,end:axis==='x'?rect.right:rect.bottom,
+        crossStart:axis==='x'?rect.top:rect.left,crossEnd:axis==='x'?rect.bottom:rect.right};
+    }).sort((a,b)=>a.start-b.start);
+    const values=items.map(item=>item.value),round=n=>Math.round(n*1000)/1000;
+    if(items.length<2)return {values,gapsPx:[],minGapPx:null,crossSpanPx:0,aligned:false,separated:false};
+    const gapsPx=items.slice(1).map((item,i)=>round(item.start-items[i].end));
+    const crossSpanPx=round(Math.min(...items.map(item=>item.crossEnd))-Math.max(...items.map(item=>item.crossStart)));
+    const minimum=Math.min(...gapsPx);
+    return {values,gapsPx,minGapPx:minimum,crossSpanPx,aligned:crossSpanPx>=.5,separated:minimum>=minGapPx};
+  }
   if(kind?.circleClearance){
     const matches=document.querySelectorAll(kind.circleClearance.against);
     if(matches.length!==1||matches[0]===element)throw Error('SVG circle clearance needs one distinct reference circle');
@@ -1135,6 +1169,12 @@ export function sameAssertionValue(property,actual,expected) {
       (value.startX!==value.endX||value.startY!==value.endY);
     return valid(actual)&&valid(expected)&&['startX','startY','endX','endY'].every(key=>Math.abs(actual[key]-expected[key])<=.001+1e-9);
   }
+  if(property==='svgTextStrip'){
+    const values=Array.isArray(expected)?expected:expected?.values;
+    return !!actual?.aligned&&!!actual.separated&&(Array.isArray(expected)||!!expected?.aligned&&!!expected.separated)&&
+      Array.isArray(actual.values)&&Array.isArray(values)&&actual.values.length===values.length&&
+      actual.values.every((value,i)=>value===values[i]);
+  }
   if(property==='svgCircleClearance')return !!actual&&!!expected&&
     ['gap','subjectRadius','referenceRadius'].every(key=>Number.isFinite(actual[key])&&Number.isFinite(expected[key])&&
       Math.abs(actual[key]-expected[key])<=.001+1e-9)&&actual.subjectRadius>0&&actual.referenceRadius>0&&
@@ -1200,6 +1240,7 @@ async function observe(page, a) {
   if (a.property === 'svgCircleClearance') return el.evaluate(observeSvgShape,{circleClearance:{against:a.against}});
   if (a.property === 'svgPathWithinFill') return el.evaluate(observeSvgShape,{pathWithinFill:{against:a.against,maxOutside:a.maxOutside}});
   if (a.property === 'svgPathProximity') return el.evaluate(observeSvgShape,{pathProximity:{against:a.against,maxGap:a.maxGap}});
+  if (a.property === 'svgTextStrip') return el.evaluate(observeSvgShape,{textStrip:{children:a.children,axis:a.axis,minGapPx:a.minGapPx}});
   if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
