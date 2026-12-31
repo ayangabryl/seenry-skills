@@ -362,7 +362,7 @@ test('scope keeps a local change or component out of page design and preserves t
     assert.equal(result.steps.length,3);
     for (const key of ['idea','playbook','moment','base','decision','study','interaction']) assert.equal(result[key],undefined);
     assert.doesNotMatch(result.steps.join(' '),/hero|brand mark|headline|logo/i);
-    assert.match(result.check,scope==='component'?/exact downstream value|Switch language/:/scroll positions/);
+    assert.match(result.check,scope==='component'?/exact visible and saved values|Switch language/:/peak drift in both scroll owners/);
   }
   const rail = start('A railway website with a trip finder and a language selector');
   assert.equal(rail.decision.kind,'journey');
@@ -378,8 +378,22 @@ test('scope keeps a local change or component out of page design and preserves t
   }
   const product = start('A multi-screen order dashboard with filters');
   assert.equal(product.scope,'project');
-  assert.match(product.check,/component_compare.*scroll positions/);
+  assert.match(product.check,/component_compare.*peak drift in both scroll owners/);
   assert.match(product.steps[1],/breakpoint/);
   assert.equal(start('--scope','component','Website with a timer widget').scope,'component');
   assert.equal(run(['--scope','guess','a widget']).status,2);
+});
+
+
+test('content-led public guides lead with an answer and a meaningful detail, not a purchase path', () => {
+  const start = brief => JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const guide = start('Create a content-led coastal tidepool access guide for a fictional field station, with tide windows, route access and a low-impact checklist');
+  assert.equal(guide.decision.kind, 'guide');
+  assert.equal(guide.interaction.kind, 'guide');
+  assert.match(guide.decision.lead, /reader’s decision/);
+  assert.match(guide.moment.change, /linked information/);
+  assert.match(guide.check, /retained selection/);
+  assert.match(guide.steps[0], /useful answer first/);
+  const sales = start('Landing page for a paid guided hiking trip with online booking');
+  assert.notEqual(sales.decision?.kind, 'guide');
 });

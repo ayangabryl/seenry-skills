@@ -764,7 +764,10 @@ async function main(args) {
       settings:archetype==='dashboard' && /\b(settings|preferences)\b/.test(requestedText(brief))
     }) : null;
     const study = componentStudy(interaction, decision?.kind);
-    if (interaction && plan.length) plan[0] += ' ' + firstBuild;
+    if (interaction && plan.length) {
+      if (decision?.kind === 'guide') plan[0] = plan[0].replace('Show software working.', 'Show the useful answer first.');
+      plan[0] += ' ' + firstBuild;
+    }
     const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
       ? websiteIdea(archetype, decision?.kind) : null;
     let test = local ? local.check : account ? 'Test the account step with a local fixture. Check errors, recovery, focus and the return destination.' : decision?.check || {

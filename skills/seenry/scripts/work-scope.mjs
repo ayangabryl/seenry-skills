@@ -25,10 +25,10 @@ export function workScope(brief, {edit, surface, override} = {}) {
   return project ? 'project' : 'page';
 }
 
-export const continuity = 'Use one shared component and data source for each repeated role. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
-export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
+export const continuity = 'Use one shared component and data source for each repeated role. Build a dense view and its quietest neighbour with their own meaningful records and states. Keep type, controls, colours and rhythm consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
+export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Check focus, visible anchors and peak drift in both scroll owners and visual viewport, including classic scrollbars. See references/stability.md.';
 export const projectCheck = 'Follow the same record into another view and back. Verify filters, saved value, focus and position. Compare shared controls with scripts/component_compare.mjs at matching widths and themes.';
-const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
+const delivery = 'Try keyboard and touch, 200% text, short landscape, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
 const scopedPlans = {
   edit: {
     job: 'Preserve the approved structure, content and unrelated choices. Reproduce the problem in the smallest affected state.',
@@ -51,7 +51,7 @@ export function inputCheck(brief) {
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
   if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
-    return 'Tap a visible mark near each end and one in the middle. Check the exact downstream value, keyboard steps and a cancelled drag. Avoid a second native thumb mapping. Use the tap action in references/outcome-checks.md.';
+    return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping. Use the tap action in references/outcome-checks.md.';
   return '';
 }
 

@@ -4,6 +4,11 @@
 import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  guide: [
+    'Put the reader’s decision and the evidence for it first. Keep an actual time, place, condition or instruction beside the route to its detail.',
+    'Keep the relevant facts together at reading size. Put labels outside crowded diagrams and make the next section reachable.',
+    'Find a specific answer, change the available choice and verify the matching fact and retained selection. Try the narrow and short landscape views.'
+  ],
   workflow: [
     'Trace one real input through the condition to its destination. Show what made the difference. Keep the editable value, unit and active route together.',
     'At phone width, follow the same decision in reading order. Keep other outcomes discoverable and the selected sample visible while editing.',
@@ -213,6 +218,9 @@ function subject(t, surface) {
   if (surface !== 'ecommerce' && /\b(?:railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
+  const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
+  if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)
+      && !/\b(?:download|sales|landing page|marketing|campaign|signup|ebook)\b/.test(requested)) return 'guide';
   const task = productTask(t);
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;
@@ -238,6 +246,7 @@ function subject(t, surface) {
 // A website needs a reason for its form. These are prompts to examine actual
 // source material, never requirements to add an effect or invent a fact.
 const material = {
+  guide: 'Which actual detail changes what the reader can do? Try beginning with that answer, then use a mapped relationship, specimen or annotated sequence to explain it.',
   routes: 'Where does the route change enough to affect the choice? Try following the path into that detail, then try starting at the obstacle and revealing the whole journey.',
   proofing: 'Which difference decides the pick? Compare scanning a run of images with starting from a close pair and pulling back to the set.',
   specimen: 'Which letter or pair best reveals the cut? Compare one editable word with a passage showing the same cut at two sizes.',
@@ -269,6 +278,7 @@ export function websiteIdea(surface, kind) {
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  guide: ['One identity everywhere', 'Selecting a place, time or condition changes its linked information and corresponding mark together.', 'Keep the selected answer available while reading the next relevant section.', 'swap'],
   routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
   proofing: ['The object travels', 'Picking a frame puts that same image in the selection. Removing it restores its place in the set.', 'Let the person inspect just their picks and return to the last frame.', 'travel, reflow'],
   specimen: ['The number follows the hand', 'Adjusting the type changes the same letters in the display and reading sample together.', 'Let the visitor restore the original cut or keep this setting.', 'count, swap'],
@@ -347,6 +357,13 @@ export function firstPass(brief, surface = 'landing', journey) {
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
+  guide: {
+    layout: 'Give the answer priority over the masthead. Keep comparative facts and the relevant illustration adjacent; use space for annotations.',
+    choice: 'What does a reader need to know before proceeding? Use the actual source, limits and current condition.',
+    motion: 'Update only the detail that the reader changes. Preserve reading position and the selected mark.',
+    verify: 'Find the answer without the illustration; change a selection and check associated facts, focus, reload and the next section.',
+    measure: 'Check correct answers and retained context, including missing sources.'
+  },
   landing: {
     layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
@@ -387,7 +404,8 @@ const paths = {
 export function interactionPlan({archetype, journey, kind, settings = false}) {
   if (settings || ['docs','portfolio'].includes(journey)) return null;
   let key;
-  if (['dashboard','crm'].includes(archetype)) key = 'dashboard';
+  if (kind === 'guide') key = 'guide';
+  else if (['dashboard','crm'].includes(archetype)) key = 'dashboard';
   else if (!['landing','marketing','ecommerce','vsl','studio'].includes(archetype)) return null;
   else if (journey === 'campaign') key = 'landing';
   else if (journey === 'vsl' || archetype === 'vsl') key = 'video';
@@ -407,6 +425,7 @@ export const identityPass = 'Preserve brand tokens and marks. Start with one fam
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
 const studies = {
+  guide: 'Build one meaningful section with its real supporting detail. Compare a direct answer and a labelled relationship at both widths. Remove ornamental maps and offer verbs that obscure the information.',
   dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
   workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
   breakdown: 'Design one contributor, its share of the whole and a changed record together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',

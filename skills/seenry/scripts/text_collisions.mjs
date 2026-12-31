@@ -6,6 +6,28 @@ export function collectTextCollisions() {
     const classes = [...element.classList].slice(0, 2).join('.');
     return element.tagName.toLowerCase() + (classes ? `.${classes}` : '');
   };
+  // Keep the whole document in scope but intersect ranges with independent
+  // scrollports. Hidden rows can otherwise overlap a footer in box geometry
+  // even though their pixels are clipped. A modal is rendered in the top layer.
+  const clippedBox = (rect, owner) => {
+    let {left, right, top, bottom} = rect;
+    for (let parent = owner; parent && parent !== document.body && parent !== document.documentElement; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      const clipX = ['auto','scroll','hidden','clip'].includes(style.overflowX);
+      const clipY = ['auto','scroll','hidden','clip'].includes(style.overflowY);
+      if (clipX || clipY) {
+        const bounds = parent.getBoundingClientRect();
+        const scaleX = parent.offsetWidth ? bounds.width / parent.offsetWidth : 1;
+        const scaleY = parent.offsetHeight ? bounds.height / parent.offsetHeight : 1;
+        const x = bounds.left + parent.clientLeft * scaleX;
+        const y = bounds.top + parent.clientTop * scaleY;
+        if (clipX) { left = Math.max(left, x); right = Math.min(right, x + parent.clientWidth * scaleX); }
+        if (clipY) { top = Math.max(top, y); bottom = Math.min(bottom, y + parent.clientHeight * scaleY); }
+      }
+      if (parent.matches('dialog:modal, :popover-open') || style.position === 'fixed') break;
+    }
+    return {x:left, y:top, width:right-left, height:bottom-top};
+  };
   const boxes = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
@@ -23,7 +45,8 @@ export function collectTextCollisions() {
     if (!visible) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    for (const rect of range.getClientRects()) {
+    for (const bounds of range.getClientRects()) {
+      const rect = clippedBox(bounds, element);
       if (rect.width < 2 || rect.height < 2) continue;
       if (boxes.length >= 500) { truncated = true; break; }
       boxes.push({element:label(element), text:value.slice(0, 80), owner:element,
@@ -61,9 +84,9 @@ export function collectTextCollisions() {
       ['Top','Right','Bottom','Left'].some(side => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none');
   });
   const paint = allPaint.slice(0, 250).map(element => {
-    const rect = element.getBoundingClientRect();
+    const rect = clippedBox(element.getBoundingClientRect(), element);
     return {element, label:label(element), box:{x:rect.x + scrollX,y:rect.y + scrollY,width:rect.width,height:rect.height}};
-  });
+  }).filter(item => item.box.width > 1 && item.box.height > 1);
   const textAgainstPaint = [];
   for (const text of boxes) {
     const a = text.box;

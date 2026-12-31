@@ -31,6 +31,16 @@ try {
   await page.setContent(`<style>span{position:absolute;font:18px Arial}#a{left:20px;top:30px}#b{left:35px;top:34px}</style><span id="a">First label</span><span id="b">Second label</span>`);
   const textOverlap=await page.evaluate(collectTextCollisions);
   assert.ok(textOverlap.candidates.some(item=>item.first.element==='#a'&&item.second.element==='#b'));
+  // Content outside a scrollport must not collide with a visible footer.
+  const clipping = overflow => `<!doctype html><style>body{margin:0;font:18px Arial}
+    #scroll{position:relative;width:220px;height:60px;overflow:${overflow}}
+    #hidden-row{position:absolute;top:140px;left:10px}
+    footer{position:absolute;top:140px;left:10px}
+    </style><div id="scroll"><span id="hidden-row">Hidden row</span></div><footer>Footer text</footer>`;
+  await page.setContent(clipping('auto'));
+  assert.equal((await page.evaluate(collectTextCollisions)).candidates.length,0);
+  await page.setContent(clipping('visible'));
+  assert.ok((await page.evaluate(collectTextCollisions)).candidates.length);
   // Two identically styled and labelled controls can collide only at
   // short landscape or double text, without causing document overflow.
   const landscape=broken=>`<!doctype html><style>
