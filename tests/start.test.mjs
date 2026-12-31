@@ -853,3 +853,18 @@ test('preserved measurement overlays, oscillation phase, event diagrams and page
  assert.doesNotMatch(start('Build a timeline showing period and length for a marketing campaign.').check,/pivot-to-bob/);
  assert.doesNotMatch(start('Build a multi-route insurance coverage dashboard showing missing policies.').check,/scan identity/);
 });
+
+test('ink isolation, gear engagement, track geometry and graph reachability stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional independent risograph poster proof card unchanged except add a compact accessible ink-layer isolation preview for two exact ink identities, preserving the original composed artwork, registration, selected proof and reading position, with exact restored color on return and reload.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/original composite, each isolated layer/);
+ const component=start('Build a tactile mechanical two-gear teaching component with interchangeable driven gears of 12, 24 and 36 teeth, exact opposite signed rotation and tooth engagement under a fixed 12-tooth driver, visible pitch circles, saved configuration, interruption, cancellation and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/exact tooth-count ratio/);
+ const page=start('Create a content-led fictional wetland nature centre animal-track field guide with three original teaching print diagrams, exact visible toe count, stride distance and direction of travel, useful annotated comparison, an accessible selector and local-font fallback.');
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual visible toe marks/);
+ const project=start('Build a dense multi-route fictional community allotment irrigation maintenance desk for zone queue, valve connectivity review and water-access handoff. Toggle one exact isolation valve under a protected-bed connectivity rule, verify the actual downstream connected beds and same zone at handoff, then undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/independent of edge order/);
+ assert.doesNotMatch(start('Create a gear-themed marketing landing page with a product comparison.').check,/tooth-count ratio/);
+ assert.doesNotMatch(start('Build a walking guide with stride information and access details.').check,/actual visible toe marks/);
+ assert.doesNotMatch(start('Build a dashboard queue of protected records.').check,/graph reachability/);
+});

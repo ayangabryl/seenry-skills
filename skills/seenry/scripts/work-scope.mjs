@@ -235,6 +235,18 @@ export function inputCheck(brief) {
   if (/\b(?:toggle|switch)\b/.test(text) && /\b(?:selected|current) (?:[a-z]+ ){0,3}(?:row|record|item)\b/.test(text) &&
       /\bundo\b/.test(text) && /\b(?:saved|persist\w*)\b/.test(text))
     return 'Bind the state change and its prior value to the exact record identity. Select a different row before Undo, then repeat input and reload. Keep the selected row, accessible toggle state, visible per-record mark and saved value coherent; reserve both status labels and keep the original scroll owners and focus intact.';
+  if (/\b(?:ink[- ]layer|print[- ]layer|ink separation)\b/.test(text) && /\b(?:isolation|isolate|preview)\b/.test(text) &&
+      /\b(?:composed|composite|registration)\b/.test(text) && /\b(?:preserv\w*|unchanged)\b/.test(text))
+    return 'Keep the original proof, registration geometry and exact ink identities. Sample meaningful actual solid and overprinted patches in the original composite, each isolated layer and the restored composite. Ensure the preview controls and feedback retain the same art scale, selected record, both scroll owners and focus at enlarged text and after reload.';
+  if (/\b(?:two[- ]gear|gear pair|driven gears?)\b/.test(text) && /\b(?:teeth|tooth)\b/.test(text) &&
+      /\b(?:engagement|pitch circles?|ratio)\b/.test(text))
+    return 'Derive driven rotation from the exact tooth-count ratio and unwrapped driver rotation. Verify the actual tooth counts, tangent pitch circles, engagement phase, opposite signed motion and paired endpoint geometry at each ratio and during interruption. Keep each frame’s angular travel distinguishable at the tooth pitch during long cancellation; inspect visible tooth flanks for interference and adjacent labels for actual crowding. Keep the saved exact configuration independent of motion; check cancellation, keyboard, reduced motion and reload.';
+  if (/\bcontent[- ]led\b/.test(text) && /\b(?:footprints?|tracks?|prints?)\b/.test(text) && /\b(?:toe count|stride distance)\b/.test(text) &&
+      /\b(?:selector|comparison)\b/.test(text))
+    return 'Verify the actual visible toe marks on each matching print and reconcile them with the exact stated count. Measure stride from the two reference points using the common scale, check the directed travel arrow and actual annotation containment, and test solid painted marks, enlarged text, asset fallback, selected choice and reload.';
+  if (/\bmulti[- ]?route\b/.test(text) && /\b(?:connectivity|reachability)\b/.test(text) && /\b(?:protected|rule|constraint)\b/.test(text) &&
+      /\b(?:toggle|isolat\w*|assign\w*|connect\w*)\b/.test(text) && /\bhandoff\b/.test(text) && /\bundo\b/.test(text))
+    return 'Compute actual graph reachability from the source across all available paths independent of edge order. Verify the exact connected and isolated downstream identities, including a protected branch and an alternate path. Reconcile actual node and edge marks with the valve state and complete protected-bed rule, block an invalid or unchanged commit, and retain the same zone, selected valve focus, handoff, reload and record-owned Undo.';
   if (/\b(?:measurement[- ]line|dimension[- ]line)\b/.test(text) && /\boverlay\b/.test(text) &&
       /\b(?:selected|current)\b/.test(text) && /\b(?:preserv\w*|unchanged)\b/.test(text))
     return 'Compare the exact original art, selected identity and reading position before and after revealing the measurement. Independently measure the visible line endpoints against the declared scale and actual specimen. Keep both scroll owners and visible anchors fixed, reserve both feedback states at enlarged text, change selection with the overlay open, then hide, reload and verify keyboard and touch.';
