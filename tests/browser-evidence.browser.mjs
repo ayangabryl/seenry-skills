@@ -32,7 +32,7 @@ try {
   const result=expected=>({selector:'#result',property:'text',expected});
   await writeFile(scenario,JSON.stringify({
     viewports:[{name:'landscape',width:740,height:320,reduced:true}],
-    enlargedText:true,traverse:false,fontRoles:['#choose','#result'],touchRoles:['#choose'],
+    enlargedText:true,traverse:false,fontRoles:['#choose','#result'],touchRoles:['#choose'],contrastRoles:['#choose','#result'],
     probe:{controls:['choose'],cases:[{
       id:'saved minutes',control:'choose',before:[result('15')],
       actions:[{type:'tap',selector:'#choose',check:[{selector:'html',property:'overflowX',expected:0}]},{type:'press',selector:'#choose',key:'Tab',check:[{selector:'#next',property:'focused',expected:true}]},{type:'key',key:'Shift+Tab',check:[{selector:'#choose',property:'focused',expected:true}]}],settle:{timeoutMs:1000,holdMs:100},
@@ -62,6 +62,8 @@ try {
     assert.equal(entry.measurements.enlargedTextCollisions.candidates.length,0);
     assert.equal(entry.measurements.fontRoles.length,2);
     assert.equal(entry.measurements.touchRoles[0].status,'pass');
+    assert.equal(entry.measurements.contrastRoles[0].status,'pass');
+    assert.equal(entry.interactionProbe.cases[0].contrastRoles[1].status,'pass');
     assert.equal(entry.interactionProbe.cases[0].touchRoles[0].status,'pass');
     assert.equal(entry.measurements.fontRoles[0].status,engine==='chromium'?'observed':'declared-only');
     assert.equal(entry.interactionProbe.cases[0].fontRoles[1].status,engine==='chromium'?'observed':'declared-only');

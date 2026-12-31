@@ -233,7 +233,7 @@ export function collectStudioTelemetry(opts = {}) {
       }
       const bgImg = cs.backgroundImage;
       if (bgImg && bgImg !== 'none') {
-        if (/url\(/i.test(bgImg) && !/data:image\/svg\+xml/i.test(bgImg)) {
+        if (/url\(/i.test(bgImg) && (opts.contrastOnly || !/data:image\/svg\+xml/i.test(bgImg))) {
           imageBacked = true;
           gradientStops = null;
         } else if (/gradient\(/i.test(bgImg)) {
@@ -309,24 +309,80 @@ export function collectStudioTelemetry(opts = {}) {
   // 2. Real WCAG 2.1 contrast audit across visible text nodes
   const contrastIssues = [];
   // A sliding thumb or a wash can sit behind a label as its sibling. The colour under the letters is that element's.
-  const paintedBehind = (el) => {
-    const r = el.getBoundingClientRect();
-    for (let host = el.parentElement, hops = 0; host && hops < 3; host = host.parentElement, hops++) {
+  const paintedBehind = el => {
+    const rects = [...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>{
+      const range=document.createRange(); range.selectNode(n); return range.getBoundingClientRect();
+    });
+    if (!rects.length) return null;
+    const r = {left:Math.min(...rects.map(b=>b.left)),right:Math.max(...rects.map(b=>b.right)),
+      top:Math.min(...rects.map(b=>b.top)),bottom:Math.max(...rects.map(b=>b.bottom))};
+    const level = css => css.zIndex === 'auto' ? 0 : Number(css.zIndex);
+    let branch = el;
+    const above=[];
+    for (let host = el.parentElement, hops = 0; host && hops < 3; branch=host,host=host.parentElement,hops++) {
+      const branchCss = getComputedStyle(branch), hostCss = getComputedStyle(host);
+      // An opaque intervening fill covers a wash outside that branch. Simple
+      // translucent fills can be composited above the sibling in paint order.
+      const branchColor=toRGBA(branchCss.backgroundColor);
+      if (branchColor[3] >= .995 || branchCss.backgroundImage !== 'none' || effectiveOpacity(branch)<.995) return null;
+      above.push(branchColor);
+      const candidates = [];
+      const isolated = hostCss.isolation === 'isolate' || hostCss.zIndex !== 'auto' || hostCss.transform !== 'none';
       for (const sib of host.children) {
-        if (sib === el || sib.contains(el) || (sib.textContent || '').trim()) continue;
+        if (sib === branch || sib.contains(el) || (sib.textContent || '').trim()) continue;
         const cs = getComputedStyle(sib), b = sib.getBoundingClientRect(), c = toRGBA(cs.backgroundColor);
-        if (cs.position !== 'absolute' || c[3] < 0.95 || Number(cs.opacity) < 0.95) continue;
-        if (b.left <= r.left + 2 && b.right >= r.right - 2 && b.top <= r.top + 2 && b.bottom >= r.bottom - 2) return c;
+        if (cs.position !== 'absolute' || c[3]*Number(cs.opacity) <= .05 || effectiveOpacity(host) < .995 || cs.backgroundImage !== 'none' || cs.mixBlendMode !== 'normal' || cs.filter !== 'none') continue;
+        const z = level(cs), branchZ=level(branchCss);
+        // Only promote a solid sibling when its simple stacking order puts it
+        // behind the text. A negative z-index needs an isolated host.
+        if (z < 0 && !isolated) continue;
+        const earlier = !!(sib.compareDocumentPosition(branch) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const behind = z < branchZ || (z === branchZ && earlier && (branchCss.position !== 'static' || branchCss.zIndex !== 'auto'));
+        if (!behind || b.left > r.left+2 || b.right < r.right-2 || b.top > r.top+2 || b.bottom < r.bottom-2) continue;
+        candidates.push({sib,z,c:[c[0],c[1],c[2],c[3]*Number(cs.opacity)]});
+      }
+      if (candidates.length) {
+        const backdrop=resolveEffectiveBg(host);
+        if (backdrop.imageBacked || backdrop.gradientStops) return null;
+        candidates.sort((a,b)=>a.z-b.z || ((a.sib.compareDocumentPosition(b.sib)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1));
+        let painted=backdrop.bg;
+        for (const {c} of candidates) painted=compositeOver(c,painted);
+        for (const c of above.slice().reverse()) painted=compositeOver(c,painted);
+        return painted;
       }
     }
     return null;
   };
+  const roleSelectors=opts.contrastRoles ?? [];
+  if (opts.contrastOnly && (!Array.isArray(roleSelectors)||!roleSelectors.length||roleSelectors.length>12||
+      new Set(roleSelectors).size!==roleSelectors.length||roleSelectors.some(s=>typeof s!=='string'||!s.trim()))) {
+    throw new TypeError('Provide 1–12 distinct contrast role selectors');
+  }
+  const roleTargets = opts.contrastOnly ? roleSelectors.map(selector=> {
+    const matches=document.querySelectorAll(selector);
+    if(matches.length!==1||!isVis(matches[0]))return null;
+    const box=matches[0].getBoundingClientRect();
+    return box.right>0&&box.left<vw&&box.bottom>0&&box.top<vh?matches[0]:null;
+  }) : [];
+  const samples=new Map();
+  const record=(el,sample)=>{if(opts.contrastOnly)samples.set(el,sample)};
   let photoTextCandidates = 0;
   for (const el of textNodes) {
     if (isReticleOverlay(el)) continue;
     const text = ownText(el);
-    if (text.length < 2) continue;
-    if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],[aria-busy="true"],del,s')) continue;
+    if (text.length < 2 && !el.closest('button,a[href],input,[role=button],[role=switch],[role=tab]') &&
+      !roleTargets.some(target=>target?.contains(el))) continue;
+    if (el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"],[aria-busy="true"],del,s')) {
+      record(el,{status:'unchecked',reason:'Disabled, busy or struck-through text'});continue;
+    }
+    if (opts.contrastOnly) {
+      let complex=false;
+      for(let ancestor=el;ancestor;ancestor=ancestor.parentElement){
+        const css=getComputedStyle(ancestor);
+        if(css.filter!=='none'||css.mixBlendMode!=='normal'||(css.backdropFilter&&css.backdropFilter!=='none')){complex=true;break}
+      }
+      if(complex){record(el,{status:'unchecked',reason:'Blend or filter needs pixel evidence'});continue}
+    }
     const cs = getComputedStyle(el);
     const size = parseFloat(cs.fontSize) || 16;
     const weight = parseInt(cs.fontWeight, 10) || 400;
@@ -334,7 +390,7 @@ export function collectStudioTelemetry(opts = {}) {
     const minRatio = large ? 3.0 : 4.5;
 
     const {bg, imageBacked, gradientStops} = resolveEffectiveBg(el);
-    if (imageBacked) { photoTextCandidates++; continue; }
+    if (imageBacked) { photoTextCandidates++; record(el,{status:'unchecked',reason:'Image-backed text needs pixel evidence'});continue; }
 
     // Skip transparent-backed text physically layered over a raster photo/video
     const ownBg = toRGBA(cs.backgroundColor);
@@ -342,30 +398,37 @@ export function collectStudioTelemetry(opts = {}) {
       const tr = el.getBoundingClientRect();
       const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
       const onMedia = mediaRects.some(([m, q]) => !el.contains(m) && q.width >= tr.width * 0.8 && q.left <= cx && q.right >= cx && q.top <= cy && q.bottom >= cy);
-      if (onMedia) { photoTextCandidates++; continue; }
+      if (onMedia) { photoTextCandidates++; record(el,{status:'unchecked',reason:'Text over media needs pixel evidence'});continue; }
     }
 
     const rawFg = toRGBA(cs.color);
     const fgAlpha = rawFg[3] * effectiveOpacity(el);
-    let ratio;
+    let ratio, method='solid';
     if (gradientStops && gradientStops.length) {
+      method='gradient-stops';
       // Evaluate against the worst-contrast gradient stop so faint text on gradients is caught.
       ratio = Math.min(...gradientStops.map((stopBg) => {
         const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], stopBg);
         return contrastRatio(effFg, stopBg);
       }));
     } else {
-      const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], bg);
-      ratio = contrastRatio(effFg, bg);
+      const behind = ownBg[3]<.995 ? paintedBehind(el) : null, actualBg = behind || bg;
+      if (behind) method='painted-sibling';
+      const effFg = compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], actualBg);
+      ratio = contrastRatio(effFg, actualBg);
     }
-    if (ratio < minRatio - 0.05) {
-      const behind = paintedBehind(el);
-      if (behind) ratio = contrastRatio(compositeOver([rawFg[0], rawFg[1], rawFg[2], fgAlpha], behind), behind);
-    }
+    record(el,{status:ratio<minRatio?'fail':'pass',ratio:Math.floor(ratio*1000)/1000,minimum:minRatio,method});
     if (ratio < minRatio - 0.05) {
       contrastIssues.push(`${ratio.toFixed(2)}:1 (needs ${minRatio}:1) ${shortLabel(el)}`);
     }
   }
+  if (opts.contrastOnly) return {contrastRoles:roleSelectors.map((selector,i)=>{
+    const target=roleTargets[i];
+    const selected=target?[...samples].filter(([el])=>target.contains(el)).map(([,sample])=>sample):[];
+    const status=selected.some(sample=>sample.status==='fail')?'fail':
+      selected.length&&selected.every(sample=>sample.status==='pass')?'pass':'unchecked';
+    return {selector,status,samples:selected,...(!selected.length?{reason:'No unique rendered text role in the viewport'}:{})};
+  })};
 
   // 3. Fonts & Typography telemetry
   const loadedFontsSet = new Set();
@@ -4161,6 +4224,10 @@ export async function probeArchetype(page, archetype = '') {
 /** Measure a local URL across viewports & themes. */
 // Only trusted, explicitly supplied local fixtures can assert a product outcome. A changed
 // class, incidental animation or successful click from --probe is insufficient evidence.
+export async function collectContrastEvidence(page,selectors) {
+  return (await page.evaluate(collectStudioTelemetry,{contrastOnly:true,contrastRoles:selectors})).contrastRoles;
+}
+
 export function outcomeStatus(report) {
   if (report.cases.some(c => c.stability?.status === 'fail' || c.blockingClip?.length)) return 'fail';
   if (report.cases.some(c => c.status === 'failed-result' && [...c.actions.flatMap(step => step.checks || []), ...c.after, ...(c.reopened || [])].some(a => !a.passed && !a.error))) return 'fail';
