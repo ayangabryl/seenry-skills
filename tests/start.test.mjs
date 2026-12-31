@@ -684,3 +684,15 @@ test('clipboard recovery, interlocked levers, table availability and DMX ranges 
  const patch=start('Build a dense multi-route fictional community theatre lighting patch workspace for fixture queue, DMX address review and crew handoff. Filter unpatched fixtures, assign one exact contiguous address range under universe bounds and overlap rules, verify the same fixture and occupied channels at handoff and undo.');
  assert.equal(patch.decision.kind,'workflow');assert.match(patch.check,/legible proportional address window/);
 });
+
+test('minor-unit deposits, pulley geometry, enclosure routes and print registration stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional independent shoe repair claim ticket unchanged except add a compact accessible editable deposit and balance breakdown with exact minor-unit currency and Undo, preserving the original stitched sole illustration, ticket identity and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/integer minor units/);
+ const pulley=start('Build a tactile mechanical pulley demonstrator with selectable one-, two- and four-strand reeving, exact ideal pull force, live rope path, saved configuration, cancellation and reset.');
+ assert.equal(pulley.scope,'component');assert.match(pulley.check,/wheel centers and tangent connections/);
+ const guide=start('Create a content-led fictional municipal public dog garden orientation guide with opening windows, separate quiet enclosure, step-free entries, water stations and a preparation checklist.');
+ assert.equal(guide.decision.kind,'guide');assert.match(guide.check,/graphical contrast against the path and backing/);
+ const project=start('Build a dense multi-route fictional community screenprinting registration workspace for edition queue, layer alignment and print handoff. Filter misregistered layers, adjust one exact signed X/Y registration offset under an alignment tolerance, verify matching visible registration marks and the same edition at handoff and undo.');
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/both distant corners and an enlarged registration detail/);
+});

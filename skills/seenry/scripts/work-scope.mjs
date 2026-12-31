@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:pulley demonstrators?|two[- ]pan balances?|iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\bdeposit and balance breakdown\b/.test(text) && /\bminor[- ]unit currency\b/.test(text))
+    return 'Use integer minor units for the total, editable deposit and remaining balance. Check zero, one cent, exact total, overpayment, invalid precision and repeated saves. Undo the previous committed deposit and verify exact reload, original ticket identity, intact currency amounts and reading position at enlarged text.';
+  if (/\bpulley demonstrator\b/.test(text) && /\b(?:reeving|supporting strands|pull force)\b/.test(text))
+    return 'Tap each actual one-, two- and four-strand detent and measure the supporting rope segments, wheel centers and tangent connections. Compute the ideal force from the same strand count and load, label the ideal model, and verify exact accessible value, native cancellation, rapid input, save/reload and reset.';
+  if (/\b(?:quiet enclosure|dog garden)\b/.test(text) && /\b(?:step[- ]free entries|water stations)\b/.test(text))
+    return 'Match the exact opening windows, gate and water station to each enclosure. Highlight its actual route with sufficient graphical contrast against the path and backing, keep the common level entry fixed, and verify choice, checklist, font fallback and reload.';
+  if (/\bregistration offset\b/.test(text) && /\b(?:screenprinting|registration marks|alignment tolerance)\b/.test(text))
+    return 'Keep signed X and Y offsets in canonical precision and test each inclusive tolerance boundary, just outside each bound and malformed input. Verify actual marks at both distant corners and an enlarged registration detail on the same proportional geometry. Carry the edition-specific artwork and exact layer into handoff and reload; idempotent saves and Undo restore the prior committed offset and filter.';
   if (/\b(?:signal[- ]box|signal lever pair)\b/.test(text) && /\binterlock\w*\b/.test(text))
     return 'Exercise every offered detent on both levers, including the incompatible pair in both input orders. Compare the actual linkage and gate clearance for every admitted pair; a visually overlapping allowed gate is still a defect. Keep the exact pair and accessible value together, cancel a native hold without committing, verify rapid input, save/reload and reset.';
   if (/\btable availability\b/.test(text) && /\b(?:beginner session|quiet practice tables)\b/.test(text))

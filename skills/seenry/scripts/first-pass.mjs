@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bregistration offset\b/.test(t) && /\b(?:screenprinting|registration marks|alignment tolerance)\b/.test(t)) return 'workflow';
     if (/\bdmx address\b/.test(t) && /\b(?:universe bounds|overlap rules|occupied channels)\b/.test(t)) return 'workflow';
     if (/\bnumeric braille code\b/.test(t) && /\b(?:digit legend|dot identities)\b/.test(t)) return 'workflow';
     if (/\bassembly dependencies\b/.test(t) && /\b(?:dependency sequence|required parts)\b/.test(t)) return 'workflow';
