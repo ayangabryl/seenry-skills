@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -58,6 +58,14 @@ export function assertions(list) {
     if (!a || !properties.has(a.property)) throw new TypeError('Unsupported assertion property');
     string(a.selector,'Assertion selector');
     if (a.property === 'attribute') string(a.name,'Attribute');
+    if (a.property === 'attributeSequence') {
+      string(a.name,'Sequence attribute');
+      string(a.children,'Sequence descendant selector');
+      if (!['dom','row-major'].includes(a.order) || !Array.isArray(a.expected) ||
+          a.expected.length > 120 || a.expected.some(value=>typeof value !== 'string' || value.length > 120))
+        throw new TypeError('Attribute sequence needs DOM or row-major order and up to 120 exact string values');
+      continue;
+    }
     if (a.property === 'fontFamily') string(a.expected,'Computed font family');
     const kind = ['visible','checked','enabled','focused','focusWithin'].includes(a.property) ? 'boolean'
       : ['count','overflowX','textCollisions'].includes(a.property) ? 'number' : 'string';
@@ -204,6 +212,10 @@ async function act(page, action, stats) {
   if (action.type === 'scroll') return setupScroll(page, action);
   if (action.type === 'reveal') {
     const target=page.locator(action.selector);
+    // A preceding setup navigation may render its actual target asynchronously.
+    // Wait before taking any scroll baseline; strict locator matching remains.
+    try{await target.waitFor({state:'visible',timeout:2500});}
+    catch{throw new ProbeUnavailable('Reveal needs one rendered setup target');}
     if(await target.count()!==1||!await target.isVisible())throw new ProbeUnavailable('Reveal needs one rendered setup target');
     return revealHit(target,target,{timeout:2500},true);
   }
@@ -275,6 +287,66 @@ async function verifyDownload(page, action, stats, allowDownloads) {
   }
 }
 
+// This measures a bounded, explicitly selected local sequence. Visual
+// row-major order uses actual box positions, not CSS order declarations.
+function observeAttributeSequence(root,{children,name,order}) {
+  const rendered = element => {
+    if (getComputedStyle(element).visibility !== 'visible' || !element.getClientRects().length) return false;
+    for (let parent=element;parent;parent=parent.parentElement) {
+      const style=getComputedStyle(parent);
+      if(style.display==='none'||Number(style.opacity)===0||style.contentVisibility==='hidden')return false;
+      if(parent.matches('dialog:modal, :popover-open'))break;
+    }
+    return true;
+  };
+  if(!rendered(root))throw Error('Sequence needs a rendered selected root');
+  const matches=[...root.querySelectorAll(children)];
+  if(matches.length>120)throw Error('Ordered sequence exceeded its sample limit');
+  const items=matches.map(element=>{
+    if(!rendered(element))throw Error('Sequence matched a hidden descendant');
+    const value=element.getAttribute(name);
+    if(value===null||value.length>120)throw Error('Sequence needs a bounded exact attribute on every descendant');
+    const rect=element.getBoundingClientRect();
+    if(!rect.width&&!rect.height)throw Error('Sequence matched an empty rendered box');
+    for(let parent=element.parentElement;parent;parent=parent.parentElement){
+      const style=getComputedStyle(parent),bounds=parent.getBoundingClientRect();
+      const sx=parent.offsetWidth?bounds.width/parent.offsetWidth:1,sy=parent.offsetHeight?bounds.height/parent.offsetHeight:1;
+      const left=bounds.left+parent.clientLeft*sx,top=bounds.top+parent.clientTop*sy;
+      if((['hidden','clip'].includes(style.overflowX)&&(rect.left<left-.5||rect.right>left+parent.clientWidth*sx+.5))||
+         (['hidden','clip'].includes(style.overflowY)&&(rect.top<top-.5||rect.bottom>top+parent.clientHeight*sy+.5)))
+        throw Error('Sequence descendant is clipped by a locked boundary');
+      if(parent.matches('dialog:modal, :popover-open'))break;
+    }
+    return {value,rect};
+  });
+  if(order==='dom')return items.map(item=>item.value);
+  // Overlapping marks do not have a reliable physical slot order.
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+    const a=items[i].rect,b=items[j].rect;
+    if((Math.abs(a.left-b.left)<=.5&&Math.abs(a.top-b.top)<=.5)||
+       (Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))
+      throw Error('Sequence contains overlapping or indistinguishable slots');
+  }
+  const rows=[];
+  items.sort((a,b)=>a.rect.top-b.rect.top||a.rect.left-b.rect.left);
+  for(const item of items){
+    const row=rows.at(-1);
+    if(row&&Math.abs(item.rect.top-row.top)<=1){
+      row.items.push(item);row.bottom=Math.max(row.bottom,item.rect.bottom);
+    }else{
+      if(row&&item.rect.top<row.bottom-1)throw Error('Sequence has staggered overlapping rows');
+      rows.push({top:item.rect.top,bottom:item.rect.bottom,items:[item]});
+    }
+  }
+  return rows.flatMap(row=>row.items.sort((a,b)=>a.rect.left-b.rect.left).map(item=>item.value));
+}
+
+export function sameAssertionValue(property,actual,expected) {
+  if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
+    actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
+  return Object.is(actual,expected);
+}
+
 async function observe(page, a) {
   const el = page.locator(a.selector), count = await el.count();
   if (a.property === 'count') return count;
@@ -288,6 +360,7 @@ async function observe(page, a) {
   if (a.property === 'text') return (await el.textContent()).trim();
   if (a.property === 'value') return el.inputValue();
   if (a.property === 'attribute') return el.getAttribute(a.name);
+  if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
   if (a.property === 'checked') return el.isChecked();
   if (a.property === 'focused') return el.evaluate(node => node.matches(':focus'));
@@ -313,7 +386,7 @@ export async function verify(page, list) {
   for (const a of list) {
     try {
       const actual = await observe(page,a);
-      result.push({...a, actual, passed:Object.is(actual,a.expected)});
+      result.push({...a, actual, passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {
       result.push({...a, passed:false, error:String(error)});
     }

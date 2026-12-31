@@ -759,6 +759,15 @@ test('self-changes and unchanged assertions cannot prove an outcome',()=>{
   assert.equal(outcomeStatus(scenario('#continue','attribute','href','month')),'pass');
 });
 
+test('ordered sequence outcomes compare equal arrays and the same selected order',()=>{
+  const reading={selector:'#grid',property:'attributeSequence',name:'data-id',children:':scope > .slot',order:'row-major',actual:['A','B'],passed:true};
+  const scenario=(before,after)=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'click',selector:'#arrange'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario(reading,{...reading,actual:['A','B']})),'unchecked');
+  assert.equal(outcomeStatus(scenario(reading,{...reading,actual:['B','A']})),'pass');
+  assert.equal(outcomeStatus(scenario(reading,{...reading,actual:['B','A'],order:'dom'})),'unchecked');
+  assert.equal(outcomeStatus(scenario(reading,{...reading,actual:['B','A'],children:'.other'})),'unchecked');
+});
+
 test('actual local exported bytes are an outcome even when the visible state is unchanged', {skip}, async () => {
   const fixture = value => `<!doctype html><button id="export">Export</button><output>Ready</output><script>
     document.querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(value)}]));a.download='sample.txt';a.click()};

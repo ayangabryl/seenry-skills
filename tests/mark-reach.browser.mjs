@@ -67,6 +67,15 @@ try{
  assert.equal(positioned.cases[0].stability.viewport.peak,0);
  assert.throws(()=>validateProbe({...reveal,cases:[{...reveal.cases[0],actions:reveal.cases[0].setup}]}));
  await twoOwners.close();
+ // Navigation can create the real target after the setup input resolves.
+ const delayed=await browser.newPage({viewport:{width:390,height:320},hasTouch:true});
+ await delayed.setContent('<style>button{min-height:44px}#endpoint{margin-top:500px}</style><button id="open">Open</button><div id="host"></div><output>0</output><script>document.getElementById("open").onclick=()=>setTimeout(()=>{host.innerHTML="<button id=endpoint>7</button>";document.getElementById("endpoint").onclick=()=>document.querySelector("output").textContent="7"},180)</script>');
+ const late={controls:['detent'],cases:[{id:'late',control:'detent',setup:[{type:'tap',selector:'#open'},{type:'reveal',selector:'#endpoint'}],before:[value('0')],actions:[{type:'tap',selector:'#endpoint'}],after:[value('7')],stability:{anchors:['#endpoint'],scroll:['html'],viewport:true}}]};
+ const lateReport=await probeInteractions(delayed,late);
+ assert.equal(outcomeStatus(lateReport),'pass');
+ assert.equal(lateReport.cases[0].stability.scroll[0].peak,0);
+ assert.ok(lateReport.cases[0].setup[1].reveal.travel.some(t=>t.root&&t.travelPx>0));
+ await delayed.close();
  // The owner can cover the coordinate even though an inner clip hides the
  // printed mark. Hitting the owner alone cannot prove the mark was visible.
  const covered=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});

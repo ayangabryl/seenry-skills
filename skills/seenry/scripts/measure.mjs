@@ -8,7 +8,7 @@
  *  Computes real WCAG 2.1 contrast ratios (with ancestor alpha compositing), keyboard Tab
  *  reachability + focus visibility, font loading, visual hierarchy, and structured Studio Craft
  *  Telemetry compatible with Seenry MCP `design_review`. */
-import {needsTouch, probeInteractions, validateProbe} from './interaction_probe.mjs';
+import {needsTouch, probeInteractions, sameAssertionValue, validateProbe} from './interaction_probe.mjs';
 import {observeFieldFocus, observeInteraction} from './interaction_layout.mjs';
 import {inspectHeroes} from './adaptive.mjs';
 import {printedIssues} from './printed-text.mjs';
@@ -4287,7 +4287,7 @@ export function outcomeStatus(report) {
     if (['focused','focusWithin','fontFamily','overflowX','textCollisions'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
     if (after.property === 'attribute' && /^(?:class|style|aria-(?:selected|pressed|expanded|current)|data-state)$/i.test(after.name)) return false;
     return c.before.some(before => before.selector === after.selector && before.property === after.property
-      && before.name === after.name && !Object.is(before.actual, after.actual));
+      && before.name === after.name && before.children === after.children && before.order === after.order && !sameAssertionValue(after.property,before.actual,after.actual));
   }));
   return changed ? 'pass' : 'unchecked';
 }

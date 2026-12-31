@@ -108,6 +108,7 @@ jobs:
           node tests/scroll-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/transition-evidence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/rotation-contracts.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/attribute-sequence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/voice-presence.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
 
 
@@ -124,5 +125,6 @@ jobs:
           node tests/touch-footprint.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/browser-evidence.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/rotation-contracts.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+          node tests/attribute-sequence.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/asset-failure-evidence.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
           node tests/font-evidence.browser.mjs --browser webkit --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
