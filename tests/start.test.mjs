@@ -995,3 +995,19 @@ test('star plate orientation, embossing depth, cyanotype paint and exact coverag
  assert.doesNotMatch(start('Create a cyanotype artist portfolio.').check,/local rasterColorSamples/);
  assert.doesNotMatch(start('Build a theater paint stock dashboard.').check,/integer square centimetres/);
 });
+
+
+test('survey notation, tangent beam, pattern structure and exact letterpress inventory stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional coastal survey station register and its original synthetic chart unchanged except add a quiet reversible decimal-degree/degrees-minutes-seconds coordinate notation for the selected station, preserving exact integer arcseconds and hemisphere including zero, original chart and index order, independent reading positions and reload.');
+ const component=start('Build a tactile directional lantern beam teaching control with five exact angle detents from minus 30 to plus 30 degrees, an original visible beam whose actual centreline intersects a fixed screen at the declared tangent-model offset, saved angle, interruption, native cancellation and reset.');
+ const page=start('Create a content-led fictional marbled paper museum pattern field guide comparing combed, stone and feather patterns with three original marbled paper plates, meaningful actual pattern mark counts and direction, aligned sample edges, an accessible selector and local-font fallback.');
+ const project=start('Build a dense multi-route fictional community letterpress shop for job intake, metal sort inventory reconciliation and composition handoff. Choose one exact case-sensitive line including spaces, aggregate repeated sort identities against declared inventory, reject unsupported or insufficient sorts, verify the actual physically ordered visible sort identities and same committed job, reload and undo.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/zero south\/west/);assert.match(edit.check,/integer quotient\/remainder/);assert.match(edit.check,/critical subset/);assert.match(edit.check,/explicitly select the fallback/);
+ assert.equal(component.scope,'component');assert.match(component.check,/tangent of the current painted angle/);assert.match(component.check,/hit centre/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual primary pigment marks/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/local svgTextStrip/);assert.match(project.check,/leading\/trailing spaces/);
+ assert.doesNotMatch(start('Create a coastal survey photography portfolio.').check,/integer quotient\/remainder/);
+ assert.doesNotMatch(start('Create a lantern product storefront.').check,/tangent of the current painted angle/);
+ assert.doesNotMatch(start('Build a letterpress shop homepage.').check,/local svgTextStrip/);
+});
