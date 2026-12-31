@@ -12,7 +12,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker").
   const head = text.split(/\b(?:for|with|on|inside|within|that|where|to|in)\b|[,.;:\n]/,1)[0];
-  const part = /\b(?:slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
+  const part = /\b(?:iris apertures?|slide[- ]rule(?: indices| index)?|folding rulers?|calipers?|abac(?:us|uses|i)|compass(?:es)?|hourglass timers?|levers?|faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
   const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
@@ -53,6 +53,14 @@ const scopedPlans = {
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
+  if (/\biris aperture\b/.test(text) && /\b(?:full[- ]stop|polygon opening)\b/.test(text))
+    return 'Map every marked full stop to the actual hit coordinate and accessible value. Derive the opening radius inversely from the f-number and area from its square; compare actual polygon vertices, fixed center and relative area at each stop. Try both endpoints, keyboard, repeated input, native cancellation, exact save/reload and reset.';
+  if (/\bassembly dependencies\b/.test(text) && /\b(?:required parts|dependency sequence)\b/.test(text))
+    return 'Reject a step whose prerequisites or required parts are missing, including an attempted jump to the final step. Repeated completion must be idempotent. Verify the exact ordered completed steps, kit identity, actual part availability, filter counts and same handoff after reload, then Undo with invoking focus.';
+  if (/\binspection note disclosure\b/.test(text) && /\b(?:accession|reading position)\b/.test(text))
+    return 'Open and close the named inspection note by real touch and keyboard, verify the expanded state and unchanged artwork and accession. At enlarged text keep the full title and note readable; preserve the reading position and return focus on close.';
+  if (/\bcollection windows?\b/.test(text) && /\b(?:sorting station|indoor alternative)\b/.test(text))
+    return 'Select each collection or sorting station and compare the exact time, capacity, access route and highlighted map mark. Keep the neighboring choices still, verify the indoor alternative, accepted-item instructions, checklist and exact selected station after reload and font fallback.';
   if (/\bsigned length comparison\b/.test(text) && /\btolerance\b/.test(text))
     return 'Keep the reference measurement and exact decimal precision separately. Verify the signed negative and positive tolerance boundaries, exact zero, just outside each bound and invalid input. Never truncate the measured value; keep the signed result and unit together, retain the original mark, identifier, reading position and exact reload.';
   if (/\bslide[- ]rule\b/.test(text) && /\b(?:logarithmic|multiplication)\b/.test(text))

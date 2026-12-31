@@ -648,3 +648,15 @@ test('signed decimal tolerance, logarithmic marks, task station and engraved ord
  const bars=start('Build a dense multi-route fictional community bar-instrument repair desk for work queue, graduated bar arrangement and assembly handoff. Filter misplaced sets, reorder one set by exact pitch and engraved bar ID, verify visible physical order and the same set at handoff and undo.');
  assert.equal(bars.decision.kind,'workflow');assert.match(bars.check,/actual visual slot order/);
 });
+
+test('inspection disclosure, iris geometry, station marks and assembly prerequisites stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional stained-glass conservation label unchanged except add a compact accessible reversible inspection note disclosure, preserving the original coloured panel illustration, accession and reading position.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/unchanged artwork and accession/);
+ const iris=start('Build a tactile mechanical adjustable iris aperture with exact full-stop values and a visible polygon opening, saved aperture, cancellation and reset.');
+ assert.equal(iris.scope,'component');assert.match(iris.check,/radius inversely from the f-number/);
+ const page=start('Create a content-led fictional community shoreline cleanup visitor guide with accepted items, collection windows, accessible sorting station, indoor alternative and preparation checklist.');
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/highlighted map mark/);
+ const project=start('Build a dense multi-route fictional community puppet workshop for kit queue, assembly dependencies and handoff. Filter blocked kits, complete one exact dependency sequence under required parts, verify the same kit and dependency status at handoff and undo.');
+ assert.equal(project.decision.kind,'workflow');assert.match(project.check,/prerequisites or required parts/);
+});
