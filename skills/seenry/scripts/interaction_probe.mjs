@@ -144,16 +144,16 @@ export async function verify(page, list) {
 export async function probeInteractions(page,spec,{onCase, reload, observations = {}}={}){
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
+  let reached = true;
   try{
    for(const action of c.setup||[]){await act(page,action,observations);record.setup.push({action,executed:true});}
    // Keep is an explicit invariant, never evidence of a changed outcome.
-   const keep = c.keep ?? [];
+   const keep = (c.keep ?? []).map(a => ({...a, invariant:true}));
    record.before = await verify(page, [...c.before, ...keep]);
    if (record.before.some(a => !a.passed)) {
      record.status = 'failed-precondition';
    } else {
-     const origin = c.actions.some(a => a.expect) && c.actions.at(-1).type === 'back' ? page.url() : null;
-     let reached = true;
+     const origin = c.actions.at(-2)?.expect && c.actions.at(-1).type === 'back' ? page.url() : null;
      const perform = async () => {
        for (const action of c.actions) {
          await act(page, action, observations);
@@ -190,6 +190,8 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
     recordStability(observations, record.stability);
   }
   if(onCase)await onCase(record);cases.push(record);
+  // Later cases share this page, including any setup actions.
+  if (!reached) break;
  }
  const exercised=[...new Set(cases.filter(c=>c.actions.length).map(c=>c.control))],missing=spec.controls.filter(c=>!exercised.includes(c));
  const unchecked = c => c.status === 'unverified' && c.stability?.status === 'unchecked';

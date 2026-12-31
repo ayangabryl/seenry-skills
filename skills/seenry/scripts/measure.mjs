@@ -4145,6 +4145,7 @@ export function outcomeStatus(report) {
   if (report.status !== 'passed' || !report.cases.length) return 'unchecked';
   // A constant assertion can verify preservation, but it cannot demonstrate a transition.
   const changed = report.cases.every(c => c.after.some(after => {
+    if (after.invariant) return false;
     // A press, focus ring, selected tab or typed input alone says nothing about
     // what reached the result. Assert the dependent output or a saved state.
     if (['focused','fontFamily'].includes(after.property) || c.actions.some(({action}) => action.selector === after.selector)) return false;
@@ -4152,11 +4153,11 @@ export function outcomeStatus(report) {
     const same = a => a.selector === after.selector && a.property === after.property && a.name === after.name;
     // For a read-only round trip the same output must change at a verified
     // destination, then return to its initial value via a real history entry.
-    const end = c.actions.at(-1);
+    const destination = c.actions.at(-2), end = c.actions.at(-1);
     const returned = c.returnedToStart && end?.executed && end.action.type === 'back' &&
-      c.actions.slice(0, -1).some(step => step.observed?.some(a =>
-        a.passed && same(a) && !Object.is(a.actual, after.actual)));
-    return c.before.some(before => same(before) && (returned || !Object.is(before.actual, after.actual)));
+      destination?.executed && destination.observed?.some(a =>
+        a.passed && same(a) && !Object.is(a.actual, after.actual));
+    return c.before.some(before => !before.invariant && same(before) && (returned || !Object.is(before.actual, after.actual)));
   }));
   return changed ? 'pass' : 'unchecked';
 }

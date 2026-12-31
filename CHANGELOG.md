@@ -1,5 +1,9 @@
 # Changelog
 
+## 10.14.1
+
+- Verify the actual destination immediately before Back. Ignore earlier previews and preserved values when proving that a view changed. Stop a failed trip before another case can run on the wrong view.
+
 ## 10.14.0
 
 - Compare type and spacing within matching roles. Check compact labels, icon alignment and the units that belong with each figure.

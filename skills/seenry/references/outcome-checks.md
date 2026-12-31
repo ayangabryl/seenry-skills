@@ -185,7 +185,7 @@ Add these groups alongside `task` and `recovery` in the local `--outcomes` file.
 
 ### Verify the destination before returning
 
-In a read-only view, opening the wrong record and then pressing Back can leave a perfect starting screen. Attach `expect` to the action that opens the record. If the declared result does not match, the probe stops that case before the next action. This example fits a synchronous local fixture with one heading at a time.
+In a read-only view, opening the wrong record and then pressing Back can leave a perfect starting screen. Attach `expect` to the action that opens the record. If the declared result does not match, the probe stops before any further actions or case setup can run on the wrong screen. This example fits a synchronous local fixture with one heading at a time.
 
 ```json
 {
@@ -208,7 +208,7 @@ In a read-only view, opening the wrong record and then pressing Back can leave a
 }
 ```
 
-For a round trip, assert the same dependent property before, at the destination and after Back. End the sequence with Back to the original URL. A changed title alone cannot validate a price, owner or count. Add those values where they matter. For delayed responses use the application’s own completion signal and test runner.
+For a round trip, assert the same dependent property before, at the destination and after Back. Place the destination expectation on the action immediately before Back to the original URL. Use explicit before and after assertions. A property in `keep` can only verify preservation. A changed title alone cannot validate a price, owner or count. Add those values where they matter. For delayed responses use the application’s own completion signal and test runner.
 
 **Photo contrast.** Plain CSS colors cannot resolve every image. Inspect `color.photoTextCandidates` when present. Provide up to eight unique selectors for visible, stationary, opaque text with a single color and no nested elements other than line breaks. The checker temporarily changes glyph fill, samples the background under the lettering and restores inline styling. It uses [4.5 to 1 for normal text or 3 to 1 for large text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Check each actual crop and theme. `color.photoTextFailures` counts targets with sampled low contrast. `color.photoTextUnchecked` counts unavailable or unstable samples. Inspect those manually, including text on video. A passing sample covers only those selectors in the measured state.
 

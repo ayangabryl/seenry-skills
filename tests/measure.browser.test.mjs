@@ -10,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {collectStudioTelemetry, measureUrl, loadPlaywright, outcomeStatus, probeKeyboard} from '../skills/seenry/scripts/measure.mjs';
+import {probeInteractions} from '../skills/seenry/scripts/interaction_probe.mjs';
 import {measureDecisions} from '../skills/seenry/scripts/decision-check.mjs';
 import {collectSystemAudit} from '../skills/seenry/scripts/system_audit.mjs';
 
@@ -846,7 +847,7 @@ test('a real history entry must restore its trigger as well as the selected valu
   assert.equal(outcomeStatus({status:'passed',cases:[{actions:[{action:{type:'back'}}],before:[focus(false)],after:[focus(true)]}]}),'unchecked');
 });
 
-test('check the actual destination before accepting a read-only round trip', {skip}, async () => {
+test('only the observation immediately before Back can verify the destination', () => {
   const heading = expected => ({selector:'h1', property:'text', expected});
   const end = {action:{type:'back'},executed:true};
   const open = {action:{type:'click',selector:'#open'},executed:true,
@@ -856,7 +857,14 @@ test('check the actual destination before accepting a read-only round trip', {sk
     cases:[{status:'passed',before:start,actions,after:start,returnedToStart}]});
   assert.equal(trip([open,end],true),'pass');
   assert.equal(trip([open,end],false),'unchecked');
+  const preview = {...open,action:{type:'click',selector:'#preview'}};
+  assert.equal(trip([preview,{...open,observed:undefined},end],true),'unchecked');
+  assert.equal(trip([preview,{...open,observed:[{selector:'h2',property:'text',actual:'Details',passed:true}]},end],true),'unchecked');
   assert.equal(trip([open,end,{action:{type:'click',selector:'#reset'},executed:true}],true),'unchecked');
+});
+
+test('check the actual destination before accepting a read-only round trip', {skip}, async () => {
+  const heading = expected => ({selector:'h1', property:'text', expected});
   const markup = `<!doctype html><button id="open">View</button><h1>Regions</h1>
     <script>
       const trigger=document.querySelector('#open'), title=document.querySelector('h1');
@@ -866,17 +874,46 @@ test('check the actual destination before accepting a read-only round trip', {sk
       };
       window.onpopstate=()=>{ title.textContent='Regions'; trigger.focus() };
     </script>`;
-  const probe = expect => ({controls:['row'], cases:[{control:'row',id:'detail and return',
+  const probe = (expect, overrides) => ({controls:['row'], cases:[{control:'row',id:'detail and return',
     before:[heading('Regions')], actions:[{type:'click',selector:'#open',expect},{type:'back'}],
-    after:[heading('Regions'),{selector:'#open',property:'focused',expected:true}]}]});
+    after:[heading('Regions'),{selector:'#open',property:'focused',expected:true}],...overrides}]});
   await withServer({'/right':markup,'/wrong':markup},async base=>{
-    const run = async (path, expect) => (await measureUrl({url:base+path,widths:[960],playwright,
-      screenshots:false,outcomes:{task:probe(expect)}}))[0].task;
+    const run = async (path, expect, overrides) => (await measureUrl({url:base+path,widths:[960],playwright,
+      screenshots:false,outcomes:{task:probe(expect,overrides)}}))[0].task;
     assert.equal(await run('/right',[heading('Coast')]),'pass');
     assert.equal(await run('/wrong',[heading('Coast')]),'fail');
     assert.equal(await run('/wrong',undefined),'unchecked');
+    const label = {selector:'#open',property:'text',expected:'View'};
+    assert.equal(await run('/right',[heading('Coast')],{
+      before:[label],after:[label],keep:[heading('Regions')]
+    }),'unchecked');
     await assert.rejects(run('/right',[]),/assertions/);
   });
+});
+
+test('a failed destination check stops the next case before setup', {skip}, async () => {
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<h1>Regions</h1>
+      <button id="open" onclick="document.querySelector('h1').textContent='Central'">Open</button>
+      <button id="reset" onclick="document.querySelector('h1').textContent='Regions'">Reset</button>`);
+    const heading = expected => ({selector:'h1',property:'text',expected});
+    const reset = {type:'click',selector:'#reset'};
+    const start = [heading('Regions')];
+    const report = await probeInteractions(page,{controls:['row','other'],cases:[
+      {id:'open',control:'row',before:start,after:start,
+        actions:[{type:'click',selector:'#open',expect:[heading('Coast')]},reset]},
+      {id:'next',control:'other',setup:[reset],before:start,actions:[reset],after:start}
+    ]});
+    assert.equal(outcomeStatus(report),'fail');
+    assert.deepEqual(report.cases.map(c => c.status),['failed-result']);
+    assert.deepEqual(report.exercised,['row']);
+    assert.deepEqual(report.missing,['other']);
+    assert.equal(report.cases[0].actions[0].observed[0].actual,'Central');
+    assert.equal(await page.locator('h1').textContent(),'Central');
+  } finally { await browser.close(); }
 });
 
 test('sample contrast under lettering on static imagery and leave unsupported crops unchecked', {skip}, async () => {
