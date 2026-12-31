@@ -947,3 +947,19 @@ test('accented cultivar identity, scissor links, actual leaf veins and signature
  assert.doesNotMatch(start('Create a botanical photography portfolio with leaf textures.').check,/actual vein centreline/);
  assert.doesNotMatch(start('Build a bookbinding studio webpage with print photos.').check,/complementary pair/);
 });
+
+
+test('anchored film zoom, symmetric governor links, actual reed openings and exact custody seals stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional microfilm inspection reader and its original synthetic frame artwork unchanged except add a quiet reversible 1×/2× magnification for the selected inspection mark, preserving its actual viewport anchor, frame identity, independent film and index reading positions and reload.");
+ const component=start("Build a tactile centrifugal governor teaching component with five exact angular detents from 15 to 75 degrees, symmetric flyweight centres and four constant-length links, an exact declared sleeve-displacement model, saved angle, interruption, native cancellation and reset.");
+ const page=start("Create a content-led fictional instrument museum reed-structure field guide comparing single reed, double reed and free reed with three original silent cross-section diagrams, meaningful airflow direction, exact declared opening clearance and aligned marks, an accessible selector and local-font fallback.");
+ const project=start("Build a dense multi-route fictional community watershed sample custody desk for accession intake, seal reconciliation and handoff. Choose one exact seven-digit seal under a declared alternating-weight check digit rule, preserve leading zeros, reject a bad check digit or duplicate exclusive seal, verify the actual rendered digits and same sample handoff, reload and Undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/same visible viewport point/);assert.match(edit.check,/actually reachable scroll limit/);assert.match(edit.check,/root and index scroll owners/);
+ assert.equal(component.scope,'component');assert.match(component.check,/all four actual directed link lengths/);assert.match(component.check,/intermediate reversal frame/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual two selected surfaces/);assert.match(page.check,/airflow centreline through the open region/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact seven-character digit string/);assert.match(project.check,/one-leading-zero checksum/);
+ assert.doesNotMatch(start('Create a microfilm photography portfolio.').check,/same visible viewport point/);
+ assert.doesNotMatch(start('Create a silent instrument museum landing page.').check,/actual two selected surfaces/);
+ assert.doesNotMatch(start('Build a watershed dashboard with water levels.').check,/exact seven-character digit string/);
+});

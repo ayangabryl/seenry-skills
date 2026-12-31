@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bseal reconciliation\b/.test(t) && /\b(?:alternating weight check digit|seven digit seal)\b/.test(t)) return 'workflow';
     if (/\b(?:bookbinding imposition|signature imposition|folio reconciliation)\b/.test(t) && /\b(?:complementary page pair|two sided print|unique folio)\b/.test(t)) return 'workflow';
     if (/\bbooking interval review\b/.test(t) && /\b(?:half open interval|adjacent non overlapping)\b/.test(t)) return 'workflow';
     if (/\bresistance reconciliation\b/.test(t) && /\b(?:series parallel equivalent resistance|current limit)\b/.test(t)) return 'workflow';
