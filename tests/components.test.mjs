@@ -116,3 +116,27 @@ test('dates filter records without implying appointment availability', () => {
   assert.match(check,/boundary.*time zone.*inside and outside/);
   assert.doesNotMatch(check,/slot|booking|appointment/);
 });
+
+test('site navigation keeps its scope when written as a bar, menu or shared header', () => {
+  const expected = componentPlan('Build a navigation menu', 'component');
+  assert.match(expected.check, /keyboard.*Escape.*focus/);
+  assert.match(expected.check, /Back/);
+  for (const subject of [
+    'navigation bar', 'nav bar', 'navbar', 'navigation-bar', 'nav menu',
+    'mega menu', 'mega-menu', 'megamenu', 'site header', 'global nav', 'global navigation'
+  ]) {
+    const brief = 'Build a ' + subject + ' for a global payments company';
+    for (const options of [{}, {surface:'landing'}]) {
+      const scope = workScope(brief, options);
+      assert.equal(scope, 'component', brief);
+      assert.deepEqual(componentPlan(brief, scope), expected, brief);
+    }
+    const home = 'Build a payments homepage with a ' + subject;
+    assert.equal(workScope(home), 'page', home);
+    assert.equal(componentPlan(home, 'page'), null, home);
+  }
+  assert.equal(workScope('Create a three-page website with a shared site header'), 'project');
+  assert.equal(workScope('Build a global navigation satellite receiver'), 'page');
+  assert.equal(workScope('Fix the navbar jumping when I open a menu'), 'edit');
+  assert.match(componentPlan('A locale selector in the site header', 'component').check, /chosen locale/);
+});

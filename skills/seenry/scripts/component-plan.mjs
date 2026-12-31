@@ -2,7 +2,7 @@
 // string fixed. The caller may be working with a private brief.
 import {briefText, requestedText} from './intent.mjs';
 
-import {languageTask} from './work-scope.mjs';
+import {languageTask, siteNavigation} from './work-scope.mjs';
 
 // A component explicitly requested inside a larger view supplements its main task.
 const interactions = [
@@ -95,7 +95,12 @@ const patterns = [
     check:'Mix a valid and rejected file, cancel in progress and retry just one. Check names, count, final attachment and focus.'
   },
   {
-    match:/\b(?:command (?:menu|palette)|combobox|autocomplete|search (?:input|box|field)|navigation (?:bar|menu)|nav menu|popover|dropdown|select menu)\b/,
+    match:siteNavigation,
+    build:'Use links for destinations and separate buttons to reveal groups. Keep the current destination visible. Fit the longest labels before switching to compact navigation.',
+    check:'Reach the last link by keyboard and touch. If a group opens, try it near the screen edge, close with Escape and check focus at its trigger. Follow a link and use Back. Verify the current page, scroll position and header alignment.'
+  },
+  {
+    match:/\b(?:command (?:menu|palette)|combobox|autocomplete|search (?:input|box|field)|popover|dropdown|select menu)\b/,
     build:'Choose the surface by how much context must stay visible. Anchor a short list at its control. Constrain it to available space. Keep results and the active item in view with the keyboard open.',
     check:'Open near the last screen edge. Reach the last item with keys, close with Escape and reopen. Confirm the same trigger, scroll owner and focus. Check empty and long lists.'
   },

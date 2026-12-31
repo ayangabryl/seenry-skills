@@ -5,6 +5,9 @@ import {requestedText} from './intent.mjs';
 
 export const scopes = ['edit','component','page','project'];
 
+// Use the same names when choosing scope and when planning the interaction.
+export const siteNavigation = /\b(?:nav(?:igation)?[- ]?(?:bars?|menus?)|mega[- ]?menus?|(?:site|global)[- ](?:headers?|nav(?:igation)?))\b/;
+
 function multipleViews(text) {
   return /\b(?:(?:project|app|site)[- ]?wide|multi[- ]?(?:page|screen|route|view)s?)\b/.test(text)
     || /\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)(?:[- ](?:page|screen|route|view)s?| \w+ (?:pages|screens|routes|views))\b/.test(text)
@@ -15,6 +18,9 @@ const part = /\b(?:widgets?|components?|data tables?|controls?(?! panels?\b)|car
 const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
 // Match the UI object, not a restaurant table, a disclosure policy or their host page.
 function interactivePart(head) {
+  // Match the requested object, not a topic such as global navigation satellites.
+  const navigation = siteNavigation.exec(head);
+  if (navigation && head.endsWith(navigation[0])) return true;
   if (/\b(?:search box(?:es)?|drop ?zones?|(?:sortable|draggable) (?:\w+ )?lists?|(?:expandable|collapsible) (?:faq|sections?|panels?)|tree[- ]views?|multi[- ]?selects?|usage (?:meters?|indicators?)|(?:decision|approval) inbox(?:es)?|(?:comment|reply) threads?|context menus?|notification stacks?|reaction bars?|scroll areas?|progress trackers?|toggle groups?|drag and drop)\b/.test(head)) return true;
   if (/\b(?:code[- ](?:blocks?|snippets?|samples?|examples?)|(?:expandable|collapsible) (?:\w+ )?rows?|disclosures?(?: (?:rows?|panels?|sections?|navigation))?)$/.test(head))
     return !/\b(?:financial|legal|privacy|risk) disclosures?$/.test(head);

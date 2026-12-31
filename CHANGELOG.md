@@ -1,5 +1,10 @@
 # Changelog
 
+## 10.17.2
+
+- Keep a request for a navigation bar, mega menu or shared site header focused on that component. A homepage with navigation still gets a full page plan.
+- Check navigation with long labels, touch, keyboard and the Back button. Verify the current destination, header alignment and focus after closing an open group.
+
 ## 10.17.1
 
 - Keep read-only contact directories focused on identity, search and return. Reserve stage changes for a sales pipeline. Choose table and interaction libraries only when needed.
