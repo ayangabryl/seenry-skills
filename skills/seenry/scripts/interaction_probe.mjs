@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgRectStrip','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -144,6 +144,21 @@ export function assertions(list) {
       continue;
     }
     if (a.property === 'rasterColorSamples') {validateRasterSamples(a);continue;}
+    if (a.property === 'svgRectStrip') {
+      string(a.against,'Stock rectangle selector');
+      string(a.children,'Strip rectangle selector');
+      string(a.name,'Strip identity attribute');
+      const value=a.expected,segments=value?.segments;
+      if(a.against===a.selector||!['x','y'].includes(a.axis)||!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==1||
+         !Array.isArray(segments)||segments.length<2||segments.length>32||
+         segments.some((segment,index)=>!segment||Array.isArray(segment)||typeof segment!=='object'||Object.keys(segment).length!==2||
+           typeof segment.id!=='string'||!segment.id.trim()||segment.id.length>120||
+           !Number.isFinite(segment.end)||segment.end<=(index?segments[index-1]?.end:0)||segment.end>2||
+           Math.abs(segment.end-Math.round(segment.end*1e6)/1e6)>1e-12)||
+         new Set(segments.map(segment=>segment.id)).size!==segments.length)
+        throw new TypeError('SVG rectangle strip needs a distinct stock rectangle, 2–32 distinct segment identities, physical x or y axis and increasing cumulative ends up to 2 to six decimals');
+      continue;
+    }
     if (a.property === 'trackSegmentPartition') {
       string(a.children,'Track segment selector');
       string(a.name,'Track segment identity attribute');
@@ -527,6 +542,35 @@ function observeSvgShape(element, kind) {
       centres:coordinates.map(point=>[round(point.x),round(point.y)]),radii:coordinates.map(point=>round(point.radius)),
       radialDistances:coordinates.map(point=>round(point.radial)),gapsDeg:gapsDeg.map(round),minClearance:minClearance===null?null:round(minClearance)};
   }
+  if(kind?.rectStrip){
+    const {against,children,axis,name}=kind.rectStrip;
+    if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
+      throw Error('SVG rectangle strip needs one explicit SVG viewport');
+    const matches=document.querySelectorAll(against),roles=Array.from(element.querySelectorAll(children));
+    if(matches.length!==1||matches[0].ownerSVGElement!==element||roles.includes(matches[0]))
+      throw Error('SVG rectangle strip needs one distinct stock rectangle in the same nearest viewport');
+    if(roles.length>32||roles.some(role=>role.namespaceURI!==element.namespaceURI||role.localName!=='rect'||role.ownerSVGElement!==element))
+      throw Error('SVG rectangle strip needs up to 32 rectangle roles in the same nearest viewport');
+    const stock=observeSvgShape(matches[0],{stripRect:true});
+    const [start,end,crossStart,crossEnd]=axis==='x'?['left','right','top','bottom']:['top','bottom','left','right'];
+    const span=stock[end]-stock[start],crossSpan=stock[crossEnd]-stock[crossStart];
+    const spanPx=axis==='x'?stock.widthPx:stock.heightPx,crossSpanPx=axis==='x'?stock.heightPx:stock.widthPx;
+    if(span<.01||spanPx<8||crossSpanPx<.5)
+      throw Error('SVG rectangle strip needs a distinguishable stock span of at least 8 CSS pixels');
+    const items=roles.map(role=>{
+      const id=role.getAttribute(name),box=observeSvgShape(role,{stripRect:true});
+      if(!id?.trim()||id.length>120)throw Error('SVG rectangle strip needs exact nonempty segment identities');
+      return {id,start:(box[start]-stock[start])/span,end:(box[end]-stock[start])/span,
+        crossStart:(box[crossStart]-stock[crossStart])/crossSpan,crossEnd:(box[crossEnd]-stock[crossStart])/crossSpan};
+    }).sort((a,b)=>a.start-b.start);
+    const gaps=items.map((item,index)=>item.start-(index?items[index-1].end:0));
+    const tolerance=1e-5;
+    const contiguous=items.length>=2&&gaps.every(gap=>Math.abs(gap)<=tolerance)&&
+      items.every(item=>item.end>item.start&&item.end<=2+tolerance);
+    const aligned=items.length>=2&&items.every(item=>Math.abs(item.crossStart)<=tolerance&&Math.abs(item.crossEnd-1)<=tolerance);
+    return {segments:items.map(({id,start,end})=>({id,start,end})),gaps,aligned,contiguous,
+      stockSpan:span,stockSpanPx:spanPx,crossSpanPx,withinViewport:true};
+  }
   if(kind?.textStrip){
     const {children,axis,minGapPx}=kind.textStrip;
     if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='svg'||!element.hasAttribute('viewBox'))
@@ -684,12 +728,12 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
+  const stripRect=kind?.stripRect===true,strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
   const strokePaint=strokeRect||line||(path&&!fillBoundary);
-  const bounded=kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry||pathBounds;
-  const strictGeometry=line||text||path||circleGeometry||pathBounds;
-  const label=pathBounds?'SVG path bounds':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
-  const shape=circleGeometry?'circle':path||pathBounds?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
+  const bounded=stripRect||kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry||pathBounds;
+  const strictGeometry=stripRect||line||text||path||circleGeometry||pathBounds;
+  const label=stripRect?'SVG rectangle strip':pathBounds?'SVG path bounds':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const shape=stripRect?'rect':circleGeometry?'circle':path||pathBounds?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
@@ -731,6 +775,14 @@ function observeSvgShape(element, kind) {
   const paintOpacity=Number(useStroke?style.strokeOpacity:style.fillOpacity);
   const strokeWidth=useStroke?parseFloat(style.strokeWidth):0;
   const slashAlpha=(useStroke||text)?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
+  if(stripRect){
+    const commaAlpha=paint.match(/^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/),slashAlpha=paint.match(/\/\s*([\d.]+%?)\s*\)$/);
+    const alpha=(commaAlpha||slashAlpha)?.[1]??'1';
+    const opaque=alpha.endsWith('%')?parseFloat(alpha)===100:Number(alpha)===1;
+    if(!visibleSolid(paint,paintOpacity)||!opaque||paintOpacity!==1||
+       [style.rx,style.ry].some(value=>value&&value!=='auto'&&parseFloat(value)!==0)||element.rx.animVal.value!==0||element.ry.animVal.value!==0)
+      throw Error(label+' needs a visible opaque solid square-cornered fill');
+  }
   if((fillBoundary||pathBounds)&&!visibleSolid(paint,paintOpacity))throw Error(label+' needs a visible solid fill');
   if(circleGeometry&&(!visibleSolid(paint,paintOpacity)||
      (useStroke&&(style.strokeDasharray!=='none'||!Number.isFinite(strokeWidth)||strokeWidth<=0))))
@@ -747,6 +799,8 @@ function observeSvgShape(element, kind) {
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
       throw Error(label+' needs a visible '+shape);
+    if(stripRect&&(Number(css.opacity)!==1||css.mixBlendMode!=='normal'))
+      throw Error(label+' needs opaque unblended rectangle geometry');
     const nonplanarGeometry=strictGeometry&&((css.perspective&&css.perspective!=='none')||
       (css.rotate&&css.rotate!=='none'&&css.rotate.trim().split(/\s+/).length>1)||
       [css.scale,css.translate].some(value=>value&&value!=='none'&&value.trim().split(/\s+/).length>2));
@@ -813,6 +867,8 @@ function observeSvgShape(element, kind) {
     const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
     if((!line&&!text&&!path&&!circleGeometry&&!aligned(matrix))||!aligned(viewport))
       throw Error(label+' need '+(line||text||path||circleGeometry?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
+    if(stripRect&&(matrix.a<=0||matrix.d<=0||viewport.a<=0||viewport.d<=0))
+      throw Error(label+' needs positive upright axis-aligned matrices');
     const box=element.getBBox();
     const boxCorners=[[box.x,box.y],[box.x+box.width,box.y],
       [box.x,box.y+box.height],[box.x+box.width,box.y+box.height]];
@@ -903,6 +959,11 @@ function observeSvgShape(element, kind) {
     }
     const round=n=>Math.round(n*1000)/1000;
     const withinViewport=inside(viewBox,local,.0005)&&contained;
+    if(stripRect){
+      if(!withinViewport||Math.min(screen.right-screen.left,screen.bottom-screen.top)<.25)
+        throw Error(label+' needs contained distinguishable rectangle geometry');
+      return {...local,widthPx:screen.right-screen.left,heightPx:screen.bottom-screen.top};
+    }
     if(pathBounds){
       if(Math.min(rect.width,rect.height)<.5)throw Error(label+' needs distinguishable rendered filled geometry');
       const length=element.getTotalLength(),stretch=Math.max(Math.abs(matrix.a),Math.abs(matrix.d));
@@ -1340,6 +1401,23 @@ export function sameAssertionValue(property,actual,expected) {
     return Math.abs(actual.advanceEm-expected.advanceEm)<=tolerance+Number.EPSILON*8;
   }
   if(property==='rasterColorSamples')return sameRasterSampleValue(actual,expected);
+  if(property==='svgRectStrip'){
+    const measurable=value=>value?.contiguous===true&&value.aligned===true&&value.withinViewport===true&&
+      [value.stockSpan,value.stockSpanPx,value.crossSpanPx].every(Number.isFinite)&&
+      value.stockSpan>=.01&&value.stockSpanPx>=8&&value.crossSpanPx>=.5;
+    if(!measurable(actual)||!Array.isArray(actual.segments)||!Array.isArray(expected?.segments)||
+       actual.segments.length<2||actual.segments.length>32||actual.segments.length!==expected.segments.length)return false;
+    const observed=expected.stockSpan!==undefined;
+    if(observed&&!measurable(expected))return false;
+    const tolerance=observed?2e-5:1e-5;
+    return actual.segments.every((segment,index)=>{
+      const other=expected.segments[index];
+      if(!segment||!other)return false;
+      const start=observed?other.start:index?expected.segments[index-1]?.end:0;
+      return segment.id===other.id&&[segment.start,segment.end,start,other.end].every(Number.isFinite)&&
+        Math.abs(segment.start-start)<=tolerance&&Math.abs(segment.end-other.end)<=tolerance;
+    });
+  }
   if(property==='trackSegmentPartition'){
     if(!actual?.contiguous||!Number.isFinite(actual.trackSpanPx)||actual.trackSpanPx<8||
        !Array.isArray(actual.segments)||!Array.isArray(expected?.segments)||actual.segments.length<2||actual.segments.length>32||actual.segments.length!==expected.segments.length)return false;
@@ -1384,6 +1462,7 @@ async function observe(page, a) {
   if (a.property === 'attribute') return el.getAttribute(a.name);
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
   if (a.property === 'svgPathBounds') return el.evaluate(observeSvgShape,{pathBounds:true});
+  if (a.property === 'svgRectStrip') return el.evaluate(observeSvgShape,{rectStrip:{against:a.against,children:a.children,axis:a.axis,name:a.name}});
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,a.paint==='stroke'?{rectPaint:'stroke'}:'rect');
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
   if (a.property === 'svgLineEndpoints') return el.evaluate(observeSvgShape,{lineEndpoints:true});

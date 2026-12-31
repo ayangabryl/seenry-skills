@@ -1239,3 +1239,15 @@ test('text whitespace outcomes compare exact raw text and the same normalized ad
   assert.equal(outcomeStatus(scenario({...after,expected:{...after.expected,minSpaceEm:.2},actual:{...after.actual,minSpaceEm:.2}})),'unchecked');
   const bad=scenario({...after,actual:{...after.actual,preserved:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';assert.equal(outcomeStatus(bad),'fail');
 });
+
+
+test('SVG rectangle strip compares normalized physical extents and the same stock and axis',()=>{
+  const before={selector:'#cut',property:'svgRectStrip',against:'#stick',children:'#pieces > rect',name:'data-cut',axis:'x',actual:{segments:[{id:'side-1',start:0,end:.48},{id:'kerf-1',start:.48,end:.5}],stockSpan:200,stockSpanPx:300,crossSpanPx:30,aligned:true,contiguous:true,withinViewport:true},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...before,actual:{...before.actual,stockSpanPx:600}})),'unchecked');
+  const after={...before,actual:{...before.actual,segments:[{id:'side-1',start:0,end:.96},{id:'kerf-1',start:.96,end:1.01}]}};
+  assert.equal(outcomeStatus(scenario(after)),'pass');
+  for(const change of [{against:'#other'},{axis:'y'},{children:'.other'},{name:'data-other'}])assert.equal(outcomeStatus(scenario({...after,...change})),'unchecked');
+  const bad=scenario({...after,actual:{...after.actual,contiguous:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
+  assert.equal(outcomeStatus(bad),'fail');
+});

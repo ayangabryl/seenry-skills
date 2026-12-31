@@ -1021,7 +1021,7 @@ test('bridge patterns, rivet pitch, mineral grain and cut kerfs are scoped to ac
  assert.equal(edit.scope,'edit');assert.match(edit.check,/matching legend swatch/);assert.match(edit.check,/intentional reveal from drift/);assert.match(edit.check,/actual root size before restoring positions/);assert.match(edit.check,/prevent inner horizontal overflow/);assert.match(edit.check,/matching primary only on success/);
  assert.equal(component.scope,'component');assert.match(component.check,/one declared scale/);assert.match(component.check,/metal clearance from the actual hole edge/);
  assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/stroke extents inside the intended grain/);
- assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/single scale that shows the entire required length/);assert.match(project.check,/record-owned prior/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/single scale that shows the entire required length/);assert.match(project.check,/local svgRectStrip/);assert.match(project.check,/record-owned prior/);
  assert.doesNotMatch(start('Create a bridge inspection photography portfolio.').check,/matching legend swatch/);
  assert.doesNotMatch(start('Build a rivet spacing gauge product homepage.').check,/metal clearance from the actual hole edge/);
  assert.doesNotMatch(start('Create a mineral photography portfolio.').check,/stroke extents inside the intended grain/);

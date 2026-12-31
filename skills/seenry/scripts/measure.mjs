@@ -4290,7 +4290,7 @@ export function outcomeStatus(report) {
     return c.before.some(before => before.selector === after.selector && before.property === after.property
       && before.name === after.name && before.children === after.children && before.order === after.order
       && before.against === after.against && before.minGapPx === after.minGapPx
-      && (!['trackMarkPosition','trackSegmentPartition','svgTextStrip'].includes(after.property)||before.axis===after.axis)
+      && (!['trackMarkPosition','trackSegmentPartition','svgTextStrip','svgRectStrip'].includes(after.property)||before.axis===after.axis)
       && (after.property!=='rasterColorSamples'||sameRasterSamplePoints(before.points,after.points))
       && (after.property!=='svgRectBounds'||(before.paint??'fill')===(after.paint??'fill'))
       && (after.property!=='textWhitespace'||before.expected?.minSpaceEm===after.expected?.minSpaceEm)
