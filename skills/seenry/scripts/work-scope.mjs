@@ -15,7 +15,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   const part = /\b(?:faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
-  const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|rockers?|(?:mixing|control) pads?)$/.test(noun);
+  const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|selectors?|rockers?|(?:mixing|control) pads?)$/.test(noun);
   const partFirst = (part.test(noun)||namedControl) && !whole.test(noun)
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
   // A preservation request can name its existing host before the edit verb.
@@ -31,7 +31,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
 
 export const continuity = 'Use one shared component and data source for each repeated role. Build a dense view and its quietest neighbour with their own meaningful records and states. Keep type, controls, colours and rhythm consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
 export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Check focus, visible anchors and peak drift in both scroll owners and visual viewport, including classic scrollbars. See references/stability.md.';
-export const projectCheck = 'Follow the same record into another view and back. Verify filters, saved value, focus and position. Compare shared controls with scripts/component_compare.mjs at matching widths and themes.';
+export const projectCheck = 'Follow the same record into another view and back, including the opened decision at 200% text. Verify filters, saved value, focus and position. Compare shared controls with scripts/component_compare.mjs at matching widths and themes.';
 const delivery = 'Try keyboard and touch, 200% text, short landscape, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
 const scopedPlans = {
   edit: {
@@ -54,6 +54,10 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\bcopy\b/.test(text) && /\b(?:clipboard|code|reference)\b/.test(text))
+    return 'Verify the exact clipboard value and only confirm success after the write resolves. Deny the local clipboard operation, keep the same code selectable, recover on retry and preserve invoking focus and adjacent content.';
+  if (/\bvolumetric[- ]weight\b/.test(text))
+    return 'Derive volumetric and chargeable weight from the same measured dimensions and actual mass. Label units and divisor. Reject missing or invalid inputs; test equal and different weights, the exact saved label, filter counts and Undo.';
   if (/\b(?:celsius|fahrenheit|metric|imperial|measurement units?)\b/.test(text) && /\b(?:toggle|switch|convert|unit)\w*\b/.test(text))
     return 'Keep canonical measurements. Switch units repeatedly and reload, checking every exact converted value, preserved chart marks, selection, focus and reading position. Never convert rounded display values back into stored data.';
   if (/\btab[- ]stops?\b/.test(text) && /\b(?:independent|selectable|ruler)\w*\b/.test(text))
@@ -66,6 +70,8 @@ export function inputCheck(brief) {
     return 'Tap opposite corners and a separate interior cell. Change each axis independently, preserve the other value and verify the same swatch or result. Test both keyboard axes, edge clamping, exact saved pair and cancellation.';
   if (/\b(?:steppers?|rocker switches?|(?:tactile|mechanical|pressure|analog(?:ue)?)\b[^.,;]{0,50}\brockers?)\b/.test(text))
     return 'Tap both adjacent actions, including near their shared edge, and prove their actual hit reach. Check each endpoint, exact saved and reloaded values, rapid steps, undo or reset, and enlarged labels.';
+  if (/\bdetents?\b/.test(text) && /\bselectors?\b/.test(text))
+    return 'Tap the actual endpoint marks and an interior detent. Verify the exact dependent result, including a genuine zero state. Check cancellation, keyboard steps, saved value and reload, and keep adjacent actions stationary.';
   if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
     return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
   if (/\b(?:modals?|dialogs?|drawers?)\b/.test(text))

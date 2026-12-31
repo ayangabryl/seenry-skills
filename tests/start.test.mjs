@@ -498,3 +498,18 @@ test('canonical unit conversion, independent stops and content-led inventory evi
  assert.equal(pantry.decision.kind,'inventory');
  assert.match(pantry.check,/invalid excess/);
 });
+
+test('copy recovery, detented selectors, and measured parcel labels demand actual outcomes', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const copy=start('Keep the existing ceramics workshop ticket confirmation unchanged except add a copy reservation-code action with visible success, recoverable clipboard failure and unchanged ticket art.');
+ assert.equal(copy.scope,'edit');
+ assert.match(copy.check,/only confirm success after the write resolves/);
+ const stitches=start('Build a tactile sewing machine stitch-length selector with nine exact detents, a live stitched sample, save and reset.');
+ assert.equal(stitches.scope,'component');
+ assert.match(stitches.check,/genuine zero state/);
+ const parcel=start('Build a dense multi-route parcel packing workspace for receipt queue, dimension verification and dispatch label. Filter by exceptions, edit measurements under a volumetric-weight rule, verify the exact local label and undo.');
+ assert.equal(parcel.scope,'project');
+ assert.match(parcel.check,/volumetric and chargeable weight/);
+ assert.match(parcel.check,/exact saved label/);
+ assert.match(parcel.check,/opened decision at 200% text/);
+});
