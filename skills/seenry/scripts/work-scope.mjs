@@ -231,6 +231,18 @@ export function inputCheck(brief) {
   // Cross-domain checks are deliberately last: a more specific existing
   // instruction still takes precedence. These cues change verification only,
   // leaving the project's visual direction and layout open.
+  if (/\b(?:toggle|switch)\b/.test(text) && /\b(?:selected|current) (?:[a-z]+ ){0,3}(?:row|record|item)\b/.test(text) &&
+      /\bundo\b/.test(text) && /\b(?:saved|persist\w*)\b/.test(text))
+    return 'Bind the state change and its prior value to the exact record identity. Select a different row before Undo, then repeat input and reload. Keep the selected row, accessible toggle state, visible per-record mark and saved value coherent; reserve both status labels and keep the original scroll owners and focus intact.';
+  if (/\b(?:coarse|whole[- ]turn)\b/.test(text) && /\b(?:fine|fractional)\b/.test(text) &&
+      /\b(?:carry|seam|signed motion)\b/.test(text) && /\b(?:turns?|rotation|rotary|mechanical)\b/.test(text))
+    return 'Use one exact unwrapped value for the coarse and fine positions. Verify the actual rendered marks before measuring, including quoted SVG attributes and visible paint. Cross the carry and borrow seam in both directions, sample the signed full-turn travel and corresponding linear displacement, reverse from the current painted value, clamp the first frame’s elapsed time, and require no opposite drift during same-direction rapid input. Lock Save during movement. Check exact endpoints, cancellation, reduced motion and reload.';
+  if (/\b(?:over[- ]under|crossing|interlacing)\b/.test(text) && /\b(?:sequences?|patterns?|repeat)\b/.test(text) &&
+      /\b(?:comparison|selector)\b/.test(text))
+    return 'Keep the compared specimens on the same declared spacing. Verify every actual visible crossing’s top strand and the complete stated repeat or offset, including rows and columns, against the teaching explanation. Inspect painted order as well as the stored pattern, and retain the exact choice at enlarged text, font fallback and reload.';
+  if (/\b(?:reorder\w*|ordered)\b/.test(text) && /\b(?:fixed (?:programme |program )?duration|timecodes?|contiguous)\b/.test(text) &&
+      /\bhandoff\b/.test(text) && /\bundo\b/.test(text))
+    return 'Recompute every contiguous start and end from the exact new segment order and fixed individual durations. Compare actual rendered sequence and proportional spans with the exact timecodes and total. Keep the moved segment focused and its visual identity stable. Reflow the segment and timecode together at the first content collision, including the opened review and handoff at 200% text in short landscape. Separate drafts from committed order, repeat Save without replacing prior state, then verify the same record, filter, handoff, reload and Undo.';
   if (/\bdraft\b/.test(text) && /\bconfirm\b/.test(text) && /\bcancel\b/.test(text) &&
       /\b(?:undo|preserv\w*|unchanged|saved)\b/.test(text))
     return 'Separate the unconfirmed draft, current committed value and prior committed value. Confirm only a changed valid draft once, discard it on Cancel or Escape, and reopen to the committed choice. Verify invoking focus, reading position, exact reload and idempotent Save/Undo.';

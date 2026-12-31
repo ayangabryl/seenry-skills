@@ -806,3 +806,21 @@ test('selected references, paired handles, ordered pathways and shared drafts re
  const stock=start('Build a stock dashboard with incoming quantities and shipment dates.');
  assert.doesNotMatch(stock.check,/Undo made impossible/);
 });
+
+test('record-owned toggle, full turns, comparable material and ordered timecode review stay scoped', () => {
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional mountain shelter packing checklist and its original route sketch unchanged except add a compact keyboard- and touch-accessible packed toggle for the selected equipment row, retaining each exact item identity, independent reading position and saved state with Undo.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/Select a different row before Undo/);
+ const component=start('Build a tactile mechanical micrometer teaching component with coarse half-millimetre turns and fine hundredth-millimetre steps, a visible sleeve and thimble with signed motion at the carry seam, exact 0–5.00 mm reading, interruption, cancellation, saved value and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/one exact unwrapped value/);assert.match(component.check,/signed full-turn travel/);
+ const page=start('Create a content-led editorial guide for a fictional textile museum explaining plain weave, twill and satin with three original comparable woven specimens, exact over-under sequences, useful labels, a comparison selector and local-font fallback.');
+ assert.equal(page.decision.kind,'guide');assert.match(page.check,/every actual visible crossing/);
+ const project=start('Build a dense multi-route fictional community radio archive desk for episode queue, ordered segment review and publication handoff. Reorder one segment by keyboard or touch under a fixed programme duration, verify exact segment identities and derived contiguous start and end timecodes, then retain the same episode at handoff and undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/Recompute every contiguous start and end/);
+ const radio=start('Design a radio podcast player and playlist queue with reorderable tracks and timecodes.');
+ assert.notEqual(radio.decision?.kind,'workflow');
+ const editorial=start('Create a content-led editorial magazine landing page with fabric specimens, a comparison selector and signup.');
+ assert.notEqual(editorial.decision?.kind,'guide');
+ const toggle=start('Build a compact accessible theme toggle with a saved state and Undo.');
+ assert.doesNotMatch(toggle.check,/Select a different row before Undo/);
+});

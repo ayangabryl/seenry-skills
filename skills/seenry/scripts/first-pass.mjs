@@ -236,6 +236,8 @@ function subject(t, surface) {
     if (/\baccession\b/.test(t) && /\b(?:unique identifier|duplicate validation)\b/.test(t)) return 'workflow';
     if (/\b(?:glossary|terminology)\b/.test(t) && /\b(?:localized equivalents?|terminology rule|translation glossary)\b/.test(t)) return 'workflow';
     if (/\b(?:rights clearance|licen[cs]e clearance)\b/.test(t) && /\b(?:grant|usage|publication)\b/.test(t)) return 'workflow';
+    if (/\bmulti[- ]?route\b/.test(t) && /\b(?:reorder\w*|ordered)\b/.test(t) && /\b(?:timecodes?|fixed (?:programme |program )?duration|contiguous)\b/.test(t) &&
+        /\b(?:review|edit)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(?:workbenches?|benches?|resources?|equipment|machines?)\b/.test(t) && /\b(?:booking|reservation)s?\b/.test(t)
         && /\b(?:conflict|overlap|time interval)s?\b/.test(t)) return 'allocation';
@@ -259,8 +261,11 @@ function subject(t, surface) {
   if (surface !== 'ecommerce' && /\bwing shape field guide\b/.test(t) && /\b(?:diagram span|aspect ratio)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bfolded pamphlet\b/.test(t) && /\b(?:gathering diagrams|safe handling)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bletterform field guide\b/.test(t) && /\b(?:baseline|x[- ]height)\b/.test(t)) return 'guide';
-  if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\bguide\b/.test(requested) &&
+      /\b(?:specimens?|material samples?|comparative samples?)\b/.test(t) && /\b(?:comparison|selector)\b/.test(t) &&
+      !/\b(?:sales|landing page|marketing|campaign|signup|download|ebook)\b/.test(requested)) return 'guide';
+  if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:lesson|teaching page|explanation|field notes)\b/.test(requested)
       && /\bannotated\b/.test(t) && /\b(?:diagrams?|specimens?|drawings?)\b/.test(t) && /\b(?:selector|comparison)\b/.test(t)
       && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
