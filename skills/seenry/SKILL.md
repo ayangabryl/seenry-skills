@@ -23,7 +23,7 @@ Build directly in the project's own stack, components and tokens. Use Canvas onl
 6. **Compare and refine.** Compare 2× crops. [Recheck the whole page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest, at most three times.
 7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then values that left the scale: merge those. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
-Edits need steps 1, 6 and 7. Keep real neighbours. Across views [compare shared parts](references/existing-project.md#compare-shared-parts). [Measure stability](references/stability.md) returning to a scrolled list.
+Edits need steps 1, 6 and 7. Keep real neighbours. Across views [compare shared parts](references/existing-project.md#compare-shared-parts). [Measure stability](references/stability.md) through real input in both scroll owners and the visual viewport.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
 

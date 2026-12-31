@@ -1,3 +1,4 @@
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {loadPlaywright, openBrowser} from '../skills/seenry/scripts/browser.mjs';
@@ -90,7 +91,7 @@ try {
   assert.equal(stable.observations.scrollDriftPx, 0);
   assert.equal(stable.observations.gutterChangePx, 17);
   assert.equal(stable.observations.stabilityUnchecked, 0);
-  const fixed = await run('fixed', 'pass');
+  const fixed = await run('fixed', 'pass', {stability:{...sample.stability, scrollMode:'return'}});
   assert.equal(fixed.cases[0].stability.scroll[0].peak, 420);
   assert.equal(fixed.observations.scrollDriftPx, 0);
   const moved = await run('gutter', 'fail');
@@ -126,12 +127,63 @@ try {
   // stability promise. A hidden scrollbar gives no gutter evidence.
   await page.setContent(`<!doctype html><style>html{scrollbar-width:none}nav{position:fixed;top:0}
     main{padding-top:1600px}</style><nav><a href="#end">Jump</a></nav><main><b id="end">End</b></main>`);
-  const navigation = await observeStability(page, {anchors:['nav']}, () => page.locator('a').click());
+  const navigation = await observeStability(page, {anchors:['nav'],viewport:true}, () => page.locator('a').click());
   assert.ok(await page.evaluate(() => scrollY > 0));
   assert.equal(navigation.status, 'pass');
   assert.deepEqual(navigation.gutters, []);
-  const unload = await observeStability(page, {anchors:['nav']}, () => page.goto('data:text/html,new'));
+  assert.equal(navigation.viewport.peak,0);
+  const unload = await observeStability(page, {anchors:['nav']}, () => page.goto('about:blank'));
   assert.equal(unload.status, 'unchecked');
+
+  // The document fits, but an independently scrolling shell has 120px
+  // of decorative overflow. A real tap focuses a distant input.
+  const touch = await browser.newPage({viewport:{width:390,height:640},hasTouch:true});
+  const shell = broken => `<!doctype html><meta name="viewport" content="width=device-width">
+    <style>html,#shell{scrollbar-width:none}body{margin:0;padding-top:500px;min-height:1600px}header{position:fixed;top:0}
+    #shell{position:relative;width:320px;height:240px;overflow:auto;overflow-anchor:none}
+    article{position:relative;height:900px;width:320px;overflow:${broken?"visible":"clip"}}
+    .bleed{position:absolute;top:20px;left:300px;width:140px;height:80px;background:salmon;pointer-events:none}
+    #trigger{position:absolute;top:470px;left:20px;height:44px}
+    #destination{position:absolute;top:480px;left:${broken?350:240}px;width:60px}
+    </style><header>Queue</header><div id="shell"><article>
+    <div class="bleed"></div><button id="trigger">Edit</button><input id="destination" aria-label="Destination">
+    </article></div><script>
+    trigger.onclick=()=>{destination.focus()};
+    </script>`;
+  for (const broken of [true,false]) {
+    await touch.setContent(shell(broken));
+    await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollTop=420});
+    assert.equal(await touch.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
+    assert.equal(await touch.locator('#shell').evaluate(el=>el.scrollWidth-el.clientWidth),broken?120:0);
+    if (process.env.SEENRY_EVIDENCE_DIR) await touch.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR, `shell-${broken?'broken':'good'}-before.png`)});
+    const result = await observeStability(touch,{anchors:['header'],scroll:['html','#shell'],viewport:true},
+      ()=>touch.locator('#trigger').tap());
+    assert.equal(await touch.locator('#destination').evaluate(el=>el===document.activeElement),true);
+    assert.equal(result.status,broken?'fail':'pass',JSON.stringify(result));
+    assert.equal(result.scroll[1].peak > 1, broken);
+    if (process.env.SEENRY_EVIDENCE_DIR) await touch.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR, `shell-${broken?'broken':'good'}-after.png`)});
+  }
+  // Final restoration can mask visible intermediate scroll movement.
+  await touch.setContent(shell(true));
+  await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollTop=420});
+  const transient = await observeStability(touch,{anchors:['header'],scroll:['html','#shell']},async()=>{
+    await touch.evaluate(()=>{scrollTo(0,460);document.querySelector('#shell').scrollLeft=120});
+    await touch.waitForTimeout(100);
+    await touch.evaluate(()=>{scrollTo(0,440);document.querySelector('#shell').scrollLeft=0});
+  });
+  assert.equal(transient.status,'fail');
+  assert.deepEqual(transient.scroll,[{peak:20,end:0},{peak:120,end:0}]);
+  // Pinch zoom changes the visual viewport while fixed layout edges may hold.
+  const cdp = await touch.context().newCDPSession(touch);
+  const zoom = await observeStability(touch,{anchors:['header'],viewport:true},async()=>{
+    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.5});
+    await touch.waitForTimeout(100);
+    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+  });
+  assert.equal(zoom.status,'fail');
+  assert.ok(zoom.viewport.peak > 1);
+  assert.equal(zoom.viewportScale.peak,.5);
+  await touch.close();
 
   const server = createServer((request,response) => {
     response.setHeader('Content-Type','text/html');

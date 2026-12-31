@@ -16,7 +16,7 @@ Add `stability` to a [task or recovery case](outcome-checks.md#local-web-checks)
         {"type":"scroll","selector":"#list","top":140,"left":96}
       ],
       "before": [{"selector":"#status","property":"text","expected":"Draft"}],
-      "stability": {"anchors":["#toolbar","#row-name"],"scroll":["html","#list"]},
+      "stability": {"anchors":["#toolbar","#row-name"],"scroll":["html","#list"],"viewport":true},
       "actions": [
         {"type":"click","selector":"#edit"},
         {"type":"click","selector":"#apply"}
@@ -36,9 +36,14 @@ node scripts/measure.mjs http://localhost:3000 --widths 320,390,1440 --outcomes 
 
 - **Setup.** `scroll` is a setup action only. Set `top`, `left` or both in CSS pixels. `html` selects the page scroller. An unreachable offset leaves the outcome unchecked. Keep the trigger in view so automation has no reason to scroll to it. Check wheel, keyboard and touch access separately.
 - **Anchors.** Pick up to eight unique, visible elements that should keep all four edges in place. For a button with a press animation, measure its stationary wrapper. Use another element if the label should grow. The check samples viewport edges on animation frames through the actions and for 400 ms afterwards. More than 1 CSS pixel of movement fails even if the last frame looks right.
-- **Scroll.** Name up to eight scroll owners whose horizontal and vertical offsets should return within 1 CSS pixel. A fixed body can temporarily reset the page offset while the same row stays in view. Include that row as an anchor to catch a visible jump. Omit either list when only one applies.
+- **Scroll.** Name up to eight scroll owners whose horizontal and vertical offsets should hold within 1 CSS pixel on every sampled frame. A fixed body can temporarily reset the page offset while the same row stays in view. When intentionally using that lock, set `"scrollMode":"return"` and include that row as an anchor to catch a visible jump. Omit either list when only one applies.
+- **Visual viewport.** Set `"viewport":true` when zoom, keyboard resize or visual viewport panning should stay fixed. Exercise real touch and focus while both scroll owners are displaced. Check the shell’s own horizontal overflow as well as the document.
 - **Intent.** For instant anchor navigation, a new route, a deliberate reveal or a reordered result, assert the destination and expected focus. Only measure elements that should stay put. A new document, replaced node or missing match leaves stability unchecked. Test cross-page restoration and longer asynchronous updates in the project runner.
 
-Read `interactivity.anchorShiftPx` for the largest sampled edge change and `scrollDriftPx` for the largest final offset difference. `gutterChangePx` reports a change in the space occupied by a scrollbar on the page or a named scroller. A gutter change alone is fine when the layout holds. Overlay bars may leave this value absent. `stabilityUnchecked` counts cases without a complete observation. Inspect the local case report for peak and final differences in selector order. Keep selectors, values and reports local.
+Read `interactivity.anchorShiftPx` for the largest sampled edge change and `scrollDriftPx` for the largest final offset difference. `scrollPeakPx` reports the largest sampled offset difference. `visualViewportShiftPx` reports the largest sampled change in visual viewport dimensions or offsets. `visualViewportScaleShift` reports the largest change in zoom scale. Differences above 1 CSS pixel or .001 scale fail. `gutterChangePx` reports a change in the space occupied by a scrollbar on the page or a named scroller. A gutter change alone is fine when the layout holds. Overlay bars may leave this value absent. `stabilityUnchecked` counts cases without a complete observation. Inspect the local case report for peak and final differences in selector order. Keep selectors, values and reports local.
 
 For an existing Playwright test, import `observeStability` from `scripts/interaction_stability.mjs` and pass `(page, {anchors, scroll}, async () => { /* existing actions */ })`. It returns `status` as `pass`, `fail` or `unchecked`. Verify the task result separately. Finite frame samples can miss brief changes between frames.
+
+## Proposed local verification contract
+
+The next scanner uses peak scroll drift by default. Existing final-only scenarios involving intentional fixed-body scroll locking can explicitly declare `scrollMode: "return"`. The existing `scrollDriftPx` final-offset metric retains its meaning; `scrollPeakPx` is additive. The optional `viewport: true` promise adds visual-viewport sampling and `visualViewportShiftPx` and `visualViewportScaleShift`. A missing visual viewport yields unchecked evidence. These are local scenario and report fields, with no change to the connected API. Coordinate any adoption by a remote consumer before publishing its contract.

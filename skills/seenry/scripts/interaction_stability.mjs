@@ -3,9 +3,12 @@
 export function validateStability(spec) {
   const valid = list => Array.isArray(list) && list.length <= 8 && new Set(list).size === list.length
     && list.every(s => typeof s === 'string' && s.trim());
-  if (!spec || Object.keys(spec).some(k => !['anchors', 'scroll'].includes(k)) ||
-      !Object.values(spec).every(valid) || !(spec.anchors?.length || spec.scroll?.length)) {
-    throw new TypeError('Give stability anchors and/or scroll as lists of up to eight distinct CSS selectors');
+  if (!spec || Object.keys(spec).some(k => !['anchors', 'scroll', 'scrollMode', 'viewport'].includes(k)) ||
+      ['anchors', 'scroll'].some(k => k in spec && !valid(spec[k])) ||
+      ('scrollMode' in spec && (!spec.scroll?.length || !['peak', 'return'].includes(spec.scrollMode))) ||
+      ('viewport' in spec && typeof spec.viewport !== 'boolean') ||
+      !(spec.anchors?.length || spec.scroll?.length || spec.viewport === true)) {
+    throw new TypeError('Give stability anchors and/or scroll as lists of up to eight distinct CSS selectors, or viewport:true; scrollMode is peak or return');
   }
 }
 
@@ -27,7 +30,7 @@ export async function setupScroll(page, {selector, top, left}) {
 
 // Runs in the page. Keep node identity through the whole interaction. A
 // replacement with the same selector is not evidence about the original.
-function watch({anchors = [], scroll = []}) {
+function watch({anchors = [], scroll = [], viewport = false}) {
   const root = document.scrollingElement;
   const resolve = selector => {
     const matches = document.querySelectorAll(selector);
@@ -72,7 +75,15 @@ function watch({anchors = [], scroll = []}) {
   const boxes = anchors.map(s => track(resolve(s), edges));
   const offsets = scroll.map(s => track(scroller(s), position));
   const gutters = [...new Set([root, ...offsets.map(o => o?.el)])].map(el => track(el, bars));
-  const all = [...boxes, ...offsets, ...gutters];
+  const visual = viewport && window.visualViewport
+    ? track(root, () => {
+      const v = window.visualViewport;
+      // Visual offsets are relative to the layout viewport, so ordinary
+      // document navigation does not become a zoom or keyboard resize.
+      return [v.offsetLeft, v.offsetTop, v.width, v.height];
+    }) : null;
+  const scale = visual ? track(root, () => [window.visualViewport.scale]) : null;
+  const all = [...boxes, ...offsets, ...gutters, ...(viewport ? [visual, scale] : [])];
   const sample = () => all.every(t => t?.sample());
   if (!sample()) return null;
   let frame, frames = 0, valid = true;
@@ -92,6 +103,7 @@ function watch({anchors = [], scroll = []}) {
           offsets.some((t, i) => scroller(scroll[i]) !== t.el)) return null;
       return {
         anchors: boxes.map(t => t.result()), scroll: offsets.map(t => t.result()), frames,
+        ...(visual ? {viewport: visual.result(), viewportScale: scale.result()} : {}),
         // Overlay scrollbars don't exercise a physical gutter.
         gutters: gutters.filter(t => t.hasBar()).map(t => t.result())
       };
@@ -101,8 +113,8 @@ function watch({anchors = [], scroll = []}) {
 }
 
 // Wrap only the actions already requested by the project. A fixed-body lock
-// may reset scrollTop temporarily without moving anything on screen. Compare
-// scroll offsets on return, but check the visible anchors on every frame.
+// may reset scrollTop temporarily without moving anything on screen. Opt into
+// return-only scroll for that case; ordinary scrollers must hold every frame.
 export async function observeStability(page, spec, perform) {
   validateStability(spec);
   const handle = await page.evaluateHandle(watch, spec).catch(() => null);
@@ -111,7 +123,8 @@ export async function observeStability(page, spec, perform) {
     const result = await handle?.evaluate(w => w?.finish()).catch(() => null);
     if (!result) return {status:'unchecked'};
     const {anchors, scroll} = result;
-    const failed = anchors.some(t => t.peak > 1) || scroll.some(t => t.end > 1);
+    const failed = anchors.some(t => t.peak > 1) || scroll.some(t => (spec.scrollMode === 'return' ? t.end : t.peak) > 1)
+      || (result.viewport?.peak ?? 0) > 1 || (result.viewportScale?.peak ?? 0) > .001;
     return {status:failed ? 'fail' : 'pass', ...result};
   } finally {
     await handle?.evaluate(w => w?.stop()).catch(() => {});
@@ -127,5 +140,10 @@ export function recordStability(stats, result) {
   };
   peak('anchorShiftPx', result.anchors.map(t => t.peak));
   peak('scrollDriftPx', result.scroll.map(t => t.end));
+  peak('scrollPeakPx', result.scroll.map(t => t.peak));
+  if (result.viewport) {
+    peak('visualViewportShiftPx', [result.viewport.peak]);
+    peak('visualViewportScaleShift', [result.viewportScale.peak]);
+  }
   peak('gutterChangePx', result.gutters.map(t => t.peak));
 }
