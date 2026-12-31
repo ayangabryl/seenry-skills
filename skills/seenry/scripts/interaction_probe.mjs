@@ -322,7 +322,7 @@ async function settleResult(page, list, {timeoutMs, holdMs = 0}) {
   }
 }
 
-export async function probeInteractions(page,spec,{onCase, reload, observations = {}, allowDownloads = false}={}){
+export async function probeInteractions(page,spec,{onCase, onBeforeReload, reload, observations = {}, allowDownloads = false}={}){
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
   try{
@@ -366,6 +366,7 @@ export async function probeInteractions(page,spec,{onCase, reload, observations 
      record.status = record.actions.every(step => (!step.download || step.download.passed) && (step.checks || []).every(a=>a.passed)) && record.after.every(a => a.passed) && (!c.settle || record.settle?.status === 'held') ? 'passed' : 'failed-result';
      if (c.afterReload && record.status === 'passed') {
        // Only the caller with a read-only local context can authorize a reload.
+       if (reload && onBeforeReload) await onBeforeReload(record);
        if (!reload || !await reload()) record.status = 'unverified';
        else {
          record.reopened = await verify(page, [...c.afterReload, ...keep]);

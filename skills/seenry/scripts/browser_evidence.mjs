@@ -42,20 +42,51 @@ if(!Array.isArray(viewports)||!viewports.length||viewports.length>12||new Set(vi
   throw new Error('Provide 1–12 distinct named viewports with positive integer width and height (up to 2560) and optional reduced boolean.');
 const source=new URL(flags.url);
 const local=['http:','https:'].includes(source.protocol)&&['localhost','127.0.0.1','[::1]'].includes(source.hostname);
-// Shared local read guard for both normal and fresh enlarged task replays.
-async function readGuard(context) {
+const assetFailureSpec=scenario.assetFailureProbe;
+if(assetFailureSpec!==undefined){
+  const spec=assetFailureSpec;
+  const url=typeof spec?.path==='string'?new URL(spec.path,source):null;
+  if(!spec||Object.keys(spec).some(k=>!['path','enlarged'].includes(k))||
+     !url||spec.path.length>512||!spec.path.startsWith('/')||spec.path.startsWith('//')||
+     url.origin!==source.origin||url.pathname!==spec.path||spec.path===source.pathname||
+     ('enlarged' in spec&&typeof spec.enlarged!=='boolean')||!scenario.probe?.cases.some(c=>c.afterReload)){
+    throw Error('assetFailureProbe needs one exact local asset pathname, optional enlarged boolean and an explicit probe reload');
+  }
+}
+// Shared local read guard for ordinary and fresh local task replays.
+async function readGuard(context,assetPath) {
   let blockedAction=false;
+  const assetFailure=assetPath?{path:assetPath,blockedRequests:0,retryAttempted:false,retryRequests:0,successfulRetries:0,failedRetries:0}:undefined;
+  const retries=new WeakSet();
+  if(assetFailure){
+    context.on('response',response=>{
+      if(!retries.has(response.request()))return;
+      if(response.ok())assetFailure.successfulRetries++;
+      else assetFailure.failedRetries++;
+    });
+    context.on('requestfailed',request=>{if(retries.has(request))assetFailure.failedRetries++});
+  }
   if(local)await context.route('**/*',route=>{
     const request=route.request();
-    if(new URL(request.url()).origin===source.origin&&['GET','HEAD'].includes(request.method()))return route.continue();
+    const url=new URL(request.url());
+    if(url.origin===source.origin&&['GET','HEAD'].includes(request.method())){
+      if(assetFailure&&url.pathname===assetPath&&!request.isNavigationRequest()&&request.method()==='GET'){
+        if(!assetFailure.retryAttempted){assetFailure.blockedRequests++;return route.abort();}
+        assetFailure.retryRequests++;retries.add(request);
+      }
+      return route.continue();
+    }
     if(request.isNavigationRequest()||!['GET','HEAD'].includes(request.method()))blockedAction=true;
     return route.abort();
   });
   return {
     blocked:()=>blockedAction,
+    assetFailure,
     reload:local?async page=>{
       if(blockedAction||new URL(page.url()).origin!==source.origin)return false;
+      if(assetFailure)assetFailure.retryAttempted=true;
       const response=await page.reload({waitUntil:'networkidle',timeout:5000});
+      if(assetFailure)await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]));
       return !!response?.ok()&&!blockedAction&&new URL(page.url()).origin===source.origin;
     }:undefined
   };
@@ -65,40 +96,54 @@ async function stateGeometry(page) {
     textCollisions:await page.evaluate(collectTextCollisions)};
 }
 async function captureProbe(page,folder,guard,enlarged=false) {
-  const report=await probeInteractions(page,scenario.probe,{allowDownloads:local,reload:guard.reload?()=>guard.reload(page):undefined,onCase:async record=>{
-    await page.screenshot({path:path.join(folder,`probe-${scenario.probe.cases.findIndex(c=>c.id===record.id)}.png`)});
+  const recordIndex=record=>scenario.probe.cases.findIndex(c=>c.id===record.id);
+  const report=await probeInteractions(page,scenario.probe,{allowDownloads:local,reload:guard.reload?()=>guard.reload(page):undefined,
+    onBeforeReload:guard.assetFailure?async record=>{
+      record.beforeReload={geometry:await stateGeometry(page),...(enlarged?{enlargedScale:await page.evaluate(readRootEnlargement)}:{}),
+        ...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{})};
+      await page.screenshot({path:path.join(folder,`before-reload-${recordIndex(record)}.png`),fullPage:true});
+    }:undefined,
+    onCase:async record=>{
+    await page.screenshot({path:path.join(folder,`probe-${recordIndex(record)}.png`)});
     if(scenario.fontRoles)record.fontRoles=await collectFontEvidence(page,scenario.fontRoles);
     if(scenario.touchRoles)record.touchRoles=await page.evaluate(collectTouchEvidence,scenario.touchRoles);
     if(scenario.contrastRoles)record.contrastRoles=await collectContrastEvidence(page,scenario.contrastRoles);
     if(enlarged){
       record.enlargedScale=await page.evaluate(readRootEnlargement);
-      record.geometry=await stateGeometry(page);
     }
+    if(enlarged||guard.assetFailure)record.geometry=await stateGeometry(page);
   }});
   if(guard.blocked()){report.status='unverified';report.blockedAction=true}
-  if(enlarged && report.cases.some(c=>c.enlargedScale?.status!=='verified')) {
+  if(enlarged && report.cases.some(c=>c.enlargedScale?.status!=='verified'||(c.beforeReload&&c.beforeReload.enlargedScale?.status!=='verified'))) {
     report.status='unverified';report.scaleLost=true;
   }
   return report;
 }
-async function freshEnlargedProbe(browser,folder,{width,height,reduced}) {
-  if(!local)return {status:'unverified',reason:'Fresh enlarged task replay requires a local same-origin read fixture'};
-  const target=path.join(folder,'enlarged-probe');await mkdir(target);
+async function freshProbe(browser,folder,{width,height,reduced},{enlarged=false,assetPath}={}) {
+  if(!local)return {status:'unverified',reason:'Fresh task replay requires a local same-origin read fixture'};
+  const target=path.join(folder,assetPath?'asset-failure-probe':'enlarged-probe');await mkdir(target);
   const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height},
     reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block',acceptDownloads:true});
   try{
-    const guard=await readGuard(context),page=await context.newPage();
-    await page.addInitScript(applyRootEnlargement);
+    const guard=await readGuard(context,assetPath),page=await context.newPage();
+    if(enlarged)await page.addInitScript(applyRootEnlargement);
     const response=await page.goto(flags.url,{waitUntil:'load',timeout:30000});
     if(!response?.ok()||guard.blocked()||new URL(page.url()).origin!==source.origin)
-      return {status:'unverified',reason:'Local enlarged opening is unavailable'};
-    await page.evaluate(applyRootEnlargement);
+      return {status:'unverified',reason:'Local replay opening is unavailable'};
+    if(enlarged)await page.evaluate(applyRootEnlargement);
     await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]));
-    const openingScale=await page.evaluate(readRootEnlargement),openingGeometry=await stateGeometry(page);
+    const openingScale=enlarged?await page.evaluate(readRootEnlargement):undefined,openingGeometry=await stateGeometry(page);
+    const openingFontRoles=assetPath&&scenario.fontRoles?await collectFontEvidence(page,scenario.fontRoles):undefined;
     await page.screenshot({path:path.join(target,'opening.png'),fullPage:true});
-    if(openingScale.status!=='verified')return {status:'unverified',openingScale,openingGeometry};
-    const report=await captureProbe(page,target,guard,true);
-    return {...report,openingScale,openingGeometry};
+    if(enlarged&&openingScale.status!=='verified')return {status:'unverified',openingScale,openingGeometry};
+    const report=await captureProbe(page,target,guard,enlarged);
+    const assetFailure=guard.assetFailure;
+    if(assetFailure){
+      if(!assetFailure.blockedRequests)report.status='unverified';
+      else if(report.status==='passed'&&!assetFailure.successfulRetries)
+        report.status=assetFailure.failedRetries?'failed':'unverified';
+    }
+    return {...report,openingScale,openingGeometry,openingFontRoles,assetFailure};
   }catch(error){return {status:'unverified',reason:String(error)}}
   finally{await context.close()}
 }
@@ -183,11 +228,12 @@ try{
       }
       let interactionProbe=null;
       if(scenario.probe)interactionProbe=await captureProbe(page,folder,await readGuard(context));
-      const enlargedInteractionProbe=scenario.enlargedProbe?await freshEnlargedProbe(browser,folder,{width,height,reduced}):undefined;
+      const enlargedInteractionProbe=scenario.enlargedProbe?await freshProbe(browser,folder,{width,height,reduced},{enlarged:true}):undefined;
+      const assetFailureInteractionProbe=assetFailureSpec?await freshProbe(browser,folder,{width,height,reduced},{enlarged:assetFailureSpec.enlarged,assetPath:assetFailureSpec.path}):undefined;
       await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
       const spacing=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
       await page.screenshot({path:path.join(folder,'text-spacing.png'),fullPage:true});
-      results.push({name,measurements,traversal,textSpacing:spacing,interactionProbe,...(enlargedInteractionProbe?{enlargedInteractionProbe}:{}),errors,responses,steps});
+      results.push({name,measurements,traversal,textSpacing:spacing,interactionProbe,...(enlargedInteractionProbe?{enlargedInteractionProbe}:{}),...(assetFailureInteractionProbe?{assetFailureInteractionProbe}:{}),errors,responses,steps});
     }catch(error){results.push({name,error:String(error),errors,responses,steps});}
     finally{await context.close();}
   }
