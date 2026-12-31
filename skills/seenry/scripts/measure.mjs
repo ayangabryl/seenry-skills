@@ -4225,7 +4225,7 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
     const status = blockedAction ? 'unchecked' : outcomeStatus(report);
     if (status !== 'pass') {
       const notes = report.cases.map(c => ({id:c.id,status:c.status,after:readings(c).filter(a=>!a.passed)}));
-      console.error(kind+' at '+options.viewport.width+'px (keep private)', {status,blockedAction,notes});
+      console.error(kind+' at '+options.viewport.width+'px (keep private)', {motionPreference:options.reducedMotion,enlarged,status,blockedAction,notes});
       for (const c of report.cases) {
         if (c.stability && c.stability.status !== 'pass') console.error('  Stability for', c.id, c.stability);
       }
@@ -4234,6 +4234,22 @@ async function testOutcome(browser, url, options, spec, kind, observations, enla
   } finally {
     await context.close();
   }
+}
+
+// A short-lived shift may exist only when transitions run. Replay the whole
+// fixture (cases can depend on earlier actions) in an isolated context. Merge
+// peaks, including the worse count per run, without counting each action twice.
+async function testInteraction(browser, url, options, spec, kind, stats, enlarged = false) {
+  const alsoNormal = spec.cases.some(c => c.stability);
+  const normalStats = alsoNormal ? {...stats} : null;
+  const reduced = await testOutcome(browser, url, options, spec, kind, stats, enlarged);
+  if (!alsoNormal) return reduced;
+  const normal = await testOutcome(browser, url, {...options, reducedMotion:'no-preference'}, spec, kind, normalStats, enlarged);
+  for (const [key,value] of Object.entries(normalStats)) {
+    if (Number.isFinite(value)) stats[key] = Math.max(stats[key] ?? 0, value);
+  }
+  if (normal === 'fail' || reduced === 'fail') return 'fail';
+  return normal === 'pass' && reduced === 'pass' ? 'pass' : 'unchecked';
 }
 
 export async function measureUrl({
@@ -4352,11 +4368,11 @@ export async function measureUrl({
             data.motion.reducedReversal = await testOutcome(browser,url,options,spec,kind,data.motion);
           } else {
             const stats = data.interactivity ??= {};
-            data[kind] = await testOutcome(browser, url, options, spec, kind, stats);
+            data[kind] = await testInteraction(browser, url, options, spec, kind, stats);
             if (width <= 480 && data[kind] === 'pass') {
               const enlarged = {};
               const metric = kind === 'task' ? 'enlargedTask' : 'enlargedRecovery';
-              stats[metric] = await testOutcome(browser, url, options, spec, kind, enlarged, true);
+              stats[metric] = await testInteraction(browser, url, options, spec, kind, enlarged, true);
               if (enlarged.panelOverflowPx) stats.enlargedPanelOverflowPx =
                 Math.max(stats.enlargedPanelOverflowPx ?? 0, enlarged.panelOverflowPx);
             }

@@ -87,8 +87,9 @@ export function workScope(brief, {edit, surface, override} = {}) {
 export const continuity = 'List the requested views and the job of each. Apply page advice only where it fits. Share components and data for repeated roles. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
 export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
-export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. For edits, keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list, then undo it. ' + compare;
+export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. Retry with the longest name and after resizing. ' + compare;
 export function routeCheck(kind) {
+  if (kind === 'record') return 'Keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list and test undo when available. ' + compare;
   if (kind === 'upgrade') return 'Open the offer from the original task. Dismiss it, then reopen it. Verify the same work, access and focus after cancellation and the correct access after a sandbox purchase. ' + compare;
   if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services' || kind === 'journey') {
     return 'Open a detail from a later result and by direct link. Return to the same source, selection, focus and position. Repeat after changing the width. ' + compare;
@@ -134,6 +135,12 @@ export function inputCheck(brief) {
     cues.push('Switch code languages. Keep the same example, version, keyboard focus and page language.');
   if (locale)
     cues.push('Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.');
+  // A material request carries a selection. A code sample or demo request does not.
+  if (/\b(?:(?:request|order|get) (?:(?:an?|the|their|my|two|three|free|finish|material|fabric|glass|paint) )*(?:samples?|swatch(?:es)?)|(?:finish|material|fabric|glass|paint) (?:sample|swatch) request)\b/.test(text)
+      && !/\b(?:sample (?:response|code|data|report|app|payload|request body|file|api|query|rate)|(?:api|sdk|code|audio|music) samples?)\b/.test(text))
+    cues.push('Choose a non-default option. Match the sample request to its name, finish and image. Recover from an error with the choice intact. Use a fixture and stop before sending.');
+  else if (/\bswatch(?:es)?\b/.test(text))
+    cues.push('Change the swatch with a keyboard and by touch. Verify the selected name against the visible finish. Show selection without relying on colour.');
   // A comparison slider reveals registered artwork. It has no marked scale.
   const scales = text.replace(/\b(?:before[- /](?:and[- ]|vs[- ])?after[- ](?:image[- ]|photo[- ])?|(?:image[- ]|photo[- ])?(?:comparison|compare)[- ])sliders?\b/g,' ');
   if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(scales))

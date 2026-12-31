@@ -474,7 +474,7 @@ const paths = {
     layout: 'Let the opening introduce the collection and the next view explain one decision in its making. Keep the invitation close to its subject.',
     choice: 'Which detail supports the launch promise, and where can I see that piece next?',
     motion: 'Keep the invitation visible while the work changes. Let a still tell the story when motion adds nothing.',
-    verify: 'Follow the link to its destination. Check the piece, edition and availability. Verify a way back when that destination is external.',
+    verify: 'Check the piece or edition at the destination. Where visitors compare sizes, measure the rendered proportions against the stated dimensions.',
     measure: 'Check whether visitors recognise the collection at the destination and can find the piece they chose.'
   },
   analysis: {

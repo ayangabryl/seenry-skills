@@ -18,8 +18,16 @@ function trackChoice(target) {
     .filter(el => el.name === radio.name && el.form === radio.form).map(hit) : [...group.querySelectorAll(selector)];
   const peers = candidates.filter(el => el.offsetWidth && el.offsetHeight);
   if (peers.length < 2 || !peers.includes(choice)) return null;
-  // Layout offsets ignore scroll, focus outlines and transforms such as a pressed scale.
-  const box = el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+  // A scrollbar can move a centered group without changing any child's local
+  // offset. Follow each padding edge, ignoring scroll and pressed transforms.
+  const box = el => {
+    let x = el.offsetLeft, y = el.offsetTop;
+    for (let parent = el.offsetParent; parent; parent = parent.offsetParent) {
+      x += parent.offsetLeft + parent.clientLeft;
+      y += parent.offsetTop + parent.clientTop;
+    }
+    return [x, y, el.offsetWidth, el.offsetHeight];
+  };
   const before = peers.map(box);
   return () => {
     if (state() === initial || state() === null) return null;

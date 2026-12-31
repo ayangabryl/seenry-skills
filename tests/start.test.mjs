@@ -273,6 +273,28 @@ test('first build explains the choice, transition and outcome for the requested 
   assert.ok(start('--no-steps','video sales letter').interaction);
 });
 
+test('access metrics stay in the dashboard while an actual login keeps its recovery check', () => {
+  const start = brief => JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  for (const brief of [
+    'Login failure rate dashboard by browser and country',
+    'Dashboard comparing weekly sign-up rate by acquisition source',
+    'Email verification failure rate dashboard by market',
+    'Authentication analytics dashboard showing successful and failed logins'
+  ]) {
+    const out = start(brief);
+    assert.equal(out.scope,'page',brief);
+    assert.equal(out.decision?.kind,'comparison',brief);
+    assert.match(out.check,/zero baseline/,brief);
+    assert.doesNotMatch(out.check,/account step/,brief);
+  }
+  for (const brief of ['Login page for an analytics dashboard','Password reset form','Multi-screen revenue dashboard with login'])
+    assert.match(start(brief).check,/account step/,brief);
+  for (const brief of ['Signup funnel by channel','Password reset completion and failure rates','Rate of failed logins by country'])
+    assert.equal(firstPass(brief,'dashboard')?.kind,'comparison',brief);
+  for (const brief of ['Signup flow with optional invite','Signup form with conversion tracking','Login rate limits','Login button for a revenue dashboard'])
+    assert.notEqual(firstPass(brief,'dashboard')?.kind,'comparison',brief);
+});
+
 test('a read-only report preserves data disclosures and limits failure checks to real requests', () => {
   const brief = 'Read-only finance dashboard comparing revenue against budget for a closed quarter. Offline demo with a visible illustrative data disclosure.';
   const args = ['--no-taste', brief];

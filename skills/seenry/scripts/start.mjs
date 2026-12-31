@@ -22,7 +22,7 @@ import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, routeChec
 import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
-import {readingKind} from './screen-journeys.mjs';
+import {accountReport, readingKind} from './screen-journeys.mjs';
 import {intent,buildMode,requestedText,withoutHosting,preferenceScreen,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -771,6 +771,7 @@ async function main(args) {
   // A visitor task is a reason to test something, never a reason to pick a visual style.
   const subject = requestedText(brief);
   const accountStep = /\b(sign[ -]?in|log[ -]?in|sso|oauth|reset password|password reset|verify email|email verification|create an account)\b/.test(subject)
+    && !(archetype === 'dashboard' && accountReport(subject))
     && !/\b(landing page|homepage|marketing site|product page|website)\b/.test(subject);
   // Account access can be a step on the way to the main product.
   const account = accountStep && !(scope === 'project' && /\b(?:dashboard|workspace|inbox|queue|storefront|catalog|orders?)\b/.test(subject));

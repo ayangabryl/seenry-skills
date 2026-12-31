@@ -44,6 +44,8 @@ Read `interactivity.anchorShiftPx` for the largest sampled edge change and `scro
 
 For an existing Playwright test, import `observeStability` from `scripts/interaction_stability.mjs` and pass `(page, {anchors, scroll}, async () => { /* existing actions */ })`. It returns `status` as `pass`, `fail` or `unchecked`. Verify the task result separately. Finite frame samples can miss brief changes between frames.
 
+When a task or recovery includes a stability check, `measure.mjs` repeats the sequence with normal and reduced motion in separate browser contexts. A pass requires both. The report keeps the larger movement. The local failure log identifies the motion setting. A direct call to `observeStability` uses the context you give it.
+
 ## When scrollbars change
 
 Reserve space from the first paint on the element that actually scrolls. For a full page that is usually `html`. A list inside an overlay may own a separate scrollbar. Keep `scrollbar-gutter: stable` on the relevant scroller before a dialog mounts and after it leaves. Avoid adding a second padding adjustment where the gutter is already reserved. Measure with a classic scrollbar visible. Overlay bars alone cannot exercise the width change.

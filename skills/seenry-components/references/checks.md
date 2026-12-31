@@ -49,3 +49,9 @@ expect(stability.status, JSON.stringify(stability)).toBe('pass');
 Try the last row that fits, then one more. Turn on classic scrollbars, scroll the page and list independently, open near an edge and dismiss with Escape. Watch the first moving frame as well as the final position. A returning focus ring should neither move the viewport nor disappear under a sticky bar. If scrollbars overlay content, mark the physical gutter case untested.
 
 For a standalone installation, record each stationary target's four edges before, during and after the action in the project test runner. Keep a missing observation distinct from a pass. Recheck narrow and wide screens in Chromium and WebKit, with reduced motion and enlarged text.
+
+## Check the icon inside the target
+
+A 32px button with 12px padding on both sides leaves just 8px for its icon. An SVG set to 16px can shrink to fit that space while staying perfectly centred. Compare the rendered width and height with the intended size before adjusting the drawing. Check the winning padding rule, including CSS layers, and try the same control with a text label and without one.
+
+With the full Seenry skill installed, run `node scripts/audit_page.mjs <file> --all` from that skill. In Chromium, `optical.iconFit` highlights uneven compression in compact buttons when both CSS lengths resolve to pixels. Judge the actual drawing at reading size. A narrow arrow, a deliberate press transform and a small drawing inside a generous SVG may be intentional.

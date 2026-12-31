@@ -283,3 +283,24 @@ test('context before the command leaves its subject intact', () => {
     assert.equal(workScope(q), 'component', q);
   assert.equal(workScope('Design a dashboard with a volume slider'), 'page');
 });
+
+test('sample requests preserve the choice made in a comparison', () => {
+  for (const q of ['Compare three shades and request a sample.', 'Order a fabric swatch', 'Get three paint swatches', 'A material sample request form'])
+    assert.match(inputCheck(q), /non-default option.*finish.*choice intact.*before sending/,q);
+  assert.match(inputCheck('Choose a fabric swatch'),/selected name.*without relying on colour/);
+  for (const q of ['Compare sample API requests.', 'Request a sample response.', 'Request a demo', 'Choose a fabric swatch', 'Find the nearest stockist'])
+    assert.doesNotMatch(inputCheck(q), /sample request/,q);
+});
+
+test('project checks only ask for a saved record when editing one', () => {
+  for (const q of [
+    'Design a three-page architecture portfolio. Index, case study and contact.',
+    'A multi-page hotel website with rooms and local excursions.',
+    'Design a multi-page API reference with code examples.'
+  ]) {
+    const plan = start(q);
+    assert.equal(plan.scope, 'project',q);
+    assert.match(plan.check,/focus.*position.*component_compare/,q);
+    assert.doesNotMatch(plan.check,/drafts tied|saved value in the filtered list|then undo it/,q);
+  }
+});

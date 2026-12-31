@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.15.0
+
+- Replay stability checks with normal and reduced motion. Track the whole group when a scrollbar shifts a centered control. Keep the largest movement across both runs.
+- Flag an SVG squeezed on one axis by a compact button, including icons from a shared sprite. Check the button padding before moving the artwork.
+- Keep account metrics in the dashboard. Test a real login or reset form separately from an analysis of its failure rate.
+- Compare related products at the same scale. Carry the chosen finish into a sample request and preserve the selection on error.
+- Check navigation on read-only sites without assuming a save action. Keep the Canvas menu aligned with its trigger while scrolling.
+
 ## 10.14.1
 
 - Verify the actual destination immediately before Back. Ignore earlier previews and preserved values when proving that a view changed. Stop a failed trip before another case can run on the wrong view.

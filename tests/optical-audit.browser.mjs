@@ -43,5 +43,21 @@ try {
   assert.ok(!r.iconText.some(x=>x.element==='#rowok'));
   assert.ok(!r.iconText.some(x=>x.element==='#stack'),'do not align a two-line group to its first cap height');
   assert.ok(r.sideBearing.some(x=>x.element==='#head'&&x.inkOffset>1));
+  // A plain button rule beats the component layer and squeezes a sprite,
+  // even though the hit target fits and the visible icon stays centred.
+  const sprite='<svg aria-hidden="true" width="16" height="16"><use href="#dot"/></svg>';
+  await page.setContent(`<style>
+    @layer ui {button.icon{padding:0} svg{max-inline-size:100%}}
+    button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;padding:6px 12px}
+    .regular{padding:0} .narrow svg{width:12px} .pressed svg{transform:scaleX(.5)}
+    .uniform svg{max-height:8px} .decor svg{position:absolute;max-width:8px}
+  </style><svg width="0" height="0"><symbol id="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4"/></symbol></svg>
+  <button class="icon" aria-label="Close">${sprite}</button>
+  <button class="regular narrow">${sprite}</button><button class="regular pressed">${sprite}</button>
+  <button class="uniform">${sprite}</button><button class="decor">${sprite}</button>`);
+  const {iconFit} = await page.evaluate(collectOpticalAudit);
+  assert.deepEqual(iconFit.map(({control,intended,used})=>[control,intended,used]),[['Close',[16,16],[8,16]]]);
+  await page.addStyleTag({content:'button.icon{padding:0}'});
+  assert.deepEqual((await page.evaluate(collectOpticalAudit)).iconFit,[]);
   console.log('Optical audit: triangle centering, label centering, icon-to-text and headline side bearing passed.');
 } finally { await browser.close(); }

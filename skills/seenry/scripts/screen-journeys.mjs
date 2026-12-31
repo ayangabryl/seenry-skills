@@ -4,16 +4,26 @@ const reports = new Set(['comparison', 'cohort', 'health', 'breakdown', 'series'
 export const isReport = kind => reports.has(kind);
 export const isReading = kind => kind === 'publication' || kind === 'exhibition';
 
+// Tie the measure to the event. A revenue dashboard with a login step still needs that step.
+const access = String.raw`(?:log ?ins?|sign ?(?:up|in)s?|authentication|registration|password resets?|email verification|sso|oauth)`;
+const accessScreen = new RegExp(String.raw`\b${access} (?:form|flow|page|screen|dialog|modal|button)\b`);
+const rate = String.raw`(?:(?:success|failure|completion) (?:and )?){0,2}rates?(?! limit)`;
+const accessMeasure = new RegExp(String.raw`\b(?:${access} (?:${rate}|attempts|funnel|drop ?off|analytics|metrics|performance|trends?|activity|progress by|conversion)|(?:rates?|number) of (?:failed |successful )?${access})\b`);
+export function accountReport(subject) {
+  const t = subject.toLowerCase().replace(/[-_]+/g, ' ');
+  return !accessScreen.test(t) && accessMeasure.test(t);
+}
+
 // Called on the subject after resolving the requested surface. In a report,
 // words like "signup", "checkout" and "budget" can name measurements.
 export function reportKind(subject) {
   const t = subject.toLowerCase().replace(/[-_]+/g, ' ');
-  if (/\b(?:settings|preferences|permissions?|sign ?up (?:form|flow|page)|registration form|budget (?:planner|editor)|allocate (?:the )?budget|approve|reassign|purchase orders?|workflow editor)\b/.test(t)) return;
+  if (accessScreen.test(t) || /\b(?:settings|preferences|permissions?|budget (?:planner|editor)|allocate (?:the )?budget|approve|reassign|purchase orders?|workflow editor)\b/.test(t)) return;
   if (/\b(?:cohorts?|retention (?:curve|matrix|table)|weekly retention)\b/.test(t) &&
       /\b(?:retention|returning|activation|signup|conversion|renewal|churn|analytics|growth|usage|acquisition)\b/.test(t)) return 'cohort';
   if (/\b(?:p(?:50|90|95|99)|latency|error rates?|throughput|uptime|saturation|on call|observability|service health)\b/.test(t)
       && /\b(?:telemetry|service|latency|uptime|errors?|incidents?|observability|outages?|monitoring|alerts?|requests?|on call)\b/.test(t)) return 'health';
-  if (/\b(?:budget variance|revenue (?:dashboard|report)|(?:signup|sign up|checkout|funnel) conversion|actuals? (?:vs\.?|versus|against) (?:plan|budget|forecast))\b/.test(t)) return 'comparison';
+  if (accessMeasure.test(t) || /\b(?:budget variance|revenue (?:dashboard|report)|(?:checkout|funnel) conversion|actuals? (?:vs\.?|versus|against) (?:plan|budget|forecast))\b/.test(t)) return 'comparison';
   const metric = /\b(?:revenue|margin|sales|profit|net income|budget|actuals?|forecast|spend|costs?|earnings|expenses?|conversion|retention|traffic|sessions?|sign ?ups?|cash flow|pipeline coverage)\b/.test(t);
   const comparison = /\b(?:compare|comparing|comparison|versus|vs|variance|against|change from|previous (?:period|quarter|month|week)|last year|year over year|yoy|drill ?(?:down|into)|baseline|read only|forecast vs)\b/.test(t);
   if (metric && comparison && !/\b(?:personal budget|budgeting app|categorize transactions|log expenses|expense tracker)\b/.test(t)) return 'comparison';
@@ -101,11 +111,11 @@ export const screenJourneys = {
   },
   launch: {
     lead:'Choose an actual piece, material or stage in the process that demonstrates the launch promise. Let people see the whole and then the detail that explains it.',
-    phone:'Protect the identifying detail in the phone crop. Set the invitation beside the name or edition it refers to.',
-    check:'Follow the invitation to the intended destination. Verify the same work, launch details and next step. Return to the same piece in the collection.',
-    composition:'Use the proportions of the object to frame the opening. Compare a broad view with a detail that explains a decision in its making. Give credits and the next destination a common edge.',
-    change:'A piece from the collection leads to its process, story or availability. The name and identifying detail stay with it.',
-    next:'Follow the actual invitation, such as the matching stockist or the next work.',
+    phone:'Preserve the identifying detail on a phone. Put the requested action beside the piece or edition it concerns.',
+    check:'Follow the requested action. Verify the same piece, launch details and next step. Return to the same selection in the collection.',
+    composition:'Let one object set the opening scale. Move close to show a decision in its making. For comparison, show peers under matched conditions at a common scale.',
+    change:'The selected piece keeps its name, finish and identifying detail through the next step.',
+    next:'Carry the selection into the action in the brief. Check its result and the route back.',
     study:'Test whether the piece remains recognisable across a large image, a small detail and its destination. Remove a repeat that adds no information.'
   },
   publication: {

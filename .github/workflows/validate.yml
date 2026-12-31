@@ -67,7 +67,7 @@ jobs:
       - name: Exercise the canvas render, tree, verify, diff and compare commands
         env:
           SEENRY_PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright/index.mjs
-        run: node --test tests/canvas-agent.browser.test.mjs tests/measure.browser.test.mjs tests/example-gates.browser.test.mjs
+        run: node --test tests/canvas-agent.browser.test.mjs tests/measure.browser.test.mjs tests/example-gates.browser.test.mjs tests/selection-offset.browser.test.mjs
       - name: Exercise geometry, icons, anti-slop calibration and rendered evidence
         shell: bash
         run: |

@@ -289,6 +289,7 @@ try {
       for (const m of a.nearMisses.slice(0, 6)) look(`near-miss  ${c.component}: ${m.a} vs ${m.b} (${m.side}, ${m.off}px)`);
       if (a.insets && a.anchors.length) { const v = Object.values(a.insets); if (Math.max(...v) - Math.min(...v) > 4) notes.push(`inset      ${c.component}: ${JSON.stringify(a.insets)} (confirm the difference is deliberate)`); }
     }
+    for (const f of optical.iconFit) look(`icon fit   ${f.control}: ${f.fix}`);
     for (const f of optical.iconOnly) look(`optical    ${f.control} (${f.shape}): ${f.fix}`);
     for (const f of optical.iconText) look(`optical    icon beside "${f.control}": ${f.fix}`);
     for (const f of optical.controlText) look(`optical    "${f.control}": ${f.issue}${f.fix ? ' → ' + f.fix : f.insets ? ` ${JSON.stringify(f.insets)}, expected ${f.expected}` : ''}`);

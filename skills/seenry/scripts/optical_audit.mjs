@@ -2,13 +2,14 @@
  *  Run with Playwright: `await page.evaluate(collectOpticalAudit, {root: 'body'})`, or through audit_page.mjs.
  *
  *  Glyphs are rasterized so their ink (not their SVG box) is measured. Reports:
+ *  - iconFit:    one axis of an icon shrank during layout in a compact button.
  *  - iconOnly:   icon-only controls whose ink is not optically centered. Asymmetric shapes (play triangles, arrows,
  *                chevrons) are centered on the midpoint between their ink box and their ink centroid.
  *  - iconText:   an icon beside a text label whose ink center misses the label's cap-height center.
  *  - controlText: text controls whose label (cap top to baseline) is not vertically centered in the control,
  *                 or whose horizontal ink insets are unbalanced.
  *  - sideBearing: large text whose first glyph's ink starts visibly right of the text below it.
- *  Every finding carries a suggested CSS nudge in px. Findings are candidates; confirm at 2x before changing. */
+ *  Findings are candidates. Check layout before nudging ink and confirm at 2x before changing. */
 export async function collectOpticalAudit(options = {}) {
   const {root = 'body', tolerance = 0.75, limit = 60, scale = 4} = options;
   const scope = document.querySelector(root);
@@ -84,7 +85,26 @@ export async function collectOpticalAudit(options = {}) {
     return {capTop, baseline, capMid: (capTop + baseline) / 2, left: inkLeft, right: Math.max(...lines.map(r => r.right)), size: parseFloat(s.fontSize), lines: lines.length, boxLeft: first.left};
   }
 
-  const findings = {iconOnly: [], iconText: [], controlText: [], sideBearing: []};
+  const findings = {iconFit: [], iconOnly: [], iconText: [], controlText: [], sideBearing: []};
+  // Typed OM exposes computed lengths before layout. Compare with used CSS
+  // lengths (not the transformed box or the viewBox). An intentionally narrow
+  // icon and a uniformly scaled icon should both keep their proportions.
+  function inspectFit(button, svg) {
+    if (!button.matches('button,[role="button"]') || svg.closest('.brand,.logo,[data-audit-ignore]')) return;
+    const css = getComputedStyle(svg), values = svg.computedStyleMap?.();
+    if (!values || ['absolute','fixed'].includes(css.position)) return;
+    const axes = ['width','height'];
+    const expected = axes.map(axis => values.get(axis));
+    if (!expected.every(unit => unit?.unit === 'px' && unit.value > 0)) return;
+    const actual = axes.map(axis => parseFloat(css[axis]));
+    if (!actual.every(n => n > 0)) return;
+    const ratios = actual.map((n,i) => n / expected[i].value);
+    if (Math.abs(ratios[0] - ratios[1]) < 0.2 ||
+        !actual.some((n,i) => ratios[i] <= 0.8 && expected[i].value - n > 1)) return;
+    const intended = expected.map(unit => round(unit.value)), used = actual.map(round);
+    push(findings.iconFit, {control:label(button), element:where(button), intended, used,
+      fix:`icon sized ${intended.join('×')}px rendered at ${used.join('×')}px. Check button padding, max-size rules and flex shrink`});
+  }
   const push = (list, item) => { if (list.length < limit) list.push(item); };
   const controls = [...scope.querySelectorAll('button,a[href],[role="button"],[role="tab"],summary,label')].filter(visible);
 
@@ -97,6 +117,7 @@ export async function collectOpticalAudit(options = {}) {
     const compact = box.height <= 72 && !el.querySelector('h1,h2,h3,h4,h5,h6,p,li,img,picture,video,textarea');
     const squareish = box.width <= 72 && box.height <= 72 && box.width / box.height > 0.7 && box.width / box.height < 1.45;
     if (svgs.length === 1 && !textEls.length && squareish) {
+      inspectFit(el, svgs[0]);
       const ink = await glyphInk(svgs[0]);
       if (!ink) continue;
       const boxCx = box.left + box.width / 2, boxCy = box.top + box.height / 2;

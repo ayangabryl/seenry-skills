@@ -46,7 +46,8 @@ const markup = kind => `<!doctype html>
         window.scrollTo(0, y);
       }
       document.querySelector('output').textContent = 'Saved';
-      if (kind === 'jump') {
+      if (kind === 'jump' || (kind === 'animated' && matchMedia('(prefers-reduced-motion: no-preference)').matches)
+          || (kind === 'reduced' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         row.style.transform = 'translateY(24px)';
         requestAnimationFrame(() => requestAnimationFrame(() => row.style.transform = ''));
       }
@@ -213,14 +214,17 @@ try {
 
   const server = createServer((request,response) => {
     response.setHeader('Content-Type','text/html');
-    response.end(markup('jump'));
+    response.end(markup(request.url.slice(1)));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
-    const [result] = await measureUrl({browser, url:'http://127.0.0.1:' + server.address().port,
-      widths:[1024], outcomes:{task:task()}, screenshots:false});
-    assert.equal(result.task, 'fail');
-    assert.equal(result.interactivity.anchorShiftPx, 24);
+    for (const [route,kind] of [['animated','task'], ['reduced','recovery'], ['stable','task']]) {
+      const [result] = await measureUrl({browser, url:'http://127.0.0.1:' + server.address().port + '/' + route,
+        widths:[1024], outcomes:{[kind]:task()}, screenshots:false});
+      assert.equal(result[kind], route === 'stable' ? 'pass' : 'fail', route);
+      assert.equal(result.interactivity.anchorShiftPx, route === 'stable' ? 0 : 24);
+      assert.equal(result.interactivity.stabilityUnchecked, 0);
+    }
   } finally {
     server.close();
   }
