@@ -1220,3 +1220,12 @@ test('SVG circle ring is a consistency guard and requires a separate changed tas
   scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,actual:{...after.actual,regular:false},passed:false};
   assert.equal(outcomeStatus(scenario),'fail');
 });
+
+
+test('SVG filled-path outcomes compare actual local bounds rather than witness counts',()=>{
+  const before={selector:'#relief',property:'svgPathBounds',actual:{x:99,y:47,width:122,height:126,withinViewport:true,edgeWitnessDistances:[.03,.03,.04,.04],subjectSamples:1300},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#depth'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...before,actual:{...before.actual,subjectSamples:1500,edgeWitnessDistances:[.02,.02,.04,.04]}})),'unchecked');
+  const after={...before,actual:{...before.actual,x:101.4,y:50.2}};assert.equal(outcomeStatus(scenario(after)),'pass');
+  const bad=scenario({...after,passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';assert.equal(outcomeStatus(bad),'fail');
+});
