@@ -1251,3 +1251,15 @@ test('SVG rectangle strip compares normalized physical extents and the same stoc
   const bad=scenario({...after,actual:{...after.actual,contiguous:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
   assert.equal(outcomeStatus(bad),'fail');
 });
+
+
+test('SVG rectangle clearance compares signed relative edges and matching reference',()=>{
+  const before={selector:'#object',property:'svgRectClearance',against:'#case',actual:{left:.1,right:.1,top:.2,bottom:.2,reference:{widthPx:200,heightPx:100},subject:{widthPx:160,heightPx:60},withinViewport:true},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#rotate'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...before,actual:{...before.actual,reference:{widthPx:400,heightPx:200},subject:{widthPx:320,heightPx:120}}})),'unchecked');
+  const after={...before,actual:{...before.actual,left:-.1,right:.15,top:.3,bottom:.3}};
+  assert.equal(outcomeStatus(scenario(after)),'pass');
+  assert.equal(outcomeStatus(scenario({...after,against:'#other'})),'unchecked');
+  const bad=scenario({...after,actual:{...after.actual,withinViewport:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
+  assert.equal(outcomeStatus(bad),'fail');
+});

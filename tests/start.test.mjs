@@ -1037,7 +1037,7 @@ test('accession chronology, spring extension, wildlife tracks and protective pac
  assert.equal(edit.scope,'edit');assert.match(edit.check,/year 0 is 1 BCE/);assert.match(edit.check,/original index dates\/order/);assert.match(edit.check,/matching critical font and actual root size/);
  assert.equal(component.scope,'component');assert.match(component.check,/fixed spring anchor/);assert.match(component.check,/conserved turn count/);assert.match(component.check,/actual content width and short landscape/);
  assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/projected axis overlap alone/);assert.match(page.check,/actual arrow shaft/);
- assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/inclusive minimum clearance/);assert.match(project.check,/four individually identified visually distinguishable foam regions/);assert.match(project.check,/positive foam regions/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/inclusive minimum clearance/);assert.match(project.check,/local svgRectClearance/);assert.match(project.check,/four individually identified visually distinguishable foam regions/);assert.match(project.check,/positive foam regions/);
  assert.doesNotMatch(start('Create an archaeological excavation photography portfolio.').check,/year 0 is 1 BCE/);
  assert.doesNotMatch(start('Create a spring extension gauge product homepage.').check,/fixed spring anchor/);
  assert.doesNotMatch(start('Build a wildlife tracking dashboard for researchers.').check,/projected axis overlap alone/);
