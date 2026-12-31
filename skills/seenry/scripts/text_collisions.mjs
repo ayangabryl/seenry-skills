@@ -131,6 +131,46 @@ export function collectTextCollisions(selector) {
     const bounds = root.getBoundingClientRect();
     if (!bounds.width || !bounds.height || !rendered(root,true)) throw Error('Text collision check needs a rendered panel');
   }
+  // A single native top-layer surface can cover a geometrically intersecting
+  // background label. Only omit cross-layer pairs whose intersection is
+  // wholly inside a demonstrably opaque, untransformed rectangular surface.
+  // Same-layer intersections remain candidates, even when a modal is open.
+  const openLayers = [...document.querySelectorAll('dialog:modal, :popover-open')];
+  let opaqueLayer;
+  if (openLayers.length === 1) {
+    const element = openLayers[0], style = getComputedStyle(element);
+    const solid = /^rgb\(\s*[\d.]+,\s*[\d.]+,\s*[\d.]+\s*\)$/.test(style.backgroundColor);
+    const unsupported = ['transform','rotate','scale','translate','perspective','filter',
+      'backdropFilter','webkitBackdropFilter','clipPath','maskImage','webkitMaskImage','maskBorderSource','webkitMaskBoxImageSource']
+      .some(key=>style[key]&&style[key]!=='none');
+    const square = ['TopLeft','TopRight','BottomLeft','BottomRight'].every(corner =>
+      style['border'+corner+'Radius'].split(/\s+/).every(value=>parseFloat(value)===0));
+    if (solid && square && !unsupported && rendered(element,true) &&
+        Number(style.opacity)===1 && style.mixBlendMode==='normal' &&
+        style.backgroundImage==='none' && style.backgroundClip==='border-box' &&
+        (!style.clip||style.clip==='auto') && (!style.zoom||['1','normal'].includes(style.zoom))) {
+      const bounds=element.getBoundingClientRect(), viewport=window.visualViewport;
+      const vx=viewport?.offsetLeft??0, vy=viewport?.offsetTop??0;
+      const vw=viewport?.width??innerWidth, vh=viewport?.height??innerHeight;
+      // The solid border-box background also paints behind the scrollport
+      // edge and border. Intersect that actual outer rectangle with the
+      // visual viewport, not the narrower clipped text client box.
+      const left=Math.max(vx,bounds.left), top=Math.max(vy,bounds.top);
+      const right=Math.min(vx+vw,bounds.right), bottom=Math.min(vy+vh,bounds.bottom);
+      if ([left,top,right,bottom].every(Number.isFinite)&&right>left&&bottom>top&&
+          Math.abs(bounds.width-element.offsetWidth)<=1&&Math.abs(bounds.height-element.offsetHeight)<=1)
+        opaqueLayer={element,left:left+scrollX,top:top+scrollY,right:right+scrollX,bottom:bottom+scrollY};
+    }
+  }
+  const coveredCrossLayer=(first,second,a,b)=>{
+    if (!opaqueLayer || opaqueLayer.element.contains(first)===opaqueLayer.element.contains(second)) return false;
+    // Text range coordinates are rounded to tenths above the pair comparison.
+    // Keep a small safety inset rather than claiming coverage near an edge.
+    return Math.max(a.x,b.x)>=opaqueLayer.left+.5 &&
+      Math.max(a.y,b.y)>=opaqueLayer.top+.5 &&
+      Math.min(a.x+a.width,b.x+b.width)<=opaqueLayer.right-.5 &&
+      Math.min(a.y+a.height,b.y+b.height)<=opaqueLayer.bottom-.5;
+  };
   const boxes = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
@@ -162,7 +202,7 @@ export function collectTextCollisions(selector) {
       if (first.owner === second.owner && first.text === second.text) continue;
       const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
       const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-      if (width < 3 || height < 3) continue;
+      if (width < 3 || height < 3 || coveredCrossLayer(first.owner,second.owner,a,b)) continue;
       const overlap = width * height / Math.min(a.width * a.height, b.width * b.height);
       if (overlap < 0.08) continue;
       collisions.push({first:{element:first.element,text:first.text,box:first.box},
@@ -192,7 +232,7 @@ export function collectTextCollisions(selector) {
       const b = item.box;
       const width = Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x);
       const height = Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
-      if (width < 3 || height < 3) continue;
+      if (width < 3 || height < 3 || coveredCrossLayer(text.owner,item.element,a,b)) continue;
       const overlap = width * height / (a.width * a.height);
       if (overlap < 0.08) continue;
       textAgainstPaint.push({text:{element:text.element,text:text.text,box:text.box},
@@ -204,7 +244,7 @@ export function collectTextCollisions(selector) {
   }
   return {candidates:collisions, textAgainstPaint, textBoxes:boxes.length,
     truncated:truncated || allPaint.length > 250, scannedPaint:paint.length,
-    limit:'Geometric intersections are review candidates, not visual-quality verdicts. Intentional layering, transforms and pseudo-element text need separate inspection.'};
+    limit:'Geometric intersections are review candidates, not visual-quality verdicts. Verified opaque native top-layer separations are omitted. Other intentional layering, transforms and pseudo-element text need separate inspection.'};
 }
 
 

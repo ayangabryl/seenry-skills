@@ -88,8 +88,8 @@ try {
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize),'16px');
   await page.setContent(landscape(false));
   assert.equal((await collectScaledTextCollisions(page)).candidates.length,0);
-  // Whole-document intersections with an intentionally overlaid dialog are
-  // review candidates. Check the actual open panel independently, with a
+  // Opaque top-layer paint separates the background from panel text.
+  // Check the actual open panel independently, with a
   // stable root and stable panel width in both good and broken cases.
   const overlay = broken => `<!doctype html><style>body{margin:0;font:18px Arial}
     #background{position:absolute;left:38px;top:40px}dialog{position:fixed;inset:20px auto auto 20px;margin:0;width:240px;height:130px;padding:16px}
@@ -104,12 +104,77 @@ try {
       before:[{selector:'#panel',property:'visible',expected:false}],actions:[{type:'click',selector:'#open',check:[panelCheck,{selector:'#panel',property:'overflowX',expected:0}]}],
       after:[{selector:'#panel',property:'visible',expected:true},{selector:'html',property:'overflowX',expected:0}]}]});
     assert.equal(report.status,broken?'failed':'passed');
-    assert.ok((await page.evaluate(collectTextCollisions)).candidates.length>0,'global background intersection remains available for visual review');
+    assert.equal((await page.evaluate(collectTextCollisions)).candidates.length>0,broken,'global scan retains actual panel overlap');
     const scoped=await page.evaluate(collectTextCollisions,'#panel');
     assert.equal(scoped.candidates.length>0,broken);
     assert.equal(report.cases[0].actions[0].checks[0].actual,scoped.candidates.length);
     assert.equal(report.cases[0].actions[0].checks[1].actual,0);
     if(process.env.SEENRY_EVIDENCE_DIR)await page.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`scoped-panel-${engine}-${broken?'broken':'good'}.png`)});
+  }
+  // Suppress only proven cross-layer coverage. Background-only and
+  // panel-internal collisions remain, including when a native modal opens.
+  const pair=(report,a,b)=>report.candidates.some(c=>[c.first.element,c.second.element].includes(a)&&
+    [c.first.element,c.second.element].includes(b));
+  const topMarkup=(mode,variant)=>{
+    const tag=mode==='modal'?'dialog':'div',popover=mode==='popover'?' popover':'';
+    const partial=variant==='partial',x=partial?3:32;
+    const rootCss={transparent:'background:rgba(255,255,255,.5)',rounded:'border-radius:12px',
+      transformed:'transform:translateX(2px)',zoomed:'zoom:1.05',masked:'mask-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5))',partial:'overflow:visible'}[variant]||'';
+    const open=mode==='modal'?'panel.showModal()':mode==='popover'?'panel.showPopover()':"panel.hidden=false";
+    const close=mode==='modal'?'panel.close()':mode==='popover'?'panel.hidePopover()':"panel.hidden=true";
+    return `<!doctype html><meta name="viewport" content="width=device-width"><style>
+      body{margin:0;font:1rem/1.2 Arial}button{min-height:44px;font:inherit}
+      #behind,#behind2{position:absolute;left:${x}px;top:83px;white-space:nowrap}
+      #behind2{left:${x+3}px;top:85px}
+      #rear-paint{position:absolute;left:${x}px;top:83px;width:100px;height:32px;background:#666}
+      #outside-a,#outside-b{position:absolute;left:125px;top:23px;white-space:nowrap}
+      #outside-b{left:130px;top:25px}
+      #panel{position:fixed;inset:70px auto auto 18px;margin:0;box-sizing:border-box;
+        width:260px;height:180px;padding:12px;background:rgb(255,255,255);color:#222;
+        border:1px solid #444;${rootCss}}
+      #front,#inside{position:absolute;left:${partial?-16:13}px;top:12px;white-space:nowrap}
+      #inside{left:15px;top:15px}
+      #close{position:absolute;bottom:8px;left:12px}
+      #second{position:fixed;inset:auto 10px 8px auto;margin:0;background:white}
+      </style><button id="open">Open</button><i id="rear-paint"></i><span id="behind">Rear caption</span><span id="behind2">Second rear</span>
+      <span id="outside-a">Outside A</span><span id="outside-b">Outside B</span>
+      <${tag} id="panel"${popover}${mode==='ordinary'?' hidden':''}>
+        <span id="front">Front caption</span>${variant==='internal'?'<span id="inside">Inside caption</span>':''}
+        <button id="close">Close</button></${tag}>
+      <dialog id="second"><button id="close-second">Close second</button></dialog>
+      <script>const panel=document.querySelector('#panel'),second=document.querySelector('#second');
+        document.querySelector('#open').onclick=()=>{${open};${variant==='multiple'?'second.showModal()':''}};
+        document.querySelector('#close').onclick=()=>{${close}};
+        document.querySelector('#close-second').onclick=()=>second.close();
+      </script>`;
+  };
+  for(const [width,height] of [[320,720],[740,320]])for(const doubled of [false,true]){
+    for(const [mode,variant] of [['modal','good'],['popover','good'],['modal','internal'],
+      ['modal','transparent'],['popover','transparent'],['modal','partial'],['modal','rounded'],
+      ['modal','transformed'],['modal','zoomed'],['modal','masked'],['modal','multiple'],['ordinary','good']]){
+      const topical=await browser.newPage({viewport:{width,height},hasTouch:true});
+      await topical.setContent(topMarkup(mode,variant));
+      if(doubled)await topical.evaluate(()=>document.documentElement.style.fontSize='32px');
+      await topical.locator('#open').tap();
+      const report=await topical.evaluate(collectTextCollisions);
+      const covered=mode!=='ordinary'&&['good','internal'].includes(variant);
+      assert.equal(pair(report,'#front','#behind'),!covered,JSON.stringify({mode,variant,width,doubled,report}));
+      assert.equal(report.textAgainstPaint.some(c=>c.text.element==='#front'&&c.paint.element==='#rear-paint'),!covered);
+      assert.ok(pair(report,'#behind','#behind2'),'background-only candidate retained behind the panel');
+      assert.ok(pair(report,'#outside-a','#outside-b'),'outside-page candidate retained');
+      if(variant==='internal'){
+        assert.ok(pair(report,'#front','#inside'),'true panel-internal candidate retained');
+        assert.ok(pair(await topical.evaluate(collectTextCollisions,'#panel'),'#front','#inside'));
+      }
+      if(process.env.SEENRY_EVIDENCE_DIR&&['good','transparent','internal','partial'].includes(variant))
+        await topical.screenshot({path:join(process.env.SEENRY_EVIDENCE_DIR,`top-layer-${engine}-${mode}-${variant}-${width}-${doubled}.png`)});
+      if(variant==='multiple')await topical.locator('#close-second').tap();
+      await topical.locator('#close').tap();
+      const closed=await topical.evaluate(collectTextCollisions);
+      assert.ok(!closed.candidates.some(c=>c.first.element==='#front'||c.second.element==='#front'));
+      assert.ok(pair(closed,'#behind','#behind2'));
+      await topical.close();
+    }
   }
   await page.setContent(overlay(false));
   const hiddenReport=await probeInteractions(page,{controls:['open'],cases:[{id:'hidden',control:'open',
