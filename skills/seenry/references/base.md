@@ -153,6 +153,7 @@ kit.select(control, 'week', {quiet: true});        // set a segmented control, t
 | `travel(from, to, {arc, spin, grow, duration, bump, ring})` hides `to` until the object lands, then nudges it | Put the object in its new place first. `bump: false` for a quiet landing. It returns a promise. |
 | The new place may be off screen or in another view | Land on what leads there, the tab or the link, and let its count change. |
 | `reflow` matches rows by element, or by `data-key` when you rebuild them | Give every row a `data-key` if your code replaces the HTML. |
+| `drag` reserves one pointer while a press is pending or carrying, and settles the previous return if the same object is grabbed again | Exercise a second finger, cancellation, rapid re-grab and keyboard recovery. Only the owning pointer can change or finish its drag. |
 | `select` sends `change` unless `quiet` | Use `quiet` when your own state already changed, as in Undo. |
 | `<section data-view="today">` is shown by `#/today` | Only pages with `data-view` use this router. It sets the title, moves focus and sends `view`. |
 | Menus get one extra child, `.glide`, for the moving highlight | Select items by `.menu-item`, never by position. |

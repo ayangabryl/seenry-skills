@@ -199,29 +199,52 @@
   /** Items carry data-drag, places carry data-drop. `drop(item, place, held)` changes your state; travel lands the item.
    *  Keyboard: Space picks up, arrows move between places, Space drops, Escape puts it back. */
   function drag(box, {item = '[data-drag]', target = '[data-drop]', can = () => true, drop, say = (el, place) => place ? `Over ${name(place)}` : `Picked up ${name(el)}. Arrow keys choose a place, Space drops, Escape cancels.`} = {}) {
-    let live = null;
+    let live = null, activePointer = null;
+    const returns = new Map();
+    const settleReturn = el => {
+      const returning = returns.get(el);
+      if (!returning) return;
+      returns.delete(el);
+      returning.animation.cancel();
+      land(returning.node);
+      el.removeAttribute('data-lifted');
+    };
     const places = el => all(target, box).filter(p => !p.contains(el) && can(el, p));
     const mark = (el, on) => { for (const p of all(target, box)) { p.toggleAttribute('data-can', on && !p.contains(el) && !!can(el, p)); if (!on) p.removeAttribute('data-over'); } };
     const over = place => { if (live.place === place) return; live.place?.removeAttribute('data-over'); live.place = place; place?.setAttribute('data-over', ''); };
     const finish = (el, place, held) => { mark(el, false); el.removeAttribute('data-lifted'); live = null; if (place) drop?.(el, place, held); };
     box.addEventListener('pointerdown', e => {
-      const el = e.target.closest(item); if (!el || !box.contains(el) || e.button || live) return;
+      const el = e.target.closest(item); if (!el || !box.contains(el) || e.button || live || activePointer !== null) return;
       if (e.target.closest('button, a, input, select, textarea') !== el && e.target.closest('button, a, input, select, textarea')) return;
+      // Reserve the gesture before its long-press timer or first mouse move.
+      activePointer = e.pointerId;
       const x0 = e.clientX, y0 = e.clientY; let x = x0, y = y0, last = x0, lean = 0, frame = 0, timer = 0, ready = e.pointerType !== 'touch';
       const paint = () => { frame = 0; if (!live) return; const z = live.held.scale; lean += (Math.max(-8, Math.min(8, (x - last) * 0.9)) - lean) * 0.25; last = x; live.held.node.style.transform = `translate(${(x - x0) / z}px, ${(y - y0) / z}px) rotate(${lean.toFixed(2)}deg) scale(1.03)`; if (Math.abs(lean) > 0.1) frame = requestAnimationFrame(paint); };
-      const begin = () => { live = {el, held: hold(el), place: null}; live.held.node.dataset.carried = ''; lift(live.held); el.dataset.lifted = ''; mark(el, true); if (typeof navigator !== 'undefined') navigator.vibrate?.(8); };
+      const begin = () => { settleReturn(el); live = {el, held: hold(el), place: null}; live.held.node.dataset.carried = ''; lift(live.held); el.dataset.lifted = ''; mark(el, true); if (typeof navigator !== 'undefined') navigator.vibrate?.(8); };
       // Touch waits for a short press, so the same finger can still scroll the page.
       if (!ready) timer = setTimeout(() => { ready = true; begin(); paint(); }, 220);
       const move = m => {
+        if (m.pointerId !== activePointer) return;
         x = m.clientX; y = m.clientY;
         if (!live) { if (Math.hypot(x - x0, y - y0) < 5) return; if (!ready) { stop(); return; } begin(); }
         over(document.elementsFromPoint(x, y).map(n => n.closest(target)).find(p => p && !p.contains(el) && can(el, p) && box.contains(p)) || null);
         frame ||= requestAnimationFrame(paint);
         const edge = y < 60 ? -10 : y > innerHeight - 60 ? 10 : 0; if (edge) scrollBy(0, edge);
       };
-      const stop = () => { clearTimeout(timer); cancelAnimationFrame(frame); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('keydown', esc, true); };
-      const back = async () => { const {held, el: from} = live, {node} = held; mark(from, false); live = null; const now = from.getBoundingClientRect(); if (!reduce.matches) await done(node.animate([{transform: node.style.transform}, {transform: `translate(${(now.x - held.rect.x) / held.scale}px, ${(now.y - held.rect.y) / held.scale}px)`}], {...spring(360, 0.12), fill: 'forwards'})); land(node); from.removeAttribute('data-lifted'); };
-      const up = () => {
+      const stop = () => { activePointer = null; clearTimeout(timer); cancelAnimationFrame(frame); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('keydown', esc, true); };
+      const back = () => {
+        const {held, el: from} = live, {node} = held;
+        mark(from, false); live = null;
+        if (reduce.matches) { land(node); from.removeAttribute('data-lifted'); return; }
+        const now = from.getBoundingClientRect();
+        const animation = node.animate([{transform: node.style.transform}, {transform: `translate(${(now.x - held.rect.x) / held.scale}px, ${(now.y - held.rect.y) / held.scale}px)`}], {...spring(360, 0.12), fill: 'forwards'});
+        const returning = {node, animation};
+        returns.set(from, returning);
+        // A rapid re-grab settles this exact copy before starting the next one.
+        done(animation).then(() => { if (returns.get(from) === returning) settleReturn(from); });
+      };
+      const up = p => {
+        if (p.pointerId !== activePointer) return;
         stop(); if (!live) return;
         // The click that ends a drag is not a click on what was dropped.
         const mute = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', mute, {capture: true, once: true}); setTimeout(() => removeEventListener('click', mute, true), 60);
@@ -229,15 +252,16 @@
         const rect = held.node.getBoundingClientRect(), node = held.node; land(node); node.removeAttribute('data-carried'); node.style.transform = '';
         finish(el, place, {node, rect, scale: held.scale});
       };
-      const cancel = () => { stop(); if (live) back(); }, esc = k => { if (k.key === 'Escape' && live) { k.preventDefault(); k.stopPropagation(); cancel(); } };
+      const cancel = p => { if (p && p.pointerId !== activePointer) return; stop(); if (live) back(); }, esc = k => { if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); cancel(); } };
       addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('keydown', esc, true);
     });
     box.addEventListener('touchmove', e => { if (live && !live.keys) e.preventDefault(); }, {passive: false});
     box.addEventListener('contextmenu', e => { if (live) e.preventDefault(); });
     box.addEventListener('keydown', e => {
+      if (activePointer !== null) return;
       const el = live?.keys ? live.el : e.target.closest?.(item); if (!el || (!live && e.target !== el)) return;
       const eat = () => { e.preventDefault(); e.stopPropagation(); };
-      if (!live) { if (e.key !== ' ') return; const list = places(el); if (!list.length) return; eat(); live = {el, keys: true, list, at: -1, place: null}; el.dataset.lifted = ''; mark(el, true); voice(say(el)); return; }
+      if (!live) { if (e.key !== ' ') return; const list = places(el); if (!list.length) return; eat(); settleReturn(el); live = {el, keys: true, list, at: -1, place: null}; el.dataset.lifted = ''; mark(el, true); voice(say(el)); return; }
       if (!live.keys) return;
       const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
       if (step) { eat(); live.at = (live.at + step + live.list.length) % live.list.length; const p = live.list[live.at]; over(p); p.scrollIntoView({block: 'nearest', inline: 'nearest'}); voice(say(el, p)); return; }
