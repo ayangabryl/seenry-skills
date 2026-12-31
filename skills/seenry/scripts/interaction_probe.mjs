@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgTextBounds','svgCircleGrid','trackMarkPosition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -85,6 +85,12 @@ export function assertions(list) {
          Math.abs(value.degrees-Math.round(value.degrees*1000)/1000)>1e-9||
          typeof value.withinViewport!=='boolean')
         throw new TypeError('SVG line direction needs degrees in [0,360) with up to three decimal places and withinViewport');
+      continue;
+    }
+    if (a.property === 'svgTextBounds') {
+      const value=a.expected;
+      if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==1||typeof value.withinViewport!=='boolean')
+        throw new TypeError('SVG text bounds need a boolean withinViewport');
       continue;
     }
     if (a.property === 'svgCircleGrid') {
@@ -428,34 +434,85 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const strokeRect=kind?.rectPaint==='stroke',line=kind==='line';
+  const strokeRect=kind?.rectPaint==='stroke',line=kind==='line',text=kind==='text';
   const strokePaint=strokeRect||line;
-  const bounded=kind==='rect'||kind==='circle'||strokeRect||line;
-  const label=line?'Line direction':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const bounded=kind==='rect'||kind==='circle'||strokeRect||line||text;
+  const label=line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
   const shape=strokeRect?'rect':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
+  if(text){
+    if(!element.textContent.trim()||!element.getNumberOfChars())throw Error(label+' need a nonempty text annotation');
+    const spans=Array.from(element.querySelectorAll('*'));
+    if(spans.length>64||spans.some(span=>span.namespaceURI!==element.namespaceURI||span.localName!=='tspan'))
+      throw Error(label+' support only plain text and bounded tspan annotations');
+    for(const span of spans){
+      const css=getComputedStyle(span),alpha=css.fill.match(/\/\s*([\d.]+)%?\s*\)$/);
+      if(css.display==='none'||css.visibility!=='visible'||Number(css.opacity)===0||Number(css.fillOpacity)===0||
+         !CSS.supports('color',css.fill)||css.fill==='transparent'||/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(css.fill)||
+         (alpha&&Number(alpha[1])===0)||parseFloat(css.fontSize)<=0||css.clipPath!=='none'||
+         (css.maskImage&&css.maskImage!=='none')||(css.mask&&css.mask!=='none')||(css.filter&&css.filter!=='none')||
+         [css.transform,css.rotate,css.scale,css.translate].some(value=>value&&value!=='none'))
+        throw Error(label+' cannot verify hidden, clipped or independently transformed text spans');
+    }
+  }
   const paint=strokePaint?style.stroke:style.fill;
   const paintOpacity=Number(strokePaint?style.strokeOpacity:style.fillOpacity);
   const strokeWidth=strokePaint?parseFloat(style.strokeWidth):0;
-  const slashAlpha=strokePaint?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
+  const slashAlpha=(strokePaint||text)?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
   if(style.visibility!=='visible'||paint==='none'||paint==='transparent'||
      /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(paint)||paintOpacity===0||
+     (text&&(!CSS.supports('color',paint)||(slashAlpha&&Number(slashAlpha[1])===0)||!Number.isFinite(paintOpacity)))||
      (strokePaint&&(!CSS.supports('color',paint)||(slashAlpha&&Number(slashAlpha[1])===0)||
        !Number.isFinite(paintOpacity)||!Number.isFinite(strokeWidth)||strokeWidth<=0))||
      !element.getClientRects().length||(line?Math.max(rect.width,rect.height)<=0:rect.width<=0||rect.height<=0))
     throw Error(label+' needs a rendered '+(strokePaint?'stroked':'filled')+' '+shape);
+  let textClip=false;
   for(let parent=element;parent;parent=parent.parentElement){
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
       throw Error(label+' needs a visible '+shape);
-    const nonplanarLine=line&&((css.perspective&&css.perspective!=='none')||
+    const nonplanarGeometry=(line||text)&&((css.perspective&&css.perspective!=='none')||
       (css.rotate&&css.rotate!=='none'&&css.rotate.trim().split(/\s+/).length>1)||
       [css.scale,css.translate].some(value=>value&&value!=='none'&&value.trim().split(/\s+/).length>2));
     if(css.clipPath!=='none'||(css.clip&&css.clip!=='auto')||(css.maskImage&&css.maskImage!=='none')||
-       (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d(')||nonplanarLine)
+       (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d(')||nonplanarGeometry||(text&&css.filter&&css.filter!=='none'))
       throw Error(label+' cannot verify clipped, masked or nonplanar shapes');
+    if(text&&parent!==element&&parent!==svg&&parent.namespaceURI==='http://www.w3.org/1999/xhtml'){
+      const rootStyle=getComputedStyle(document.documentElement);
+      const rootBoundary=parent===document.scrollingElement||(parent===document.body&&
+        rootStyle.overflowX==='visible'&&rootStyle.overflowY==='visible');
+      const paintContainment=/\b(?:paint|strict|content)\b/.test(css.contain)||css.contentVisibility==='auto';
+      const clipX=paintContainment||['hidden','clip','auto','scroll'].includes(css.overflowX);
+      const clipY=paintContainment||['hidden','clip','auto','scroll'].includes(css.overflowY);
+      if(!rootBoundary&&(clipX||clipY)){
+        textClip=true;
+        const boundary=parent.getBoundingClientRect(),sx=boundary.width/parent.offsetWidth,sy=boundary.height/parent.offsetHeight;
+        const left=boundary.left+parent.clientLeft*sx,top=boundary.top+parent.clientTop*sy;
+        const right=left+parent.clientWidth*sx,bottom=top+parent.clientHeight*sy;
+        if(![left,right,top,bottom,sx,sy].every(Number.isFinite)||sx<=0||sy<=0||
+           (clipX&&(rect.left<left-.5||rect.right>right+.5))||(clipY&&(rect.top<top-.5||rect.bottom>bottom+.5)))
+          throw Error(label+' cross an independently clipped ancestor box');
+        const radius=(value,span,scale)=>value.endsWith('%')?parseFloat(value)*span/100*scale:parseFloat(value)*scale;
+        const corners=['TopLeft','TopRight','BottomRight','BottomLeft'].map(edge=>{
+          const [x,y=x]=css['border'+edge+'Radius'].split(/\s+/);
+          return [radius(x,parent.offsetWidth,sx),radius(y,parent.offsetHeight,sy)];
+        });
+        const [tl,tr,br,bl]=corners;
+        if(corners.flat().some(n=>!Number.isFinite(n))||(clipX&&clipY&&((rect.left<left+tl[0]&&rect.top<top+tl[1])||
+           (rect.right>right-tr[0]&&rect.top<top+tr[1])||(rect.right>right-br[0]&&rect.bottom>bottom-br[1])||
+           (rect.left<left+bl[0]&&rect.bottom>bottom-bl[1]))))
+          throw Error(label+' cross an ambiguous rounded clipping boundary');
+      }
+    }
+    if(textClip){
+      const transform=css.transform==='none'?null:new DOMMatrixReadOnly(css.transform);
+      const scale=css.scale&&css.scale!=='none'?css.scale.trim().split(/\s+/).map(Number):[];
+      if((transform&&(!transform.is2D||Math.abs(transform.b)>1e-8||Math.abs(transform.c)>1e-8||transform.a<=0||transform.d<=0))||
+         (css.rotate&&css.rotate!=='none'&&css.rotate!=='0deg')||scale.some(n=>!Number.isFinite(n)||n<=0)||
+         (css.offsetPath&&css.offsetPath!=='none'))throw Error(label+' need an axis-aligned positive ancestor clip');
+    }
     if(parent!==element&&(!bounded||parent!==svg)){
       const bounds=parent.getBoundingClientRect();
       if((['hidden','clip'].includes(css.overflowX)&&(rect.left<bounds.left-.5||rect.right>bounds.right+.5))||
@@ -480,8 +537,8 @@ function observeSvgShape(element, kind) {
        ![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)
       throw Error(label+' need an explicit positive SVG viewBox');
     const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
-    if((!line&&!aligned(matrix))||!aligned(viewport))
-      throw Error(label+' need '+(line?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
+    if((!line&&!text&&!aligned(matrix))||!aligned(viewport))
+      throw Error(label+' need '+(line||text?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
     const box=element.getBBox();
     const boxCorners=[[box.x,box.y],[box.x+box.width,box.y],
       [box.x,box.y+box.height],[box.x+box.width,box.y+box.height]];
@@ -770,6 +827,8 @@ export function sameAssertionValue(property,actual,expected) {
     const difference=Math.abs(actual.degrees-expected.degrees);
     return Math.min(difference,360-difference)<=.001+1e-9;
   }
+  if(property==='svgTextBounds')return !!actual&&!!expected&&typeof expected.withinViewport==='boolean'&&
+    [actual.x,actual.y,actual.width,actual.height].every(Number.isFinite)&&actual.width>0&&actual.height>0&&actual.withinViewport===expected.withinViewport;
   if(property==='rasterColorSamples')return sameRasterSampleValue(actual,expected);
   if(property==='trackMarkPosition'){
     if(!actual||!expected||actual.withinTrack!==true||!Number.isFinite(actual.fraction)||
@@ -802,6 +861,7 @@ async function observe(page, a) {
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,a.paint==='stroke'?{rectPaint:'stroke'}:'rect');
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
+  if (a.property === 'svgTextBounds') return el.evaluate(observeSvgShape,'text');
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
   if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackMarkPosition,{against:a.against,axis:a.axis});

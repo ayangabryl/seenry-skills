@@ -788,6 +788,18 @@ test('directed line geometry compares angle and containment with cyclic precisio
   assert.equal(outcomeStatus(scenario({degrees:359.999,withinViewport:false})),'pass');
 });
 
+test('SVG annotation containment can fail but cannot alone prove a changed task outcome',()=>{
+  const before={selector:'#annotation',property:'svgTextBounds',actual:{x:20,y:10,width:60,height:15,withinViewport:true},passed:true};
+  const after={...before,actual:{...before.actual,x:170,withinViewport:false},expected:{withinViewport:false}};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const previous={selector:'#caption',property:'text',actual:'Surface',passed:true};
+  scenario.cases[0].before.push(previous);scenario.cases[0].after.push({...previous,actual:'Cross-section'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:{withinViewport:true},passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});
+
 test('track mark outcomes compare physical fractions with measured span and the same axis and track',()=>{
   const reading={selector:'#mark',property:'trackMarkPosition',against:'#track',axis:'x',actual:{fraction:.25,trackSpanPx:100,withinTrack:true},passed:true};
   const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});
