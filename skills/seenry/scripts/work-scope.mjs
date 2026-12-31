@@ -235,6 +235,11 @@ export function inputCheck(brief) {
   if (/\b(?:toggle|switch)\b/.test(text) && /\b(?:selected|current) (?:[a-z]+ ){0,3}(?:row|record|item)\b/.test(text) &&
       /\bundo\b/.test(text) && /\b(?:saved|persist\w*)\b/.test(text))
     return 'Bind the state change and its prior value to the exact record identity. Select a different row before Undo, then repeat input and reload. Keep the selected row, accessible toggle state, visible per-record mark and saved value coherent; reserve both status labels and keep the original scroll owners and focus intact.';
+  if (/\b(?:measurement[- ]line|dimension[- ]line)\b/.test(text) && /\boverlay\b/.test(text) &&
+      /\b(?:selected|current)\b/.test(text) && /\b(?:preserv\w*|unchanged)\b/.test(text))
+    return 'Compare the exact original art, selected identity and reading position before and after revealing the measurement. Independently measure the visible line endpoints against the declared scale and actual specimen. Keep both scroll owners and visible anchors fixed, reserve both feedback states at enlarged text, change selection with the overlay open, then hide, reload and verify keyboard and touch.';
+  if (/\b(?:pendulum|oscillat\w*)\b/.test(text) && /\b(?:period|phase)\b/.test(text) && /\b(?:length|radius|pivot)\b/.test(text))
+    return 'Derive the actual pivot-to-bob distance, path and model period from the same exact length. Sample the rendered bob phase against elapsed time across multiple oscillations, across a length change, pause and resume; integrate the current phase before retargeting and carry it through pause and resume. Keep the saved exact length separate from running phase, and verify rapid input, cancellation, keyboard, reduced motion and reload.';
   if (/\b(?:mark|set)\b.{0,45}\b(?:selected|current)\b.{0,40}\b(?:ready|complete|approved)\b/.test(text) &&
       /\b(?:confirm\w*|confirmation)\b/.test(text) && /\bundo\b/.test(text))
     return 'Bind confirmation, committed status and prior value to the exact selected record. Confirm only once, cancel or Escape and restore its invoking focus, then select another record before Undo. Verify exact independent status and identity after reload. Reserve the longest feedback at enlarged text without changing the original artwork, list or scroll owners.';
@@ -260,6 +265,12 @@ export function inputCheck(brief) {
       /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:exact|scale|angles?|dimensions?|ratio)\b/.test(text) &&
       /\b(?:selector|comparison)\b/.test(text))
     return 'Derive the selected visible diagram from its stated measurements. Independently inspect actual mark positions, angles or scale and reconcile them with the exact readout and useful explanation at each choice. Keep the same selected detail readable during enlarged text, local asset failure and reload.';
+  if (/\bcontent[- ]led\b/.test(text) && /\bannotated\b/.test(text) && /\b(?:diagrams?|sections?|specimens?)\b/.test(text) &&
+      /\b(?:sequence|order) (?:of )?(?:[a-z]+ )?events?\b/.test(text) && /\b(?:selector|comparison)\b/.test(text))
+    return 'Verify the full ordered sequence of events and its relationship to the actual selected diagram, including meaningful boundaries, layers and the matching caption. Check visible text order, each annotation’s rendered containment, useful explanation, enlarged text, local-font failure and exact selected reload.';
+  if (/\bmulti[- ]?route\b/.test(text) && /\b(?:page|record|scan) coverage\b/.test(text) && /\b(?:missing|duplicates?)\b/.test(text) &&
+      /\b(?:assign\w*|replace|correct)\b/.test(text) && /\bhandoff\b/.test(text) && /\bundo\b/.test(text))
+    return 'Keep scan identity separate from its page assignment. Validate every declared position in the complete fixed range, distinguish missing, duplicate and invalid assignments, and reconcile the visible per-page counts and row-major order with the actual scans. A blank or out-of-range entry cannot show stale complete coverage or be saved. Reflow coverage marks in the opened review and handoff, preserve the selected scan’s focus through Save, reload and record-owned Undo.';
   if (/\bcontent[- ]led\b/.test(text) && /\bannotated\b/.test(text) &&
       /\b(?:diagrams?|specimens?|drawings?)\b/.test(text) && /\b(?:selector|comparison)\b/.test(text))
     return 'Inspect every selected diagram’s actual annotation bounds, leader and meaningful structure at the smallest size and enlarged text. Keep labels inside the specimen and the corresponding useful explanation in readable text. Try every choice, local-font failure and recovery, exact selection and reload.';

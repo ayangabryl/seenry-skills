@@ -238,6 +238,8 @@ function subject(t, surface) {
     if (/\b(?:rights clearance|licen[cs]e clearance)\b/.test(t) && /\b(?:grant|usage|publication)\b/.test(t)) return 'workflow';
     if (/\bmulti[- ]?route\b/.test(t) && /\b(?:reorder\w*|ordered)\b/.test(t) && /\b(?:timecodes?|fixed (?:programme |program )?duration|contiguous)\b/.test(t) &&
         /\b(?:review|edit)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
+    if (/\bmulti[- ]?route\b/.test(t) && /\b(?:page|record|scan) coverage\b/.test(t) && /\b(?:missing|duplicates?)\b/.test(t) &&
+        /\b(?:assign\w*|replace|correct)\b/.test(t) && /\bhandoff\b/.test(t)) return 'workflow';
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(?:workbenches?|benches?|resources?|equipment|machines?)\b/.test(t) && /\b(?:booking|reservation)s?\b/.test(t)
         && /\b(?:conflict|overlap|time interval)s?\b/.test(t)) return 'allocation';

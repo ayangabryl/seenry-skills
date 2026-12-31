@@ -839,3 +839,17 @@ test('selected confirmation, conserved fluid geometry, annotated guide and indep
  assert.equal(start('Build a field selector for a dashboard.').scope,'component');
  assert.doesNotMatch(start('Build a settings page with a threshold for notifications.').check,/genuine zero/);
 });
+
+test('preserved measurement overlays, oscillation phase, event diagrams and page coverage stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional shell morphology catalogue unchanged except add a compact accessible measurement-line overlay for the selected specimen, with exact tip-to-base length, original shell illustration and type, selected specimen and independent list scroll preserved.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/visible line endpoints/);
+ const component=start('Build a tactile educational pendulum length demonstrator with five exact length detents, visible pivot and bob, conserved length during oscillation, exact small-angle model period, saved length, interruption, pause, cancellation and reset.');
+ assert.equal(component.scope,'component');assert.match(component.check,/integrate the current phase before retargeting/);
+ const page=start('Create a content-led fictional geology museum field guide comparing conformable bedding, angular unconformity and a fault contact, with three original annotated cross-sections, exact sequence of geological events, a comparison selector and local-font fallback.');
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/full ordered sequence of events/);
+ const project=start('Build a dense multi-route fictional community library digitization desk for scan queue, page coverage review and accessible handoff. Filter missing or duplicate pages, replace one invalid page assignment within a fixed original page range, verify exact unique contiguous page coverage and the same volume at handoff, then undo.');
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/missing, duplicate and invalid assignments/);
+ assert.doesNotMatch(start('Build a timeline showing period and length for a marketing campaign.').check,/pivot-to-bob/);
+ assert.doesNotMatch(start('Build a multi-route insurance coverage dashboard showing missing policies.').check,/scan identity/);
+});
