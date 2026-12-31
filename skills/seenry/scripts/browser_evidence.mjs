@@ -3,7 +3,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {loadPlaywright, openBrowser} from './browser.mjs';
 import {collectScrollEvidence} from './scroll_evidence.mjs';
-import {captureTransition} from './transition_evidence.mjs';
+import {captureTransition,checkRotationContracts} from './transition_evidence.mjs';
 import {needsTouch,probeInteractions,validateProbe} from './interaction_probe.mjs';
 import decisionChecks from './decision_check.cjs';
 import {collectTouchEvidence} from './touch_evidence.mjs';
@@ -14,6 +14,7 @@ import {applyRootEnlargement,readRootEnlargement} from './enlarged_root.mjs';
 async function performAction(page,action){
   const locator=action.selector?page.locator(action.selector):null;
   if(action.type==='click')await locator.click({timeout:4000});
+  else if(action.type==='tap')await locator.tap({timeout:4000});
   else if(action.type==='fill')await locator.fill(action.value,{timeout:4000});
   else if(action.type==='press'){if(locator)await locator.press(action.key,{timeout:4000});else await page.keyboard.press(action.key);}
   else if(action.type==='scroll')await page.evaluate(p=>scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*p,behavior:'instant'}),action.progress);
@@ -27,6 +28,8 @@ const out=path.resolve(flags.out);await mkdir(path.dirname(out),{recursive:true}
 try{await mkdir(out);}catch(error){if(error.code==='EEXIST')throw new Error('Use a new output directory; preserve earlier captures and reports.');throw error;}
 const scenario=flags.scenario?JSON.parse(await readFile(flags.scenario,'utf8')):{actions:[]};
 if(scenario.probe)validateProbe(scenario.probe);
+const scenarioTouch=(scenario.actions||[]).some(action=>action.type==='tap'||
+  (action.type==='transition'&&(action.actions||[]).some(item=>item.type==='tap')));
 if(scenario.enlargedProbe!==undefined&&typeof scenario.enlargedProbe!=='boolean')throw new Error('enlargedProbe must be a boolean');
 if(scenario.enlargedProbe&&!scenario.probe)throw new Error('enlargedProbe needs an explicit probe scenario');
 const engine=flags.browser||'chromium';
@@ -157,7 +160,7 @@ const browser=await openBrowser(await loadPlaywright(flags.playwright),engine,{.
 try{
   for(const {name,width,height,reduced=false} of viewports){
     const folder=path.join(out,name);await mkdir(folder,{recursive:true});
-    const context=await browser.newContext({hasTouch:needsTouch(scenario.probe),viewport:{width,height},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height}},acceptDownloads:true,...(local&&scenario.probe?{serviceWorkers:'block'}:{})});
+    const context=await browser.newContext({hasTouch:needsTouch(scenario.probe)||scenarioTouch,viewport:{width,height},reducedMotion:reduced?'reduce':'no-preference',recordVideo:{dir:folder,size:{width,height}},acceptDownloads:true,...(local&&scenario.probe?{serviceWorkers:'block'}:{})});
     const page=await context.newPage();const errors=[],responses=[],steps=[];
     page.on('pageerror',e=>errors.push(String(e)));page.on('requestfailed',r=>responses.push({url:r.url(),error:r.failure()?.errorText}));
     page.on('response',r=>{if(r.status()>=400)responses.push({url:r.url(),status:r.status()});});
@@ -228,6 +231,7 @@ try{
           if(action.type==='transition'){
             transition=await captureTransition(page,{targets:action.targets,durationMs:action.durationMs,
               actions:(action.actions||[]).map(item=>({atMs:item.atMs??0,run:()=>performAction(page,item)}))});
+            if(action.rotationContracts)transition.rotationChecks=checkRotationContracts(transition,action.rotationContracts);
             await writeFile(path.join(folder,`transition-${index}.json`),JSON.stringify(transition,null,2));
             if(transition.status!=='captured')throw new Error(`Transition capture incomplete; inspect transition-${index}.json`);
           }else if(action.type==='decision-check'){
@@ -235,7 +239,7 @@ try{
             await writeFile(path.join(folder,`decision-${index}.json`),JSON.stringify(checked,null,2));
             if(checked.status!=='matched-decisions')throw new Error(`Project decisions ${checked.status}; inspect decision-${index}.json`);
           }else await performAction(page,action);
-          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),...(scenario.touchRoles?{touchRoles:await page.evaluate(collectTouchEvidence,scenario.touchRoles)}:{}),...(scenario.contrastRoles?{contrastRoles:await collectContrastEvidence(page,scenario.contrastRoles)}:{}),...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{}),...(scenario.textIntegrityRoles?{textIntegrityRoles:await readIntegrity(page)}:{}),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions}:{})});
+          steps.push({index,action,executed:true,textCollisions:await page.evaluate(collectTextCollisions),...(scenario.fontRoles?{fontRoles:await collectFontEvidence(page,scenario.fontRoles)}:{}),...(scenario.touchRoles?{touchRoles:await page.evaluate(collectTouchEvidence,scenario.touchRoles)}:{}),...(scenario.contrastRoles?{contrastRoles:await collectContrastEvidence(page,scenario.contrastRoles)}:{}),...(scenario.graphicContrastRoles?{graphicContrastRoles:await collectGraphicContrastEvidence(page,scenario.graphicContrastRoles)}:{}),...(scenario.textIntegrityRoles?{textIntegrityRoles:await readIntegrity(page)}:{}),...(transition?{transitionArtifact:`transition-${index}.json`,transitionSummary:transition.summary,transitionActions:transition.actions,...(transition.rotationChecks?{rotationChecks:transition.rotationChecks}:{})}:{})});
           await page.screenshot({path:path.join(folder,`step-${index}.png`)});
         }catch(error){steps.push({index,action,executed:false,error:String(error)});}
       }

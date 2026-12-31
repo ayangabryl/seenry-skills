@@ -83,3 +83,89 @@ export function checkTransitionContracts(report, contracts){
       'Document coordinates compensate root scrolling only. Fixed, sticky and nested scrolling need an appropriate declared coordinate space.',
       'Finite samples can miss changes between frames. Passing geometry does not establish perceptual smoothness, task correctness or visual acceptance.']};
 }
+
+// A CSS 2D matrix exposes the direction of its first basis vector. Reject
+// reflection, skew and perspective, where an angle alone is misleading.
+function rotationDegrees(transform) {
+  if(transform==='none')return 0;
+  const match=typeof transform==='string'&&/^matrix\(([^)]+)\)$/.exec(transform);
+  if(!match)return null;
+  const fields=match[1].split(',').map(value=>value.trim());
+  if(fields.length!==6||fields.some(value=>!value||!Number.isFinite(Number(value))))return null;
+  const [a,b,c,d]=fields.map(Number),sx=Math.hypot(a,b),sy=Math.hypot(c,d);
+  if(sx<1e-6||sy<1e-6||a*d-b*c<=0||Math.abs((a*c+b*d)/(sx*sy))>.005)return null;
+  return (Math.atan2(b,a)*180/Math.PI+360)%360;
+}
+
+const angleDelta=(first,second)=>((second-first+540)%360)-180;
+
+/** Check sampled planar rotation within an explicitly marked, contiguous phase. */
+export function checkRotationContracts(report,contracts) {
+  if(!report||!Array.isArray(report.frames)||!Array.isArray(report.targets)||
+      !Array.isArray(contracts)||!contracts.length||contracts.length>24)
+    throw new TypeError('Supply a transition report and 1–24 explicit rotation contracts');
+  const labels=new Set(report.targets.map(target=>target.label)),ids=new Set();
+  const bounded=(value,max)=>Number.isFinite(value)&&value>=0&&value<=max;
+  const targetAt=(frame,label)=>frame.targets?.find(target=>target.label===label);
+  const checks=contracts.map(contract=>{
+    const phase=contract?.phase,interrupt=contract?.interruptedBefore;
+    if(!contract||typeof contract.id!=='string'||!contract.id||ids.has(contract.id)||
+       !labels.has(contract.target)||!phase||!labels.has(phase.target)||
+       typeof phase.attribute!=='string'||!phase.attribute||typeof phase.value!=='string'||
+       !['clockwise','counterclockwise'].includes(contract.direction)||
+       !bounded(contract.minDegrees,3600)||contract.minDegrees===0||
+       !bounded(contract.maxOppositeDegrees,180))
+      throw new TypeError('Rotation needs unique IDs, observed targets, an exact phase marker, a direction and bounded degrees');
+    if(interrupt!==undefined&&(!interrupt||!bounded(interrupt.angleDegrees,360)||interrupt.angleDegrees===360||
+       !bounded(interrupt.minRemainingDegrees,180)||interrupt.minRemainingDegrees===0))
+      throw new TypeError('Interrupted rotation needs a target angle in [0,360) and positive remaining degrees');
+    ids.add(contract.id);
+    const markers=report.frames.map(frame=>{
+      const target=targetAt(frame,phase.target);
+      return target?.matches===1&&Object.hasOwn(target.attributes||{},phase.attribute)?
+        target.attributes[phase.attribute]:undefined;
+    });
+    const indices=markers.flatMap((value,index)=>value===phase.value?[index]:[]);
+    const empty=reason=>({...contract,result:'unverified',reason,samples:0});
+    if(!indices.length)return empty('Requested phase was not observed');
+    const first=indices[0],last=indices.at(-1);
+    if(indices.length!==last-first+1)return empty('Requested phase is not one contiguous run');
+    const angles=indices.map(index=>{
+      const target=targetAt(report.frames[index],contract.target);
+      return target?.matches===1?rotationDegrees(target.styles?.transform):null;
+    });
+    let requested=0,opposite=0,movingSamples=0,ambiguousIntervals=0;
+    const sign=contract.direction==='clockwise'?1:-1;
+    for(let index=1;index<angles.length;index++){
+      const a=angles[index-1],b=angles[index];
+      const gap=report.frames[indices[index]].atMs-report.frames[indices[index-1]].atMs;
+      if(a===null||b===null||!Number.isFinite(gap)||gap<=0||gap>100){ambiguousIntervals++;continue}
+      const delta=angleDelta(a,b);
+      if(Math.abs(delta)>=179.9){ambiguousIntervals++;continue}
+      // Ignore matrix serialization noise around a stationary angle.
+      if(Math.abs(delta)<=.1)continue;
+      movingSamples++;
+      if(delta*sign>0)requested+=Math.abs(delta);
+      else opposite+=Math.abs(delta);
+    }
+    const valid=angles.filter(value=>value!==null);
+    const remaining=interrupt&&valid.length?Math.min(...valid.map(angle=>Math.abs(angleDelta(angle,interrupt.angleDegrees)))):undefined;
+    const phaseEnded=last+1<markers.length&&markers[last+1]!==undefined&&markers[last+1]!==phase.value;
+    const complete=report.status==='captured'&&markers.every(value=>value!==undefined)&&
+      valid.length===angles.length&&valid.length>=3&&ambiguousIntervals===0&&(!interrupt||phaseEnded);
+    const failed=opposite>contract.maxOppositeDegrees||
+      (interrupt&&remaining!==undefined&&remaining<interrupt.minRemainingDegrees)||
+      (complete&&(requested<contract.minDegrees||movingSamples<2));
+    return {...contract,result:failed?'failed':complete?'passed':'unverified',
+      samples:valid.length,missingSamples:angles.length-valid.length,ambiguousIntervals,movingSamples,
+      observedDegrees:requested,oppositeDegrees:opposite,firstAngle:valid[0]??null,lastAngle:valid.at(-1)??null,
+      ...(interrupt?{phaseEnded,minimumObservedRemainingDegrees:remaining??null}:{})};
+  });
+  return {status:checks.some(check=>check.result==='failed')?'failed':checks.every(check=>check.result==='passed')?'passed':'unverified',checks,
+    limits:[
+      'Only explicit contiguous phase markers and actual sampled local CSS 2D matrices are checked.',
+      'Signed movement follows each shortest sampled angular interval; full turns between samples, 3D, reflection, skew, parent transforms and physical motion are not certified.',
+      'An interruption checks remaining angle in observed phase frames before the marker changes. A gap between frames can miss reaching an endpoint.',
+      'Instant or reduced-motion controls require separate endpoint evidence. Rotation direction does not establish task correctness or visual quality.'
+    ]};
+}
