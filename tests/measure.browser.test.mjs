@@ -768,6 +768,14 @@ test('ordered sequence outcomes compare equal arrays and the same selected order
   assert.equal(outcomeStatus(scenario(reading,{...reading,actual:['B','A'],children:'.other'})),'unchecked');
 });
 
+test('rectangle geometry outcomes compare values rather than object identity',()=>{
+  const reading={selector:'#mark',property:'svgRectBounds',actual:{x:8,y:1,width:24,height:4,withinViewport:true},passed:true};
+  const scenario=actual=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#assign'}}],before:[reading],after:[{...reading,actual}]}]});
+  assert.equal(outcomeStatus(scenario({...reading.actual})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...reading.actual,x:6})),'pass');
+  assert.equal(outcomeStatus(scenario({...reading.actual,withinViewport:false})),'pass');
+});
+
 test('actual local exported bytes are an outcome even when the visible state is unchanged', {skip}, async () => {
   const fixture = value => `<!doctype html><button id="export">Export</button><output>Ready</output><script>
     document.querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([${JSON.stringify(value)}]));a.download='sample.txt';a.click()};

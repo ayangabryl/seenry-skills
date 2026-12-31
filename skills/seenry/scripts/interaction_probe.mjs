@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -64,6 +64,15 @@ export function assertions(list) {
       if (!['dom','row-major'].includes(a.order) || !Array.isArray(a.expected) ||
           a.expected.length > 120 || a.expected.some(value=>typeof value !== 'string' || value.length > 120))
         throw new TypeError('Attribute sequence needs DOM or row-major order and up to 120 exact string values');
+      continue;
+    }
+    if (a.property === 'svgRectBounds') {
+      const value=a.expected, fields=['x','y','width','height'];
+      if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==5||
+         fields.some(key=>!Number.isFinite(value[key])||Math.abs(value[key])>1e7||
+           Math.abs(value[key]-Math.round(value[key]*1000)/1000)>1e-9)||
+         value.width<=0||value.height<=0||typeof value.withinViewport!=='boolean')
+        throw new TypeError('SVG rectangle bounds need x, y, positive width and height, up to three decimal places, and withinViewport');
       continue;
     }
     if (a.property === 'svgPolygonArea' && (!Number.isSafeInteger(a.expected) || a.expected <= 0))
@@ -343,39 +352,110 @@ function observeAttributeSequence(root,{children,name,order}) {
   return rows.flatMap(row=>row.items.sort((a,b)=>a.rect.left-b.rect.left).map(item=>item.value));
 }
 
-// Report the geometric area of a simple, filled convex polygon in the
-// nearest SVG viewport's user coordinates, independent of responsive scale.
-function observeSvgPolygonArea(element) {
-  if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!=='polygon'||!element.ownerSVGElement)
-    throw Error('Area needs one SVG polygon in an SVG viewport');
+// Measure filled SVG geometry relative to its nearest viewport, using the
+// same rendered visibility and planar-transform guards for both shapes.
+function observeSvgShape(element, kind) {
+  const rectangle=kind==='rect', label=rectangle?'Rectangle bounds':'Area', shape=rectangle?'rect':'polygon';
+  if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
+    throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
   if(style.visibility!=='visible'||style.fill==='none'||style.fill==='transparent'||
      /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(style.fill)||Number(style.fillOpacity)===0||
      !element.getClientRects().length||rect.width<=0||rect.height<=0)
-    throw Error('Area needs a rendered filled polygon');
+    throw Error(label+' needs a rendered filled '+shape);
   for(let parent=element;parent;parent=parent.parentElement){
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
-      throw Error('Area needs a visible polygon');
-    if(css.clipPath!=='none'||(css.maskImage&&css.maskImage!=='none')||
+      throw Error(label+' needs a visible '+shape);
+    if(css.clipPath!=='none'||(css.clip&&css.clip!=='auto')||(css.maskImage&&css.maskImage!=='none')||
        (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d('))
-      throw Error('Area cannot verify clipped, masked or nonplanar polygons');
-    if(parent!==element){
+      throw Error(label+' cannot verify clipped, masked or nonplanar shapes');
+    if(parent!==element&&(!rectangle||parent!==svg)){
       const bounds=parent.getBoundingClientRect();
       if((['hidden','clip'].includes(css.overflowX)&&(rect.left<bounds.left-.5||rect.right>bounds.right+.5))||
          (['hidden','clip'].includes(css.overflowY)&&(rect.top<bounds.top-.5||rect.bottom>bounds.bottom+.5)))
-        throw Error('Area polygon crosses a locked clipping boundary');
+        throw Error(label+' shape crosses a locked clipping boundary');
     }
     if(parent.matches('dialog:modal, :popover-open'))break;
   }
-  const viewport=svg.getScreenCTM(), polygon=element.getScreenCTM();
-  if(!viewport||!polygon||viewport.is2D===false||polygon.is2D===false)
-    throw Error('Area needs finite planar SVG matrices');
-  const matrix=viewport.inverse().multiply(polygon);
+  const viewport=svg.getScreenCTM(), screenMatrix=element.getScreenCTM();
+  if(!viewport||!screenMatrix||viewport.is2D===false||screenMatrix.is2D===false)
+    throw Error(label+' needs finite planar SVG matrices');
+  const matrix=viewport.inverse().multiply(screenMatrix);
   const determinant=matrix.a*matrix.d-matrix.b*matrix.c;
   if(![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f,determinant].every(Number.isFinite)||
      Math.abs(determinant)<1e-12)
-    throw Error('Area needs a nonsingular local SVG matrix');
+    throw Error(label+' needs a nonsingular local SVG matrix');
+  if(rectangle){
+    // A viewBox is the explicit local coordinate system for a proportional
+    // diagram. Its CSS viewport may additionally crop it (e.g. slice).
+    const vb=svg.viewBox?.animVal;
+    if(!svg.hasAttribute('viewBox')||!vb||
+       ![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)
+      throw Error('Rectangle bounds need an explicit positive SVG viewBox');
+    const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
+    if(!aligned(matrix)||!aligned(viewport))
+      throw Error('Rectangle bounds need axis-aligned local and viewport matrices');
+    const box=element.getBBox();
+    const boundsFor=m=>{
+      const corners=[[box.x,box.y],[box.x+box.width,box.y],
+        [box.x,box.y+box.height],[box.x+box.width,box.y+box.height]].map(([x,y])=>({
+          x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f
+        }));
+      return {left:Math.min(...corners.map(p=>p.x)),top:Math.min(...corners.map(p=>p.y)),
+        right:Math.max(...corners.map(p=>p.x)),bottom:Math.max(...corners.map(p=>p.y))};
+    };
+    const local=boundsFor(matrix), screen=boundsFor(screenMatrix);
+    if(Object.values(local).some(v=>!Number.isFinite(v)||Math.abs(v)>1e7)||
+       local.right<=local.left||local.bottom<=local.top)
+      throw Error('Rectangle bounds exceeded supported finite geometry');
+    if(Object.keys(screen).some(key=>!Number.isFinite(screen[key])||Math.abs(screen[key]-rect[key])>.5))
+      throw Error('Rectangle bounds cannot reconcile the rendered border box');
+    const viewBox={left:vb.x,top:vb.y,right:vb.x+vb.width,bottom:vb.y+vb.height};
+    const inside=(outer,inner,tolerance)=>inner.left>=outer.left-tolerance&&inner.top>=outer.top-tolerance&&
+      inner.right<=outer.right+tolerance&&inner.bottom<=outer.bottom+tolerance;
+    const css=getComputedStyle(svg);
+    const inset=edge=>(parseFloat(css['border'+edge+'Width'])||0)+(parseFloat(css['padding'+edge])||0);
+    const leftInset=inset('Left'),rightInset=inset('Right'),topInset=inset('Top'),bottomInset=inset('Bottom');
+    const horizontal=leftInset+rightInset,vertical=topInset+bottomInset;
+    let contained;
+    if(svg.ownerSVGElement){
+      // A nested SVG's DOMRect may be just its painted children, not its
+      // viewport. Resolve the viewport lengths and meet/slice alignment
+      // in its own user coordinates instead of treating that DOMRect as a clip.
+      const length=(axis,cssValue)=>cssValue==='auto'?svg[axis].animVal.value:
+        cssValue.endsWith('px')?parseFloat(cssValue):NaN;
+      const w=length('width',css.width),h=length('height',css.height),aspect=svg.preserveAspectRatio?.animVal;
+      if(horizontal||vertical||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!aspect||
+         aspect.align<1||aspect.align>10||![1,2].includes(aspect.meetOrSlice))
+        throw Error('Rectangle bounds need a supported nested SVG viewport');
+      if(aspect.align===1)contained=true;
+      else{
+        const scale=aspect.meetOrSlice===2?Math.max(w/vb.width,h/vb.height):Math.min(w/vb.width,h/vb.height);
+        const alignedWidth=w/scale,alignedHeight=h/scale,place=aspect.align-2;
+        const left=vb.x-(alignedWidth-vb.width)*(place%3)/2;
+        const top=vb.y-(alignedHeight-vb.height)*Math.floor(place/3)/2;
+        contained=inside({left,top,right:left+alignedWidth,bottom:top+alignedHeight},local,.0005);
+      }
+    }else{
+      const svgRect=svg.getBoundingClientRect();
+      const outerWidth=parseFloat(css.width)+(css.boxSizing==='border-box'?0:horizontal);
+      const outerHeight=parseFloat(css.height)+(css.boxSizing==='border-box'?0:vertical);
+      if(!Number.isFinite(outerWidth)||!Number.isFinite(outerHeight)||outerWidth<=horizontal||outerHeight<=vertical)
+        throw Error('Rectangle bounds need a rendered SVG viewport box');
+      const sx=svgRect.width/outerWidth,sy=svgRect.height/outerHeight;
+      const visible={left:svgRect.left+(viewport.a>0?leftInset:rightInset)*sx,
+        right:svgRect.right-(viewport.a>0?rightInset:leftInset)*sx,
+        top:svgRect.top+(viewport.d>0?topInset:bottomInset)*sy,
+        bottom:svgRect.bottom-(viewport.d>0?bottomInset:topInset)*sy};
+      contained=inside(visible,screen,.5);
+    }
+    const round=n=>Math.round(n*1000)/1000;
+    const x=round(local.left),y=round(local.top),width=round(local.right-local.left),height=round(local.bottom-local.top);
+    if(width<=0||height<=0||width>1e7||height>1e7)throw Error('Rectangle bounds exceed supported size precision');
+    return {x,y,width,height,withinViewport:
+      inside(viewBox,local,.0005)&&contained};
+  }
   // WebKit can retain an old animatedPoints list after a real attribute
   // change. Verify a candidate against the live geometry path, not the
   // attribute text or bounding box. The base list is a valid fallback only
@@ -432,6 +512,8 @@ function observeSvgPolygonArea(element) {
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
+  if(property==='svgRectBounds')return !!actual&&!!expected&&
+    ['x','y','width','height','withinViewport'].every(key=>actual[key]===expected[key]);
   return Object.is(actual,expected);
 }
 
@@ -448,7 +530,8 @@ async function observe(page, a) {
   if (a.property === 'text') return (await el.textContent()).trim();
   if (a.property === 'value') return el.inputValue();
   if (a.property === 'attribute') return el.getAttribute(a.name);
-  if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgPolygonArea);
+  if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
+  if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,'rect');
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
   if (a.property === 'checked') return el.isChecked();
