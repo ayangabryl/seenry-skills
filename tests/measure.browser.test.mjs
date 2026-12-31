@@ -788,6 +788,17 @@ test('directed line geometry compares angle and containment with cyclic precisio
   assert.equal(outcomeStatus(scenario({degrees:359.999,withinViewport:false})),'pass');
 });
 
+test('track mark outcomes compare physical fractions with measured span and the same axis and track',()=>{
+  const reading={selector:'#mark',property:'trackMarkPosition',against:'#track',axis:'x',actual:{fraction:.25,trackSpanPx:100,withinTrack:true},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...reading,actual:{fraction:.25,trackSpanPx:400,withinTrack:true}})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...reading,actual:{fraction:.254,trackSpanPx:400,withinTrack:true}})),'unchecked');
+  const after={...reading,actual:{fraction:.75,trackSpanPx:400,withinTrack:true}};
+  assert.equal(outcomeStatus(scenario(after)),'pass');
+  assert.equal(outcomeStatus(scenario({...after,against:'#other'})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...after,axis:'y'})),'unchecked');
+});
+
 test('circle grid evidence requires a changed measured grid and matching mark selector',()=>{
   const reading={selector:'#plate',property:'svgCircleGrid',children:'#dots > circle',
     actual:{rows:6,columns:8,pitchX:24,pitchY:24,withinViewport:true,regular:true,count:48},passed:true};

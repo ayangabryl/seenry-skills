@@ -12,7 +12,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgCircleGrid','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgCircleGrid','trackMarkPosition','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -94,6 +94,15 @@ export function assertions(list) {
          ![v.pitchX,v.pitchY].every(n=>Number.isFinite(n)&&n>=.01&&n<=1e7&&Math.abs(n-Math.round(n*1000)/1000)<=1e-9)||
          typeof v.withinViewport!=='boolean')
         throw new TypeError('SVG circle grid needs 2 or more rows and columns, up to 512 marks, positive three-decimal pitches and withinViewport');
+      continue;
+    }
+    if (a.property === 'trackMarkPosition') {
+      string(a.against,'Track selector');
+      const value=a.expected;
+      if(a.against===a.selector||!['x','y'].includes(a.axis)||!value||Array.isArray(value)||
+         typeof value!=='object'||Object.keys(value).length!==1||!Number.isFinite(value.fraction)||
+         value.fraction<0||value.fraction>1||Math.abs(value.fraction-Math.round(value.fraction*1e6)/1e6)>1e-12)
+        throw new TypeError('Track mark position needs a distinct track, physical x or y axis, and fraction in [0,1] with up to six decimal places');
       continue;
     }
     if (a.property === 'labelMarkSeparated') {
@@ -675,6 +684,79 @@ function observeLabelMarkSeparation(label,{against,minGapPx}) {
   return {separated:gapPx>=minGapPx,gapPx};
 }
 
+// Explicit HTML boxes. The mark can sit in a separate lane or overhang an
+// endpoint. Its centre on the declared physical axis is the only measurement.
+function observeTrackMarkPosition(mark,{against,axis}) {
+  const matches=document.querySelectorAll(against);
+  if(matches.length!==1||matches[0]===mark)throw Error('Track selector must resolve to one distinct element');
+  const track=matches[0],html='http://www.w3.org/1999/xhtml';
+  const visibleColor=color=>CSS.supports('color',color)&&color!=='transparent'&&
+    !/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(color)&&
+    !/\/\s*0(?:\.0+)?%?\s*\)$/.test(color);
+  const box=node=>{
+    if(node.namespaceURI!==html||node.getClientRects().length!==1||
+       (node.checkVisibility&&!node.checkVisibility({visibilityProperty:true,opacityProperty:true,contentVisibilityAuto:true})))
+      throw Error('Track position needs one visible, unfragmented HTML box for each role');
+    const css=getComputedStyle(node),rect=node.getBoundingClientRect();
+    const hasBorder=['Top','Right','Bottom','Left'].some(edge=>
+      !['none','hidden'].includes(css['border'+edge+'Style'])&&parseFloat(css['border'+edge+'Width'])>0&&
+      visibleColor(css['border'+edge+'Color']));
+    if(!visibleColor(css.backgroundColor)&&!hasBorder)
+      throw Error('Track position needs a visible solid background or border for each role');
+    if(![rect.left,rect.right,rect.top,rect.bottom,rect.width,rect.height].every(Number.isFinite)||
+       rect.width<.5||rect.height<.5)
+      throw Error('Track position needs finite nonempty rendered boxes');
+    for(let parent=node;parent;parent=parent.parentElement){
+      if(parent.namespaceURI!==html)throw Error('Track position needs an HTML coordinate system');
+      const style=getComputedStyle(parent);
+      if(style.display==='none'||style.visibility!=='visible'||Number(style.opacity)===0||style.contentVisibility==='hidden')
+        throw Error('Track position needs visible mark and track');
+      if(style.clipPath!=='none'||(style.clip&&style.clip!=='auto')||(style.maskImage&&style.maskImage!=='none')||
+         (style.mask&&style.mask!=='none')||(style.filter&&style.filter!=='none'))
+        throw Error('Track position cannot verify clipped, masked or filtered boxes');
+      const matrix=style.transform==='none'?null:new DOMMatrixReadOnly(style.transform);
+      const scale=style.scale&&style.scale!=='none'?style.scale.trim().split(/\s+/).map(Number):[];
+      // Standalone translate is axis-aligned when limited to x/y; keep CSS
+      // expressions as one component rather than counting their inner spaces.
+      const translate=style.translate&&style.translate!=='none'?style.translate.match(/(?:[a-z]+\([^()]*\)|[^\s()]+)/g)||[]:[];
+      if((matrix&&(!matrix.is2D||![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].every(Number.isFinite)||
+          Math.abs(matrix.b)>1e-8||Math.abs(matrix.c)>1e-8||matrix.a<=0||matrix.d<=0))||
+         (style.perspective&&style.perspective!=='none')||(style.offsetPath&&style.offsetPath!=='none')||
+         (style.rotate&&style.rotate!=='none'&&style.rotate!=='0deg')||
+         scale.length>2||scale.some(n=>!Number.isFinite(n)||n<=0)||translate.length>2)
+        throw Error('Track position needs a positive axis-aligned planar coordinate system');
+      if(parent!==node){
+        const locked=value=>['hidden','clip'].includes(value);
+        const clipped=value=>locked(value)||['auto','scroll'].includes(value);
+        const rootStyle=getComputedStyle(document.documentElement);
+        const rootBoundary=parent===document.scrollingElement||(parent===document.body&&
+          rootStyle.overflowX==='visible'&&rootStyle.overflowY==='visible');
+        if(rootBoundary){
+          if((locked(style.overflowX)&&(rect.left<-.5||rect.right>document.documentElement.clientWidth+.5))||
+             (locked(style.overflowY)&&(rect.top<-.5||rect.bottom>document.documentElement.clientHeight+.5)))
+            throw Error('Track position crosses a locked viewport');
+        }else if(clipped(style.overflowX)||clipped(style.overflowY)){
+          const boundary=parent.getBoundingClientRect();
+          const sx=boundary.width/parent.offsetWidth,sy=boundary.height/parent.offsetHeight;
+          const left=boundary.left+parent.clientLeft*sx,top=boundary.top+parent.clientTop*sy;
+          if((clipped(style.overflowX)&&(!Number.isFinite(sx)||rect.left<left-.5||rect.right>left+parent.clientWidth*sx+.5))||
+             (clipped(style.overflowY)&&(!Number.isFinite(sy)||rect.top<top-.5||rect.bottom>top+parent.clientHeight*sy+.5)))
+            throw Error('Track position crosses a clipped ancestor box');
+        }
+      }
+      if(parent.matches('dialog:modal, :popover-open'))break;
+    }
+    return rect;
+  };
+  const t=box(track),m=box(mark);
+  const span=axis==='x'?t.width:t.height;
+  const offset=axis==='x'?(m.left+m.right)/2-t.left:(m.top+m.bottom)/2-t.top;
+  if(span<8||span>1e7||!Number.isFinite(offset)||Math.abs(offset)>1e7)
+    throw Error('Track position needs a distinguishable bounded span of at least 8 CSS pixels');
+  return {fraction:offset/span,trackSpanPx:span,
+    withinTrack:offset>=-.5&&offset<=span+.5};
+}
+
 export function sameAssertionValue(property,actual,expected) {
   if(property==='attributeSequence')return Array.isArray(actual)&&Array.isArray(expected)&&
     actual.length===expected.length&&actual.every((value,index)=>value===expected[index]);
@@ -685,6 +767,16 @@ export function sameAssertionValue(property,actual,expected) {
        ![actual.degrees,expected.degrees].every(n=>Number.isFinite(n)&&n>=0&&n<360))return false;
     const difference=Math.abs(actual.degrees-expected.degrees);
     return Math.min(difference,360-difference)<=.001+1e-9;
+  }
+  if(property==='trackMarkPosition'){
+    if(!actual||!expected||actual.withinTrack!==true||!Number.isFinite(actual.fraction)||
+       !Number.isFinite(expected.fraction)||!Number.isFinite(actual.trackSpanPx)||actual.trackSpanPx<8)return false;
+    const secondSpan=expected.trackSpanPx;
+    if(secondSpan!==undefined&&(!Number.isFinite(secondSpan)||secondSpan<8||expected.withinTrack!==true))return false;
+    // A declared fraction is exact. Two actual observations each carry a
+    // half-pixel uncertainty at their own measured track lengths.
+    const tolerance=.5/actual.trackSpanPx+(secondSpan===undefined?0:.5/secondSpan);
+    return Math.abs(actual.fraction-expected.fraction)<=tolerance+Number.EPSILON*8;
   }
   if(property==='svgRectBounds')return !!actual&&!!expected&&
     ['x','y','width','height','withinViewport'].every(key=>actual[key]===expected[key]);
@@ -708,6 +800,7 @@ async function observe(page, a) {
   if (a.property === 'svgRectBounds') return el.evaluate(observeSvgShape,a.paint==='stroke'?{rectPaint:'stroke'}:'rect');
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
+  if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackMarkPosition,{against:a.against,axis:a.axis});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeLabelMarkSeparation,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();
