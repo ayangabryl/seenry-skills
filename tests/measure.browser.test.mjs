@@ -788,6 +788,16 @@ test('directed line geometry compares angle and containment with cyclic precisio
   assert.equal(outcomeStatus(scenario({degrees:359.999,withinViewport:false})),'pass');
 });
 
+test('directed line endpoints compare actual coordinates independently of unchanged direction',()=>{
+  const reading={selector:'#measure',property:'svgLineEndpoints',actual:{startX:20,startY:10,endX:20,endY:50,withinViewport:true},passed:true};
+  const scenario=actual=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[reading],after:[{...reading,actual}]}]});
+  assert.equal(outcomeStatus(scenario({...reading.actual})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...reading.actual,startX:20.001,endX:20.001})),'unchecked');
+  assert.equal(outcomeStatus(scenario({...reading.actual,startX:28,endX:28})),'pass');
+  assert.equal(outcomeStatus(scenario({...reading.actual,startY:50,endY:10})),'pass');
+  assert.equal(outcomeStatus(scenario({...reading.actual,withinViewport:false})),'pass');
+});
+
 test('SVG annotation containment can fail but cannot alone prove a changed task outcome',()=>{
   const before={selector:'#annotation',property:'svgTextBounds',actual:{x:20,y:10,width:60,height:15,withinViewport:true},passed:true};
   const after={...before,actual:{...before.actual,x:170,withinViewport:false},expected:{withinViewport:false}};
