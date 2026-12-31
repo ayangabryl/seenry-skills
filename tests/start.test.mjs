@@ -425,3 +425,21 @@ test('caption workspaces verify exact cue boundaries and delivery instead of gen
   assert.match(workspace.moment.change,/saved cue intact/);
   assert.notEqual(start('Create a landing page for subtitle editing software').decision?.kind,'captions');
 });
+
+test('rockers and calibration workspaces use outcome-specific checks', () => {
+  const start = brief => JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const rocker = start('Build a tactile letterpress ink-pressure rocker with seven exact steps, a specimen preview, save and reset.');
+  assert.equal(rocker.scope,'component');
+  assert.match(rocker.check,/shared edge/);
+  assert.doesNotMatch(start('Create a storefront page for wooden porch rockers').steps.join(' '),/shared edge/);
+  const edit = start('Keep the existing climbing-wall route card unchanged except add a compact grade stepper with undo and preserve the hold map.');
+  assert.equal(edit.scope,'edit');
+  assert.match(edit.check,/actual hit reach/);
+  const project = start('Build a dense multi-route meteorological sensor calibration workspace for queue, calibration and export. Filter sensors, edit a measured offset, verify corrected temperature, return and undo.');
+  assert.equal(project.scope,'project');
+  assert.equal(project.decision.kind,'calibration');
+  assert.match(project.check,/invalid increments/);
+  assert.match(project.interaction.verify,/both bounds/);
+  assert.match(project.moment.change,/preserves the saved probe/);
+  assert.notEqual(start('Create a landing page for sensor calibration services').decision?.kind,'calibration');
+});

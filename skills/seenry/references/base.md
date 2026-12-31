@@ -162,7 +162,7 @@ Which one to use, and when: [moments](moments.md).
 
 ## 6. Put together
 
-- Page CSS holds layout and the custom piece. A new `font-size`, weight, radius, shadow or hex value there usually means a class was missed. Need another size? Pick another class. Redefining the tokens in your own file undoes the scale.
+- Page CSS holds layout and the custom piece. Give custom pieces domain-specific class names so they do not pick up unrelated base part geometry (for example, a residual scale can use a name beginning with residual). A new `font-size`, weight, radius, shadow or hex value there usually means a class was missed. Need another size? Pick another class. Redefining the tokens in your own file undoes the scale.
 - Give each screen one loudest thing. When the items are equal, that is the exception: the late one, the one that waits for a person. Let the accent track that choice. Keep a visible cue when colour is removed. Reserve status colour for status.
 - Name your own pieces after the product, such as `tide-chart`. Short names like `.bar`, `.item` and `.piece` belong to the kit.
 - Fill it like a Tuesday: 8 to 14 rows, one long name, one missing value, one late, one done. Totals agree with the rows.

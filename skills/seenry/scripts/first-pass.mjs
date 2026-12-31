@@ -4,6 +4,11 @@
 import {requestedText, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  calibration: [
+    'Keep the probe identity, measured reading, reference, editable offset and corrected value together. Derive residual and tolerance from those same values.',
+    'Keep units beside values and reflow the queue into labelled records when space is short. Keep the bounds and exact step visible while editing.',
+    'Reject empty or out-of-range offsets and invalid increments. Verify corrected reading and tolerance at boundaries, then save, reopen, export and undo the same probe.'
+  ],
   captions: [
     'Keep each cue’s clip identity, exact in/out times and text together. Let the marked interval explain which part of the clip is affected.',
     'Keep the two timecodes and cue text together when the workbench narrows. Provide typed times as well as the timeline.',
@@ -209,6 +214,7 @@ function subject(t, surface) {
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
+    if (/\b(?:calibrat\w*)\b/.test(t) && /\b(?:sensors?|probes?)\b/.test(t) && /\b(?:offset|reference|corrected)\b/.test(t)) return 'calibration';
     if (/\b(?:captions?|subtitles?)\b/.test(t) && /\b(?:cue|cues|timecod(?:e|ed|es)|timing|transcript|delivery)\b/.test(t)) return 'captions';
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
@@ -284,6 +290,7 @@ export function websiteIdea(surface, kind) {
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  calibration: ['Change spreads from the touch', 'A valid offset updates the corrected reading, residual and tolerance together. Invalid input preserves the saved probe.', 'Carry the exact saved probe into export and restore the previous offset when needed.', 'swap, count'],
   captions: ['Change spreads from the touch', 'Editing a time or cue line changes the corresponding interval and preview together. Invalid times leave the saved cue intact.', 'Carry the same cue into delivery review with a way to restore its previous values.', 'swap, count'],
   guide: ['One identity everywhere', 'Selecting a place, time or condition changes its linked information and corresponding mark together.', 'Keep the selected answer available while reading the next relevant section.', 'swap'],
   routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
@@ -364,6 +371,13 @@ export function firstPass(brief, surface = 'landing', journey) {
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
+  calibration: {
+    layout: 'Keep readings, reference and offset together. Mark the residual against its actual tolerance on a labelled scale; show values beyond the scale.',
+    choice: 'Which probe needs calibration? Show the measured residual and tolerance, and mark the pending offset separately from the saved record.',
+    motion: 'Derive preview, tolerance and counts from current inputs. Preserve the selected probe and cancel stale queue results.',
+    verify: 'Try invalid increments, empty input and both bounds. Save an offset, verify exact corrected value and focus, navigate to export, reopen and undo.',
+    measure: 'Reconcile the actual exported offset, corrected value and residual against the reference and queue.'
+  },
   captions: {
     layout: 'Keep the selected clip, timecodes and preview close. Use a timeline with an actual time scale; align text to its cue, and leave room for the longest line.',
     choice: 'Which cue needs repair before delivery? Show the exact failed condition, times and text, and distinguish the pending edit from the saved cue.',
@@ -428,7 +442,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  const path = key === 'dashboard' && ['workflow','captions'].includes(kind) ? kind : key;
+  const path = key === 'dashboard' && ['workflow','captions','calibration'].includes(kind) ? kind : key;
   return {kind:key, ...paths[path]};
 }
 
@@ -439,6 +453,7 @@ export const identityPass = 'Preserve brand tokens and marks. Start with one fam
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
 const studies = {
+  calibration: 'Study one measured probe and its reference at two offsets. Align units, tolerance boundaries and actual needle positions; link validity and saved export to the exact selected probe.',
   captions: 'Build one cue from real text and time metadata. Put its interval on the same scale as its neighbors; compare a valid and invalid interval and the exported text. Use a readable static representation when the local media is missing.',
   guide: 'Build one meaningful section with its real supporting detail. Compare a direct answer and a labelled relationship at both widths. Remove ornamental maps and offer verbs that obscure the information.',
   dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
@@ -455,7 +470,7 @@ const studies = {
 
 export function componentStudy(interaction, kind) {
   if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
-  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','captions'].includes(kind)) ||
+  const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','captions','calibration'].includes(kind)) ||
     (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],

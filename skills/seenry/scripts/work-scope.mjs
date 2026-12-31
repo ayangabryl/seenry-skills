@@ -15,7 +15,7 @@ export function workScope(brief, {edit, surface, override} = {}) {
   const part = /\b(?:faders?|widgets?|components?|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|currency|country|theme) selectors?|buttons?|sliders?|dials?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?|badges?|chips?|spinners?|loaders?|progress bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?)\b/;
   const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
   const noun = head.trim();
-  const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\bcontrols?$/.test(noun);
+  const namedControl = /\b(?:tactile|rotary|mechanical|analog(?:ue)?|range|segmented)\b.*\b(?:controls?|rockers?)$/.test(noun);
   const partFirst = (part.test(noun)||namedControl) && !whole.test(noun)
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(noun);
   // A preservation request can name its existing host before the edit verb.
@@ -54,6 +54,8 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:steppers?|rocker switches?|(?:tactile|mechanical|pressure|analog(?:ue)?)\b[^.,;]{0,50}\brockers?)\b/.test(text))
+    return 'Tap both adjacent actions, including near their shared edge, and prove their actual hit reach. Check each endpoint, exact saved and reloaded values, rapid steps, undo or reset, and enlarged labels.';
   if (/\b(?:dial|ruler|fader|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
     return 'Tap the actual endpoint marks and one interior mark. Check exact visible and saved values after reload, keyboard steps and cancellation. Share mark and input mapping; thin crowded labels while keeping every detent. Use the tap action in references/outcome-checks.md.';
   return '';
