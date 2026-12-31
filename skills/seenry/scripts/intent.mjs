@@ -98,7 +98,10 @@ export function pagePurpose(text) {
      /\b(?:assign\w*|reassign\w*|correct|record|reconcile|verify|commit|undo)\b/.test(text)) return 'dashboard';
  if (/\bmulti[- ]?route\b/.test(deliverable) && /\border intake\b/.test(text) &&
      /\bcut[- ]list handoff\b/.test(text) && /\b(?:saw kerfs|mitred side cut lengths)\b/.test(text)) return 'dashboard';
- if (/\bcontent[- ]led\b/.test(deliverable)&&/\bguide\s*$/.test(deliverable)&&!/\b(?:style|developer|api|sdk) guide\s*$/.test(deliverable)) return 'landing';
+ if (/\bmulti[- ]?route\b/.test(deliverable) && /\bcase fitting\b/.test(text) &&
+     /\bpacking handoff\b/.test(text) && /\b(?:foam clearance|inner case dimensions)\b/.test(text)) return 'dashboard';
+ const guideHead=deliverable.split(/\bcomparing\b/,1)[0].trim();
+ if (/\bcontent[- ]led\b/.test(deliverable)&&/\bguide\s*$/.test(guideHead)&&!/\b(?:style|developer|api|sdk) guide\s*$/.test(guideHead)) return 'landing';
  // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
  if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;
  if (/\b(?:landing page|marketing (?:site|page)|website|homepage) (?:for|about)\b/.test(text) &&

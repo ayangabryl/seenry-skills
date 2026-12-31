@@ -217,6 +217,7 @@ const everyday = t => {
 
 function subject(t, surface) {
   if (surface === 'dashboard') {
+    if (/\bpacking handoff\b/.test(t) && /\b(?:foam clearance|inner case dimensions)\b/.test(t)) return 'workflow';
     if (/\bcut list handoff\b/.test(t) && /\b(?:saw kerfs|mitred side cut lengths)\b/.test(t)) return 'workflow';
     if (/\bmetal sort inventory reconciliation\b/.test(t) && /\b(?:case sensitive line|repeated sort identities|letterpress)\b/.test(t)) return 'workflow';
     if (/\b(?:paint batch review|coverage reconciliation)\b/.test(t) && /\b(?:250 ml cans|panel width and height|coverage model)\b/.test(t)) return 'workflow';
@@ -273,6 +274,8 @@ function subject(t, surface) {
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(t) && /\bwildlife tracking field guide\b/.test(t) &&
+      /\b(?:toe counts|pad identities|track plates)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bcontent led\b/.test(t) && /\bmineral thin section atlas\b/.test(t) &&
       /\b(?:crossed polarizers|cleavage|twin band)\b/.test(t)) return 'guide';
   if (surface !== 'ecommerce' && /\bhalftone field guide\b/.test(t) && /\b(?:dot screen plates|pitch)\b/.test(t)) return 'guide';

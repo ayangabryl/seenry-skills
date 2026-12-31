@@ -1027,3 +1027,19 @@ test('bridge patterns, rivet pitch, mineral grain and cut kerfs are scoped to ac
  assert.doesNotMatch(start('Create a mineral photography portfolio.').check,/stroke extents inside the intended grain/);
  assert.doesNotMatch(start('Build a picture frame shop storefront.').check,/single scale that shows the entire required length/);
 });
+
+test('accession chronology, spring extension, wildlife tracks and protective packing remain scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start("Keep the existing fictional archaeological accession chronology and original chronological strip unchanged except add a quiet reversible BCE/CE and astronomical-year notation for the selected accession, preserving exact canonical integer years including astronomical year zero, chronological order, original illustration, independent reading positions and reload.");
+ const component=start("Build a tactile spring extension gauge with five exact load detents from 0 to 8 newtons, an original visible spring whose actual endpoint displacement follows a declared ideal Hooke-law constant, fixed anchor and conserved coil count, live load and extension, save, interruption, cancellation and reset.");
+ const page=start("Create a content-led fictional wildlife tracking field guide comparing fox, hare and badger footprints with three original track plates, meaningful actual visible toe counts, pad identities and directional stride cues, a linked specimen selector and graceful local-font and texture failure.");
+ const project=start("Build a dense multi-route fictional museum object transport workshop for intake, case fitting and packing handoff. Reconcile an exact rectangular object and four protective foam clearance sides against the selected inner case dimensions, allow a reversible quarter-turn, verify actual object and foam bounds and same committed object identity, reject insufficient clearance, reload and undo.");
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/year 0 is 1 BCE/);assert.match(edit.check,/original index dates\/order/);assert.match(edit.check,/matching critical font and actual root size/);
+ assert.equal(component.scope,'component');assert.match(component.check,/fixed spring anchor/);assert.match(component.check,/conserved turn count/);assert.match(component.check,/actual content width and short landscape/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/projected axis overlap alone/);assert.match(page.check,/actual arrow shaft/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/inclusive minimum clearance/);assert.match(project.check,/four individually identified visually distinguishable foam regions/);assert.match(project.check,/positive foam regions/);
+ assert.doesNotMatch(start('Create an archaeological excavation photography portfolio.').check,/year 0 is 1 BCE/);
+ assert.doesNotMatch(start('Create a spring extension gauge product homepage.').check,/fixed spring anchor/);
+ assert.doesNotMatch(start('Build a wildlife tracking dashboard for researchers.').check,/projected axis overlap alone/);
+ assert.doesNotMatch(start('Build a museum transport workshop homepage.').check,/four individually identified visually distinguishable foam regions/);
+});
