@@ -1156,3 +1156,16 @@ test('compare crowded choices, painted controls and charts without penalising a 
     assert.deepEqual(await page.evaluate(measureDecisions), {displacedChoiceCount:0,broadActionCount:0,pairedRuleCount:0,unlabelledChartCount:0});
   } finally { await browser.close(); }
 });
+
+
+test('SVG path proximity requires a separate changed result and retains failed geometry',()=>{
+  const before={selector:'#bridge',property:'svgPathProximity',against:'#rope',maxGap:1,actual:true,distance:.1,lower:0,upper:.23,passed:true};
+  const after={...before,actual:false,expected:false,distance:7,lower:6.87,upper:7.13};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const caption={selector:'#caption',property:'text',actual:'First rope',passed:true};
+  scenario.cases[0].before.push(caption);scenario.cases[0].after.push({...caption,actual:'Second rope'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:true,passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});

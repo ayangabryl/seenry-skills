@@ -908,7 +908,7 @@ test('exact conversion, spirit-level geometry, rope crossings and resistance rec
  const component=start('Build a tactile spirit-level teaching component with five signed inclination detents and an exact bubble displacement model.');
  assert.equal(component.scope,'component');assert.match(component.check,/tangent orientation/);assert.match(component.check,/intermediate reversal frame/);
  const page=start('Create a content-led maritime museum knot field guide comparing rope-path diagrams with crossing annotations and a selector.');
- assert.equal(page.scope,'page');assert.match(page.check,/same centreline at a real crossing/);
+ assert.equal(page.scope,'page');assert.match(page.check,/same centreline at a real crossing/);assert.match(page.check,/svgPathProximity/);
  const project=start('Build a dense multi-route fictional community electronics teaching desk for circuit-board intake, resistance reconciliation and release handoff. Choose one exact resistor value under a declared series-parallel equivalent resistance rule and current limit, handle an open branch and invalid inputs, verify exact rational equivalent resistance and same board at handoff, then undo.');
  assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/exact fractions/);assert.match(project.check,/board-owned prior Undo/);
  assert.doesNotMatch(start('Create a bakery homepage with a recipe conversion table.').check,/canonical integer grams untouched/);

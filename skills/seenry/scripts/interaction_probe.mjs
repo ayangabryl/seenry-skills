@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgPathProximity','textRangeAdvance','svgCircleGrid','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -142,6 +142,12 @@ export function assertions(list) {
          typeof value!=='object'||Object.keys(value).length!==1||!Number.isFinite(value.fraction)||
          value.fraction<0||value.fraction>1||Math.abs(value.fraction-Math.round(value.fraction*1e6)/1e6)>1e-12)
         throw new TypeError('Track mark position needs a distinct track, physical x or y axis, and fraction in [0,1] with up to six decimal places');
+      continue;
+    }
+    if (a.property === 'svgPathProximity') {
+      string(a.against,'Reference path selector');
+      if(a.against===a.selector||!Number.isFinite(a.maxGap)||a.maxGap<.5||a.maxGap>64||typeof a.expected!=='boolean')
+        throw new TypeError('SVG path proximity needs a distinct reference path, maxGap from 0.5 to 64 SVG units and a boolean expectation');
       continue;
     }
     if (a.property === 'labelMarkSeparated' || a.property === 'svgTextSeparated') {
@@ -430,6 +436,29 @@ function observeAttributeSequence(root,{children,name,order}) {
 // Measure filled SVG geometry relative to its nearest viewport, using the
 // same rendered visibility and planar-transform guards for both shapes.
 function observeSvgShape(element, kind) {
+  if(kind?.pathProximity){
+    const {against,maxGap}=kind.pathProximity,matches=document.querySelectorAll(against);
+    if(matches.length!==1||matches[0]===element)throw Error('SVG path proximity needs one distinct reference path');
+    const other=matches[0];
+    if(!element.ownerSVGElement||element.ownerSVGElement!==other.ownerSVGElement)
+      throw Error('SVG path proximity needs paths in the same nearest SVG viewport');
+    const sampleInterval=Math.min(.5,maxGap/2);
+    const subject=observeSvgShape(element,{pathSample:true,sampleInterval}),reference=observeSvgShape(other,{pathSample:true,sampleInterval});
+    if(subject.points.length*reference.points.length>4000000)
+      throw Error('SVG path proximity exceeds the pair sampling limit');
+    let distance=0;
+    for(const p of subject.points){
+      let nearest=Infinity;
+      for(const q of reference.points)nearest=Math.min(nearest,(p.x-q.x)**2+(p.y-q.y)**2);
+      distance=Math.max(distance,Math.sqrt(nearest));
+    }
+    // Every location on a continuous arc is within half a sample interval
+    // of a sampled location under the conservative planar stretch bound.
+    // Account for browser geometry precision as well as both sample gaps.
+    const lower=Math.max(0,distance-reference.halfStep-.01),upper=distance+subject.halfStep+.01;
+    if(lower<=maxGap&&upper>maxGap)throw Error('SVG path proximity is ambiguous within the sampling allowance: '+lower.toFixed(3)+'–'+upper.toFixed(3)+' SVG units');
+    return {near:upper<=maxGap,distance,lower,upper,subjectSamples:subject.points.length,referenceSamples:reference.points.length};
+  }
   if(kind?.textSeparation){
     const {against,minGapPx}=kind.textSeparation,matches=document.querySelectorAll(against);
     if(matches.length!==1||matches[0]===element)throw Error('SVG text separation needs a distinct text selector matching exactly once');
@@ -481,14 +510,22 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text';
-  const strokePaint=strokeRect||line;
-  const bounded=kind==='rect'||kind==='circle'||strokeRect||line||text;
-  const label=endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
-  const shape=strokeRect?'rect':line?'line':bounded?kind:'polygon';
+  const strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true;
+  const strokePaint=strokeRect||line||path;
+  const bounded=kind==='rect'||kind==='circle'||strokeRect||line||text||path;
+  const label=path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const shape=path?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
   const svg=element.ownerSVGElement, style=getComputedStyle(element), rect=element.getBoundingClientRect();
+  if(path){
+    const d=style.d&&style.d!=='none'?style.d:element.getAttribute('d');
+    const pathAnimation=Array.from(document.querySelectorAll('animate[attributeName="d"],set[attributeName="d"]'))
+      .some(animation=>animation.targetElement===element||animation.parentElement===element);
+    if(!d||d.length>65536||d.match(/[Mm]/g)?.length!==1||pathAnimation||style.strokeDasharray!=='none'||style.fill!=='none'||
+       (style.vectorEffect&&style.vectorEffect!=='none'))
+      throw Error(label+' needs one continuous solid-stroked unfilled path');
+  }
   if(text){
     if(!element.textContent.trim()||!element.getNumberOfChars())throw Error(label+' need a nonempty text annotation');
     const spans=Array.from(element.querySelectorAll('*'));
@@ -513,20 +550,20 @@ function observeSvgShape(element, kind) {
      (text&&(!CSS.supports('color',paint)||(slashAlpha&&Number(slashAlpha[1])===0)||!Number.isFinite(paintOpacity)))||
      (strokePaint&&(!CSS.supports('color',paint)||(slashAlpha&&Number(slashAlpha[1])===0)||
        !Number.isFinite(paintOpacity)||!Number.isFinite(strokeWidth)||strokeWidth<=0))||
-     !element.getClientRects().length||(line?Math.max(rect.width,rect.height)<=0:rect.width<=0||rect.height<=0))
+     !element.getClientRects().length||((line||path)?Math.max(rect.width,rect.height)<=0:rect.width<=0||rect.height<=0))
     throw Error(label+' needs a rendered '+(strokePaint?'stroked':'filled')+' '+shape);
   let planarClip=false;
   for(let parent=element;parent;parent=parent.parentElement){
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
       throw Error(label+' needs a visible '+shape);
-    const nonplanarGeometry=(line||text)&&((css.perspective&&css.perspective!=='none')||
+    const nonplanarGeometry=(line||text||path)&&((css.perspective&&css.perspective!=='none')||
       (css.rotate&&css.rotate!=='none'&&css.rotate.trim().split(/\s+/).length>1)||
       [css.scale,css.translate].some(value=>value&&value!=='none'&&value.trim().split(/\s+/).length>2));
     if(css.clipPath!=='none'||(css.clip&&css.clip!=='auto')||(css.maskImage&&css.maskImage!=='none')||
-       (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d(')||nonplanarGeometry||((text||line)&&css.filter&&css.filter!=='none'))
+       (css.mask&&css.mask!=='none')||css.transform.startsWith('matrix3d(')||nonplanarGeometry||((text||line||path)&&css.filter&&css.filter!=='none'))
       throw Error(label+' cannot verify clipped, masked, filtered or nonplanar shapes');
-    if((text||line)&&parent!==element&&parent!==svg&&parent.namespaceURI==='http://www.w3.org/1999/xhtml'){
+    if((text||line||path)&&parent!==element&&parent!==svg&&parent.namespaceURI==='http://www.w3.org/1999/xhtml'){
       const rootStyle=getComputedStyle(document.documentElement);
       const rootBoundary=parent===document.scrollingElement||(parent===document.body&&
         rootStyle.overflowX==='visible'&&rootStyle.overflowY==='visible');
@@ -584,8 +621,8 @@ function observeSvgShape(element, kind) {
        ![vb.x,vb.y,vb.width,vb.height].every(Number.isFinite)||vb.width<=0||vb.height<=0)
       throw Error(label+' need an explicit positive SVG viewBox');
     const aligned=m=>Math.abs(m.b)<=1e-8&&Math.abs(m.c)<=1e-8;
-    if((!line&&!text&&!aligned(matrix))||!aligned(viewport))
-      throw Error(label+' need '+(line||text?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
+    if((!line&&!text&&!path&&!aligned(matrix))||!aligned(viewport))
+      throw Error(label+' need '+(line||text||path?'an axis-aligned viewport matrix':'axis-aligned local and viewport matrices'));
     const box=element.getBBox();
     const boxCorners=[[box.x,box.y],[box.x+box.width,box.y],
       [box.x,box.y+box.height],[box.x+box.width,box.y+box.height]];
@@ -610,7 +647,7 @@ function observeSvgShape(element, kind) {
     const localPoints=project(matrix),screenPoints=project(screenMatrix);
     const local=boundsFor(localPoints),screen=boundsFor(screenPoints);
     if(Object.values(local).some(v=>!Number.isFinite(v)||Math.abs(v)>1e7)||
-       (line?Math.hypot(local.right-local.left,local.bottom-local.top)<.001:
+       ((line||path)?Math.hypot(local.right-local.left,local.bottom-local.top)<.001:
          local.right<=local.left||local.bottom<=local.top))
       throw Error(label+' exceeded supported finite geometry');
     const reconciles=bounds=>Object.keys(bounds).every(key=>Number.isFinite(bounds[key])&&Math.abs(bounds[key]-rect[key])<=.5);
@@ -660,6 +697,22 @@ function observeSvgShape(element, kind) {
     }
     const round=n=>Math.round(n*1000)/1000;
     const withinViewport=inside(viewBox,local,.0005)&&contained;
+    if(path){
+      if(!withinViewport)throw Error(label+' needs contained path geometry');
+      const length=element.getTotalLength();
+      // Largest singular value of the two-dimensional linear transform.
+      const stretch=(Math.hypot(matrix.a+matrix.d,matrix.b-matrix.c)+Math.hypot(matrix.a-matrix.d,matrix.b+matrix.c))/2;
+      const steps=Math.ceil(length*stretch/kind.sampleInterval);
+      if(!Number.isFinite(length)||length<=0||!Number.isFinite(stretch)||steps<1||steps>8192)
+        throw Error(label+' exceeds the bounded arc sampling limit');
+      const points=Array.from({length:steps+1},(_,i)=>{
+        const p=element.getPointAtLength(length*i/steps);
+        return {x:matrix.a*p.x+matrix.c*p.y+matrix.e,y:matrix.b*p.x+matrix.d*p.y+matrix.f};
+      });
+      if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||Math.abs(p.x)>1e7||Math.abs(p.y)>1e7))
+        throw Error(label+' has invalid sampled coordinates');
+      return {points,halfStep:length*stretch/(2*steps)};
+    }
     if(line){
       const [a,b]=localPoints,[u,v]=screenPoints;
       if(Math.hypot(v.x-u.x,v.y-u.y)<.5)
@@ -1023,6 +1076,7 @@ async function observe(page, a) {
   if (a.property === 'svgLineDirection') return el.evaluate(observeSvgShape,'line');
   if (a.property === 'svgLineEndpoints') return el.evaluate(observeSvgShape,{lineEndpoints:true});
   if (a.property === 'svgTextBounds') return el.evaluate(observeSvgShape,'text');
+  if (a.property === 'svgPathProximity') return el.evaluate(observeSvgShape,{pathProximity:{against:a.against,maxGap:a.maxGap}});
   if (a.property === 'svgTextSeparated') return el.evaluate(observeSvgShape,{textSeparation:{against:a.against,minGapPx:a.minGapPx}});
   if (a.property === 'svgCircleGrid') return el.evaluate(observeSvgShape,{grid:a.children});
   if (a.property === 'rasterColorSamples') return observeRasterSamples(page,el,a.points);
@@ -1057,8 +1111,9 @@ export async function verify(page, list) {
     try {
       const observed = await observe(page,a);
       const clearance = a.property==='labelMarkSeparated'||a.property==='svgTextSeparated';
-      const actual = clearance?observed.separated:observed;
-      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
+      const proximity=a.property==='svgPathProximity';
+      const actual = clearance?observed.separated:proximity?observed.near:observed;
+      result.push({...a,actual,...(clearance?{gapPx:observed.gapPx}:{}),...(proximity?{distance:observed.distance,lower:observed.lower,upper:observed.upper,subjectSamples:observed.subjectSamples,referenceSamples:observed.referenceSamples}:{}),passed:sameAssertionValue(a.property,actual,a.expected)});
     } catch (error) {
       result.push({...a, passed:false, error:String(error)});
     }
