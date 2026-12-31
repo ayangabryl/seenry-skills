@@ -455,10 +455,13 @@ test('standalone studies travel with a component and stay subordinate to a large
     assert.doesNotMatch(file,/<(?:script|link|iframe)\b[^>]*\b(?:href|src)=/i);
     assert.match(plan.check,/trigger.*neighbour.*scrollbars/);
   }
-  const brief = 'A regional railway timetable website with a language switcher';
+  const brief = 'A regional rail timetable website with a language switcher';
   const page = start(brief);
   assert.equal(page.scope,'page');
   assert.equal(page.component.example, 'assets/lab/locale.html');
+  assert.match(page.interaction.verify,/midnight.*missed connection/);
+  assert.doesNotMatch(page.interaction.choice,/offer/);
+  assert.doesNotMatch(start('A photo comparison slider').check,/visible mark|thumb mapping/);
   assert.match(page.check,/connection.*Switch language/);
   assert.deepEqual(start('--studio',brief).component,page.component);
   assert.match(run(['--no-taste',brief]).stdout,/Try assets\/lab\/locale\.html/);

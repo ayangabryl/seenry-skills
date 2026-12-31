@@ -82,7 +82,9 @@ export function inputCheck(brief) {
   const cues = [];
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er|ing)?|menu|dropdown)|(?:switch|change) (?:the )?(?:language|locale)s?|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     cues.push('Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.');
-  if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(text))
+  // A comparison slider reveals registered artwork. It has no marked scale.
+  const scales = text.replace(/\b(?:before[- ](?:and[- ]|vs[- ])?after[- ](?:image[- ]|photo[- ])?|(?:image[- ]|photo[- ])?(?:comparison|compare)[- ])sliders?\b/g,' ');
+  if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(scales))
     cues.push('Tap a visible mark near each end and one in the middle. Check the exact downstream value, keyboard steps and a cancelled drag. Offer precise steps on touch when marks crowd. Ignore taps outside the active scale. Avoid a second native thumb mapping. Use the tap action in references/outcome-checks.md.');
   return cues.join(' ');
 }

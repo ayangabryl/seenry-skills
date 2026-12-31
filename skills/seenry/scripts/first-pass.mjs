@@ -229,7 +229,7 @@ function subject(t, surface) {
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
-  if (surface !== 'ecommerce' && /\b(?:railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
+  if (surface !== 'ecommerce' && /\b(?:rail|railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times|(?:find|catch|choose|search for) (?:the |a |an |next |my |our |earlier |later )*(?:trains?|ferr(?:y|ies)|bus(?:es)?|trams?))\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const task = productTask(t);
@@ -397,6 +397,13 @@ export function firstPass(brief, surface = 'landing', journey) {
 // Give the builder a falsifiable expectation before choosing a layout. These
 // are prompts for a local fixture. Never include the raw brief or emit events.
 const paths = {
+  journey: {
+    layout: 'Align departures and arrivals for comparison. Put changes beside the relevant leg. Keep times and stop names readable without opening the map.',
+    choice: 'Which service arrives in time? Show the travel day, transfers and last usable connection before selection.',
+    motion: 'Keep the selected service in place. Update its route and next stop together, with the same information available without movement.',
+    verify: 'Try a departure across midnight, a cancelled service and a missed connection. Restore the date, route and selected service after Back.',
+    measure: 'Check whether a traveller can find a feasible arrival and recover when that service is unavailable.'
+  },
   landing: {
     layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
@@ -446,7 +453,8 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow' : key;
+  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow'
+    : key === 'landing' && kind === 'journey' ? 'journey' : key;
   return {kind:key, ...paths[path]};
 }
 
@@ -465,6 +473,7 @@ const studies = {
   calculator: 'Try the result first and the editable source first. Keep the version where people can tell which input changed the outcome. Align the units and show the previous figure without moving the control.',
   monitor: 'Build the subject and its reading from one record. Compare two moments on either side of a change. Make the difference readable without colour, motion or a tooltip.',
   software: 'Build one operation with an actual input and a working result. Compare what visitors can recognise from the whole workspace and from the changed detail. Keep the better entry point on each device and carry the result into setup.',
+  journey: 'Compare the last direct service and a faster connection. Open one leg and keep its destination, time and transfer point aligned with the original row.',
   timetable: 'Compare two real sessions where the choice is difficult. Carry a relevant detail of the activity from its introduction to its time, cost and place. Check whether the person can recognise their choice in the confirmation.',
   product: 'Study one real variant at two useful scales. Link the detail that distinguishes it to the precise change in fit, price, proof or availability. Keep the choice recognisable in the next step.',
   video: 'Study the decisive frame, its written equivalent and the next action. Verify the same evidence survives a blocked player, captions and phone controls.'
@@ -473,7 +482,7 @@ const studies = {
 export function componentStudy(interaction, kind) {
   if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
   const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','record'].includes(kind)) ||
-    (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable'].includes(kind)) ? kind : interaction.kind;
+    (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable', 'journey'].includes(kind)) ? kind : interaction.kind;
   return {
     content: studies[key],
     craft: 'Take ordinary parts finished from the project or the base. Build the one to three custom pieces first, with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
