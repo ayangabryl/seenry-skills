@@ -8,7 +8,7 @@ The default path in `start.mjs` identifies a task and proposes a check. `measure
 
 Use `--studio` to explore the historical style studies or explicitly request a critic. The default build path requires neither. When someone requests alternatives, `seenry-canvas` records the pick and the implementation stays in the target project.
 
-## Canonical skills (14, uniform v10.12.0)
+## Canonical skills (14, uniform v10.13.0)
 
 Each skill does one focused job so the agent's context stays sharp:
 

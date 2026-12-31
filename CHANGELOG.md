@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.13.0
+
+- Plan a whole dashboard around the decision it supports. Trace a variance, compare cohorts or inspect service health. Keep support tickets and purchase orders connected to the people and records they affect.
+- Design issues, exhibitions, launches and service sites around the material people came to see. Follow the title, work or service through the next view and back.
+- Check direct links, Back, filters and focus across connected screens. Choose different checks for reading, comparing, editing and recovery.
+
 ## 10.12.0
 
 - Use `seenry-components` to build or repair one interaction inside the real project. Look for reusable parts first and test the result in narrow and wide containers.

@@ -1,3 +1,4 @@
+import {reportKind, readingKind} from './screen-journeys.mjs';
 // Keep raw briefs on the client. Return only a public task label and evidence IDs.
 // A named deliverable or transaction is stronger than an industry keyword.
 const rules = [
@@ -96,7 +97,7 @@ const handheld = /\b(?:ios|iphone|android|swiftui|expo|react native|mobile app|p
 const selling = /\b(?:crm|(?:sales|deals?) pipeline|deals|revops|prospects|leads?|attio|hubspot|salesforce|outreach|relationship intelligence)\b/;
 
 export function namedScreen(brief) {
- const text = brief.replace(/\bpoint of sale\b/g, 'pos').replace(/\bto[- ]?dos?\b/g, 'todo');
+ const text = brief.replace(/\bclient (?=(?:services?|stories|testimonials|work|projects)\b)/g, 'customer ').replace(/\bpoint of sale\b/g, 'pos').replace(/\bto[- ]?dos?\b/g, 'todo');
  for (const part of text.split(breaks)) {
   let last = null;
   for (const [kind, words] of nouns) for (const match of part.matchAll(words)) {
@@ -115,6 +116,7 @@ export function namedScreen(brief) {
 export function siteKind(text) {
  if (/\b(?:docs?|documentation|api reference|developer portal|knowledge base)\b/.test(text)) return 'docs';
  if (/\b(?:ecommerce|e-commerce|storefront|(?:online|web) ?(?:store|shop)|dtc|merch|apparel|sneakers?|eyewear|skincare|furniture store|add to (?:cart|bag))\b/.test(text)) return 'ecommerce';
+ if (readingKind(text)) return 'studio';
  if (/\b(?:marketing (?:campaign|launch)|campaign|product launch|brand site|brand (?:campaign|launch)|launch page|editorial brand|otherkind|collins|daylight|storytelling|rebrand|flagship launch)\b/.test(text)) return 'marketing';
  if (!/\b(?:software|apps?|saas|platform)\b/.test(text) && /\b(?:agency|portfolio|selected works?|case stud(?:y|ies)|architects?|architecture|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel|studio)\b/.test(text)) return 'studio';
  return 'landing';
@@ -123,6 +125,8 @@ export function siteKind(text) {
 // Distinguish the requested deliverable from the thing it describes.
 export function pagePurpose(text) {
  if (workflowEditor(text)) return 'dashboard';
+ if (reportKind(text) && namedScreen(text)==='product' &&
+     /\b(?:dashboard|analytics|reporting|observability|monitoring|reports?)\b/.test(text)) return 'dashboard';
  // A pitch for a dashboard and a dashboard tracking that pitch are different jobs.
  if (/\b(?:vsl|video sales (?:letter|funnel)|sales (?:letter|page)) (?:for|about|selling|promoting)\b.{0,90}\bdashboard\b/.test(text)) return;
  if (/\b(?:landing page|marketing (?:site|page)|website|homepage) (?:for|about)\b/.test(text) &&
@@ -136,11 +140,14 @@ export function pagePurpose(text) {
 export function intent(brief,suggested){
  const text=requestedText(brief);
  if(pagePurpose(text)==='dashboard')return {journey:'app',signals:['app.operation'],ambiguous:false};
+ if (readingKind(text) && ['site',null].includes(namedScreen(text)) && !suggested) return {journey:null,signals:[],ambiguous:false};
  // A trade or service can include the words "installer" or "installation".
  // Preserve explicit documentation requests and instructions in other languages.
  const site = /\b(landing page|website|homepage|marketing site|service page)\b/.test(text);
+ // A public staff biography is distinct from a signed-in staff workspace.
+ const copy = site ? text.replace(/\bstaff (?=(?:bios?|biographies|portraits?|profiles?|stories|headshots?)\b)/g, 'team ') : text;
  const hits=rules.filter(([,id,re])=>re.test(site && id==='instructions'
-   ?text.replace(/\b(?:installers?|installation)\b/g,' '):text));
+   ?copy.replace(/\b(?:installers?|installation)\b/g,' '):copy));
  const kinds=new Set(hits.map(([k])=>k));
  const known=rules.some(([k])=>k===suggested);
  let journey=known?suggested:null;

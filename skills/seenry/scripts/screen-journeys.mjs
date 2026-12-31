@@ -1,0 +1,120 @@
+// Choose the task a whole view supports. The same material can be a product,
+// an exhibit or the subject of an article. Only fixed strings leave this file.
+const reports = new Set(['comparison', 'cohort', 'health', 'breakdown', 'series']);
+export const isReport = kind => reports.has(kind);
+export const isReading = kind => kind === 'publication' || kind === 'exhibition';
+
+// Called on the subject after resolving the requested surface. In a report,
+// words like "signup", "checkout" and "budget" can name measurements.
+export function reportKind(subject) {
+  const t = subject.toLowerCase().replace(/[-_]+/g, ' ');
+  if (/\b(?:settings|preferences|permissions?|sign ?up (?:form|flow|page)|registration form|budget (?:planner|editor)|allocate (?:the )?budget|approve|reassign|purchase orders?|workflow editor)\b/.test(t)) return;
+  if (/\b(?:cohorts?|retention (?:curve|matrix|table)|weekly retention)\b/.test(t) &&
+      /\b(?:retention|returning|activation|signup|conversion|renewal|churn|analytics|growth|usage|acquisition)\b/.test(t)) return 'cohort';
+  if (/\b(?:p(?:50|90|95|99)|latency|error rates?|throughput|uptime|saturation|on call|observability|service health)\b/.test(t)
+      && /\b(?:telemetry|service|latency|uptime|errors?|incidents?|observability|outages?|monitoring|alerts?|requests?|on call)\b/.test(t)) return 'health';
+  if (/\b(?:budget variance|revenue (?:dashboard|report)|(?:signup|sign up|checkout|funnel) conversion|actuals? (?:vs\.?|versus|against) (?:plan|budget|forecast))\b/.test(t)) return 'comparison';
+  const metric = /\b(?:revenue|margin|sales|profit|net income|budget|actuals?|forecast|spend|costs?|earnings|expenses?|conversion|retention|traffic|sessions?|sign ?ups?|cash flow|pipeline coverage)\b/.test(t);
+  const comparison = /\b(?:compare|comparing|comparison|versus|vs|variance|against|change from|previous (?:period|quarter|month|week)|last year|year over year|yoy|drill ?(?:down|into)|baseline|read only|forecast vs)\b/.test(t);
+  if (metric && comparison && !/\b(?:personal budget|budgeting app|categorize transactions|log expenses|expense tracker)\b/.test(t)) return 'comparison';
+}
+
+export function operatingKind(t) {
+  if (/\b(?:support|help ?desk|tickets?|service desk)\b/.test(t) &&
+      /\b(?:triage|sla|breaches?|overdue|workload|reassign\w*|escalat\w*)\b/.test(t)) return 'triage';
+  if (/\bpurchase orders?\b/.test(t) && /\b(?:approve|approvals?|reject|decline)\b/.test(t)) return 'procurement';
+}
+
+export function readingKind(t) {
+  if (/\b(?:portfolio|commission(?:s|ed)?|editorial (?:studio|design|agency)|checkout|shopping (?:cart|bag)|add to (?:cart|bag)|online store|storefront|gift shop|shop for|buy|selling|product detail|print shop|subscription checkout)\b/.test(t)) return;
+  if (/\b(?:exhibitions?|retrospective|gallery show|wall labels?)\b/.test(t) &&
+      !/\b(?:exhibition design|trade show|stand builder|conference|schedule builder|exhibition software)\b/.test(t)) return 'exhibition';
+  if (/\b(?:magazine|periodical|newspaper|news site|literary (?:journal|quarterly|review)|publication|journal of|issue archive)\b/.test(t) &&
+      !/\b(?:subscription (?:page|plans?)|publisher software|magazine app|advertising|media kit)\b/.test(t)) return 'publication';
+}
+
+// Each entry follows one piece of information across the whole design.
+// Keep details conditional on what the brief and the source data support.
+export const screenJourneys = {
+  services: {
+    lead:'What does the practice help with, who does that work and how can a visitor reach them? Use the client’s own problem to distinguish similar services.',
+    phone:'Carry the service name and scope from the overview to its detail. Keep a relevant person or enquiry route within reach. Keep careers and client enquiries distinct.',
+    check:'Choose between two similar services. Follow the one that fits, identify who handles it and check the contact destination. If hiring is included, confirm a candidate reaches the right role and application instructions.',
+    composition:'Give a short service explanation more room than its category. Use real work, a useful example or the people doing it to establish trust. Let the next view expand that evidence. Keep staff names attached to their roles.',
+    change:'Choosing a service reveals its scope, the people responsible and the relevant contact route.',
+    next:'Return to the same place in the service list or follow the named contact.',
+    study:'Compare how a client and a candidate reach different destinations. Check the first meaningful link in each path and the point where those paths diverge.'
+  },
+  comparison: {
+    lead:'What changed against the baseline, and which group explains the gap? Put the measure, period, unit and comparison together. Follow the largest meaningful difference into its source.',
+    phone:'Keep the selected period and baseline visible above the ranked contributors. Pair each name with the signed difference. Put the exact values a tap away.',
+    check:'Trace a variance from summary to a contributor and back. Reconcile the values, units and time window with the source. Check a zero baseline, missing data and a partial period separately.',
+    composition:'Align the total and its comparator on one baseline. If direction matters, anchor both gains and losses to the same zero. Let the largest contributor lead into the breakdown. Use a shared number column to compare rows.',
+    change:'Selecting a period or contributor updates the heading, comparison and supporting records together.',
+    next:'Return to the same period, filters, focus and scroll position. Show which data the comparison covers.',
+    study:'Compare a small shortfall with a large gain. Separate percentage points from percent change. A lower cost can be favourable. Explain the direction in words before assigning colour.'
+  },
+  cohort: {
+    lead:'Which groups changed at the same age? State the entry event, denominator and observation window. Compare equivalent intervals and mark future intervals as unavailable.',
+    phone:'Keep group names and the selected age together. Offer an exact reading for the selected cell, with the numerator, denominator and unit. Preserve the comparison when the grid scrolls.',
+    check:'Choose an older group and a recent one. Verify the rate from source counts. Distinguish a measured zero, an empty group and a period that has not elapsed. Return to the same row and column.',
+    composition:'Use aligned intervals to reveal where groups diverge. Carry one selected column through the comparison. Label the scale in the units people use. Check the pattern in greyscale and the numbers with keys.',
+    change:'The selected interval connects the cohort comparison to its underlying counts. Missing observations stay distinct from zero.',
+    next:'Move to the same interval in another group without resetting the first selection.',
+    study:'Set a mature cohort beside the newest one. Check that the same shade means the same value in both and that the newest group never appears to have failed in the future.'
+  },
+  health: {
+    lead:'Is a service degraded, when did it start and who is affected? Put the selected service, time window, freshness and normal range next to the signal that changed.',
+    phone:'Carry the same time window across the related signals. Keep the selected instant and value readable without hover. Let the incident evidence follow in reading order.',
+    check:'Inspect a spike beside a quiet interval. Align timestamps and units across signals. Try delayed samples and a gap. A refresh must keep the inspected time, service and reading position.',
+    composition:'Use one time axis across related plots. Align the incident boundary, annotate the first real deviation and keep unrelated units on separate scales. Give gaps in telemetry a visible break.',
+    change:'Inspecting one timestamp lines up the signals and events for that instant, even while new samples arrive.',
+    next:'Return to the live window deliberately. Make the time zone and last successful sample visible.',
+    study:'Check whether the same interval tells a coherent story at a glance and with exact values. A slow percentile and high request volume can coincide without proving a cause.'
+  },
+  triage: {
+    lead:'Which ticket risks a breach, who owns it and who has capacity? Keep the queue, ticket history and workload connected by the same ticket ID, owner and deadline.',
+    phone:'Show urgency, requester, owner and remaining time in the queue. Carry the ticket title into detail. Keep an unsent reply with that ticket when inspecting another assignee.',
+    check:'Filter to an at-risk ticket. Reassign it in a fixture and verify both workloads and the queue. Reject a second assignment and preserve the reply draft. Return to the same filtered queue and a reachable row.',
+    composition:'Line up deadlines and owners for scanning. Give the nearest breach emphasis through its time and label. Reveal the thread and capacity evidence without losing the selected ticket.',
+    change:'A confirmed reassignment changes the named owner and the two affected workload counts. A failed one leaves all three intact.',
+    next:'Keep the active filter. If the ticket leaves the queue, focus its next neighbour or explain why the list is empty.',
+    study:'Inspect the same ticket as a queue row, a conversation and an assignment. Match its identity and deadline across all three. Compare a breach with a long routine request.'
+  },
+  procurement: {
+    lead:'Which purchase order needs a decision and what would approval commit? Show the supplier, amount, currency and exception beside the evidence. Separate ordered stock from received stock.',
+    phone:'Keep the order number, total and decision in reach. Show each line with its quantity, unit cost and extended price. Keep any approval limits visible.',
+    check:'Reconcile one order against its line items. Decline a test order and simulate a failed approval. Confirm that retry commits once and approval alone never increases on-hand stock.',
+    composition:'Use the purchase order as the visual anchor. Align line totals with the order total and mark the field that needs review. Keep the supplier and order identity visible in the queue and detail.',
+    change:'A completed decision changes the order status and pending count. Physical stock changes only on receipt.',
+    next:'Return to the same queue and verify the next decision remains reachable.',
+    study:'Compare one routine order with one over the approval limit. Check permission, amount and consequence before enabling the action.'
+  },
+  launch: {
+    lead:'Choose an actual piece, material or stage in the process that demonstrates the launch promise. Let people see the whole and then the detail that explains it.',
+    phone:'Protect the identifying detail in the phone crop. Set the invitation beside the name or edition it refers to.',
+    check:'Follow the invitation to the intended destination. Verify the same work, launch details and next step. Return to the same piece in the collection.',
+    composition:'Use the proportions of the object to frame the opening. Compare a broad view with a detail that explains a decision in its making. Give credits and the next destination a common edge.',
+    change:'A piece from the collection leads to its process, story or availability. The name and identifying detail stay with it.',
+    next:'Follow the actual invitation, such as the matching stockist or the next work.',
+    study:'Test whether the piece remains recognisable across a large image, a small detail and its destination. Remove a repeat that adds no information.'
+  },
+  publication: {
+    lead:'What is worth reading in this issue? Lead with a real title, byline and an opening passage or image. Set a different pace for the remaining pieces. Give older issues a clear route back.',
+    phone:'Recompose the headline with the byline. Put captions next to their images. Keep the reading measure comfortable with enlarged text and preserve source order.',
+    check:'Open a story from an older issue, follow a contributor and return. Verify the title, byline, image credit and issue. Test the direct article link and Back to the same place in the index.',
+    composition:'Set the lead and a short item against the same text edge. Let the lead’s line breaks and opening material establish the pace. Narrow to a reading column for the article. Check the transition into a caption or pull quote in the middle of the piece.',
+    change:'The selected title and author carry from the issue index to the article. The opening gives way to a comfortable reading measure.',
+    next:'Continue within that issue or return to the exact entry in the archive.',
+    study:'Set a long title and a short one on the same issue. Check the distinction between headline, standfirst, byline and body without relying on a photograph.'
+  },
+  exhibition: {
+    lead:'Let a visitor understand the exhibition through a specific work. Keep artist, title, date and credit attached. For a physical show, make the venue and visiting dates easy to find.',
+    phone:'Show the whole work at its natural proportions before an optional detail. Keep the wall label readable beside or below it. Check the subject at both crops.',
+    check:'Open a work directly, inspect a detail and return to the same work in the sequence. Verify its caption and credit. For an in-person show, follow the visit link and check the venue, dates and hours.',
+    composition:'Use the dimensions of the work to choose the opening crop. Give the label a consistent edge. Let the next work change the scale or context without forcing portrait and landscape pieces into identical frames.',
+    change:'Inspecting a work reveals its detail and label. Returning preserves the original sequence and selection.',
+    next:'Continue to the adjacent work or use the supplied visit information.',
+    study:'Compare a tall work, a wide one and the longest credit. The viewer must be able to identify the artist and recover the full work at every size.'
+  }
+};

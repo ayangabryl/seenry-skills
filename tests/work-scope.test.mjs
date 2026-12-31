@@ -85,6 +85,37 @@ test('distinguish the object of a request from contents and surrounding project'
   })) for (const brief of briefs) assert.equal(workScope(brief), scope, brief);
 });
 
+test('count named destinations and trips back to a collection, not dashboard metrics', () => {
+  const support = 'Design a full support dashboard with a ticket inbox, ticket detail and team workload views.';
+  const trip = 'Triage SLA breaches, reply to a customer, reassign the ticket, then return to the same filtered queue.';
+  for (const brief of [
+    support, support + ' ' + trip, 'Build a support workspace. ' + trip,
+    'Build a reporting dashboard with overview and transaction detail views.',
+    'Design a volunteer app with calendar, registration, and profile screens.',
+    'Build a dashboard with these views: trends, overview, details.',
+    'Design a theatre website with season, performance and booking pages.',
+    'Build the whole museum website, from visiting information to exhibitions.',
+    'Design a full marketing site with a homepage, product catalogue and checkout.',
+    'Build a directory. Open a listing and go back to the same search results.',
+    'Review a volunteer and return to the same filtered registration list.',
+    'Build an analytics dashboard. Drill into one region and return to the overview.'
+  ]) assert.equal(workScope(brief),'project',brief);
+
+  for (const brief of [
+    'Design an analytics dashboard showing sessions and page views.',
+    'Build an analytics dashboard with counts of subscriptions and video views.',
+    'Build a chart comparing 200 page views with 42 clicks.',
+    'Build a dashboard with a list of open tickets and return rates.',
+    'Design a full support dashboard with inbox counts, ticket volume and team workload.',
+    'Build a theatre website showing four performances and ticket prices.',
+    'Build a homepage with a logo and links to the product pages.',
+    'Build a complete single-page website with opening hours and contact details.',
+    'Build a pricing page for the whole museum website.'
+  ]) assert.equal(workScope(brief),'page',brief);
+  assert.equal(workScope('Build a filter for a dashboard with inbox and workload views.'),'component');
+  assert.equal(workScope('Build a menu for the whole museum website.'),'component');
+});
+
 test('recognize standalone controls without expanding edits or shrinking their host pages', () => {
   for (const object of [
     'hold-to-release button for a sample freezer', 'hold to delete button',

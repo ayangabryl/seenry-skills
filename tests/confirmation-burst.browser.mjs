@@ -27,7 +27,7 @@ const workbenchUrl = `http://127.0.0.1:${server.address().port}/skills/seenry-mo
 
 try {
   for (const viewport of [{ width: 1440, height: 900, name: 'desktop' }, { width: 390, height: 844, name: 'mobile' }]) {
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport, reducedMotion: 'no-preference' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
@@ -35,20 +35,32 @@ try {
     assert.equal(await page.locator('#progress-value').textContent(), '02');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (output) { await mkdir(output, { recursive: true }); await page.screenshot({ path: path.join(output, `${viewport.name}-before.png`) }); }
+    // Sample at activation. A busy runner may not answer a second browser
+    // round trip until after this short-lived canvas has already disappeared.
+    await page.evaluate(() => {
+      document.querySelector('#complete').addEventListener('click', () => {
+        const nodes = document.querySelectorAll('[data-confirmation-burst]');
+        const el = nodes[0];
+        window.initialBurst = { count:nodes.length, hidden:el?.getAttribute('aria-hidden'),
+          pointer:el && getComputedStyle(el).pointerEvents };
+      }, { once:true });
+    });
     await page.locator('#complete').focus();
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#progress-value').textContent(), '03');
     assert.equal(await page.locator('#complete').isDisabled(), true);
-    assert.equal(await page.locator('[data-confirmation-burst]').count(), 1);
-    assert.equal(await page.locator('[data-confirmation-burst]').getAttribute('aria-hidden'), 'true');
-    assert.equal(await page.locator('[data-confirmation-burst]').evaluate(el => getComputedStyle(el).pointerEvents), 'none');
+    assert.deepEqual(await page.evaluate(() => window.initialBurst), { count:1, hidden:'true', pointer:'none' });
     if (output) { await page.waitForTimeout(230); await page.screenshot({ path: path.join(output, `${viewport.name}-burst.png`) }); }
     await page.waitForFunction(() => !document.querySelector('[data-confirmation-burst]'));
     assert.equal(await page.locator('#progress-value').textContent(), '03', 'recorded result survives decorative motion');
     await page.locator('#reset').click();
     assert.equal(await page.locator('#progress-value').textContent(), '02');
-    await page.evaluate(() => { window.study.burst.play(); window.study.burst.play(); });
-    assert.equal(await page.locator('[data-confirmation-burst]').count(), 1, 'replay replaces prior canvas');
+    const count = await page.evaluate(() => {
+      window.study.burst.play();
+      window.study.burst.play();
+      return document.querySelectorAll('[data-confirmation-burst]').length;
+    });
+    assert.equal(count, 1, 'replay replaces prior canvas');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => !document.querySelector('[data-confirmation-burst]'));
     assert.equal(await page.locator('[data-confirmation-burst]').count(), 0, 'live preference change stops motion');
@@ -63,7 +75,7 @@ try {
     await page.close();
   }
   for (const viewport of [{ width: 1440, height: 900, name: 'desktop' }, { width: 390, height: 844, name: 'mobile' }]) {
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport, reducedMotion: 'no-preference' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(workbenchUrl);

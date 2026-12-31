@@ -3,6 +3,8 @@
 // fixed descriptions only. The caller keeps the original brief private.
 import {requestedText, preferenceScreen, workflowEditor} from './intent.mjs';
 
+import {isReading, isReport, operatingKind, readingKind, reportKind, screenJourneys} from './screen-journeys.mjs';
+
 const decisions = {
   apiDocs: [
     'Keep the API version beside the endpoint. Carry it through the quickstart, reference and release notes wherever those views exist.',
@@ -32,7 +34,7 @@ const decisions = {
   breakdown: [
     'Show which records explain the total and which part needs attention. Derive amounts, shares and the visual breakdown from the same records. Label the scope of each figure.',
     'Keep the identity, amount and exception together. Make the breakdown inspectable without hover. Use the same identifying detail in the summary and the open record.',
-    'Reconcile parts against the whole. Change one record, check every dependent figure and mark, then undo. Test an empty subset and a zero total separately.'
+    'Reconcile parts against the whole. Narrow the period or filter to one contributor. Verify that every dependent figure, unit and mark agrees. Test an empty subset and a zero total separately.'
   ],
   outing: [
     'Show where the trip goes and what the visitor would actually do. Use a route, a view from the activity or a real stop to establish scale. Keep the departure and duration with the next step.',
@@ -231,6 +233,10 @@ function subject(t, surface) {
   }
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
+    if (!preferenceScreen(t)) {
+      const view = operatingKind(t) || reportKind(t);
+      if (view) return view;
+    }
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
     if (/\b(berths?|vessels?|docks?|bays?|crews?|shifts?|staff|resources?|rooms?|courts?|vehicles?|machines?|equipment|drivers?|fleets?|desks?|gates?)\b/.test(t) &&
@@ -242,6 +248,13 @@ function subject(t, surface) {
   }
   if (surface === 'mobile-app') return /\b(settings?|permissions?|sign in|log ?in|onboarding|paywall|checkout)\b/.test(t) ? undefined : everyday(t);
   if (!['landing', 'marketing', 'studio', 'ecommerce'].includes(surface)) return;
+  if (surface === 'studio' && /\beditorial design (?:studio|agency)\b/.test(t) && /\b(?:portfolio|selected work|case studies)\b/.test(t)) return 'work';
+  if (surface !== 'ecommerce') {
+    const reading = readingKind(t);
+    if (reading) return reading;
+    if (/\b(?:accounting|accountancy|legal|advisory|tax|consulting|consultancy|law) (?:services|practice|firm|studio|office)\b/.test(t)
+        && !/\b(?:software|saas|platform|app|tool|portfolio)\b/.test(t)) return 'services';
+  }
   if (/\b(sign ?in|log ?in|checkout|reset password|pricing page|settings page|documentation|editorial|magazine|news site)\b/.test(t)) return;
   if (surface !== 'ecommerce' && /\b(?:rail|railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times|(?:find|catch|choose|search for) (?:the |a |an |next |my |our |earlier |later )*(?:trains?|ferr(?:y|ies)|bus(?:es)?|trams?))\b/.test(t)
@@ -275,6 +288,10 @@ function subject(t, surface) {
 // A website needs a reason for its form. These are prompts to examine actual
 // source material, never requirements to add an effect or invent a fact.
 const material = {
+  services: 'Which question distinguishes two services, and whose work helps a visitor choose?',
+  publication: 'Which line, image or argument makes this issue worth opening? Contrast the pace of its lead with one short piece.',
+  exhibition: 'Which relationship between two works tells visitors what the curator saw? Show it at a scale where the difference is visible.',
+  launch: 'Which detail could a visitor recognise again in the collection and at its destination?',
   network: 'Where do two requests part ways? Try a continuous path with the point of divergence enlarged, then a pair of aligned traces that makes the difference immediate.',
   fieldwork: 'What would someone in the field notice first? Compare a close study that opens onto the habitat with a site view that leads to the evidence.',
   routes: 'Where does the route change enough to affect the choice? Try following the path into that detail, then try starting at the obstacle and revealing the whole journey.',
@@ -320,6 +337,7 @@ const compositions = [
 ];
 
 export function artDirection(archetype, kind) {
+  if (Object.hasOwn(screenJourneys, kind)) return screenJourneys[kind].composition;
   if (!['landing', 'marketing', 'studio', 'ecommerce', 'vsl'].includes(archetype)) return null;
   const compose = compositions.find(([kinds]) => kinds.includes(kind))?.[1]
     || 'Find a shape, phrase or interval in the source material. Use it to set the crop, line breaks or spacing. If there is no useful image, compose the actual words or draw the process.';
@@ -339,7 +357,7 @@ const moments = {
   specimen: ['The number follows the hand', 'Adjusting the type changes the same letters in the display and reading sample together.', 'Let the visitor restore the original cut or keep this setting.', 'count, swap'],
   screenings: ['The button opens into its next step', 'Choosing a time reveals that performance and its available seats. Each choice changes the ticket total.', 'Show the date, film and seats together with a way to change them.', 'unfold, count'],
   workflow: ['The object travels', 'Changing the rule sends the sample record down the other path. It leaves its old outcome, the path it takes becomes the strong one and both counts follow.', 'Offer to run the rule on the last ten real records.', 'travel, swap, count'],
-  breakdown: ['Change spreads from the touch', 'Changing one share moves that part of the whole first, then its neighbours, then every amount that depends on it. The parts still add up.', 'Offer to keep it for this period or for all later ones.', 'radiate, count'],
+  breakdown: ['One identity everywhere', 'Choosing a contributor reveals its records and share of the whole. Keep the full total and the filtered amount distinct.', 'Clear the filter and verify the original denominator and position.', 'swap'],
   allocation: ['The object travels', 'Moving a booking carries the block itself to the free slot. The clash it leaves behind clears, both rows and the totals follow, and Undo sends it back the same way.', 'Ask the second question in the same spot: who needs to know?', 'drag, travel, reflow, unfold'],
   inventory: ['The object travels', 'Moving stock empties one shelf and fills the other. Both levels, the total and the reorder flag follow the amount that moved.', 'Offer the order or the transfer note on the same row.', 'travel, count, toast'],
   meter: ['The number follows the hand', 'Dragging across the readings selects a stretch of time. Usage, cost and the comparison follow while the hand still moves.', 'Offer to compare that stretch or set an alert there.', 'chart, count, swap'],
@@ -354,7 +372,7 @@ const moments = {
   conversation: ['The button opens into its next step', 'A suggested step in the reply opens in place, can be changed there and leaves its result in the thread.', 'Offer the next likely step beside that result.', 'unfold, swap, toast'],
   media: ['The page is the stage', 'Choosing another item carries its cover into the player, and the page takes its colour from it.', 'Offer to keep it or queue it where the cover landed.', 'morph, travel, swap'],
   'mobile-app': ['The object travels', 'The thing the person opened the app for is done with one thumb. It leaves its place, lands in what they have so far and the next one moves up.', 'Offer Undo and the likely next step in the tray at the bottom.', 'hold, travel, reflow, count'],
-  dashboard: ['The object travels', 'Dealing with the item that needs a person sends it to the place it now belongs. The queue closes the gap and the total follows.', 'Show the result, the next item and Undo in one place.', 'hold, travel, reflow, count'],
+  dashboard: ['One identity everywhere', 'Inspecting a result carries its identity and source into detail. The current range and filters survive the return.', 'Return to the same result and check the focus and reading position.', 'swap'],
   crm: ['The object travels', 'Moving a deal carries its card to the next stage. Both totals change and its next step opens on the card.', 'Offer to write the follow-up or set the date right there.', 'drag, travel, count, unfold'],
   outing: ['The page is the stage', 'Choosing a departure moves along the drawn route. The stop, the conditions and the time back change together.', 'Offer the places left and what to bring for that departure.', 'radiate, swap'],
   stay: ['The page is the stage', 'Choosing a room or dates changes the view itself: the picture, what the window looks out on and the price of the whole stay.', 'Offer to hold it and say what that costs.', 'swap, count'],
@@ -378,6 +396,10 @@ const momentAlias = {ecommerce:'goods', vsl:'video', studio:'work', marketing:'l
 
 export function momentPlan({archetype, kind, settings = false}) {
   if (settings) return null;
+  if (Object.hasOwn(screenJourneys, kind)) {
+    const {change, next} = screenJourneys[kind];
+    return {pattern:'One identity everywhere', change, next, use:'Keep the transition immediate unless movement clarifies the change. Try the complete path by keyboard and touch.'};
+  }
   const key = Object.hasOwn(moments, kind) ? kind : momentAlias[archetype] || archetype;
   if (!Object.hasOwn(moments, key)) return null;
   const [pattern, change, next, moves] = moments[key];
@@ -398,17 +420,18 @@ export function firstPass(brief, surface = 'landing', journey) {
   const text = requestedText(brief).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const product = ['mobile-app','dashboard','crm'].includes(surface);
   const task = product && !preferenceScreen(text) ? text.replace(/\b(?:settings|preferences)\b/g, '') : text;
-  const kind = subject(task, surface);
+  let kind = subject(task, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
+      && !(journey === 'portfolio' && isReading(kind))
       && !(surface === 'docs' && journey === 'docs')
       && !(kind === 'work' && journey === 'portfolio')
       && !(journey === 'product' && ['flowers','specimen'].includes(kind))) return null;
-  if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)) {
-    return {kind,
-      lead:'Show what is distinctive about the work with an actual piece, material or process. Choose a detail that supports the launch promise.',
-      phone:'Keep the identifying detail and its scale clear on the phone. Keep the invitation within reach.',
-      check:'Follow the invitation. Verify the same work, launch details and next step at the destination.'};
+  if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)
+      && !/\b(?:cart|bag|buy|shop|checkout|purchase|order online)\b/.test(text)) kind = 'launch';
+  if (Object.hasOwn(screenJourneys, kind)) {
+    const {lead, phone, check} = screenJourneys[kind];
+    return {kind, lead, phone, check};
   }
   const [lead, phone, check] = decisions[kind];
   return { kind, lead, phone, check };
@@ -424,11 +447,32 @@ const paths = {
     verify: 'Try a departure across midnight, a cancelled service and a missed connection. Restore the date, route and selected service after Back.',
     measure: 'Check whether a traveller can find a feasible arrival and recover when that service is unavailable.'
   },
+  reading: {
+    layout: 'Give the index and the work distinct reading distances. Keep identity and attribution together at both scales.',
+    choice: 'Which piece do I want to spend time with? Show enough of the work to judge it before opening.',
+    motion: 'Keep the selected entry in view on return. Preserve browser navigation and make each work reachable without a gesture.',
+    verify: 'Open the last entry directly and navigate between two works. Check credits, heading order and the route back. Try the primary image unavailable.',
+    measure: 'Check whether a reader can identify a work, find its credit and locate another from the same collection.'
+  },
+  launch: {
+    layout: 'Let the opening introduce the collection and the next view explain one decision in its making. Keep the invitation close to its subject.',
+    choice: 'Which detail supports the launch promise, and where can I see that piece next?',
+    motion: 'Keep the invitation visible while the work changes. Let a still tell the story when motion adds nothing.',
+    verify: 'Follow the link to its destination. Check the piece, edition and availability. Verify a way back when that destination is external.',
+    measure: 'Check whether visitors recognise the collection at the destination and can find the piece they chose.'
+  },
+  analysis: {
+    layout: 'Give the primary comparison one shared axis or aligned column. Place the evidence for the selected value next to it on a wide screen and immediately after it in reading order.',
+    choice: 'Which exception deserves a closer look? Keep the unit, time range, baseline and source in view.',
+    motion: 'Keep the selected mark under the pointer. Update related figures together and reject late responses. Offer the same inspection with keyboard and touch.',
+    verify: 'Change a filter before its response arrives. Return from detail and check the same interval, selection and focus. Compare loading, zero, no matches and failure.',
+    measure: 'Check whether someone can name the comparison, trace one value to its source and get back without rebuilding the query.'
+  },
   landing: {
     layout: 'Try the real focal detail on a short laptop and a narrow phone. Keep a clear route to the next action in both crops. Move copy off a variable image if one crop loses contrast.',
     choice: 'What must someone know before acting? Match the entry promise to the offer. Place the relevant proof, cost or commitment beside a verb that predicts the destination.',
     motion: 'Show the promise and action immediately. Let the demonstration be what moves, and update its result with the input. Keep the action still and skip entrance delays.',
-    verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. Correct an error without losing valid fields.',
+    verify: 'Follow the action with images unavailable. Compare its wording, terms and result with the destination. For a form, correct an error without losing valid fields.',
     measure: 'Test one uncertainty at a time. Compare qualified completions per eligible visitor and cancellations. Clicks alone cannot show a lift.'
   },
   video: {
@@ -462,7 +506,10 @@ const paths = {
 };
 
 export function interactionPlan({archetype, journey, kind, settings = false}) {
-  if (settings || ['docs','portfolio'].includes(journey)) return null;
+  if (settings) return null;
+  if (isReading(kind)) return {kind:'reading', ...paths.reading};
+  if (kind === 'services') return {kind:'landing', ...paths.landing};
+  if (['docs','portfolio'].includes(journey)) return null;
   let key;
   if (['dashboard','crm'].includes(archetype)) key = 'dashboard';
   else if (!['landing','marketing','ecommerce','vsl','studio'].includes(archetype)) return null;
@@ -473,7 +520,9 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
   else if (['goods','coffee','print','flowers'].includes(kind)) key = 'product';
   else if (archetype === 'landing' && !journey) key = 'landing';
   if (!key) return null;
-  const path = key === 'dashboard' && kind === 'workflow' ? 'workflow'
+  const path = key === 'dashboard' && isReport(kind) ? 'analysis'
+    : key === 'landing' && (kind === 'launch' || (!kind && archetype === 'marketing' && !journey)) ? 'launch'
+    : key === 'dashboard' && kind === 'workflow' ? 'workflow'
     : key === 'landing' && kind === 'journey' ? 'journey' : key;
   return {kind:key, ...paths[path]};
 }
@@ -486,9 +535,9 @@ export const identityPass = 'Preserve brand tokens and marks. For new work compa
 // A specific job selects what to inspect, never a layout, hue or illustration.
 const studies = {
   record: 'Use the real artifact or a distinguishing field at both row and inspection scale. Align the value and unit across rows. Compare the active row, the editor, then the saved state for unnecessary changes in type, emphasis or control position.',
-  dashboard: 'Start with one record, the comparison it contributes to and the action that changes it. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
+  dashboard: 'Start with one record, the comparison it contributes to and the decision it supports. Carry an identifying detail into selection and recovery. Align units, exceptions and adjacent controls. Remove the name and check whether this still reads as the right kind of work.',
   workflow: 'Build one editable condition and its two outcomes together. Derive the selected route, connector, labels and preview from the same rule. Check endpoints at each width. Make the active path readable by shape or text as well as color.',
-  breakdown: 'Design one contributor, its share of the whole and a changed record together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',
+  breakdown: 'Design one contributor, its share of the whole and the supporting records together. Make the proportion inspectable and keep identity legible at thumbnail size. Use a stable visual key plus a label. Changing one input must update every affected amount, mark and state.',
   landing: 'Show a specific outcome in the opening. Use a different scale to explain the decision behind it, then carry that evidence to the action. Check the full scroll without the logo. Repeated claims and interchangeable bands need stronger material.',
   calculator: 'Try the result first and the editable source first. Keep the version where people can tell which input changed the outcome. Align the units and show the previous figure without moving the control.',
   monitor: 'Build the subject and its reading from one record. Compare two moments on either side of a change. Make the difference readable without colour, motion or a tooltip.',
@@ -500,12 +549,12 @@ const studies = {
 };
 
 export function componentStudy(interaction, kind) {
-  if (!interaction || !Object.hasOwn(studies, interaction.kind)) return null;
+  if (!interaction || !Object.hasOwn(studies, interaction.kind) && !Object.hasOwn(screenJourneys, kind)) return null;
   const key = (interaction.kind === 'dashboard' && ['breakdown','workflow','record'].includes(kind)) ||
     (interaction.kind === 'landing' && ['software', 'calculator', 'monitor', 'timetable', 'journey'].includes(kind)) ? kind : interaction.kind;
   return {
-    content: studies[key],
-    craft: 'Take ordinary parts finished from the project or the base. Build the one to three custom pieces first, with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
+    content: Object.hasOwn(screenJourneys, kind) ? screenJourneys[kind].study : studies[key],
+    craft: 'Reuse the project components. Test the part that carries the decision with real content and a changed state. Put 2× crops beside a reference and check edges, alignment, contrast and focus, then look at real size.',
     refine: 'Name up to three visible weaknesses, fix the worst first and compare again. Keep the better version.'
   };
 }

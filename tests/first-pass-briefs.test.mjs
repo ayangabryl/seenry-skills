@@ -59,3 +59,45 @@ test('a versioned developer portal follows the same operation between releases',
   assert.equal(plan('API documentation').decision,null);
   assert.equal(plan('Handbook with onboarding examples').decision,null);
 });
+
+test('a dashboard comparison and a live workflow require different decisions', () => {
+  for (const [brief,kind,check] of [
+    ['Read-only revenue dashboard for a CFO, comparing actuals with budget by region.', 'comparison', /zero baseline/],
+    ['A dashboard showing signup conversion cohorts at weekly intervals', 'cohort', /rate from source counts/],
+    ['An on-call dashboard with service latency and errors', 'health', /timestamps/],
+    ['A support dashboard with a ticket inbox. Reassign SLA breaches and inspect workload.', 'triage', /reply draft/],
+    ['Purchase order approval dashboard with stock levels', 'procurement', /on-hand stock/]
+  ]) {
+    const {archetype,decision,moment} = plan(brief);
+    assert.equal(archetype, 'dashboard', brief);
+    assert.equal(decision.kind,kind,brief);
+    assert.match(decision.check,check,brief);
+    assert.doesNotMatch(moment.change,/another category|empties one shelf|suggested step in the reply/,brief);
+  }
+  assert.equal(plan('A personal expense tracker app for my phone').decision.kind,'money');
+  assert.equal(plan('A dashboard for inventory and stock levels').decision.kind,'inventory');
+  assert.equal(plan('A landing page for analytics software for monitoring service latency').archetype,'landing');
+});
+
+test('the same physical object can be for sale, on display or in a launch story', () => {
+  for (const [brief,kind] of [
+    ['A museum website for an exhibition of union posters with wall labels', 'exhibition'],
+    ['A homepage for a literary magazine about poster design with an issue archive','publication'],
+    ['An accounting studio website presenting client services, staff bios and careers','services'],
+    ['A brand launch page for a ceramics collection with a kiln photo essay and stockists','launch']
+  ]) {
+    const {decision,moment} = plan(brief);
+    assert.equal(decision.kind,kind,brief);
+    assert.doesNotMatch(JSON.stringify([decision,moment]),/variants?|to the bag|to cart|checkout|grind|pack size/i);
+  }
+  for (const q of ['Design a literary quarterly from a small coastal town. Let readers browse current and past issues and read a contribution on a laptop or a phone.', 'A website for a literary review']) {
+    const out = plan(q);
+    assert.equal(out.archetype,'studio');
+    assert.equal(out.decision.kind,'publication');
+    assert.match(out.moment.use,/complete path/);
+  }
+  assert.equal(plan('Build an app that tracks magazine subscriptions').archetype,'dashboard');
+  assert.equal(plan('A museum gift shop website selling limited edition posters').decision.kind,'print');
+  assert.equal(plan('Online store selling ceramics').decision.kind,'goods');
+  assert.equal(plan('An editorial design studio portfolio showing selected work').decision.kind,'work');
+});

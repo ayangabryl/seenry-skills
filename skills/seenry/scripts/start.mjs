@@ -18,10 +18,11 @@
  * Matching is keyword overlap against references/styles/index.json: no model is asked.
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
-import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, projectCheck} from './work-scope.mjs';
+import {workScope, scopes, scopedPlan, inputCheck, continuity, stable, routeCheck} from './work-scope.mjs';
 import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,firstBuild,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
+import {readingKind} from './screen-journeys.mjs';
 import {intent,buildMode,requestedText,withoutHosting,preferenceScreen,pagePurpose,pricingQuery,namedScreen,siteKind} from './intent.mjs';
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {join, dirname, resolve} from 'node:path';
@@ -579,6 +580,7 @@ export function detectArchetype(brief) {
   if (/\b(ios|android|mobile app|swiftui|expo|react native|onboarding flow|mobile paywall|tab bar|bottom sheet|phone app|sleep app)\b/.test(t)) return 'mobile-app';
   // Accept the same short "store" surface as design_direction. Ignore storage instructions.
   if (/^store(?:$|:|\s+(?:for|selling|custom|products?|catalog|with)\b)/.test(t.trim())) return 'ecommerce';
+  if (readingKind(t)) return 'studio';
   if (/\b(marketing|campaign|product launch|brand site|brand campaign|brand launch|launch page|editorial brand|otherkind|collins|daylight|storytelling|rebrand|flagship launch)\b/.test(t)) return 'marketing';
   if (/\b(studio|agency|portfolio|selected works?|case stud(?:y|ies)|architect(?:ure)?|atelier|editorial|magazine|journal|manifesto|exhibition|archive|photographer|creative director|showreel)\b/.test(t)) return 'studio';
   return 'landing';
@@ -757,7 +759,6 @@ async function main(args) {
   const scope=workScope(brief,{edit,override:flag('scope')});
   const local=scopedPlan(scope, brief, action);
   const pageOptions=action==='options' && !local;
-  const scopeCheck=local?.check || [inputCheck(brief),scope==='project' && projectCheck,scope==='project' && stable].filter(Boolean).join(' ');
   const directSteps=local ? [local.job, local.build, local.delivery] : [
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype)),
@@ -798,6 +799,7 @@ async function main(args) {
       : 'Open a real project. Verify that its images, captions and contact path work.',
     vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
   }[archetype] || 'Test the main action and explain what the person can do next.';
+  const scopeCheck=[inputCheck(brief),scope==='project' && routeCheck(decision?.kind),scope==='project' && stable].filter(Boolean).join(' ');
   if (!local && scopeCheck) test += ' ' + scopeCheck;
   if (accountStep && (!account || scope === 'component') && action==='build') test += ' ' + accountCheck;
   if (detail && scope === 'component') {
@@ -828,7 +830,7 @@ async function main(args) {
     if (composition) block('Composition', composition);
     if (component) block('Component in context', 'Use seenry-components in the existing view. Reuse project parts first.', component.reference, component.build, component.check);
     if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
-    if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
+    if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, moment.use || 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
     if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
     if (study) block('Build', study.content, study.craft, interaction.motion);
     if (brief) block('Check for this task', test, interaction?.verify);

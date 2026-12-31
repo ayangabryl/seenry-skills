@@ -1,5 +1,6 @@
 // Shared by the offline starter and the compact design direction.
 // Return a fixed plan only. The brief may be private.
+import {isReading, isReport} from './screen-journeys.mjs';
 import {requestedText} from './intent.mjs';
 
 export const scopes = ['edit','component','page','project'];
@@ -26,10 +27,13 @@ const problem = /\b(?:layout[- ]shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|l
 const unstable = /\b(?:jumps?|jumping|shifts?|shifting)(?: sideways| horizontally| vertically| (?:to the )?(?:left|right|up|down))? (?:when(?:ever)?|every time|on open|on close|(?:by )?\d+(?:\.\d+)?\s*(?:px|pixels?))\b/;
 const detail = /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margins?|padding|fonts?|typography|weight|colou?rs?|focus|width|height|align(?:ed|ment)?|symbols?|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|labels?|form|logo|icons?|responsive|breakpoint|wrap\w*)\b/;
 
-// A workflow may describe the trip between views without counting screens.
-// Require both navigation and a second action to avoid promoting a simple list.
+// A brief can name the views together ("overview and detail screens") or
+// describe the trip. A list of features alone doesn't establish navigation.
 function connectedViews(text) {
-  return /\b(?:app|workspace|site|website|dashboard)\b.{0,100}\b(?:calendar|directory|catalog|list|inbox|search)\b.{0,60}\b(?:and|plus|with)\b.{0,40}\b(?:details?|edit|profile) (?:page|view|screen)\b/.test(text)
+  return /\b[\w-]+,? (?:and|plus|[&+]) (?!links?\b)(?:[\w-]+ ){1,4}(?:pages|screens|views)\b/.test(text)
+    || /\b(?:views|screens|pages): [^.;:!?]{1,60}(?:,| and| [&+]) \w/.test(text)
+    || /\b(?:open|inspect|review|drill into|edit|reply|reassign|assign|approve|resolve|save)\b.{0,100}\b(?:return|back) to (?:[\w-]+ ){0,4}(?:list|queue|inbox|results|overview|directory|catalog|index)\b/.test(text)
+    || /\b(?:app|workspace|site|website|dashboard)\b.{0,100}\b(?:calendar|directory|catalog|list|inbox|search)\b.{0,60}\b(?:and|plus|with)\b.{0,40}\b(?:details?|edit|profile) (?:page|view|screen)\b/.test(text)
     || /\b(?:list|queue|inbox|search|browse|filter)\b.{0,70}\b(?:details?|open|inspect)\b.{0,70}\b(?:edit|back|save|return)\b/.test(text)
     || /\b(?:page|screen|view|homepage|dashboard)\b.{0,60}\b(?:and|plus)\b.{0,36}\b(?:page|screen|view|dashboard|homepage)\b/.test(text);
 }
@@ -65,13 +69,23 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // A host can have many screens even if only one is being designed.
   const host = text.slice(head.length);
   if (wholeFirst && !multipleViews(head) && /^ (?:for|about) (?:an? |the |our |this )?multi[- ]?(?:page|screen|route|view)/.test(host)) return 'page';
-  return multipleViews(text) || connectedViews(text) ? 'project' : 'page';
+  if (/\b(?:whole|entire|full|complete)(?: [\w-]+){0,4} (?:site|website)$/.test(head)
+      && !/\b(?:one|single|1)[- ]page\b/.test(head)) return 'project';
+  // "200 page views" and "open tickets and return rates" are measurements.
+  const views = text.replace(/\b(?:(?:page|video|unique|total)[- ]views|return (?:rates?|counts?))\b/g, 'metric');
+  return multipleViews(views) || connectedViews(views) ? 'project' : 'page';
 }
 
 export const continuity = 'List the requested views and the job of each. Apply page advice only where it fits. Share components and data for repeated roles. Build a dense view and its quietest neighbour together. Keep type, controls, colours and state cues consistent. At the first collision, reflow around the same record, value and next action. Check both sides of the breakpoint.';
 export const stable = 'Scroll the page and any inner list first. Open, reverse halfway and reopen. Track the trigger and a neighbour frame by frame. Check short and overflowing content. Reserve the gutter on the actual scroll owner. Check focus, visible anchors and both scroll positions on return, also with a classic scrollbar. See references/stability.md.';
 const compare = 'Compare the same variant across views with scripts/component_compare.mjs at matching widths and themes. Check --states rest,hover,focus on keyboard controls. With fixture data inspect --board .seenry/review.';
 export const projectCheck = 'Follow one item into another view and back. Verify its identity, focus and position. For edits, keep drafts tied to the right item during filtering or resize. Verify the saved value in the filtered list, then undo it. ' + compare;
+export function routeCheck(kind) {
+  if (isReport(kind) || isReading(kind) || kind === 'launch' || kind === 'services') {
+    return 'Open a detail from a later result and by direct link. Return to the same source, selection, focus and position. Repeat after changing the width. ' + compare;
+  }
+  return projectCheck;
+}
 const delivery = 'Try keyboard and touch, long text, reduced motion and 320px, 390px and 1440px in the supported themes. Verify the delivered result in Chromium and WebKit. Report unchecked cases.';
 const scopedPlans = {
   edit: {
