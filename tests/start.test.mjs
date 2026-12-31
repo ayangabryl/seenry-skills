@@ -1006,7 +1006,7 @@ test('survey notation, tangent beam, pattern structure and exact letterpress inv
  assert.equal(edit.scope,'edit');assert.match(edit.check,/zero south\/west/);assert.match(edit.check,/integer quotient\/remainder/);assert.match(edit.check,/critical subset/);assert.match(edit.check,/explicitly select the fallback/);
  assert.equal(component.scope,'component');assert.match(component.check,/tangent of the current painted angle/);assert.match(component.check,/hit centre/);
  assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual primary pigment marks/);
- assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/local svgTextStrip/);assert.match(project.check,/leading\/trailing spaces/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/local svgTextStrip/);assert.match(project.check,/leading\/trailing spaces/);assert.match(project.check,/local textWhitespace/);
  assert.doesNotMatch(start('Create a coastal survey photography portfolio.').check,/integer quotient\/remainder/);
  assert.doesNotMatch(start('Create a lantern product storefront.').check,/tangent of the current painted angle/);
  assert.doesNotMatch(start('Build a letterpress shop homepage.').check,/local svgTextStrip/);

@@ -1229,3 +1229,13 @@ test('SVG filled-path outcomes compare actual local bounds rather than witness c
   const after={...before,actual:{...before.actual,x:101.4,y:50.2}};assert.equal(outcomeStatus(scenario(after)),'pass');
   const bad=scenario({...after,passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';assert.equal(outcomeStatus(bad),'fail');
 });
+
+
+test('text whitespace outcomes compare exact raw text and the same normalized advance threshold',()=>{
+  const before={selector:'#line',property:'textWhitespace',expected:{text:'A b',minSpaceEm:.1},actual:{text:'A b',minSpaceEm:.1,fontSizePx:24,preserved:true,spaces:[{index:1,advanceEm:.25,distinct:true}]},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#compose'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...before,actual:{...before.actual,fontSizePx:48}})),'unchecked');
+  const after={...before,expected:{text:' A b ',minSpaceEm:.1},actual:{...before.actual,text:' A b '}};assert.equal(outcomeStatus(scenario(after)),'pass');
+  assert.equal(outcomeStatus(scenario({...after,expected:{...after.expected,minSpaceEm:.2},actual:{...after.actual,minSpaceEm:.2}})),'unchecked');
+  const bad=scenario({...after,actual:{...after.actual,preserved:false},passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';assert.equal(outcomeStatus(bad),'fail');
+});

@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgRectBounds','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -101,6 +101,15 @@ export function assertions(list) {
       const value=a.expected;
       if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==1||typeof value.withinViewport!=='boolean')
         throw new TypeError('SVG text bounds need a boolean withinViewport');
+      continue;
+    }
+    if (a.property === 'textWhitespace') {
+      const value=a.expected;
+      if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length!==2||
+         typeof value.text!=='string'||value.text.length<2||value.text.length>64||!/^[\x20-\x7e]+$/.test(value.text)||
+         !value.text.includes(' ')||!value.text.trim()||!Number.isFinite(value.minSpaceEm)||value.minSpaceEm<.05||value.minSpaceEm>2||
+         Math.abs(value.minSpaceEm-Math.round(value.minSpaceEm*1000)/1000)>1e-9)
+        throw new TypeError('Text whitespace needs 2–64 printable ASCII characters including visible text and spaces, and minSpaceEm from 0.05 to 2');
       continue;
     }
     if (a.property === 'textRangeAdvance') {
@@ -1051,19 +1060,26 @@ function observeSvgShape(element, kind) {
 
 // Explicit leaf-text / SVG-shape geometry only. This compares rendered
 // axis-aligned text-fragment and shape boxes, not empty SVG viewport space.
-function observeTextGeometry(label,{against,minGapPx,advance}) {
+function observeTextGeometry(label,{against,minGapPx,advance,whitespace}) {
+  const singleLine=advance||whitespace!==undefined;
   const html='http://www.w3.org/1999/xhtml',svg='http://www.w3.org/2000/svg';
   if(label.namespaceURI!==html||label.childElementCount||!label.textContent.trim())
     throw Error('Text geometry needs one leaf HTML text element');
-  if(advance&&(label.childNodes.length!==1||label.firstChild.nodeType!==Node.TEXT_NODE||label.textContent.length>256))
-    throw Error('Text range advance needs one plain text node up to 256 characters');
+  if(singleLine&&(label.childNodes.length!==1||label.firstChild.nodeType!==Node.TEXT_NODE||label.textContent.length>(advance?256:64)))
+    throw Error(advance?'Text range advance needs one plain text node up to 256 characters':'Text whitespace needs one plain text node up to 64 characters');
+  if(whitespace!==undefined&&!/^[\x20-\x7e]+$/.test(label.textContent))throw Error('Text whitespace needs printable ASCII text');
   const paintVisible=value=>value&&CSS.supports('color',value)&&value!=='transparent'&&
     !/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(value)&&!/\/\s*0(?:\.0+)?%?\s*\)$/.test(value);
   const labelStyle=getComputedStyle(label),fontSizePx=parseFloat(labelStyle.fontSize);
   if(!paintVisible(labelStyle.webkitTextFillColor||labelStyle.color)||!Number.isFinite(fontSizePx)||fontSizePx<=0)
     throw Error('Text geometry needs visible text paint');
-  if(advance&&(labelStyle.writingMode!=='horizontal-tb'||fontSizePx<1||fontSizePx>10000))
-    throw Error('Text range advance needs a bounded horizontal font size');
+  if(singleLine&&(labelStyle.writingMode!=='horizontal-tb'||fontSizePx<1||fontSizePx>10000))
+    throw Error(advance?'Text range advance needs a bounded horizontal font size':'Text whitespace needs a bounded horizontal font size');
+  if(whitespace!==undefined&&(labelStyle.direction!=='ltr'||/override|plaintext/.test(labelStyle.unicodeBidi)||
+     (labelStyle.textTransform&&labelStyle.textTransform!=='none')))
+    throw Error('Text whitespace needs ordinary left-to-right untransformed text');
+  if(whitespace!==undefined&&['::before','::after'].some(pseudo=>!['none','normal','\"\"',"''"].includes(getComputedStyle(label,pseudo).content)))
+    throw Error('Text whitespace needs a leaf without generated content');
   const range=document.createRange();range.selectNodeContents(label);
   const rectangles=Array.from(range.getClientRects()),fragments=rectangles.filter(r=>r.width>0&&r.height>0);
   const finiteBox=r=>[r.left,r.right,r.top,r.bottom,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0;
@@ -1080,9 +1096,9 @@ function observeTextGeometry(label,{against,minGapPx,advance}) {
          (css.mask&&css.mask!=='none')||(css.filter&&css.filter!=='none')||css.transform.startsWith('matrix3d(')||
          (css.perspective&&css.perspective!=='none'))
         throw Error('Text geometry cannot verify clipped, masked, filtered or nonplanar geometry');
-      if(advance&&(parent.namespaceURI!==html||[css.transform,css.scale,css.rotate,css.translate,css.offsetPath].some(v=>v&&v!=='none')||
+      if(singleLine&&(parent.namespaceURI!==html||[css.transform,css.scale,css.rotate,css.translate,css.offsetPath].some(v=>v&&v!=='none')||
          (css.zoom&&css.zoom!=='normal'&&Number(css.zoom)!==1)))
-        throw Error('Text range advance needs an untransformed horizontal HTML coordinate system');
+        throw Error(advance?'Text range advance needs an untransformed horizontal HTML coordinate system':'Text whitespace needs an untransformed horizontal HTML coordinate system');
       const ownTextBox=parent===label&&!['inline','contents'].includes(css.display);
       if(parent!==node||ownTextBox){
         const locked=value=>['hidden','clip'].includes(value),clipped=value=>locked(value)||['auto','scroll'].includes(value);
@@ -1111,6 +1127,34 @@ function observeTextGeometry(label,{against,minGapPx,advance}) {
     }
   };
   checkVisible(label,fragments);
+  if(whitespace!==undefined){
+    const raw=label.textContent,node=label.firstChild,positions=[];
+    for(let index=0;index<raw.length;index++){
+      const character=document.createRange();character.setStart(node,index);character.setEnd(node,index+1);
+      const boxes=Array.from(character.getClientRects());
+      if(boxes.length>1)throw Error('Text whitespace needs unfragmented character ranges');
+      const box=boxes[0];
+      if(raw[index]===' '&&(!box||box.width===0)){
+        positions.push({index,space:true,box:null,advanceEm:0});continue;
+      }
+      if(!box||!finiteBox(box))throw Error('Text whitespace needs finite visible character boxes');
+      positions.push({index,space:raw[index]===' ',box,advanceEm:box.width/fontSizePx});
+    }
+    const visible=positions.filter(item=>item.box),boxes=visible.map(item=>item.box);
+    if(!boxes.length||Math.min(...boxes.map(box=>box.bottom))-Math.max(...boxes.map(box=>box.top))<.5)
+      throw Error('Text whitespace needs one physical rendered line');
+    checkVisible(label,boxes);
+    const tolerance=1;
+    const ordered=visible.every((item,i)=>i===0||(item.box.left>=visible[i-1].box.left-tolerance&&item.box.right>=visible[i-1].box.right-tolerance));
+    const spaces=positions.filter(item=>item.space).map(item=>{
+      const previous=positions[item.index-1]?.box,next=positions[item.index+1]?.box,box=item.box;
+      const clear=box?Math.max(0,Math.min(box.right,next?.left??box.right)-Math.max(box.left,previous?.right??box.left)):0;
+      return {index:item.index,advanceEm:item.advanceEm,clearAdvanceEm:clear/fontSizePx,distinct:clear>=.5};
+    });
+    const preserved=ordered&&spaces.length>0&&spaces.every(space=>space.distinct&&space.advanceEm>=whitespace&&space.clearAdvanceEm>=whitespace);
+    return {text:raw,minSpaceEm:whitespace,fontSizePx,ordered,preserved,spaces,
+      positions:positions.map(item=>({index:item.index,leftPx:item.box?item.box.left-fragments[0].left:null,widthPx:item.box?.width??0}))};
+  }
   if(advance){
     const widthPx=fragments[0].width;
     return {widthPx,fontSizePx,advanceEm:widthPx/fontSizePx};
@@ -1285,6 +1329,8 @@ export function sameAssertionValue(property,actual,expected) {
     expected.subjectRadius>0&&expected.referenceRadius>0;
   if(property==='svgTextBounds')return !!actual&&!!expected&&typeof expected.withinViewport==='boolean'&&
     [actual.x,actual.y,actual.width,actual.height].every(Number.isFinite)&&actual.width>0&&actual.height>0&&actual.withinViewport===expected.withinViewport;
+  if(property==='textWhitespace')return !!actual&&!!expected&&actual.preserved===true&&expected.preserved!==false&&
+    typeof actual.text==='string'&&actual.text===expected.text&&actual.minSpaceEm===expected.minSpaceEm;
   if(property==='textRangeAdvance'){
     if(!actual||!expected||![actual.widthPx,actual.fontSizePx,actual.advanceEm,expected.advanceEm].every(Number.isFinite)||
        actual.widthPx<.5||actual.fontSizePx<1||actual.advanceEm<=0||expected.advanceEm<=0)return false;
@@ -1356,6 +1402,7 @@ async function observe(page, a) {
   if (a.property === 'trackMarkPosition') return el.evaluate(observeTrackGeometry,{against:a.against,axis:a.axis});
   if (a.property === 'trackSegmentPartition') return el.evaluate(observeTrackGeometry,{axis:a.axis,partition:{children:a.children,name:a.name}});
   if (a.property === 'textRangeAdvance') return el.evaluate(observeTextGeometry,{advance:true});
+  if (a.property === 'textWhitespace') return el.evaluate(observeTextGeometry,{whitespace:a.expected.minSpaceEm});
   if (a.property === 'labelMarkSeparated') return el.evaluate(observeTextGeometry,{against:a.against,minGapPx:a.minGapPx});
   if (a.property === 'attributeSequence') return el.evaluate(observeAttributeSequence,{children:a.children,name:a.name,order:a.order});
   if (a.property === 'visible') return el.isVisible();

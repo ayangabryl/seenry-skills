@@ -4293,6 +4293,7 @@ export function outcomeStatus(report) {
       && (!['trackMarkPosition','trackSegmentPartition','svgTextStrip'].includes(after.property)||before.axis===after.axis)
       && (after.property!=='rasterColorSamples'||sameRasterSamplePoints(before.points,after.points))
       && (after.property!=='svgRectBounds'||(before.paint??'fill')===(after.paint??'fill'))
+      && (after.property!=='textWhitespace'||before.expected?.minSpaceEm===after.expected?.minSpaceEm)
       && !sameAssertionValue(after.property,before.actual,after.actual));
   }));
   return changed ? 'pass' : 'unchecked';
