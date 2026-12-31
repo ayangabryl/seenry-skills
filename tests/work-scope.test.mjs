@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {workScope, scopedPlan, inputCheck} from '../skills/seenry/scripts/work-scope.mjs';
+import {workScope, scopedPlan, inputCheck, languageTask} from '../skills/seenry/scripts/work-scope.mjs';
 
 const start = (...args) => JSON.parse(execFileSync(process.execPath, [
   'skills/seenry/scripts/start.mjs', '--no-taste', '--json', ...args
@@ -116,6 +116,66 @@ test('an opening visual reference leaves the requested object and action intact'
     ['Inspired by AffectUI, build a workspace with a command palette', 'page'],
     ['Inspired by AffectUI, build three screens with a language switcher', 'project']
   ]) assert.equal(workScope(brief), scope, brief);
+});
+
+test('reports of shifting controls are repairs even without the word fix', () => {
+  for (const brief of [
+    'Our dashboard shifts sideways every time the filter drawer opens. Keep the toolbar still.',
+    'On the API docs page, make the code tabs stop jumping as I switch languages.',
+    'The header jumps to the left whenever the page gets a scrollbar.',
+    'The table shifts by 15px as the scrollbar appears.',
+    'The whole table is shifting on open.'
+  ]) {
+    assert.equal(workScope(brief),'edit',brief);
+    assert.equal(workScope(brief,{surface:'component'}),'edit',brief);
+    assert.match(scopedPlan('edit',brief).check,/scroll positions/);
+  }
+  assert.equal(workScope('Make a drawer that avoids layout shifts when opened'),'component');
+  assert.equal(workScope('Build a glossary of layout shifts with working examples'),'page');
+  assert.equal(workScope('Staff shift calendar with a list of open shifts'),'page');
+});
+
+test('disclosures, code examples and record tables keep their own scope', () => {
+  for (const brief of [
+    'Create an accessible disclosure for the invoice detail. Show line items and preserve the total.',
+    'Design a disclosure row for a work queue, with a chevron and optional retry details.',
+    'An expandable row for an employee directory',
+    'Build an expandable orders table with a nested line-items view.',
+    'Create a keyboard-friendly table with sticky headers, sortable columns and resizable widths.',
+    'Design a shared invoice table with pagination.',
+    'A sortable table of invoices',
+    'Design a code block with a copy button and a language menu for Python and TypeScript.',
+    'A code snippet for our API docs'
+  ]) assert.equal(workScope(brief),'component',brief);
+  for (const brief of [
+    'A legal disclosure', 'A table of contents', 'Periodic table', 'A restaurant table booking page',
+    'Design a pricing table for a SaaS plan', 'A dashboard with expandable orders tables',
+    'Write a code examples page with a language selector', 'Create a disclosure policy for a journal'
+  ]) assert.equal(workScope(brief),'page',brief);
+  assert.equal(workScope('Adjust the disclosure row'),'edit');
+  assert.equal(workScope('Build a docs site with two pages of code samples'),'project');
+});
+
+test('code examples switch languages independently of the page locale', () => {
+  for (const brief of [
+    'Create a language picker that switches code examples between JavaScript and Python in API docs.',
+    'A language menu for Python and TypeScript',
+    'Keep the selected line when switching languages between C++ and C#',
+    'Make the code tabs stop jumping as I switch languages.',
+    'Add a programming-language selector to the editor'
+  ]) {
+    assert.deepEqual(languageTask(brief),{code:true,locale:false},brief);
+    assert.match(inputCheck(brief),/same example/);
+    assert.doesNotMatch(inputCheck(brief),/dates|translations?|document language/);
+  }
+  for (const brief of [
+    'Build a language menu using JavaScript', 'A language picker for a Python app',
+    'Add a locale selector to a page of code examples', 'Switch languages on the ticket page'
+  ]) assert.deepEqual(languageTask(brief),{code:false,locale:true},brief);
+  const both = 'A multilingual API reference with code tabs';
+  assert.deepEqual(languageTask(both),{code:true,locale:true});
+  assert.match(inputCheck(both),/same example.*longest translation/);
+  assert.equal(inputCheck('Use JavaScript to render a code block without a language menu'),'');
 });
 
 test('a shared part still gets compared across views without expanding the work', () => {

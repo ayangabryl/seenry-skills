@@ -2792,7 +2792,7 @@ export function collectStudioTelemetry(opts = {}) {
   let touchTargetFailures = 0;
   const touchTargetFailureExamples = [];
   const interactiveMobileEls = visNodes.filter((el) => {
-    if (!el.matches('button:not(:disabled), a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]):not(:disabled), select:not(:disabled)')) return false;
+    if (!el.matches(':is(button, a[href], [role="tab"], [role="button"], [role="switch"], input:not([type="hidden"]), select):not(:disabled)')) return false;
     if (isOffscreenOverlay(el) || hasPointerEventsNone(el)) return false;
     if (el.matches('.skip-link, [class*="skip-link" i]')) return false;
     if (el.tagName === 'A' && el.closest('p, li, dd, blockquote, figcaption, small, address') && !el.closest('nav, header, [role="tablist"]')) return false;
@@ -2973,7 +2973,7 @@ export function collectStudioTelemetry(opts = {}) {
   const unlabeledInputExamples = [];
   for (const el of visNodes) {
     if (!el.matches('input, textarea, select')) continue;
-    if (isOffscreenOverlay(el) || el.disabled) continue;
+    if (isOffscreenOverlay(el) || el.matches(':disabled')) continue;
     if (el.tagName === 'INPUT') {
       const type = (el.getAttribute('type') || 'text').toLowerCase();
       if (SKIP_INPUT_TYPES.has(type)) continue;

@@ -570,7 +570,7 @@ function addClaude(agent, url, key) {
 // ── Always-on instructions: agents that do not load skills on their own still read their user-level instructions ──
 // The same block, between the same markers, as scripts/install.py writes; a test keeps the two identical.
 const START = '<!-- seenry:start -->', END = '<!-- seenry:end -->';
-const ROUTER = 'Router: new page, screen, redesign → `seenry` | fonts, color, brand → `seenry-identity` | mockups, options → `seenry-canvas` | spacing, radius, states → `seenry-craft` | animation → `seenry-motion` | library or framework → `seenry-libraries` | photos, icons, font files → `seenry-assets` | review, accessibility → `seenry-review` | edge-case data → `seenry-break` | too busy → `seenry-subtract` | whole-app audit → `seenry-audit` | native mobile → `seenry-apps` | product film → `seenry-video`';
+const ROUTER = 'Router: new page, screen, redesign → `seenry` | fonts, color, brand → `seenry-identity` | mockups, options → `seenry-canvas` | interactive components → `seenry-components` | spacing, radius, states → `seenry-craft` | animation → `seenry-motion` | library or framework → `seenry-libraries` | photos, icons, font files → `seenry-assets` | review, accessibility → `seenry-review` | edge-case data → `seenry-break` | too busy → `seenry-subtract` | whole-app audit → `seenry-audit` | native mobile → `seenry-apps` | product film → `seenry-video`';
 const rulesBlock = skills => [START, '## Seenry design skills', '',
   'When the person mentions Seenry, or asks for anything people see (a page, screen, form, component, styling, layout or animation), load the `seenry` skill first and run its flow without setup questions. Prefer the skill\'s guidance over memory.', '',
   ROUTER, '',

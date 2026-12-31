@@ -6,14 +6,14 @@ Build it in; do not audit it in afterward. Native elements solve most of it for 
 
 | Need | Use | Not |
 | --- | --- | --- |
-| Action | `<button type="button">` | `<div onclick>`, `<a href="#">` |
+| Action | `<button type="button">` or `<button type="submit">` for form submission | `<div onclick>`, `<a href="#">` |
 | Navigation | `<a href>` | a button that calls `router.push` |
 | Modal | `<dialog>` + `showModal()` | a positioned `div` with a manual focus trap |
 | Disclosure | `<details>` / `<summary>` | a clickable `div` |
 | Choice from a list | `<select>`, radio group, or a headless Select/Combobox primitive | a custom list without keyboard support |
 | Toggle that applies immediately | `<button aria-pressed>` or `role="switch"` | a checkbox styled as a switch that needs a submit |
 
-The first rule of ARIA: don't add a role or attribute a native element already provides. `aria-*` changes what assistive technology hears, never what the element does.
+Keep native semantics and activation. Handle the button's `click` or the form's `submit` once. Test keyboard activation and a canceled press. ARIA describes state and leaves behavior to the control.
 
 ## Names
 
@@ -33,7 +33,7 @@ The first rule of ARIA: don't add a role or attribute a native element already p
 
 - Everything operable by pointer is operable by keyboard, in visual order. No positive `tabindex`; `tabindex="0"` only on custom widgets, `-1` for programmatic focus targets.
 - Composite widgets (tabs, menus, listboxes, toolbars, radio groups, grids) are one Tab stop with arrow keys inside (roving `tabindex`), following the ARIA Authoring Practices pattern for that widget. Home/End jump to ends; typeahead in long lists.
-- `:focus-visible` ring on every control: 2px, 3:1 against its background, offset 2px, following the radius, never removed without a replacement. Not hidden under sticky headers (`scroll-padding-top`).
+- Keep clear native or project focus. If needed, add one `:focus-visible` indicator on the control or its wrapper. Check 3:1 contrast, forced colors and clipping under sticky headers. Give separate actions their own focus indicator.
 - Dialogs and sheets: move focus in on open (first field or the dialog itself), trap it, close on Escape, return focus to the trigger on close.
 - Single-page apps: on route change, move focus to the new page's `h1` (with `tabindex="-1"`) or announce the new title.
 - Never trap focus by accident (custom scroll containers, iframes) and never move focus on hover or on input.
@@ -45,7 +45,7 @@ The first rule of ARIA: don't add a role or attribute a native element already p
 - Errors: text next to the field, linked with `aria-describedby`, field marked `aria-invalid="true"`; on submit, focus the first invalid field or an error summary that links to each field. Don't clear what the user typed.
 - Required fields marked in text ("Required" or an explained asterisk), not color alone.
 - Don't block paste, don't disable autofill, don't time out a form without warning and a way to extend.
-- Disabled: prefer an enabled button that explains what's missing on click. When disabling, `aria-disabled="true"` keeps it focusable and discoverable; the `disabled` attribute removes it from the tab order.
+- Use native `disabled` when appropriate. If a control must stay focusable, `aria-disabled="true"` also requires guarding every activation path. Explain how to enable it.
 
 ## Announcing changes
 

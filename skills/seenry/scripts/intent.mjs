@@ -38,16 +38,27 @@ export function withoutHosting(brief) {
   .replace(/\b(?:host(?:ed|ing)?|deploy(?:ed|ing)?|publish(?:ed|ing)?|serv(?:e|ed|ing))\s+(?:(?:it|this|the site|the images)\s+)?(?:on|to|by|via|at|using|with|from)\s+cloudflare(?:\s+(?:pages|workers|images|r2))?\b/gi,' ');
 }
 
+// Only a comparison cue makes a named project a visual reference. Keep the
+// full name together so that its client cannot become the requested product.
+const studio = String.raw`otherkind(?:\.design)?(?:['’]s)?`;
+const client = String.raw`cloudflare(?: workers)?`;
+const project = String.raw`(?:the )?(?:${studio}(?: (?:(?:work (?:for|on)|for|×|x) )?${client})?|${client})(?: (?:site|website|case study|homepage|project|design))?(?: by ${studio})?`;
+const referenceBefore = new RegExp(String.raw`\b(?:inspired by|in the (?:style|spirit) of|(?:look|feel|quality|level) (?:of|like)|(?:visual )?reference[: ]+|like)\s*${project}\b`, 'g');
+const referenceAfter = new RegExp(String.raw`\b${project} (?:as (?:a |the )?(?:visual |design )?reference|(?:as|for) (?:visual |design )?inspiration)\b`, 'g');
+
 export function requestedText(brief) {
  const text = withoutHosting(String(brief || '').slice(0,4096)).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
   .replace(/\b(?:skip|exclude|without|no|avoid|omit|do not include)\s+[^,.;!?\n]{1,75}/g,' ');
  // A visual modifier describes the treatment. Preserve the original brief
  // for art direction, and keep editorial publications and studios intact.
- // A named visual comparison can contain its own product and page type.
- // Strip the reference from task routing only. Keep it in the full brief.
- const subject = text.replace(/\b(?:inspired by|in the (?:style|spirit) of|(?:look|feel|quality|level) (?:of|like)|(?:visual )?reference[: ]+|like)\s*(?:the )?(?:otherkind(?:\.design)?(?:['’]s)?(?: (?:work for |for )?cloudflare(?: workers)?)?|cloudflare(?: workers)?)(?: (?:site|website|case study|homepage|project|design))?\b/g,' ')
+ const subject = text.replace(referenceBefore,' ').replace(referenceAfter,' ')
   .replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
- return /\b(?:home ?page|marketing site|landing page|website)\b/.test(subject) ? subject.replace(links,' ') : subject;
+ if (!/\b(?:home ?page|marketing (?:site|page)|landing page|website)\b/.test(subject)) return subject;
+ // In a pitch for a documentation product, “documentation” describes
+ // the offering. Keep an actual docs page or portal as the destination.
+ return subject.replace(links,' ').replace(
+  /\b((?:home ?page|marketing (?:site|page)|landing page|website) (?:for|about|promoting) (?:[\w-]+ ){0,4})(?:docs?|documentation) (?=(?:startup|company|tool|platform|software|product|service|saas)\b)/g,
+  '$1');
 }
 
 // Ancillary preferences don't replace the main product workflow.

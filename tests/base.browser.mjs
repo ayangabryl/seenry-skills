@@ -120,7 +120,8 @@ try {
   for (const [width, height] of [[1200, 940], [390, 844]]) {
     const phone = await open(pathToFileURL(join(dir, 'phone/index.html')).href, {viewport: {width, height}}), at = `phone app at ${width}`;
     const box = css => phone.locator(css).evaluate(n => { const r = n.getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom}; });
-    const stage = await box('.phone'); assert.equal(Math.round(stage.right - stage.left), width > 600 ? 402 : width, at);
+    const stage = await box('.phone'), available = await phone.evaluate(() => document.documentElement.offsetWidth);
+    assert.equal(Math.round(stage.right - stage.left), width > 600 ? 402 : available, at);
     await phone.evaluate(() => kit.toast('Added')); await settled(phone); assert.ok((await box('.toast')).bottom <= (await box('.tray')).top - 8, `${at}: a message covers the tray`);
     const sent = await phone.evaluate(() => { const group = document.querySelector('.segmented'), sent = []; group.addEventListener('change', e => sent.push(e.detail.value)); kit.select(group, 'Tip'); kit.select(group, 'owes', {quiet: true}); try { kit.select(group, 'Nobody'); } catch (e) { sent.push(e.message); } return [...sent, group.querySelector('[aria-pressed=true]').textContent]; });
     assert.deepEqual(sent, ['Tip', 'No choice "Nobody". Choices: Items, owes, Tip', 'Who owes'], at);

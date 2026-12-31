@@ -371,7 +371,14 @@
   const picker = box => ({button: one('button', box), list: one('.menu', box), label: one('[data-label]', box)});
   const choice = list => one('[role="option"][aria-selected="true"]', list) || one('[role="option"]', list);
   /** A picker is named after its field and says its value: aria-label="Room" becomes "Room: Main room". */
-  function speak(box, text) { const {button, label} = picker(box); if (!button) return; const field = button.dataset.field ??= button.getAttribute('aria-label') || ''; if (field) button.setAttribute('aria-label', `${field}: ${text ?? (label || button).textContent.trim()}`); }
+  function speak(box, text) {
+    const {button, label} = picker(box);
+    if (!button) return;
+    const field = button.dataset.field ??= button.getAttribute('aria-label') || '';
+    // During a swap the label has extra letters for paint. Announce only the new value.
+    const value = text ?? (label?.swapping ? label.dataset.text : (label || button).textContent.trim());
+    if (field) button.setAttribute('aria-label', `${field}: ${value}`);
+  }
   function boxFor(row, list, button, label) {
     const z = zoom(list), rect = el => { const q = el.getBoundingClientRect(); return {x: q.x / z, y: q.y / z, width: q.width / z, height: q.height / z}; };
     const L = rect(list), r = rect(row), b = rect(button), pad = rect(label || button).x - b.x;
@@ -388,12 +395,18 @@
   }
   function openPicker(box) {
     const {button, list, label} = picker(box);
-    if (list.matches(':popover-open')) return;
+    const row = choice(list);
+    if (!row || list.matches(':popover-open')) return;
     const painted = list.getBoundingClientRect(), start = interruptPicker(list);
     list.style.transition = 'none'; list.showPopover(); button.setAttribute('aria-expanded', 'true');
-    const z = zoom(list), b = button.getBoundingClientRect(), row = choice(list), w = list.offsetWidth * z, h = list.offsetHeight * z, end = b.x + w > root.clientWidth - 8 || box.dataset.align === 'end';
+    const z = zoom(list), b = button.getBoundingClientRect(), w = list.offsetWidth * z, h = list.offsetHeight * z, end = b.x + w > root.clientWidth - 8 || box.dataset.align === 'end';
     list.style.left = Math.max(8, end ? b.right - w : b.x) / z + 'px';
-    list.style.top = Math.max(8, Math.min(b.y + b.height / 2 - (row.offsetTop + row.offsetHeight / 2) * z, innerHeight - h - 8)) / z + 'px';
+    // Reveal the selected row inside a long list without moving the page behind it.
+    const mid = b.y + b.height / 2, offset = row.offsetTop + row.offsetHeight / 2;
+    const top = y => Math.max(8, Math.min(y, innerHeight - h - 8));
+    const edge = row.offsetHeight * z / 2;
+    list.scrollTop = offset - Math.max(edge, Math.min(mid - top(mid - h / 2), h - edge)) / z;
+    list.style.top = top(mid - (offset - list.scrollTop) * z) / z + 'px';
     for (const o of all('[role="option"]', list)) o.tabIndex = -1;
     row.focus({preventScroll: true});
     if (!instant()) {
@@ -409,7 +422,7 @@
     if (!list.matches(':popover-open')) return;
     const start = interruptPicker(list);
     for (const o of all('[role="option"]', list)) o.setAttribute('aria-selected', String(o === row));
-    if (label) label.textContent = text;
+    if (label) { label.swapping?.(); label.textContent = text; }
     speak(box); button.setAttribute('aria-expanded', 'false');
     // Native close and focus happen now. Only the paint stays in the top layer for the exit.
     if (!instant() && CSS.supports('transition-behavior', 'allow-discrete')) {

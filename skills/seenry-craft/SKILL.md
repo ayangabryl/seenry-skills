@@ -4,12 +4,12 @@ description: "Exact values for interface polish: type scale, spacing, concentric
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.11.0"
+  version: "10.12.0"
 ---
 
 # Seenry Craft
 
-This skill holds the values that make an interface look finished. It applies to any screen in any style, once the structure is right.
+For a single control or repair, start with [Seenry Components](../seenry-components/SKILL.md). Use this guide to check the visual details in place.
 
 ## Hand-off
 
@@ -19,9 +19,9 @@ This skill holds the values that make an interface look finished. It applies to 
 
 ## Project tokens first, these values second
 
-Where the project has tokens, a component library or a density, use them and match them. A deliberate, consistent project choice is not a fault. The same detail done two ways in one project is.
+Reuse the project's components and tokens. Even without tokens, match a working peer's spacing, density, focus treatment and timing. Preserve accessible defaults and change only what the task requires.
 
-With neither, start from [the base](../seenry/references/base.md). `base.mjs` writes a scale, radii, colours and parts that already agree, so the values below come built in. Use this page to tune the custom piece and to judge the result with the actual content, typeface and input method. Keep accessibility and functional requirements intact.
+For new work without an established system, start from [the base](../seenry/references/base.md). Treat the values below as starting points. Check the result with the actual content, typeface and input method.
 
 ## Few sizes, few weights
 
@@ -93,9 +93,9 @@ One icon set per product. Stroke is `1.5px` beside weight `400–500` (2px only 
 
 ## Controls respond on press
 
-- Give a pointer press immediate feedback. Try a subtle scale on compact buttons or a tint on wide rows. Keep text entry, keyboard actions and disabled controls still. Respect reduced motion.
+- Give immediate press feedback with `:active`. Keep activation on the native control's `click` or the form's `submit`. Keep text entry, keyboard actions and disabled controls still. Respect reduced motion.
 - Gate hover styling with `@media (hover: hover) and (pointer: fine)` to avoid a sticky state after touch.
-- Keep keyboard focus visible at 3:1 contrast. Put one indicator on the field or its wrapper. Replace a redundant border on focus, keep separate controls like password reveal distinct and check the invalid state and forced colors. Never suppress a native indicator without a visible replacement.
+- Keep one visible focus indicator on the field or its wrapper. Preserve a clear native or project indicator. Check 3:1 contrast, the invalid state and forced colors. Separate controls like password reveal keep their own focus indicator.
 - A hit area is at least 44×44px on touch and 24×24px with a pointer. Grow it with padding or a pseudo-element, never by enlarging the visual.
 - A scrollable dialog, drawer or menu sets `overscroll-behavior: contain`.
 - Compare the same anchors on a short route, a long route, Back, empty results and a scroll lock. Use `scrollbar-gutter: stable` on the actual scroller. Test classic and overlay scrollbars. Keep one compensation method. [Check positions](../seenry/references/outcome-checks.md#scrollbar-changes).
@@ -108,7 +108,7 @@ Geometric alignment first. Then: a button with an icon takes 2px less padding on
 
 ## Check the component in context
 
-Use the [component pass](../seenry/references/components.md). Compare default, focus, pressed, selected, disabled, loading, empty and error where relevant. Include one item and many. Let long labels wrap and provide a route to any truncated value. Check the component again after assembly.
+Compare default, focus, pressed, selected, disabled, loading, empty and error where relevant. Include one item and many. Let long labels wrap and provide a route to any truncated value. On a new page, repeat the [component pass](../seenry/references/components.md) after assembly.
 
 ## Before you finish
 
@@ -127,7 +127,7 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | `<input>` under 16px with no phone override | 16px on phones |
 | `height:` fixed on a box that holds text | `min-height` |
 | `width: 100vw`, or `100vh` on a phone pane | `100%`, `100dvh` |
-| More than eight text sizes or four radii on one screen | Move each stray value to the neighbour the audit names |
+| Near-identical sizes or radii on equivalent controls | Check for a local override of the shared token |
 | A motion with no `prefers-reduced-motion` branch | Add the resting state |
 | A raw number, amount or ISO date in the interface (`54000`, `2027-02-12`) | `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.PluralRules`; a word for zero and for missing ("Unpaid", "No date") |
 | Data written into the page as HTML (`innerHTML` with a name or title) | Escape it, or set `textContent` |
@@ -136,7 +136,7 @@ Search what you changed. Fix each hit or defend it in one sentence.
 | Lines in both directions, or a rule wider than its content | [lines](references/lines.md) |
 | A list, table, card or profile only ever seen with tidy demo data | Run `seenry-break` |
 
-`node ../seenry/scripts/audit_page.mjs <url or file> --widths 1440,390` reads the page as rendered and answers in order: what is broken, which sizes, radii, heights and gaps left the scale and the value each should join, then what to look at closely. Fix from the top. `--grid 4` sets another step, `--all` prints every line. It needs Playwright in the project.
+With Playwright installed, run `node ../seenry/scripts/audit_page.mjs <url or file> --widths 1440,390`. Check suggested changes against the project's scale and a working peer. Use `--grid 4` for a 4px grid and `--all` for all findings.
 
 ## Deeper files
 

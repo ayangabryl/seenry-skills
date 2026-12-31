@@ -635,7 +635,7 @@ test('v7.0 critic.mjs enforces First-Glance Human Taste Test & Tier-4 cap while 
   const banLines = bans();
   assert.ok(banLines.every(l => l.length < 140), 'all bans.md first sentences must stay < 140 chars');
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter(n => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
-  assert.equal(skillDirs.length, 13);
+  assert.equal(skillDirs.length, 14);
   const seenVersions = new Set();
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
@@ -643,5 +643,5 @@ test('v7.0 critic.mjs enforces First-Glance Human Taste Test & Tier-4 cap while 
     assert.ok(vm, `${name}/SKILL.md must be uniform version >= 7.0.0`);
     seenVersions.add(vm[1]);
   }
-  assert.equal(seenVersions.size, 1, `all 13 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
+  assert.equal(seenVersions.size, 1, `all 14 skills must share one uniform version, got ${JSON.stringify([...seenVersions])}`);
 });

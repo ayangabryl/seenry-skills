@@ -2,14 +2,14 @@
 
 Ordinary parts decide whether a page looks finished, and they are where first drafts drift. Take them from here, already tuned to work together. Spend your own effort on the one piece only this product needs.
 
-When a native modal opens, the base locks the document. A menu or non-modal dialog leaves it scrollable. Pages with a dialog, app frame, switchable views, tabs or segmented controls reserve a stable scrollbar gutter. Keep nested lists responsible for their own scrolling. Avoid a second body lock, padding adjustment or full viewport width inside that gutter. Check [scroll return and neighbours](stability.md) when the result changes length.
+When a native modal opens, the base locks the document. A menu or non-modal dialog leaves it scrollable. The page, dialogs and sheets reserve scrollbar space before content grows. A framed phone scrolls internally on desktop. At phone widths the page takes over. Keep nested lists responsible for their own scrolling. Avoid a second body lock, padding adjustment or full viewport width inside that gutter. Check [scroll return and neighbours](stability.md) when the result changes length.
 
 ## 1. Who owns the parts
 
 | The project has | Do this |
 | --- | --- |
 | Its own components or tokens | Use them. They win. Take a move or a missing part from here and restyle it with their tokens. |
-| shadcn/ui or Tailwind | `node scripts/base.mjs --format shadcn --accent "#…" --theme both` writes its variables and one type scale. Keep its components. |
+| shadcn/ui or Tailwind without an established theme | `node scripts/base.mjs --format shadcn --accent "#…" --theme both` writes its variables and one type scale. Keep its components. |
 | React and nothing else | Generate the kit, import `base.css`, turn the parts you use into components. `base.js` works on plain DOM. Change state first (`flushSync`), then call the move. |
 | Nothing yet, or one HTML file | Generate the kit and write markup with the classes below. |
 
@@ -117,7 +117,7 @@ Icons are `<svg class="icon"><use href="#i-NAME"/></svg>` (Lucide names, listed 
 | Fields | `.field > label + .input + .hint` or `.error`; `.check`, `.switch`, `.search` |
 | A value to try by hand | `<input class="range" type="range" min="0" max="6000" value="1800">` with the result beside it. Listen to `input`, not `change`, so the result follows the hand. It fills with ink; `data-kind="accent"` fills it with the brand colour. |
 | Choose one | `.segmented > button[aria-pressed]`, `data-size="sm"` in card heads, `data-kind="strong"` for the inverted thumb; `.tabs > [role=tab]`. Both send `change` with `detail.value` (`data-value`, else the words). |
-| Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label>Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>`. An `aria-label="Room"` on the button is read out with the choice: "Room: Bar". Sends `change`. |
+| Picker | `<div data-pick><button class="btn" aria-haspopup="listbox"><span data-label data-size-for="Private dining">Bar</span>…</button><div class="menu" popover role="listbox"><div class="menu-item" role="option" aria-selected="true">Bar<svg class="icon tick">…</svg></div>…</div></div>`. An `aria-label="Room"` on the button is read out with the choice: "Room: Bar". Sends `change`. |
 | Menu | `<button class="btn" popovertarget="more">` and `<div class="menu" id="more" popover role="menu">` with `.menu-item`, `<hr>` |
 | A button with a second question | `<div data-unfold><button class="btn">Tell a server</button><div class="unfolds" hidden><button data-value="leo">Leo</button>…</div></div>` sends `change` with `detail.value` |
 | Dialog, side panel | `<dialog class="dialog">` or `<dialog class="sheet">` with `.grab .sheet-head .sheet-body .sheet-foot`. Open with `data-open="id"`, close with `data-close`. A sheet rises from the bottom on phones. |
@@ -174,6 +174,12 @@ Three whole pages made of these parts, to open and take apart: [a public page wh
 
 Then build the piece this file cannot give you: the floor plan, the waveform, the route, the fitting. Draw it with these tokens so it belongs, and let real data decide its lines.
 
+
+### When a label changes
+
+For a button beside another control, put the widest expected wording on its label. In `<span data-label data-size-for="Private dining">Bar</span>` the font sets the space and the current value stays accessible. Update the wording with the locale. Switch between both extremes at the narrowest width and confirm that the next action stays in place. In a long picker, reopen near the end of the list. The selected option should already be in view and the page behind it should stay still.
+
+Keep the text in a busy button. The spinner sits over its label. Prevent repeated submissions in the handler while the request is pending and announce the result when it completes.
 
 ### Search in a crowded toolbar
 

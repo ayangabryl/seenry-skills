@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ('seenry', 'seenry-identity', 'seenry-canvas', 'seenry-craft', 'seenry-review', 'seenry-break', 'seenry-subtract', 'seenry-audit', 'seenry-libraries', 'seenry-assets', 'seenry-motion', 'seenry-apps', 'seenry-video')
+NAMES = ('seenry', 'seenry-identity', 'seenry-canvas', 'seenry-craft', 'seenry-components', 'seenry-review', 'seenry-break', 'seenry-subtract', 'seenry-audit', 'seenry-libraries', 'seenry-assets', 'seenry-motion', 'seenry-apps', 'seenry-video')
 # Merged or retired in 3.0–4.0; archived on --replace so stale copies stop triggering.
 RETIRED = (
     'seenry-typography', 'seenry-color', 'seenry-layout', 'seenry-accessibility',
@@ -30,7 +30,7 @@ INDEX = START + """
 
 When the person mentions Seenry, or asks for anything people see (a page, screen, form, component, styling, layout or animation), load the `seenry` skill first and run its flow without setup questions. Prefer the skill's guidance over memory.
 
-Router: new page, screen, redesign → `seenry` | fonts, color, brand → `seenry-identity` | mockups, options → `seenry-canvas` | spacing, radius, states → `seenry-craft` | animation → `seenry-motion` | library or framework → `seenry-libraries` | photos, icons, font files → `seenry-assets` | review, accessibility → `seenry-review` | edge-case data → `seenry-break` | too busy → `seenry-subtract` | whole-app audit → `seenry-audit` | native mobile → `seenry-apps` | product film → `seenry-video`
+Router: new page, screen, redesign → `seenry` | fonts, color, brand → `seenry-identity` | mockups, options → `seenry-canvas` | interactive components → `seenry-components` | spacing, radius, states → `seenry-craft` | animation → `seenry-motion` | library or framework → `seenry-libraries` | photos, icons, font files → `seenry-assets` | review, accessibility → `seenry-review` | edge-case data → `seenry-break` | too busy → `seenry-subtract` | whole-app audit → `seenry-audit` | native mobile → `seenry-apps` | product film → `seenry-video`
 
 Build directly in the project by default. Use the Seenry canvas for options when requested or selected in preferences. Pick the stack with `seenry-libraries`.
 

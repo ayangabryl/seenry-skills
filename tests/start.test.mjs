@@ -438,34 +438,46 @@ test('a comparison, hosting requirement or settings subject cannot supply a new 
   assert.doesNotMatch(JSON.stringify(portfolio),/syllabus|cohort schedule/i);
 });
 
-test('standalone studies travel with a component and stay subordinate to a larger task', () => {
+test('the component skill stays subordinate to a larger task', () => {
   const start = (...args) => JSON.parse(run(['--no-taste','--json',...args]).stdout);
-  for (const [brief,id] of [
-    ['an approval card','approval'],['a tool call inspector','trace'],['a range trimmer','range'],
-    ['a before-and-after image comparison','compare'],['a language switcher','locale']
+  for (const brief of [
+    'an approval card','a tool call inspector','a range trimmer',
+    'a before-and-after image comparison','a language switcher'
   ]) {
     const plan = start('Build ' + brief + ' for an app with PRIVATE_SENTINEL');
     assert.equal(plan.scope,'component',brief);
-    assert.equal(plan.component.example, 'assets/lab/' + id + '.html');
+    assert.equal(plan.component.skill, 'seenry-components');
+    assert.equal(plan.component.example, undefined);
     assert.ok(plan.component.build && plan.component.check);
     assert.doesNotMatch(JSON.stringify(plan.component),/PRIVATE/i);
-    const file = readFileSync(join('skills/seenry',plan.component.example),'utf8');
-    assert.match(file,/<script>/);
-    assert.match(file,/data-anchor/);
-    assert.doesNotMatch(file,/<(?:script|link|iframe)\b[^>]*\b(?:href|src)=/i);
     assert.match(plan.check,/trigger.*neighbour.*scrollbars/);
   }
   const brief = 'A regional rail timetable website with a language switcher';
   const page = start(brief);
   assert.equal(page.scope,'page');
-  assert.equal(page.component.example, 'assets/lab/locale.html');
+  assert.equal(page.component.skill, 'seenry-components');
   assert.match(page.interaction.verify,/midnight.*missed connection/);
   assert.doesNotMatch(page.interaction.choice,/offer/);
   assert.doesNotMatch(start('A photo comparison slider').check,/visible mark|thumb mapping/);
   assert.match(page.check,/connection.*Switch language/);
   assert.deepEqual(start('--studio',brief).component,page.component);
-  assert.match(run(['--no-taste',brief]).stdout,/Try assets\/lab\/locale\.html/);
+  assert.match(run(['--no-taste',brief]).stdout,/Use seenry-components/);
   for (const q of ['Fix the jump when opening a language menu', 'Show me two options for an approval card',
     'A site for an approval software company','A landing page for a video editor', 'A site without a language picker'])
     assert.equal(start(q).component, undefined,q);
+});
+
+test('a component keeps the relevant checks from its host task', () => {
+  for (const [brief, part, context] of [
+    ['a file uploader for the account settings page', /rejected file/, /preference/],
+    ['a reset password dialog for our account page', /Escape/, /expired link/],
+    ['a date picker for a hotel booking dashboard', /time zone/, /unavailable night/],
+    ['a filter menu for the inventory dashboard', /zero results/, /low-stock SKU/]
+  ]) {
+    const result=JSON.parse(run(['--no-taste','--json','Design '+brief]).stdout);
+    assert.equal(result.scope,'component',brief);
+    assert.match(result.component.check,part,brief);
+    assert.match(result.check,context,brief);
+    assert.equal(result.playbook,undefined);
+  }
 });

@@ -12,7 +12,18 @@ function multipleViews(text) {
 
 const part = /\b(?:widgets?|components?|data tables?|controls?(?! panels?\b)|cards?|navbars?|tooltips?|steppers?|action sheets?|(?:language|locale|currency|country|theme) selectors?|buttons?|sliders?|dials?|timers?|scrubbers?|switch(?:es|ers?)?|toggles?|pickers?|dropdowns?|menus?|popovers?|tabs?|drawers?|modals?|dialogs?|banners?|toolbars?|sidebars?|toasts?|accordions?|carousels?|inputs?|fields?(?![- ](?:stations?|research|observations?|notes?|recordings?|guides?)\b)|badges?|chips?|spinners?|loaders?|(?:search|progress|seek) bars?|segmented controls?|range controls?|date ranges?|bottom sheets?|filters?|avatars?|checkbox(?:es)?|combobox(?:es)?|command[- ]palettes?|(?:range|recording|audio|clip|video)[- ]trimmers?|file[- ]uploaders?|(?:image|photo)[- ]comparisons?|reorderable (?:\w+ )?lists?|agent[- ]run[- ]traces?|tool[- ]call[- ]inspectors?|context[- ]meters?|trace[- ]viewers?)\b/;
 const whole = /\b(?:website|site|home ?page|page|screen|dashboard|app|application|workspace|portfolio|storefront|platform|checkout|product|board|portal|queue|console|editor|tool|flow|guide|documentation|library|system)s?$/;
-const problem = /\b(?:layout shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|jumps? when|shifts? when|loses? (?:my |its )?(?:place|focus|position))\b/;
+// Match the UI object, not a restaurant table, a disclosure policy or their host page.
+function interactivePart(head) {
+  if (/\b(?:search box(?:es)?|drop ?zones?|(?:sortable|draggable) (?:\w+ )?lists?|(?:expandable|collapsible) (?:faq|sections?|panels?)|tree[- ]views?|multi[- ]?selects?|usage (?:meters?|indicators?)|(?:decision|approval) inbox(?:es)?|(?:comment|reply) threads?|context menus?|notification stacks?|reaction bars?|scroll areas?|progress trackers?|toggle groups?|drag and drop)\b/.test(head)) return true;
+  if (/\b(?:code[- ](?:blocks?|snippets?|samples?|examples?)|(?:expandable|collapsible) (?:\w+ )?rows?|disclosures?(?: (?:rows?|panels?|sections?|navigation))?)$/.test(head))
+    return !/\b(?:financial|legal|privacy|risk) disclosures?$/.test(head);
+  if (/\btable of contents\b/.test(head)) return false;
+  const subject = head.replace(/\btables? of .+$/, 'table');
+  return /\b(?:sortable|expandable|editable|responsive|interactive|filterable|paginated|keyboard[- ]friendly|orders?|invoices?|transactions?|results?|records?|users?|inventory|audit log|jobs?|customers?) tables?$/.test(subject)
+    || /^(?:(?:build|create|design|make|add) (?:me )?)?(?:(?:a|the) )?tables?$/.test(subject);
+}
+const problem = /\b(?:layout[- ]shifts?|scroll(?:bar)? (?:jumps?|drift|shifts?|lock)|stop (?:jumping|shifting)|loses? (?:my |its )?(?:place|focus|position))\b/;
+const unstable = /\b(?:jumps?|jumping|shifts?|shifting)(?: sideways| horizontally| vertically| (?:to the )?(?:left|right|up|down))? (?:when(?:ever)?|every time|on open|on close|(?:by )?\d+(?:\.\d+)?\s*(?:px|pixels?))\b/;
 const detail = /\b(?:shift\w*|scroll\w*|jump\w*|gutter|spacing|gap|margins?|padding|fonts?|typography|weight|colou?rs?|focus|width|height|align(?:ed|ment)?|symbols?|animation|motion|transition|overflow|clipping|table|rows?|cards?|layout|header|footer|nav(?:igation)?|labels?|form|logo|icons?|responsive|breakpoint|wrap\w*)\b/;
 
 // A workflow may describe the trip between views without counting screens.
@@ -34,20 +45,22 @@ export function workScope(brief, {edit, surface, override} = {}) {
   // Read the requested object before its host ("a picker for a dashboard")
   // or its contents ("a dashboard with a picker"). Keep action names
   // like "hold to delete" and "sign-in" together when splitting on prepositions.
-  const head = text.replace(/\b(hold|push|press|swipe|slide) to /g, '$1-to-')
+  const head = text.replace(/\b(hold|push|press|swipe|slide|copy|back|scroll) to /g, '$1-to-')
     .replace(/\b(sign|log) in\b/g, '$1-in')
     .split(/ (?:for|about|with|on|inside|within|that|where|to|in|including|featuring|showing|containing|using|across|throughout) |[,.;:]/,1)[0].trim();
   const wholeFirst = whole.test(head);
-  const partFirst = part.test(head) && !wholeFirst
+  const partFirst = (part.test(head) || interactivePart(head)) && !wholeFirst
     && !/\b(?:gift|credit|debit|business|greeting|post|membership) cards?\b/.test(head)
     && !/\b(?:restaurant|bistro|cafe|dinner|lunch|breakfast|tasting|food|drinks?) menus?\b/.test(head)
     && !/^(?:(?:make|build|design|create) )?(?:a |the )?menu for (?:a |the |our )?(?:restaurant|bistro|cafe)\b/.test(text);
   const localChange = /^(?:prevent|stop|remove|adjust|tweak|tighten|resize|align|polish|restyle|change|move|reduce|increase|decrease|smooth|replace|correct|update|improve|unify|standardize|standardise|add)\b/.test(text)
+    || /^keep (?:the )?(?:keyboard )?focus\b/.test(text)
+    || /^make (?:this|that|our|the) .{0,48}\b(?:open|close|dismiss|respond|return|submit)\b/.test(text)
     || /^(?:make|keep) (?!an? ).*\b(?:responsive|smaller|bigger|larger|sticky|align(?:ed)?|scrollable|stable|consistent|accessible|still|fixed|work|nicer)\b/.test(text);
   // Count the object of the change. A new page that includes a button is still a page.
   if (/^(?:fix|repair|animate)\b/.test(text) ||
       (localChange && !wholeFirst && (partFirst || detail.test(head))) ||
-      (problem.test(text) && !/^(?:build|create|design)\b/.test(text))) return 'edit';
+      ((problem.test(text) || unstable.test(text)) && !/^(?:build|create|design|make (?:me )?an?)\b/.test(text))) return 'edit';
   if (surface === 'component' || partFirst) return 'component';
   // A host can have many screens even if only one is being designed.
   const host = text.slice(head.length);
@@ -69,21 +82,37 @@ const scopedPlans = {
   },
   component: {
     job: 'Build just the requested component in its real context. Match the nearest sibling. Without one, choose type, scale and material from the object being handled.',
-    build: 'Use one physical or visual cue to explain the value. Judge the resting, pressed, interrupted and settled states at actual size. Keep the label and indicator legible. Bind the readout, accessible value and motion to the same state. Reserve space for the widest value. Anchor movement at the point of input and keep adjacent targets still.',
-    check: 'Try the main action beside a real sibling. Verify a changed result beyond the control, cancellation and recovery. Repeat with a second input mid-motion and with reduced motion. Track the trigger and a neighbour through every frame. Test short and overflowing content with classic scrollbars. Reserve the gutter on the scroller that changes.',
+    build: 'Check the label, action and result at actual size. Derive visible and accessible values from the same state. Reserve space for the widest state and keep adjacent targets still. Give immediate feedback. Use motion only to explain a change.',
+    check: 'Try the main action beside a real sibling. Verify the result beyond the control. Try cancellation and recovery where supported. If it moves, interrupt halfway and repeat with reduced motion. Track the trigger and a neighbour through every frame. Test short and overflowing content with classic scrollbars. Reserve the gutter on the scroller that changes.',
     delivery
   }
 };
+
+// A code example's language is independent of the page locale. A framework
+// or one implementation language alone tells us nothing about the picker.
+export function languageTask(brief) {
+  const text = requestedText(brief).replace(/[-_]+/g,' ').replace(/\s+/g,' ');
+  const picker = /\b(?:language (?:picker|selector|switch(?:er|ing)?|menu|dropdown|tabs?)|(?:switch(?:ing)?|chang(?:e|ing)) (?:the )?languages?)\b/.test(text);
+  const translation = /\b(?:locale (?:picker|selector|switch(?:er|ing)?|menu|dropdown|tabs?)|(?:switch|change) (?:the )?locales?|multi ?lingual|locali[sz]e (?:the |this )?(?:site|app|page)|(?:site|page|interface|display|ui) language)\b/.test(text);
+  const snippet = /\b(?:(?:code|api|sdk) (?:samples?|examples?|snippets?|blocks?)|(?:code|programming) languages?)\b/.test(text);
+  const languages = text.match(/\b(?:c(?:\+\+|#)|(?:python|javascript|typescript|js|ts|ruby|rust|go|java|php|kotlin|swift|curl|sql|bash|shell)\b)/g) || [];
+  const code = /\b(?:code|snippet|sdk) tabs?\b/.test(text)
+    || (picker && (snippet || new Set(languages).size > 1));
+  return {code, locale:translation || (picker && !code)};
+}
 
 // A cue can belong to one control inside a larger project. Preserve the
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
   const cues = [];
-  if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er|ing)?|menu|dropdown)|(?:switch|change) (?:the )?(?:language|locale)s?|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
+  const {code,locale} = languageTask(brief);
+  if (code)
+    cues.push('Switch code languages. Keep the same example, version, keyboard focus and page language.');
+  if (locale)
     cues.push('Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.');
   // A comparison slider reveals registered artwork. It has no marked scale.
-  const scales = text.replace(/\b(?:before[- ](?:and[- ]|vs[- ])?after[- ](?:image[- ]|photo[- ])?|(?:image[- ]|photo[- ])?(?:comparison|compare)[- ])sliders?\b/g,' ');
+  const scales = text.replace(/\b(?:before[- /](?:and[- ]|vs[- ])?after[- ](?:image[- ]|photo[- ])?|(?:image[- ]|photo[- ])?(?:comparison|compare)[- ])sliders?\b/g,' ');
   if (/\b(?:dial|ruler|slider|scrubber|seek bar|range (?:control|input)|timer widget)s?\b/.test(scales))
     cues.push('Tap a visible mark near each end and one in the middle. Check the exact downstream value, keyboard steps and a cancelled drag. Offer precise steps on touch when marks crowd. Ignore taps outside the active scale. Avoid a second native thumb mapping. Use the tap action in references/outcome-checks.md.');
   return cues.join(' ');

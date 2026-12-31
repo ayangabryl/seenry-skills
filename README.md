@@ -1,12 +1,13 @@
 # Seenry skills
 
-Design skills for coding agents (**v10.11.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
+Design skills for coding agents (**v10.12.0**). Seenry starts from your project, finds relevant examples and checks the result in code. You can use it without rating the library or requesting a model critique.
 
 | Skill | Use it for |
 | --- | --- |
 | [seenry](skills/seenry/SKILL.md) | Start here. Connect the brief, existing design, references and verification. |
 | [seenry-identity](skills/seenry-identity/SKILL.md) | Establish typography, color and accessible states with real copy. |
 | [seenry-canvas](skills/seenry-canvas/SKILL.md) | Compare options, review a direction and build the selected design in code. |
+| [seenry-components](skills/seenry-components/SKILL.md) | Build or repair one interaction in its real parent. Reuse project components and verify focus, recovery and layout stability. |
 | [seenry-craft](skills/seenry-craft/SKILL.md) | Tune hierarchy, spacing, alignment, controls and states in context. |
 | [seenry-motion](skills/seenry-motion/SKILL.md) | Whether something should move, then how: frequency gate, measured curves, studio motion signatures (page-load sequencing, optical clip/blur reveals, pointer-intent previews, View Transitions), recipes, choreography, gestures, `MOTION.md` and scoring |
 | [seenry-review](skills/seenry-review/SKILL.md) | Design critique, UI diff review, accessibility check and motion audit — treats generic AI-slop templates as a High-on-sight blocker while honoring real studio idioms |
@@ -17,9 +18,6 @@ Design skills for coding agents (**v10.11.0**). Seenry starts from your project,
 | [seenry-assets](skills/seenry-assets/SKILL.md) | Art-directed photos, icons, textures and self-hosted fonts with license provenance for every file |
 | [seenry-apps](skills/seenry-apps/SKILL.md) | Native-feeling mobile screens and flows (SwiftUI, UIKit, React Native, Expo, Flutter), Reanimated motion and modern Swift |
 | [seenry-video](skills/seenry-video/SKILL.md) | Product films as code, from studied references to a mastered MP4 |
-
-
-[Try five working components](https://seenry.design/components) or open their [standalone HTML files](skills/seenry/assets/lab) offline. Each pairs an interaction with a way to check the changed state, including keyboard use and recovery.
 
 ## How a build works
 
@@ -92,6 +90,12 @@ node ~/.agents/skills/seenry-canvas/scripts/canvas.mjs update
 ```
 
 It runs `npx skills update` on the skills installed on disk (preserving removed skills), prints version changes, refreshes the always-on Seenry block in each agent's instruction file, and restarts any running local canvas.
+
+Upgrading a full installation from before 10.12? Add the new component skill once. Skip this step if you chose to leave it out.
+
+```sh
+npx skills add ayangabryl/seenry-skills -g -y --skill seenry-components
+```
 
 Or clone and install locally (previews by default):
 

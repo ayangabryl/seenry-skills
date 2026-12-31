@@ -1,5 +1,5 @@
 // Browser & CI regression tests for Seenry v10.0.0 / Otherkind Concept, Soul & Bespoke Artifact Engine:
-// - Uniform v10.0.0 across all 13 skills, SKILL.md strict budgets (<= 120 lines & < 1,297 words), bans.md < 140 chars
+// - Uniform v10.0.0 across all 14 skills, SKILL.md strict budgets (<= 120 lines & < 1,297 words), bans.md < 140 chars
 // - references/otherkind-craft.md: all 6 CULTURAL_CONCEPTS, 6 SIGNATURE_CRAFT_TOYS, 6 CLOSING_GRAMMARS, COPY_VOICE_PROTOCOL
 // - start.mjs: 6 concepts/toys/closing grammars (null on exempt CRM/dashboard/docs/mobile-app/pricing), CLI stdout <= 61 lines
 // - detect.mjs: spares Bayer/dither craft toys from SYNTHETIC_CANVAS_CRUTCH, spares quiet-monograph/horizontal-reel from
@@ -77,12 +77,12 @@ async function serveDir(dir) {
   };
 }
 
-test('v10.11.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
+test('v10.12.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
-  assert.equal(skillDirs.length, 13);
+  assert.equal(skillDirs.length, 14);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"10\.11\.0"/, `${name}/SKILL.md must be version 10.11.0`);
+    assert.match(md, /version:\s*"10\.12\.0"/, `${name}/SKILL.md must be version 10.12.0`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');

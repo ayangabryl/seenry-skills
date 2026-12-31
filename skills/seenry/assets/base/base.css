@@ -343,6 +343,8 @@
   .btn { --fill: var(--color-bg-control); position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-block-size: var(--control-md); padding: 4px 12px; border-radius: var(--radius-control); background: var(--fill); box-shadow: var(--shadow-control); font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: var(--line-label); white-space: nowrap; user-select: none; transition: background-color var(--dur-1) var(--ease-fade), color var(--dur-1) var(--ease-fade), scale var(--dur-1) var(--ease-out); }
   /* Align a text label by its capitals and baseline, independent of the fallback font's line gap. */
   .btn-label { text-box: trim-both cap alphabetic; }
+  /* Reserve the widest wording in the label's own font, with no extra line or spoken text. */
+  .btn > [data-size-for]::before { content: attr(data-size-for); display: block; block-size: 0; overflow: clip; visibility: hidden; white-space: pre; }
   .btn:has(> .icon:first-child):not(:has(> .icon:only-child)) { padding-inline-start: 10px; }
   .btn:has(> .icon:last-child):not(:has(> .icon:only-child)) { padding-inline-end: 10px; }
   .btn[data-kind="primary"] { --fill: var(--color-primary); color: var(--color-on-primary); box-shadow: none; }
@@ -689,7 +691,6 @@
 
   /* --- A phone screen: the whole page on a phone, one live screen at phone size on anything wider -------------- */
   :root { --phone-wide: 402px; --phone-tall: 844px; }
-  html:has(> body > .phone) { scrollbar-gutter: auto; }
   body:has(> .phone) { display: grid; place-items: center; background: var(--color-bg-rail); }
   .phone { position: relative; display: flex; flex-direction: column; inline-size: min(100%, var(--phone-wide)); block-size: min(var(--phone-tall), 100dvh - 32px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 44px; background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-float); color: var(--color-text); font-size: var(--text-body); }
   /* Each view can bring its own bar and tray. */
@@ -700,6 +701,8 @@
   .tray { display: grid; gap: 12px; padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--color-bg-float); box-shadow: 0 -1px 0 var(--color-border), 0 -8px 24px rgb(0 0 0 / 0.06); }
   .tray > .btn { inline-size: 100%; }
   @media (min-width: 601px) {
+    /* Only the framed preview scrolls internally. At phone widths the document owns the scrollbar. */
+    html:has(> body > .phone) { scrollbar-gutter: auto; }
     body:has(> .phone) dialog.sheet { inset: auto 0 calc((100dvh - min(var(--phone-tall), 100dvh - 32px)) / 2); inline-size: min(100vw - 32px, var(--phone-wide)); max-block-size: calc(min(var(--phone-tall), 100dvh - 32px) * 0.92); margin-inline: auto; border-radius: 28px 28px 44px 44px; }
     body:has(> .phone) dialog.sheet:not([open]) { translate: 0 40px; opacity: 0; }
     @starting-style { body:has(> .phone) dialog.sheet[open] { translate: 0 40px; opacity: 0; } }

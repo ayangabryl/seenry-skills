@@ -1,6 +1,6 @@
 # Craft details
 
-The details that separate a shipped product from a generated one. Apply after the system, spacing and type are right; these do not rescue a weak structure.
+Compare the control with a working peer first. Keep the project's accessible defaults. Use these examples to fill gaps.
 
 ## Optical alignment
 
@@ -15,9 +15,8 @@ Geometric alignment comes first and is covered in [alignment](alignment.md): key
 
 ## Hit areas
 
-- Minimum 24×24 CSS px (WCAG 2.2), target 44×44 on touch. Small visual controls extend their hit area with padding or a `::before` inset of −8px, not with larger visuals.
-- Adjacent targets: at least 8px apart, or merged into a single larger control.
-- The whole row or card is clickable when it navigates; nested buttons inside it stop propagation and remain reachable by keyboard.
+- Aim for at least 24×24 CSS px and 44×44 on touch. Extend small targets with padding or a pseudo-element. Check that neighboring hit areas stay separate.
+- Use a native link for row or card navigation. Keep secondary buttons outside the link and test each action by keyboard and touch.
 
 ## Icons
 
@@ -38,17 +37,17 @@ Geometric alignment comes first and is covered in [alignment](alignment.md): key
 
 ## Focus and states
 
-- Every interactive element has `:focus-visible` with a 2px ring in the focus color, offset 2px, following the element's radius. Never `outline: none` without a replacement.
+- Preserve visible native or project focus. If it is missing, add one `:focus-visible` indicator on the control or its wrapper. [Check contrast and clipping](accessibility.md#keyboard-and-focus).
 - Hover changes one property by one step (background, border or text color). Hover must not move layout.
-- Active/pressed: `scale(0.97)` on buttons, a darker step on rows. 100–160ms.
-- Disabled: 40–50% opacity plus `cursor: not-allowed` and an explanation nearby when the reason is not obvious. Prefer keeping the action enabled and explaining on submit.
+- Match the existing press feedback. A tint on `:active` can confirm input without movement.
+- Use the project's disabled state. Keep the label legible and explain why the action is unavailable when needed.
 - Selected: surface or tint change plus a non-color indicator (check, weight, indicator bar).
 - Loading: skeletons match final geometry; spinners only inside the control that triggered the work; never block the whole page for a partial update.
 
 ## Motion in components
 
-- Enter/exit: opacity + 4–8px translate or scale 0.96→1, 150–220ms on `--ease-out`. Exits faster than entrances.
-- Popovers scale from their trigger (`transform-origin` at the trigger side); modals from center.
+- Reuse the project's timing and easing. Add motion only when it explains a change.
+- If a popover scales, set `transform-origin` on the edge nearest the trigger.
 - Things used hundreds of times a day (command menus, keyboard actions) do not animate.
 - Respect `prefers-reduced-motion`: keep opacity, remove movement.
 - For anything larger, use `seenry-motion`.
@@ -65,7 +64,7 @@ Geometric alignment comes first and is covered in [alignment](alignment.md): key
 ## Transitions hygiene
 
 - Name the properties (`transition-property: scale, opacity, background-color`); never `transition: all`.
-- High-frequency feedback (hover, focus, toggles) is instant or ≤150ms on color and opacity only.
+- Keep focus visible immediately. Check that rapid toggles can reverse mid-transition.
 - **Theme switch:** disable all transitions for the frame the theme flips, or every color animates at once and the page smears (recipe in `seenry-motion`).
 - **First render:** no entrance animations on initial page load; they are for changes the user causes.
 - `will-change` only on an element that stutters on its first frame, and remove it after.

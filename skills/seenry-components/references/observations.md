@@ -1,0 +1,9 @@
+# Studying interaction details
+
+The prompts below draw on public X captions and earlier Seenry study notes. Some captions were truncated and the media was unavailable. Treat these as experiments for the current brief.
+
+- **Consistency.** [@sujay__raj](https://x.com/sujay__raj/status/2137911182065639748) Compare insets and focus rings across two views. [@marcelkargul](https://x.com/marcelkargul/status/2135377019227799783) Keep the record heading recognisable from table to detail.
+- **Motion.** [@lucass0x](https://x.com/lucass0x/status/2137330096063029525) Reverse a gesture halfway. Does the control follow immediately? [@tobiadonadon_ on widgets](https://x.com/tobiadonadon_/status/2137217882626941213) Try using texture to distinguish the grip. [@tobiadonadon_ on design examples](https://x.com/tobiadonadon_/status/2137251870901240130) Check that the cue survives a change of state.
+- **Identity.** [@onimicee_design](https://x.com/onimicee_design/status/2137451253794050549) Test whether a thumbnail helps locate a running job. [@designer_elo](https://x.com/designer_elo/status/2134952866984894897) Follow one player through a ranking change and into their badge history.
+- **Priority.** [@zahragr8r](https://x.com/zahragr8r/status/2135297321206481267) Find the exception in greyscale. [@gwevans6](https://x.com/gwevans6/status/2135441238375489556) Hide instructions that repeat a button label. Is the consequence still clear?
+- **Space.** [@batukrskl](https://x.com/batukrskl/status/2134998312172339642) Narrow the table until comparison breaks. Keep the deciding figure in each compact row. [@yasirahmadnoori](https://x.com/yasirahmadnoori/status/2135266400780382292) Check the current destination with navigation collapsed. [@ozkanhancioglu](https://x.com/ozkanhancioglu/status/2135008599252582621) Switch languages mid-task and check that the next action stays within reach.

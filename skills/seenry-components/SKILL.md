@@ -1,0 +1,42 @@
+---
+name: seenry-components
+description: "Design, implement and verify a web UI component in its real parent. Use for a new control, an affectUI-quality interaction, a reusable pattern or a repair to focus, loading, scrolling or layout shift. Covers small actions through compound components inside larger projects. Reuse existing parts before adding code."
+license: Apache-2.0
+metadata:
+  author: Seenry
+  version: "10.12.0"
+---
+
+# Seenry Components
+
+Deliver the working interaction in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Only make a separate showcase if requested.
+
+## Find the part
+
+1. Follow a real use from the calling view to its state owner. Find another instance and its tests. Read nearby imports, shared components, tokens and installed primitives. Reuse the existing public API. For a repair, reproduce the failure before changing code.
+   For a repair, keep the surrounding design. Change the smallest shared cause, run the [relevant checks](references/checks.md) and compare an unaffected sibling. Skip reference research unless the issue needs it.
+2. Prefer an existing part, then a platform control that does the job. Check a maintained primitive for complex keyboard, focus or positioning work. Add only the missing behaviour. Keep one implementation across views.
+3. When the brief names affectUI, or when a React 19 project lacks the requested interaction, consult [reuse and references](references/reuse.md). Pick one applicable example. Check its source, licence, failure handling and fit before adopting it. A quality reference does not require a new dependency.
+4. If connected, use Seenry MCP to inspect the closest real state in context. Compare the same action at the same density. A screenshot can establish proportions. It cannot establish keyboard behaviour, timing or correctness.
+
+## Make the decision visible
+
+Put the real object, present value and next action together. Identify the information that would change someone's mind before they act. Leave it visible. A file retry needs the filename and failed step. A merge needs both values. A filter needs the active criteria and the result count.
+
+Build the hardest state beside a normal one using realistic data. At reading size, check which word or figure leads, where its unit sits and how far the eye must travel to the action. Align icons by visible weight and text by baseline. Group by spacing first. Hide decorative layers. Restore a layer only if it clarifies grouping, priority, material or response.
+
+Choose one [interaction review](references/interactions.md) that fits. Use the app's type, contrast, corner relationships, motion and focus treatment. Match the emphasis of a neighbouring action with the same consequence. A retry inside one row should rarely compete with the page’s Save button.
+
+## Implement the whole action
+
+- Decide which value is committed, which is a draft and who owns each. Derive visible state, accessible names and submitted data from the same record. Keep identity through sort, filtering and resize.
+- Use semantic controls. Supply labels, keyboard and touch paths and a visible focus indicator. When a control disappears, move focus to the next useful place. An icon's drawing and hit area can have different sizes.
+- Reflect input immediately. Confirm only after the operation succeeds. Cancel or ignore stale responses. Prevent duplicate commits, preserve work on failure and retry only the failed step. After retry, clear that file’s error and update the batch count. Leave other failures intact.
+- Keep stationary controls still. Size for the widest actual state in the current font. Reserve space on the element that scrolls before a classic scrollbar appears. Measure both page and panel. Reflow around content at the first collision in the parent, even on a wide monitor.
+- Animate a change only when it explains cause or destination. Reverse from the current position. A second press during motion must work. Repeat with reduced motion and with no hover.
+
+## Test the result
+
+Work in the real screen or its existing test harness with local data. Use [the fit check](references/checks.md) at two parent widths inside the same viewport. Follow the result after the action. Test the busiest view, then one item, then none. Try slow success, rejection and recovery where applicable. Exercise keyboard, touch, zoom and the longest supported copy. Check both themes when supported.
+
+Review the actual render at rest, during the change and after return. Watch a stationary neighbour frame by frame, including when the scrollbar changes. If a defect appears, fix it at the shared owner and rerun the failing case and its nearest sibling. Report what was reused, what visibly changed, what passed and what remains untested. Never certify design quality from a score or a still image.

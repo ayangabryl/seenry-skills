@@ -4,7 +4,7 @@ description: "Finds or generates the images a design needs: photos, hero art, pr
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.11.0"
+  version: "10.12.0"
 ---
 
 # Seenry Assets

@@ -1,6 +1,6 @@
 # Components
 
-A component is built in four layers on the system grid, and specced before it is styled. The spec card is short, but it forces every decision that otherwise defaults to AI filler.
+For a control or repair, use [Seenry Components](../../seenry-components/SKILL.md) in the real parent. Match a working peer. The four layers and optional spec card below help plan a new pattern.
 
 ## The four layers
 
@@ -23,7 +23,7 @@ A component is built in four layers on the system grid, and specced before it is
 
 ```
 Component: <name>                     Used in: <pages>
-Grid:   4px base · radius <r> · inset <i> · min/max width
+Grid:   <project spacing step> · radius <r> · inset <i> · min/max width
 Areas:  [area wxh] [area flex] ...
 Gaps:   a→b <n> · b→c <n> ...
 Type:   <size>/<weight> role · ... (≤3 sizes, ≤3 weights)
@@ -42,7 +42,7 @@ Ref:    <Seenry or site reference studied, and what was taken from it>
 
 ## Component anatomies
 
-Measured defaults below match what leading product sites ship (see [benchmarks](../../seenry/references/benchmarks.md)). Use the project's density mode to choose between rows.
+Use the project's controls, density, focus treatment and timing first. The [benchmarks](../../seenry/references/benchmarks.md) below offer starting values for missing patterns.
 
 ### Button
 
@@ -54,8 +54,8 @@ Measured defaults below match what leading product sites ship (see [benchmarks](
 
 - Hierarchy: primary = filled accent or filled text-1 (inverted); secondary = surface fill + 1px border or ring; tertiary/ghost = text only with hover fill. One primary per region.
 - Icon-leading padding: reduce padding on the icon side by 2–4px so the visual weight balances.
-- Pressed: `transform: scale(0.97)` 100–160ms ease-out. Hover: background shift of one step, not a glow.
-- Loading keeps width (spinner replaces the label in a reserved slot) and disables repeat submits.
+- Use native or `:active` press feedback. Keep the action on `click` or form `submit`.
+- While loading, keep the width and accessible name stable and prevent repeat submits.
 - Never gradient fills, never a drop shadow bigger than level 2, never all-caps with wide tracking for product buttons.
 
 ### Input, select, textarea
@@ -102,13 +102,13 @@ For a label containing one native radio and no other controls, keep the checked 
 
 - Radius lg (16) with inset 16–24, or xl (24) with inset 24. Surface-1 on bg with a ring; no shadow unless it moves.
 - Structure: optional media (full-bleed top with concentric top radius, or inset with `r − inset`), then text stack: title 16–20/600, body 14–15/400 text-2, then a meta/controls row pinned to the bottom (`margin-top: auto` in a flex column so rows of cards align).
-- Clickable card: whole card is the hit target, hover fills one surface step or moves the ring to border-2; no lift, scale or new shadow on hover.
+- A card with one destination can be a link. Keep any secondary actions outside that link.
 - Cards in a grid share the same height per row and the same internal area order.
 
 ### List row
 
 - Height 32 (compact), 40–44 (default), 56–72 (with avatar and two lines). Padding-x 12–16.
-- Areas: leading (icon 16–20 or avatar 24–40) · text stack (title 14/500, meta 13/400 text-2) · trailing (value, badge, chevron, or actions revealed on hover).
+- Pair a leading icon (16–20) or avatar (24–40) with a title (14/500) and metadata (13/400). Keep trailing actions accessible by keyboard and touch.
 - Leading gap 12. Title and meta 2–4 apart. Separators inset to the text edge, not full width, or no separators with 2–4px row gaps and hover fills.
 - Numbers right-aligned with `font-variant-numeric: tabular-nums`.
 
@@ -128,12 +128,12 @@ For a label containing one native radio and no other controls, keep the checked 
 
 - Tabs (navigation between views): 13–14/500, text-2 inactive, text-1 active with a 2px underline indicator the width of the label; 16–24 between tabs; baseline-aligned with the section title. Draw the indicator as its own straight bar (an absolutely positioned `::after` or a shared indicator element, square or 1px-rounded ends), never as `border-bottom` on the tab: buttons and links usually carry a corner radius, and a one-sided border on a rounded box curves up at both ends. A filter row of three to five options reads better as a segmented control than as underlined tabs.
 - Metric tabs (a row of figures that switches a chart) follow the same rule: inactive figures in text-2, the active one in text-1, the indicator the width of its label and figure. Never a tinted band behind the inactive tabs with the active one cut out in white and a full-cell bar under it: that reads as a stuck-out card, not a selection.
-- Segmented (switching a value): container surface-2, radius md, inset 2–3; thumb surface-1 with a raised shadow, radius `md − inset`. Item height 28–32. The thumb slides between items (200ms ease-out).
+- For a segmented value picker, try a surface-2 container with radius md and inset 2–3, a surface-1 thumb with radius `md − inset` and item height 28–32. Verify selection stays clear with motion off.
 
 ### Menu, dropdown, popover
 
 - Radius 12, inset 4–6; items 32 tall, radius `12 − inset`, padding-x 8–10, 13–14/400; shortcut hints right-aligned 12/400 text-3 mono or tabular.
-- Level-3 elevation. Origin-aware entrance: scale 0.96→1 + opacity from the trigger side, 150ms ease-out; exit faster (100ms).
+- If the menu animates, keep its origin on the trigger side when placement flips.
 - Group related actions with space. Keep destructive items last and name the consequence. Add a rule only if the groups are still hard to distinguish.
 
 ### Choose the surface
@@ -168,7 +168,7 @@ For an inventory, try a count field with step buttons beside the reserved and av
 
 - Container with a ring, radius lg, overflow hidden. Header row 32–36, 12–13/500 text-2, bg surface-2 or transparent with a bottom hairline.
 - Body rows 40–48, 13–14/400, hairline separators. Numbers right-aligned and tabular; dates in one format; status as a word (semantic color only for exceptions), not a colored full-cell fill.
-- First column is the identity (name, not an ID). Row actions appear on hover at the end. Sticky header on long tables.
+- Identify the record in the first column. Keep row actions reachable without hover. Try a sticky header on long tables.
 
 ### Badge, tag, status
 
@@ -205,7 +205,7 @@ The finished reference is [assets/examples/player-card.html](../../seenry/assets
 
 ## States checklist
 
-Render and screenshot these before calling a component done:
+Check applicable states in place and compare an unaffected sibling.
 
 - default, hover, active/pressed, focus-visible (keyboard), disabled
 - loading (skeleton matching final layout, or reserved-width spinner)
@@ -227,4 +227,4 @@ Then the states that only appear in use. Each of these shipped once on a reviewe
 
 ## Research a component
 
-Before building anything non-trivial, look at how 3–4 strong products render the same component. With Seenry MCP: `search_sections` with `element` set to the section kind, `search_app_screens` for mobile patterns, or `get_design` / `get_tokens` on a named site to read real radii, type and shadows. Record in the spec card's `Ref` line what you measured and adopted. See [research](../../seenry/references/research.md).
+When a new pattern needs a reference, use [research](../../seenry/references/research.md) to compare the same action at a similar density. If connected, try Seenry MCP's `search_sections` or `search_app_screens`. For a named site, use `get_design` or `get_tokens`. Record what you measured and adopted.

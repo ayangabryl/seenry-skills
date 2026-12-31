@@ -1,12 +1,12 @@
 # Component pass
 
-Use this while the shape of the page can still change. Stay in the project's code and use the final components. Buttons, fields, menus, tables and ordinary charts come finished from the project or from [the base](base.md). Spend this pass on the one to three pieces neither can give you, and on [the moment](moments.md) they serve.
+For a single control or repair, go straight to [Seenry Components](../../seenry-components/SKILL.md). Preserve the existing layout.
 
-[Try a working component](component-studies.md) if it shares your interaction. Adapt how it handles state, interruption and recovery to the surrounding project.
+Use the following pass when the brief leaves the page layout open. Stay in the project's code and use the final components. Buttons, fields, menus, tables and ordinary charts come finished from the project or from [the base](base.md). Spend this pass on the one to three pieces neither can give you, and on [the moment](moments.md) they serve.
 
 ## Before layout
 
-- Write the question the person must answer. Pick the few components that carry the decision. Map the essential facts, source, action, resulting state and recovery for each. Build the hardest custom one first, with the base's tokens, so it belongs to the parts around it. Include a real long label, a missing value and a changed state.
+- Write the question the person must answer. Pick the few components that carry the decision. Map the essential facts, source, action, resulting state and recovery for each. Test the hardest one first with the project's tokens and adjacent controls. Include a real long label, a missing value and a changed state.
 - Try two arrangements with identical content. Check which one makes the decision possible at reading size. Preserve the approved structure on edits.
 - Give the job a visual explanation that could only come from this material. A relationship between values, a meaningful crop, an editable proof, a path through a workflow or a type treatment informed by the content can do the work. If hiding the product name leaves nothing specific, revisit the content before adding decoration. For utility screens, a precise behavior can carry the idea.
 - Before adding another typeface, set two candidates separately on the same content. Compare the longest headline, a small label, numerals and one error at reading size. Check the actual files, scripts, weight range and license. Test one family at two weights. Use tabular figures in the same family. A distinct display voice, required script or real code can justify another. Inspect fallback while loading. Share the chosen roles across views and states.

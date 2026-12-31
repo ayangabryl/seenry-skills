@@ -630,6 +630,30 @@ test('published field CSS keeps one stable focus cue on invalid fields and in fo
   } finally { await browser.close(); }
 });
 
+test('form labels and mobile touch targets ignore disabled controls, including inherited disabled state', {skip}, async () => {
+  const {chromium} = await loadPlaywright(playwright);
+  const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});
+  try {
+    const page = await browser.newPage({viewport: {width: 390, height: 844}});
+    await page.setContent(`<style>
+      button, input {box-sizing: border-box; width: 44px; height: 44px; padding: 0}
+      [role=tab] {width: 24px; height: 24px}
+    </style>
+    <button aria-label="Menu"><svg width="16" height="16" aria-hidden="true"></svg></button>
+    <button role="tab" aria-label="Map" disabled><svg width="16" height="16" aria-hidden="true"></svg></button>
+    <form><input type="hidden" name="source">
+      <fieldset disabled><input placeholder="Name"></fieldset>
+    </form>`);
+    const counts = async () => {
+      const {ux, mobile} = await page.evaluate(collectStudioTelemetry, {});
+      return {labels: ux.unlabeledInputsCount, targets: mobile.touchTargetFailures};
+    };
+    assert.deepEqual(await counts(), {labels: 0, targets: 0});
+    await page.locator('[disabled]').evaluateAll(nodes => nodes.forEach(node => node.disabled = false));
+    assert.deepEqual(await counts(), {labels: 1, targets: 1});
+  } finally { await browser.close(); }
+});
+
 test('keyboard follows styled labels to native controls and requires a visible focus cue', {skip}, async () => {
   const {chromium} = await loadPlaywright(playwright);
   const browser = await chromium.launch({executablePath: process.env.SEENRY_CHROME_PATH});

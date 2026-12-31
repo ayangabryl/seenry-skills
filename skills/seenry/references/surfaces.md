@@ -1,9 +1,35 @@
-# Screen-by-screen rules for existing apps
+# Checks for existing app screens
 
-Read with the "Inside an existing project" path in SKILL.md when the change touches one of these screens.
+For a [repair](existing-project.md), use the check that exercises the reported problem. Preserve the approved layout, copy, actions and data. For a new screen or a requested redesign, choose examples that fit the task and the app's actual capabilities. A common pattern alone is no reason to add a section.
 
-A redesigned screen also gains the standard parts of that kind of screen that a user would expect, as long as they need no new backend: a profile section opens with an identity row (avatar, name, email) and a "Change photo" action wired to a file input or handler the owner can connect; when the app's navigation uses icons, section headers carry the matching icons from the same set; fields that need a word of explanation get one line of helper text. Plain and tidy is not the goal; complete and calm is.
-A collection screen (recipes, products, projects, files) gives each card the actions people expect on it, usually save or favorite and the item's key facts, with any category label at readable size (at least 14px, never a tiny eyebrow). A featured item is not repeated in the grid below it, and the grid still fills its rows evenly and matches any count shown (feature a different item, or keep the full set in the grid). The featured item offers the real next step for that product ("Add to this week", "Open project"), not a minor action like favorite. Give every image in a collection one consistent treatment (same crop ratio, similar light and tone). Give the collection one featured moment that ties into the product's main flow (a recipe to "Plan this week", a project to "Open board"). On phone, filters never clip off the edge: they wrap into at most two neat rows of chips, or collapse into one "Filter" button that opens a sheet, and the collection starts within the first screen.
-A settings or preferences list gives every row the same anatomy: a short title of two to four words and a one-line description beneath it, on every row or on none. Rewrite sentence-length labels into that pair ("Notify me when a request I voted on ships" becomes "Shipped requests" with "When a request you voted for is released"). Off switches must stay clearly visible as available (track at least 3:1 against the surface), and a destructive zone explains itself once, inside its own card.
-An empty state is three things in a calm card or centered block: a plain headline that names the condition ("No projects yet"), one sentence on what the thing is for, and one primary action. While the list is empty, hide whatever repeats it on the same screen (a "0 projects" count, a toolbar button that does the same thing as the empty state's action, an empty table header). Tint the icon with the app's accent at low strength rather than grey. It fills the region the list would occupy (the list's own card or panel, at least about 60% of the visible content height) on a calm surface, with the content centered inside it, so the page reads as a placeholder for the list rather than a small card above blank space. Alongside the primary action offer one secondary path (import, use a template, or learn how it works). Under the action add one short line of guidance that says what to start with ("Start with a product, an app or an area of your business"), one step smaller than the body text, muted but readable (at least 14px).
-A new surface must be complete enough to use: a pricing page puts a monthly/yearly segmented toggle above the cards with the saving on it, gives each plan exactly one primary action, keeps the other price visible as a line under the main one ("or $48 a year, save 20%"), marks the recommended plan, and closes with a short FAQ that answers billing, cancellation and what happens to data on the free plan; every plan on a pricing page has its own clear action (link it to the app's existing sign-up or upgrade route, or a handler the owner can wire up), the recommended or paid plan carries the primary action, and every state the request names is reachable. Never put implementation caveats in interface copy ("saved in this browser", "demo data").
+## Profile
+
+If a long email pushes “Change photo” off a phone screen, let the identity row wrap and check that the action stays reachable. Keep the same avatar, name and email. Offer photo editing only when the person can complete it. Test cancellation, upload failure and the saved photo on return.
+
+## Collections
+
+- Keep the current sort, filters and selection when fixing a grid. Check counts against the displayed results, including a partial last row. Avoid losing or duplicating records to fill a row.
+- If the brief calls for a featured item, connect it to a real next step such as “Add to this week” for a recipe or “Open board” for a project. Check how the item participates in search, filters and totals.
+- Try long filter labels at phone width. Let chips wrap where they fit. If the app uses a “Filter” sheet, check that the active choices remain apparent after dismissal and keyboard focus returns to the trigger.
+
+## Settings and preferences
+
+Match the surrounding row layout. A switch alignment fix should leave the labels intact. If the request includes clarifying notification settings, pair “Shipped requests” with “Notify me when a request I voted on ships.” Associate the description with the control and let it wrap.
+
+Check that an available switch still looks available when off. The track or outline that identifies the control needs at least 3:1 contrast against the surface. Use thumb position as well as color to show state. Keep destructive actions distinct and preserve their warnings and confirmation steps.
+
+## Empty states
+
+Distinguish a genuinely empty list from a filter with no matches, a loading state and a failed request. Show the action that can resolve that condition.
+
+- A new workspace might say “No projects yet” with “Create your first project” if the person has permission. Offer import or a template only when that path exists and helps.
+- For “No matching projects”, keep the query and filters visible and let the person adjust or clear them.
+- On failure, preserve the person's work and offer a safe retry where supported.
+
+Keep the message in the region that would contain the results. Check that returning to a populated list keeps the toolbar and focus usable.
+
+## Pricing
+
+Use the supplied plan names, prices, billing periods and terms. If monthly and yearly billing are both available, switch periods and verify the price, any stated savings, the amount due and the selected plan at checkout. Use a local fixture or a sandbox so the test cannot create a real charge.
+
+Connect each available plan action to the correct sign-up or upgrade route. Show a recommendation, discount or cancellation policy only when the product supports it. Report missing routes or terms to the owner. Keep speculative claims and implementation notes out of the interface.

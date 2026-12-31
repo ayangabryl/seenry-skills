@@ -1,6 +1,6 @@
 # Studying a studio reference
 
-Use this when the brief names Otherkind or asks for that level of care. These are Seenry design studies. They make no claims about a studio's clients, implementation or performance.
+Use this when the brief names Otherkind or asks for that level of care. Separate what you can observe from the design decisions you make for this project.
 
 ## Find the decision worth carrying over
 
@@ -9,6 +9,16 @@ Separate the studio from the project. “Otherkind’s work for Cloudflare Worke
 If a capture is available, name an observable relationship in it. Where does the eye land? Which edge joins the title to the work? What stays still when the subject changes? A still can establish scale, crop and spacing. Verify motion in a recording or running page. If the reference is unavailable, state the limitation and work from the brief. See [named references](named-site.md).
 
 Choose a relationship that helps this audience. An example might be “The caption stays aligned to the specimen while its appearance changes.” Give it a new form using the project's own words, source material and controls. Leave the reference's mark, artwork, copy and distinctive effects with its owner.
+
+## Read one project at three distances
+
+In [Otherkind’s Cloudflare project](https://otherkind.design/projects?project=cloudflare), look for the relationship between a fixed frame and the information that changes inside it.
+
+- **Page.** In the [opening image](https://otherkind.design/projects/cloudflare/cloudflare1.png), the main action keeps its wording and solid white silhouette in the header and the hero, even though the header button is smaller. The secondary action recedes. Check whether the same action stays recognisable across placements. If every action competes, choose which one earns the emphasis.
+- **Interaction.** In the [architecture sequence](https://otherkind.design/projects/cloudflare/cloudflare3.mp4), compare WebRTC around 1 second with Multiplayer around 4 seconds. The diagram and its labels rearrange inside the same boundary. The choices along the top stay put as the highlight moves. In your own view, switch from sparse data to the busiest case. Keep the selector under the pointer. Allow the content to grow when larger type or a narrow parent needs it.
+- **Detail.** In the [collaboration image](https://otherkind.design/projects/cloudflare/cloudflare4.webp), both labels sit below the pointer tips, one to the left and the other to the right. Place a label where it leaves the selected work visible. Check the longest name at each corner and two pointers close together.
+
+The recording documents a visual change. Test focus, keyboard use and interruption in the actual build. Carry over the decision that improves this task. Leave the source graphics and styling behind.
 
 ## Work from the material
 

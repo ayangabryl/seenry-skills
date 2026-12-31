@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.11.0"
+  version: "10.12.0"
 ---
 
 # Seenry
@@ -13,17 +13,17 @@ Use project components and tokens. Use Canvas only when alternatives are request
 
 **Read little, build early.** `node scripts/start.mjs "<brief>"` scopes the job. Override a mismatch with `--scope edit|component|page|project`. For pages read the named [playbook](references/mechanics/index.md), [moments](references/moments.md) and [base](references/base.md).
 
-## The loop
+**Repair or single control?** Reproduce the issue first. Use [seenry-components](../seenry-components/SKILL.md) in place. [Compare shared parts](references/existing-project.md#compare-shared-parts) before and after, including [hover and focus](references/component-states.md). [Measure stability](references/stability.md) in both scroll owners and the visual viewport. Skip page planning.
 
-1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). What the person says now beats their saved preferences.
-2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Ratings and AI notes prove nothing. Without Seenry, open the real products the playbook names.
+## The loop for pages and projects
+
+1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). Current instructions beat saved preferences.
+2. **Study the evidence.** Open up to three relevant captures at full size, loved ones first. [Keep one decision](references/level-bar.md) you can see in each. Skip weak matches. Verify claims in the images.
 3. **Choose the moment.** Name what the person changes, where it matters next, what they do after and how they take it back. Let the material set the composition. Hide the name and check the opening, middle and changed state.
-4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Never rebuild ordinary buttons, menus, tables or charts.
-5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Refine [components](references/components.md) using [working examples](references/component-studies.md). Show software working. Draw from data.
+4. **Start from finished parts.** Project components win. With none, `node scripts/base.mjs --mode app|phone|site` writes tuned tokens, parts and moves. Take its settings from the product. Reuse ordinary controls.
+5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Apply the component pass to the main action.
 6. **Compare and refine.** Compare 2× crops. [Recheck the page](references/outcome-checks.md#second-pass) for competing type, buttons, dividers and charts. Fix the weakest part and retest.
 7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Try the keyboard, a second press halfway, undo and reload. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
-
-For edits reproduce first. Keep real neighbours. [Compare shared parts](references/existing-project.md#compare-shared-parts) before and after, including [hover and focus](references/component-states.md). [Measure stability](references/stability.md) through real input in both scroll owners and the visual viewport.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.
 
@@ -31,7 +31,7 @@ For edits reproduce first. Keep real neighbours. [Compare shared parts](referenc
 
 ## Practical checks ([UX Science](references/ux-science.md))
 
-- **One family, two weights, one short scale.** Preserve brand assets. Set new names alone first. Test long labels, figures and selection without colour.
+- **Type.** Preserve project styles. Otherwise try one family and two weights. Set new names alone first. Test long labels, figures and selection without colour.
 - **Every state.** Empty, loading, error, selected, reduced motion. [Check clipping](references/clipping.md). [Check the transition](references/continuity.md) with real input. [Test the decision](references/ux-science.md#test-the-decision-before-styling).
 - **Act in place.** [Choose controls by task and space](../seenry-craft/references/components.md#choose-the-surface): edit in the row before opening a dialog, and never open a dialog from a dialog. Check Back, focus and reload. Keep private values out of links.
 - **Reachable.** Visible labels, contrast, hit areas and one focus indicator, also after arrow keys. SVG icons from one set, never emoji or typed symbols.

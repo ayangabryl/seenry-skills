@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.12.0
+
+- Use `seenry-components` to build or repair one interaction inside the real project. Look for reusable parts first and test the result in narrow and wide containers.
+- Replace the five bundled HTML demos with task-specific guidance and references. Plans use `component.skill` in place of the retired `component.example` gallery path.
+- Distinguish programming-language selection from translation. Keep reports of sideways movement scoped to the affected interaction.
+
 ## 10.11.0
 
 - Try five standalone HTML studies inside the installed skill. Revise a museum label, retry a failed export, trim a sample, register two illustrations or translate a ticket in place.

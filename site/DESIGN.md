@@ -10,7 +10,7 @@ Sequence:
 
 1. Hero: the prompt as the display headline ("make a website for my neighborhood bakery", lowercase, with a caret), the line "Teach your coding agent good design." and how the comparison was made, the install command as one pill with a charcoal Copy button, then both pages it produced, side by side at 1280px: no skill and with Seenry (skill only, no MCP), Claude Sonnet 5.5. Choosing another prompt retypes the headline and wipes both pages in; hovering a page scrolls it to its footer; Open live opens either page running.
 2. Motion with a reason: heading and explanation on the left, the seenry-motion cart line on the right.
-3. Eight skills, one install: heading on the left, every skill with what it does on the right.
+3. The skills share one install. The heading sits on the left and the list of skills and their uses sits on the right.
 4. Questions: one column under its heading.
 5. Same prompt. Better design.: the install pill again, centred.
 

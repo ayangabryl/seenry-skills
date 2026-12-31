@@ -4,6 +4,16 @@
 import {requestedText, preferenceScreen, workflowEditor} from './intent.mjs';
 
 const decisions = {
+  apiDocs: [
+    'Keep the API version beside the endpoint. Carry it through the quickstart, reference and release notes wherever those views exist.',
+    'Show the version and operation above the example. Let long lines scroll inside the code area. Keep the copy action reachable.',
+    'Choose another supported version and follow a deep link. Verify the endpoint, copied example and expected response against that release. Return with Back. Explain unavailable operations instead of silently switching versions.'
+  ],
+  codeExample: [
+    'Pair one operation with its request and expected response. Keep the active language and copy action beside the sample.',
+    'Keep the line starts readable. Scroll long code within the sample and expose error details beside the affected step.',
+    'Copy the visible example and run it in a local fixture. Check the active language, response and recovery from a documented error. Opening details should preserve the reader’s place.'
+  ],
   network: [
     'Trace one request from origin to response. Show the exact step the service changes. Build the picture and its readable explanation from the same trace.',
     'Recompose the path in reading order as space narrows. Keep the changed hop, its label and the outcome together.',
@@ -215,6 +225,10 @@ const everyday = t => {
 };
 
 function subject(t, surface) {
+  if (surface === 'docs' && /\b(?:api|sdk|developer portal)\b/.test(t)) {
+    if (/\b(?:versions?|versioned|versioning|v\d+)\b/.test(t)) return 'apiDocs';
+    if (/\b(?:examples?|snippets?|code samples?)\b/.test(t)) return 'codeExample';
+  }
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
@@ -232,6 +246,8 @@ function subject(t, surface) {
   if (surface !== 'ecommerce' && /\b(?:rail|railway|railroad|train|ferry|bus|transit|tram)\b/.test(t)
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times|(?:find|catch|choose|search for) (?:the |a |an |next |my |our |earlier |later )*(?:trains?|ferr(?:y|ies)|bus(?:es)?|trams?))\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
+  // The studio builds tools for clients. Its project index is the offer.
+  if (surface === 'studio' && /\b(?:developer tools?|software|digital|design|development) studio\b/.test(t) && /\b(?:projects?|portfolio|selected work|case studies)\b/.test(t)) return 'work';
   const task = productTask(t);
   if (task && surface !== 'ecommerce') return task;
   if (surface === 'ecommerce' && screen.test(t)) return;
@@ -314,6 +330,8 @@ export function artDirection(archetype, kind) {
 // fixed: the pattern in references/moments.md, what moves, the next step to
 // offer in the same place and the base moves that do it. Never a layout.
 const moments = {
+  apiDocs: ['One identity everywhere', 'The selected version follows the reader to the matching reference and example.', 'Return to the same operation in the original release.', 'swap'],
+  codeExample: ['One identity everywhere', 'The visible sample and copied text refer to the same operation and language.', 'Keep the expected response and the recovery step within reach.', 'swap'],
   network: ['Change spreads from the touch', 'Changing a request highlights only the steps that changed. The response and explanation follow the same input.', 'Keep the original route available for comparison or open the matching example.', 'radiate, swap'],
   fieldwork: ['One identity everywhere', 'Opening a field note connects the detail to the same observation in context. Its date and credit stay attached.', 'Return to the same place in the survey.', 'swap'],
   routes: ['The number follows the hand', 'Moving through the journey highlights the same point on the route and in the readings.', 'Offer to compare the other way through or keep this route.', 'chart, swap'],
@@ -383,6 +401,8 @@ export function firstPass(brief, surface = 'landing', journey) {
   const kind = subject(task, surface);
   if (!kind) return null;
   if (journey && journey !== 'marketing' && !(surface === 'dashboard' && journey === 'app')
+      && !(surface === 'docs' && journey === 'docs')
+      && !(kind === 'work' && journey === 'portfolio')
       && !(journey === 'product' && ['flowers','specimen'].includes(kind))) return null;
   if ((surface === 'marketing' || journey === 'marketing') && ['goods','coffee','print','flowers'].includes(kind)) {
     return {kind,

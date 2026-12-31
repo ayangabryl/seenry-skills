@@ -5,7 +5,7 @@
     {
       "name": "design_direction",
       "title": "Start a design from saved taste",
-      "description": "Read the project first. Get taste, matched references, a working interaction, optional parts and verification steps. Inspect relevant captures and compare one finish page before delivery. 1 credit.",
+      "description": "Read the project first. For one control use surface component. Get taste, references and task checks. Compare a relevant detail in its actual layout. Reuse project components. 1 credit.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

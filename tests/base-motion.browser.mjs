@@ -172,6 +172,61 @@ try {
   assert.ok(fade[2].includes('opacity') && !fade[2].includes('translate'));
   await settle();
 
+  // A phone owns its scrollbar on a wide screen. In a narrow window the page takes over.
+  const phone = await browser.newPage({viewport: {width: 320, height: 700}});
+  phone.on('pageerror', e => errors.push(e.message));
+  const options = Array.from({length: 24}, (_, i) =>
+    `<div class="menu-item" role="option" aria-selected="${i === 18}">${i || 'Private dining'}</div>`).join('');
+  await phone.setContent(`<!doctype html><meta name="viewport" content="width=device-width">
+    <div class="phone">
+      <header class="bar"><h1 class="title">Today</h1><button class="btn push" data-open="add">Add</button></header>
+      <section class="page"><div class="row">
+        <div data-pick><button class="btn" aria-label="Room" aria-haspopup="listbox"><span data-label data-size-for="Private dining">18</span></button>
+          <div class="menu" popover role="listbox" aria-label="Room">${options}</div></div>
+        <button class="btn" id="book">Reserve</button>
+      </div>${accordion}</section>
+      <footer class="tray"><button class="btn">Pay</button></footer>
+    </div><dialog class="sheet" id="add" aria-label="Add"><div class="sheet-body">Pick an item</div></dialog>`);
+  await phone.addStyleTag({path: asset('base.css')});
+  await phone.addScriptTag({path: asset('base.js')});
+  const frame = () => phone.evaluate(() => [...document.querySelectorAll('.push, #book, .tray button')].flatMap(n => {
+    const b = n.getBoundingClientRect(); return [b.left, b.right];
+  }));
+  for (const width of [320, 390, 1200]) {
+    await phone.setViewportSize({width, height: 700});
+    const initial = await frame();
+    await phone.locator('summary').click();
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollHeight > innerHeight), width <= 600);
+    assert.deepEqual(await frame(), initial, 'the phone and tray stay aligned on overflow at ' + width);
+    await phone.locator('.push').click();
+    assert.deepEqual(await frame(), initial, 'opening a sheet on the scrolling phone at ' + width);
+    await phone.keyboard.press('Escape');
+    await phone.locator('summary').click();
+    assert.deepEqual(await frame(), initial, 'restoring the short phone at ' + width);
+  }
+  await phone.setViewportSize({width: 320, height: 700});
+  const initial = await frame(), trigger = phone.locator('[data-pick] > button');
+  await trigger.focus(); await phone.keyboard.press('ArrowDown');
+  const menu = await phone.locator('.menu').boundingBox(), focused = await phone.locator('[role=option]:focus').boundingBox();
+  assert.ok(focused.y >= menu.y && focused.y + focused.height <= menu.y + menu.height, 'the focused option is inside the scrolled list');
+  await phone.keyboard.press('Home'); await phone.keyboard.press('Enter');
+  assert.equal(await trigger.getAttribute('aria-label'), 'Room: Private dining');
+  assert.deepEqual(await frame(), initial, 'choosing a wider label preserves the adjacent action');
+  // Interrupt a programmatic change while its old and new letters are still present.
+  const spoken = await trigger.evaluate(button => {
+    const box = button.closest('[data-pick]');
+    kit.select(box, '19'); kit.wire();
+    const during = button.getAttribute('aria-label');
+    button.click(); box.querySelectorAll('[role=option]')[4].click();
+    return during;
+  });
+  assert.equal(spoken, 'Room: 19');
+  await phone.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running'));
+  assert.equal(await trigger.textContent(), '4');
+  assert.equal(await trigger.getAttribute('aria-label'), 'Room: 4');
+  assert.deepEqual(await frame(), initial, 'choosing a narrower label preserves the adjacent action');
+  await phone.close();
+
   // Exercise the guide's actual enhancement. Content is readable without JS, on a deep jump and with less motion.
   const guide = readFileSync(new URL('../skills/seenry-motion/references/recipes-state.md', import.meta.url), 'utf8');
   const reveal = guide.split('## Scroll reveal')[1].split('## Hold to confirm')[0];

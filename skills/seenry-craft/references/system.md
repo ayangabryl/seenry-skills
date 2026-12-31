@@ -2,23 +2,25 @@
 
 ## One token system, everywhere
 
-Studio work reads as decided because it uses few values, each on purpose: the studio sites we measured render 5 to 11 font sizes; Seenry pages rendered 15 to 26, with ten spacing values off the grid and a dozen durations, typed one at a time. Before any layout, new page or existing app, the project has one token file and every style uses it:
-- **Type:** six to nine steps (display, title, heading, lead, body, small, label), the display step may be fluid with `clamp()` defined once in the token. Never a size typed in a component.
-- **Space:** the 4px scale (4, 8, 12, 16, 24, 32, 48, 64, 96, 128, plus 20, 40, 56, 80 if needed). Component padding, gaps and section spacing come only from it.
-- **Radius:** at most three plus full; nested corners concentric.
-- **Motion:** `--dur-1/2/3` (120, 180, 240ms) for state changes, `--dur-scene-1/2/3` (600, 900, 1200ms) for page choreography, `--stagger`, and two or three easings. Every transition and animation uses them.
-Start from [the starter tokens](../../seenry/assets/tokens.css) for a new site and change the values to the identity; in an existing project use its tokens or theme (Tailwind's scale, CSS variables). When the owner asks for that cleanup and its sizes, spacing, radii or durations are typed values (color variables alone are not a token system), never convert by hand (in testing that took the whole session and the design scored lower): run `node ../seenry/scripts/token_convert.mjs <styles folder>` to see the scale it builds from the values the app already uses (near sizes merged, spacing on the 4px scale, radii merged to three, durations on the motion tokens), then `--apply` to write the token block and rewrite the declarations in one pass, and spend the time on design. `token_lint.mjs` (run by check.mjs and existing_check.mjs; `--changed` for edits in an existing repo) blocks typed values and Tailwind arbitrary values wherever the project has a scale (every new site, Tailwind, or size and spacing variables) and only advises in a legacy stylesheet without one, where the conversion is the owner's call. For new sites the review board also blocks rendered drift: more than nine font sizes, padding or gaps off the 4px scale, more than seven durations or four radii.
+In an [existing project](../../seenry/references/existing-project.md), use its theme, tokens and shared parts. If values live in ordinary CSS, compare the same variant in a working view. Keep its grid, density, corner shapes, focus styles and timing. Fix local overrides at their source and check a second instance.
 
-A design system for an LLM is a short list of allowed values. The fewer values, the more consistent every later component will be. Define these once in CSS custom properties (or the project's token format), write them into `DESIGN.md`, and use nothing else.
+Only convert styles when the owner requests a token migration. Preview `node ../seenry/scripts/token_convert.mjs <styles folder>` first. It merges type sizes and radii, rounds spacing to a 4px grid and changes durations. Use `--apply` only if those changes fit the brief. For edits, `node ../seenry/scripts/token_lint.mjs <project folder> --changed` checks changed files.
 
-If the project already has tokens, map them onto these roles and keep the project's values. Only fill the gaps.
+## Starting a new system
+
+The following examples use [the starter tokens](../../seenry/assets/tokens.css). Adapt them to the content and identity.
+
+- **Type.** Choose six to nine reusable steps. Define fluid display sizes once with `clamp()`.
+- **Space.** Choose padding, gaps and section spacing from a shared scale.
+- **Radius.** Keep nested corners concentric.
+- **Motion.** The starter provides `--dur-1/2/3` (120, 180, 240ms) for state changes and `--dur-scene-1/2/3` (600, 900, 1200ms) for page choreography.
 
 ## Base grid
 
-- **Base unit 4px.** Every dimension is a multiple of 4. Layout-level values (section padding, gutters, card insets, gaps between groups) are multiples of 8.
-- Line heights snap to the 4px grid too: 16/24, 14/20, 13/20, 12/16, 18/28, 20/28, 24/32, 32/40, 48/52, 64/64.
+- Try a 4px spacing step and multiples of 8 for gutters, card insets and gaps between groups.
+- Choose line heights for the loaded face. Try 16/24 for body text and 14/20 for controls.
 - Icons are 16, 20 or 24. Avatars 20, 24, 32, 40, 48, 64. Controls 28, 32, 36, 40, 44, 48 tall.
-- Allowed off-grid exceptions: 1px hairlines, 2px focus-ring offsets and 0.5px retina borders.
+- Size hairlines and focus indicators for visibility independently of spacing.
 
 ## Spacing scale
 
@@ -39,7 +41,7 @@ Rules:
 
 - **Proximity law.** Space between groups is at least 2x the space within a group. If a title-to-body gap is 8, the body-to-next-block gap is 16 or more.
 - **One step per level of nesting.** Page gutter 32 → card inset 24 → row gap 16 → label gap 8. Each level down uses a smaller step.
-- **Never** `10px`, `15px`, `18px`, `20px` as padding, or `mt-[13px]`-style magic numbers. If a value looks wrong on the scale, the grouping is wrong, not the scale.
+- Check the grouping before introducing a new spacing value.
 
 ## Radius
 
@@ -85,8 +87,7 @@ Rules:
 
 - Shadows are layered (2–4 layers), low alpha (0.02–0.10 each) and neutral or slightly tinted with the background hue. A single `0 10px 30px rgba(0,0,0,.25)` is a tell.
 - In dark mode, elevation is expressed by a lighter surface and a light inner hairline (`inset 0 0 0 1px rgb(255 255 255/.06)`), not by darker shadows.
-- Use a ring (`box-shadow: 0 0 0 1px`) instead of `border` when the edge must not change layout size.
-- Borders are 1px. 2px only for focus or selected state.
+- Reserve border space across states. Check focus and selection in forced colors, where shadows may disappear.
 
 ## Layout grid
 
@@ -123,7 +124,7 @@ The guides use short role names; the tokens use the two-tier names from [color](
 
 ## Starter tokens
 
-Copy [assets/tokens.css](../../seenry/assets/tokens.css) when the project has no tokens. It encodes everything above, light and dark, with semantic names. Rename values freely; keep the roles.
+For a new site without an established system, adapt [assets/tokens.css](../../seenry/assets/tokens.css). Check its semantic roles in both light and dark themes.
 
 ## DESIGN.md
 

@@ -781,7 +781,7 @@ async function main(args) {
     archetype, journey:visitor.journey, kind:decision?.kind,
     settings
   }) : null;
-  const detail = !account && !settings && !edit && componentPlan(brief, scope, action);
+  const detail = !edit && (scope === 'component' || (!account && !settings)) && componentPlan(brief, scope, action);
   const study = detail ? null : componentStudy(interaction, decision?.kind);
   if (interaction && plan.length) plan[0] += ' ' + firstBuild;
   const idea = !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
@@ -799,15 +799,20 @@ async function main(args) {
     vsl:'Verify the written offer first. With video, test controls, captions and the same destination.'
   }[archetype] || 'Test the main action and explain what the person can do next.';
   if (!local && scopeCheck) test += ' ' + scopeCheck;
-  if (accountStep && !account && action==='build') test += ' ' + accountCheck;
+  if (accountStep && (!account || scope === 'component') && action==='build') test += ' ' + accountCheck;
+  if (detail && scope === 'component') {
+    if (settings) test += ' ' + settingsCheck;
+    if (/\b(?:password reset|reset password)\b/.test(subject)) test += ' Try an expired link and its replacement in a test inbox.';
+    if (/\b(?:hotel|lodging|overnight stay)\b/.test(subject) && /\b(?:dates?|calendar|check[- ]?in)\b/.test(subject))
+      test += ' Try an unavailable night. Change the arrival date, then verify the departure, number of nights and total. Stop before booking.';
+    if (/\b(?:inventory|warehouse stock)\b/.test(subject) && /\b(?:filters?|search|table)\b/.test(subject))
+      test += ' Find a low-stock SKU and verify the location and available units. Return to the same item with its filter intact.';
+  }
   const building = !local && !account && !edit && action === 'build' && brief;
   const moment = building && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings}) : null;
   const mode = projectMode(), parts = building ? basePlan(archetype) : null, playbook = building ? ARCHETYPE_PLAYBOOKS[archetype] : null;
   const composition = building ? artDirection(archetype, decision?.kind) : null;
-  const component = detail ? {
-    build:detail.build, check:detail.check,
-    ...(detail.example ? {example:'assets/lab/' + detail.example + '.html'} : {})
-  } : null;
+  const component = detail;
   const report = {taste:mine,edit,scope,...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
   // Studio adds optional references to the same task. A narrow change, component
   // or access screen never needs a page concept or a new visual identity.
@@ -821,8 +826,7 @@ async function main(args) {
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
     if (composition) block('Composition', composition);
-    if (component) block('Component in context', component.build, component.check,
-      component.example && 'Try ' + component.example + ' locally. Adapt the behavior to the project and keep its own visual system.');
+    if (component) block('Component in context', 'Use seenry-components in the existing view. Reuse project parts first.', component.reference, component.build, component.check);
     if (playbook) block('Read first', playbook + ' for this kind of page, then references/moments.md and references/base.md. Open another guide only when a step asks for it.');
     if (moment) block('The moment: ' + moment.pattern.toLowerCase(), moment.change, moment.next, 'With the base: ' + moment.moves + ' (references/moments.md). Keep the idea, change the scene if the product has a better one.');
     if (parts) block('Start from finished parts', (mode.project ? 'The project\'s own components and tokens win. ' : '') + 'With none, answer each blank from the product (references/base.md):', parts, 'Then put real content in the frame, build the moment and try it before any second view.');
@@ -869,7 +873,7 @@ async function main(args) {
   if (decision) out.push('', 'The job', decision.lead, decision.phone);
   if (idea) out.push(idea);
   if (composition) out.push(composition);
-  if (component) out.push([component.build,component.check,component.example].filter(Boolean).join(' '));
+  if (component) out.push([component.skill,component.reference,component.build,component.check].filter(Boolean).join(' '));
   if (moment) out.push('The moment: ' + moment.change + ' ' + moment.next);
   if (brief) out.push('Check for this task: ' + test);
   if (mine) out.push('', 'Their taste, from their Seenry account. The project and the brief come first.', mine);

@@ -1,5 +1,5 @@
 // Browser & CI regression tests for Seenry v9.0.0 / Iconic Top-5 Studio Engine:
-// - Uniform v9.0.0 across all 13 skills, SKILL.md budgets (<= 120 lines & < 1,297 words), bans.md < 140 chars
+// - Uniform v9.0.0 across all 14 skills, SKILL.md budgets (<= 120 lines & < 1,297 words), bans.md < 140 chars
 // - references/iconic-direction.md 5 CSS-explicit Hero Blueprints, Zero-Photo Poster Mastery, Product UI exemption
 // - start.mjs iconicHeroBlueprint / headerSilhouette / zeroPhotoFallback / tonalInversionPlan / scaleTensionTarget (<= 62 lines)
 // - detect.mjs warn-only (exit 0) brand-landing checks (strictly scoped to landing|marketing|studio|ecommerce|vsl)
@@ -117,7 +117,7 @@ async function serveDir(dir) {
 
 test('v9.0.0 uniform skill versions, SKILL.md strict budgets, iconic-direction.md playbook, and bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
-  assert.equal(skillDirs.length, 13);
+  assert.equal(skillDirs.length, 14);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
     assert.match(md, /version:\s*"(?:9\.0\.0|10\.\d+\.\d+)"/, `${name}/SKILL.md must be version 9.0.0 or 10.x`);

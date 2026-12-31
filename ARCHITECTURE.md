@@ -8,13 +8,14 @@ The default path in `start.mjs` identifies a task and proposes a check. `measure
 
 Use `--studio` to explore the historical style studies or explicitly request a critic. The default build path requires neither. When someone requests alternatives, `seenry-canvas` records the pick and the implementation stays in the target project.
 
-## Canonical skills (13, uniform v10.11.0)
+## Canonical skills (14, uniform v10.12.0)
 
 Each skill does one focused job so the agent's context stays sharp:
 
 - `seenry` owns the default build and verification workflow and routes to the specialist skills.
 - `seenry-identity` owns brand direction, cliché-kill, OFL/Fontshare/foundry type pairings, OKLCH color systems, direct-build fast-path tokens, and font-file provenance (`identity.mjs`).
 - `seenry-canvas` owns collaborative visual exploration: Canvas v2 MCP primary (`canvas_*` variables, moodboards, batch authoring, `canvas_audit`, feedback, code export) plus offline local HTML canvas fallback (`canvas.mjs`).
+- `seenry-components` owns component reuse, state changes, interruption, recovery and checks across container sizes.
 - `seenry-craft` owns exact interface polish: asymmetric studio grids, negative-space ratios, type scale, concentric radius, `1px` architectural hairlines, tonal elevation, icons, hit areas and component states. Adapted in part from Jakub Krehel's and Emil Kowalski's MIT-licensed skills.
 - `seenry-motion` owns behavior over time: frequency gate, measured curves, studio motion signatures (page-load sequencing, optical clip/blur reveals, pointer-intent row previews, View Transitions), recipes, gestures, `MOTION.md` and scoring. Adapts Emil Kowalski's MIT-licensed motion principles.
 - `seenry-review` owns ranked design critique, UI diff review, accessibility checks and strict motion review — elevating generic AI-slop templates to a High-on-sight blocker while protecting legitimate studio idioms.
@@ -30,4 +31,4 @@ Each skill does one focused job so the agent's context stays sharp:
 
 - Keep the main skill small. Load topic files for the current decision.
 - Keep measured CSS, inferred intent and reported task outcomes distinct. A rated subset of captured studios cannot define a general rule for font choice, spacing or density.
-- Verify the 55 tool schemas and all 13 versioned skills during packaging. Use the local project and supplied references if the library is unavailable.
+- Verify the 55 tool schemas and all 14 versioned skills during packaging. Use the local project and supplied references if the library is unavailable.

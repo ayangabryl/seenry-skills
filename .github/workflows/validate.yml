@@ -29,7 +29,7 @@ jobs:
       - run: node --check skills/seenry-canvas/scripts/canvas.mjs
       - run: node --check skills/seenry-canvas/scripts/sync.mjs
       - run: node --test tests/canvas.test.mjs tests/canvas-sync.test.mjs tests/canvas-agents.test.mjs tests/identity.test.mjs tests/model-cli.test.mjs
-      - run: node --test tests/plan-evidence.test.mjs tests/style-briefs.test.mjs tests/start.test.mjs tests/work-scope.test.mjs tests/browser.test.mjs tests/blockers.test.mjs tests/level.test.mjs tests/art-prompt.test.mjs
+      - run: node --test tests/plan-evidence.test.mjs tests/style-briefs.test.mjs tests/start.test.mjs tests/work-scope.test.mjs tests/components.test.mjs tests/first-pass-briefs.test.mjs tests/browser.test.mjs tests/blockers.test.mjs tests/level.test.mjs tests/art-prompt.test.mjs
       - run: node --test tests/base.test.mjs tests/crop.test.mjs tests/detect.test.mjs tests/chart-check.test.mjs tests/archetype-mechanics.test.mjs tests/requests.test.mjs tests/start-symlink.test.mjs
       - run: node --test tests/level-flow.test.mjs tests/motion-skill.test.mjs tests/execution-bar.test.mjs tests/suite-orchestration.test.mjs tests/studio-critic.test.mjs
       - run: node --check skills/seenry/scripts/start.mjs
@@ -61,9 +61,9 @@ jobs:
         run: npm install --no-save --package-lock=false playwright@1.63.0
       - name: Install Chromium and host dependencies
         run: npx playwright install --with-deps chromium
-      - name: Exercise the sandboxed component studies with classic scrollbars
+      - name: Check component fit in narrow and wide containers
         if: runner.os == 'Linux'
-        run: node tests/component-studies.browser.mjs --playwright "${{ github.workspace }}/node_modules/playwright/index.mjs"
+        run: node tests/component-fit.browser.mjs
       - name: Exercise the canvas render, tree, verify, diff and compare commands
         env:
           SEENRY_PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright/index.mjs
