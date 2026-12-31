@@ -963,3 +963,19 @@ test('anchored film zoom, symmetric governor links, actual reed openings and exa
  assert.doesNotMatch(start('Create a silent instrument museum landing page.').check,/actual two selected surfaces/);
  assert.doesNotMatch(start('Build a watershed dashboard with water levels.').check,/exact seven-character digit string/);
 });
+
+
+test('ceramic notation, pantograph linkage, cloud altitude and combined spoke stock stay scoped',()=>{
+ const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const edit=start('Keep the existing fictional ceramic fragment archive and its original illustrated sherds unchanged except add a quiet reversible catalog/field notation switch for the selected rim profile, preserving exact fragment and excavation context identity, original sequence, independently scrolling index and detail reading positions through reload.');
+ const component=start('Build a tactile planar pantograph teaching component with five exact horizontal tracer detents from 20 to 100 drawing units, a fixed scale factor of two, four constant-length parallelogram links and a physically aligned output pen, with saved position, interruption, native cancellation and reset.');
+ const page=start('Create a content-led fictional meteorological museum cloud classification field guide comparing low stratus, mid-level altocumulus and high cirrus with original cloud silhouettes, a common altitude scale, exact declared base and top bands and meaningful aligned identification marks, an accessible selector and local-font fallback.');
+ const project=start('Build a dense multi-route fictional community bicycle wheel workshop for job intake, spoke inventory reconciliation and build handoff. Choose exact left and right spoke counts and lengths for a 32-hole wheel, check combined stock when both sides use the same length, verify the actual alternating rim marks and physical count, retain the same wheel and committed stock decision through handoff and reload, then undo.');
+ assert.equal(edit.scope,'edit');assert.match(edit.check,/independent identifiers/);assert.match(edit.check,/saved font\/layout is ready/);
+ assert.equal(component.scope,'component');assert.match(component.check,/four actual directed link lengths/);assert.match(component.check,/exact output ratio/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/actual transformed outline extents/);
+ assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/aggregate both sides by identical stock length/);assert.match(project.check,/angular order/);
+ assert.doesNotMatch(start('Create a ceramic archive homepage.').check,/independent identifiers/);
+ assert.doesNotMatch(start('Create a cloud photography gallery.').check,/actual transformed outline extents/);
+ assert.doesNotMatch(start('Build a bicycle spare parts inventory dashboard.').check,/aggregate both sides by identical stock length/);
+});
