@@ -54,6 +54,10 @@ export function inputCheck(brief) {
   const text = requestedText(brief);
   if (/\b(?:(?:language|locale) (?:picker|selector|switch(?:er)?|menu|dropdown)|multi[- ]?lingual|locali[sz]e (?:the |this )?(?:site|app|page))\b/.test(text))
     return 'Switch language with a selection in progress. Preserve its identity, focus and position. Change visible copy, accessible names, dates, units and document language together. Try the longest translation and switch back mid-transition.';
+  if (/\b(?:two[- ]sided|double[- ]sided|duplex)\b/.test(text) && /\bprint\w*\b/.test(text))
+    return 'Inspect both actual print-media sides, check readable reverse orientation and exact retained values in Chromium and WebKit. Invoke the print action and distinguish browser preview from physical duplex output.';
+  if (/\b(?:tactile|mechanical|detent\w*)\b/.test(text) && /\blevers?\b/.test(text))
+    return 'Tap both endpoint marks and an interior detent. Verify the lever rail is fully visible, preview and resulting value use the same scale, cancellation restores the committed value, and exact keyboard/save/reload agree.';
   if (/\b(?:mixing|two[- ]axis|two[- ]dimensional) (?:control |touch )?pads?\b/.test(text))
     return 'Tap opposite corners and a separate interior cell. Change each axis independently, preserve the other value and verify the same swatch or result. Test both keyboard axes, edge clamping, exact saved pair and cancellation.';
   if (/\b(?:steppers?|rocker switches?|(?:tactile|mechanical|pressure|analog(?:ue)?)\b[^.,;]{0,50}\brockers?)\b/.test(text))

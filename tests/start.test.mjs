@@ -467,3 +467,19 @@ test('two-axis pad, content-led bulletin and lending rules route to meaningful o
   assert.match(library.interaction.verify,/dispatch date/);
   assert.notEqual(start('Create a landing page for interlibrary loan software').decision?.kind,'lending');
 });
+
+test('duplex print, a detented lever, reading and resource conflicts target their exact outcomes', () => {
+  const start=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+  const print=start('Keep the existing tea tasting card unchanged except add a true two-sided print action, with a reverse carrying the exact brew ratios and readable orientation.');
+  assert.equal(print.scope,'edit');
+  assert.match(print.check,/both actual print-media sides/);
+  const lever=start('Build a tactile sailing rig tension control with an eight-detent pull lever, visible deflection, exact saved tension and reset.');
+  assert.equal(lever.scope,'component');
+  assert.match(lever.check,/cancellation restores/);
+  const reading=start('Create a content-led neighbourhood oral-history transcript page with synthetic excerpts, chapter navigation, reading options and an accessible transcript.');
+  assert.equal(reading.decision.kind,'guide');
+  const booking=start('Build a dense multi-route makerspace workbench booking workspace for availability, booking detail and handoff. Filter benches, edit a time interval under a conflict rule, return and undo.');
+  assert.equal(booking.decision.kind,'allocation');
+  assert.match(booking.check,/adjacent interval and an overlap/);
+  assert.match(booking.decision.phone,/marks proportional/);
+});

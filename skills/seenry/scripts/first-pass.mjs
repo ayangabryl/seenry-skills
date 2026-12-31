@@ -86,8 +86,8 @@ const decisions = {
   ],
   allocation: [
     'Show which assignments overlap, the shared resource and the constraint that makes a move possible. Compare the old and proposed time ranges on one scale.',
-    'When a timeline narrows, keep the conflicting pair and the candidate slot comparable. Show both intervals and the limiting constraint together, even in a list.',
-    'Filter to conflicts and resolve the last match in a fixture. Keep the date and active filters. Explain the empty result, offer Undo and return focus to a surviving control. Verify the restored record.'
+    'Keep time marks proportional. Give short intervals a full-size adjacent action or a labelled list. Keep both conflicting intervals and the limiting constraint comparable.',
+    'Test an exact adjacent interval and an overlap. Reject a conflicting new assignment. Resolve the last matching existing conflict where applicable. Keep filters and date, verify saved values in the next view, offer Undo and return focus.'
   ],
   inventory: [
     'Put the item, SKU, location and available quantity where the stock decision happens. Distinguish on-hand, committed and incoming units when the data supports it.',
@@ -218,6 +218,8 @@ const everyday = t => {
 function subject(t, surface) {
   if (surface === 'dashboard') {
     if (workflowEditor(t) && !/\b(settings|preferences|permissions)\b/.test(t)) return 'workflow';
+    if (/\b(?:workbenches?|benches?|resources?|equipment|machines?)\b/.test(t) && /\b(?:booking|reservation)s?\b/.test(t)
+        && /\b(?:conflict|overlap|time interval)s?\b/.test(t)) return 'allocation';
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(?:interlibrary|inter library)\b/.test(t) && /\b(?:loan|lending|dispatch)\b/.test(t) && /\b(?:due date|lending rule|loan term)\b/.test(t)) return 'lending';
     if (/\b(?:calibrat\w*)\b/.test(t) && /\b(?:sensors?|probes?)\b/.test(t) && /\b(?:offset|reference|corrected)\b/.test(t)) return 'calibration';
@@ -237,7 +239,7 @@ function subject(t, surface) {
       && /\b(?:(?:trip|journey|route) (?:planner|finder|search)|departures?|timetables?|train times)\b/.test(t)
       && !/\b(?:museum|photography|portfolio|model railway|merchandise)\b/.test(t)) return 'journey';
   const requested = t.split(/\b(?:for|with|about|using|featuring)\b/, 1)[0];
-  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice)s?\b/.test(t)
+  if (surface !== 'ecommerce' && /\bcontent led\b/.test(requested) && /\b(?:programme|program|bulletin|schedule|notice|transcript)s?\b/.test(t)
       && !/\b(?:sales|landing page|marketing|campaign|signup)\b/.test(requested)) return 'guide';
   if (surface !== 'ecommerce' && /\b(?:content led|field|visitor|access|trail|walking|museum|exhibition)\b.{0,70}\bguide\b/.test(requested)
       && !/\b(?:download|sales|landing page|marketing|campaign|signup|ebook)\b/.test(requested)) return 'guide';
