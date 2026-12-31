@@ -835,6 +835,16 @@ test('track mark outcomes compare physical fractions with measured span and the 
   assert.equal(outcomeStatus(scenario({...after,axis:'y'})),'unchecked');
 });
 
+test('text range advance compares normalized actual shaping and both measured font sizes',()=>{
+  const reading={selector:'#pair',property:'textRangeAdvance',actual:{widthPx:99,fontSizePx:64,advanceEm:99/64},passed:true};
+  const scenario=actual=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#kerning'}}],before:[reading],after:[{...reading,actual}]}]});
+  assert.equal(outcomeStatus(scenario({widthPx:199,fontSizePx:128,advanceEm:199/128})),'unchecked');
+  assert.equal(outcomeStatus(scenario({widthPx:100,fontSizePx:64,advanceEm:100/64})),'unchecked');
+  assert.equal(outcomeStatus(scenario({widthPx:106,fontSizePx:64,advanceEm:106/64})),'pass');
+  const bad=scenario({widthPx:106,fontSizePx:64,advanceEm:106/64});bad.status='failed-result';bad.cases[0].status='failed-result';bad.cases[0].after[0].passed=false;
+  assert.equal(outcomeStatus(bad),'fail');
+});
+
 test('track partition outcomes compare actual physical boundaries and axis across resized tracks',()=>{
   const reading={selector:'#bar',property:'trackSegmentPartition',children:':scope > span',name:'data-stream',axis:'x',
     actual:{segments:[{id:'reuse',start:0,end:.5},{id:'recycle',start:.5,end:1}],trackSpanPx:100,contiguous:true},passed:true};

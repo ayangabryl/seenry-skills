@@ -75,12 +75,18 @@ try{
     [`${label}<svg><rect id="symbol" width="20" height="20" fill="none"/></svg>`,/graphic paint/],
     [`${label}<svg><rect id="symbol" width="20" height="20" opacity="0"/></svg>`,/visible label and mark/],
     [`${label}<svg><rect id="symbol" width="20" height="20" style="clip-path:inset(2px)"/></svg>`,/clipped/],
+    [`${label}<svg><rect id="symbol" width="20" height="20" style="filter:opacity(0)"/></svg>`,/filtered/],
+    [`${shape}<span id="label" style="filter:opacity(0)">17</span>`,/filtered/],
     [`${shape}<span id="label" style="display:inline-block;transform:perspective(200px) rotateX(20deg)">17</span>`,/nonplanar/],
     [`<div style="height:10px;overflow:hidden">${shape}</div>${label}`,/clipping/],
   ]){
     await page.setContent(markup);
     const result=(await verify(page,[clearance()]))[0];assert.equal(result.passed,false,markup);assert.match(result.error,reason,JSON.stringify(result));
   }
+  await page.setContent(`<div id="scroll" style="height:60px;width:220px;overflow:auto"><div style="height:100px"></div><div style="display:flex;gap:20px">${shape}${label}</div><div style="height:100px"></div></div>`);
+  const clipped=(await verify(page,[clearance()]))[0];assert.equal(clipped.passed,false);assert.match(clipped.error,/clipping boundary/);
+  await page.locator('#scroll').evaluate(e=>e.scrollTop=100);assert.ok((await verify(page,[clearance()]))[0].passed);
+  assert.equal(await page.locator('#scroll').evaluate(e=>e.scrollTop),100);
   await page.close();
   const before={...clearance(false),actual:false,passed:true},after={...clearance(),actual:true,passed:true};
   assert.equal(outcomeStatus({status:'passed',cases:[{status:'passed',before:[before],after:[after],actions:[{action:{type:'tap',selector:'#save'}}]}]}),'unchecked','layout alone cannot prove a task outcome');
