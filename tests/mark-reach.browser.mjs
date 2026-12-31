@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-import {probeInteractions} from '../skills/seenry/scripts/interaction_probe.mjs';
+import {probeInteractions,validateProbe} from '../skills/seenry/scripts/interaction_probe.mjs';
 import {outcomeStatus} from '../skills/seenry/scripts/measure.mjs';
 
 const i=process.argv.indexOf('--playwright');
@@ -34,6 +34,39 @@ try{
   }
   await page.close();
  }
+ // A deliberate setup reveal positions the actual control before starting
+ // the measured action. It cannot silently use a locked scroll owner.
+ for(const overflow of ['auto','hidden','clip']){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  await page.setContent(fixture(overflow));
+  const reveal={...spec,cases:[{...spec.cases[0],setup:[{type:'reveal',selector:'#endpoint'}],stability:{anchors:['#endpoint'],scroll:['html','#shell'],viewport:true}}]};
+  const report=await probeInteractions(page,reveal);
+  const allowed=overflow==='auto';
+  assert.equal(report.status,allowed?'passed':'failed');
+  assert.equal(outcomeStatus(report),allowed?'pass':'fail');
+  if(allowed){
+   assert.ok(report.cases[0].setup[0].reveal.travel.some(t=>t.axis==='x'&&t.travelPx>0));
+   assert.equal(report.cases[0].stability.scroll[1].peak,0);
+  }else{
+   assert.equal(report.cases[0].actions.length,0);
+   assert.ok(report.cases[0].blockingClip.length);
+   assert.equal(await page.locator('#shell').evaluate(el=>el.scrollLeft),0);
+  }
+  await page.close();
+ }
+ const twoOwners=await browser.newPage({viewport:{width:390,height:320},hasTouch:true});
+ await twoOwners.setContent(`<style>body{margin:0}#shell{margin-top:900px;width:260px;height:180px;overflow:auto}#spacer{height:460px}button{min-height:44px}</style>
+  <div id="shell"><div id="spacer"></div><button id="endpoint">7</button><div style="height:80px"></div></div><output>0</output><script>endpoint.onclick=()=>document.querySelector('output').textContent='7'</script>`);
+ const reveal={controls:['detent'],cases:[{id:'distant',control:'detent',setup:[{type:'reveal',selector:'#endpoint'}],before:[value('0')],
+  actions:[{type:'tap',selector:'#endpoint'}],after:[value('7')],stability:{anchors:['#endpoint'],scroll:['html','#shell'],viewport:true}}]};
+ const positioned=await probeInteractions(twoOwners,reveal);
+ assert.equal(positioned.status,'passed');
+ assert.ok(positioned.cases[0].setup[0].reveal.travel.some(t=>t.root&&t.axis==='y'&&t.travelPx>0));
+ assert.ok(positioned.cases[0].setup[0].reveal.travel.some(t=>!t.root&&t.axis==='y'&&t.travelPx>0));
+ assert.ok(positioned.cases[0].stability.scroll.every(s=>s.peak===0));
+ assert.equal(positioned.cases[0].stability.viewport.peak,0);
+ assert.throws(()=>validateProbe({...reveal,cases:[{...reveal.cases[0],actions:reveal.cases[0].setup}]}));
+ await twoOwners.close();
  // The owner can cover the coordinate even though an inner clip hides the
  // printed mark. Hitting the owner alone cannot prove the mark was visible.
  const covered=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});

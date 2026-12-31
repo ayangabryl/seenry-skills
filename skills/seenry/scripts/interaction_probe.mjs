@@ -34,6 +34,11 @@ function actions(list, setup = false) {
       continue;
     }
     if (a?.type === 'back') continue;
+    if (a?.type === 'reveal') {
+      if (!setup) throw new TypeError('Reveal is a setup-only action');
+      string(a.selector,'Reveal selector');
+      continue;
+    }
     if (setup && a?.type === 'scroll') {
       string(a.selector, 'Scroll selector');
       const offsets = [a.top, a.left].filter(n => n !== undefined);
@@ -99,7 +104,7 @@ function markTravel(target) {
     const rect = target.getBoundingClientRect();
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
     const hit = document.elementFromPoint(x,y), visibleMark = hit && target.contains(hit);
-    const clips = [];
+    const clips = [], travel = [];
     for (const entry of owners) {
       const {parent,overflowX,overflowY} = entry;
       const box = parent.getBoundingClientRect();
@@ -112,6 +117,7 @@ function markTravel(target) {
         ['y',overflowY,parent.scrollTop,entry.y,y,top,parent.clientHeight * scaleY]
       ]) {
         const moved = Math.abs(current-before);
+        if (moved > .5) travel.push({root:parent===root,axis,overflow,travelPx:Math.round(moved*10)/10});
         if (locked(overflow) && (moved > .5 || (!visibleMark && (point < min || point >= min+span)))) {
           clips.push({axis,overflow,automaticTravelPx:Math.round(moved*10)/10});
         }
@@ -120,31 +126,28 @@ function markTravel(target) {
     if (clips.length) {
       for (const {parent,x,y} of owners.slice().reverse()) parent.scrollTo({left:x,top:y,behavior:'instant'});
     }
-    return clips;
+    return {clips,travel};
   };
 }
-// A range's native thumb inset and the marks under it need not agree.
-// Tap the rendered mark, never a guessed fraction or a scripted value.
-async function tapMark(page, control, selector, opts, cancel = false) {
-  const mark = page.locator(selector);
-  if (await mark.count() !== 1 || !await mark.isVisible() || !await control.isEnabled())
-    throw Error('Tap needs one visible mark and an enabled control');
-  const handle = await mark.elementHandle(opts);
+// Verify the actual target after any deliberate reveal. The prior scroll
+// owners are restored if browser auto-panning would bypass a locked clip.
+async function revealHit(control,mark,opts,force=false) {
+  const handle=await mark.elementHandle(opts);
   let travel;
   try {
-    travel = await mark.evaluateHandle(markTravel);
-    const alreadyHit = await control.evaluate((el, target) => {
-      const box = target.getBoundingClientRect();
-      const hit = document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-      return hit && el.contains(hit);
+    travel=await mark.evaluateHandle(markTravel);
+    const alreadyHit=await control.evaluate((el,target)=>{
+      const box=target.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return hit&&el.contains(hit);
     },handle,opts);
     let travelError;
-    if (!alreadyHit) {
-      try { await mark.scrollIntoViewIfNeeded(opts); } catch (error) { travelError = error; }
+    if(force||!alreadyHit){
+      try{await mark.scrollIntoViewIfNeeded(opts)}catch(error){travelError=error}
     }
-    const clips = await travel.evaluate(check=>check());
-    if (clips.length) throw new ProbeClip(clips);
-    if (travelError) throw travelError;
+    const movement=await travel.evaluate(check=>check());
+    if(movement.clips.length)throw new ProbeClip(movement.clips);
+    if(travelError)throw travelError;
     const point = await control.evaluate(async (owner, target) => {
       function center() {
         const box = target.getBoundingClientRect();
@@ -162,27 +165,32 @@ async function tapMark(page, control, selector, opts, cancel = false) {
       const last = center();
       return first && last && first.x === last.x && first.y === last.y ? last : null;
     }, handle, opts);
-    if (!point) throw Error('The mark must be stationary and hit the named control');
-    if (!cancel) await page.touchscreen.tap(point.x, point.y);
-    else {
-      // Chromium exposes real touch cancellation through its input protocol.
-      // An engine without this interface leaves the case unchecked.
-      if (page.context().browser()?.browserType().name() !== 'chromium') throw new ProbeUnavailable('Native touch cancellation is unavailable in this engine');
-      const session = await page.context().newCDPSession(page);
-      try {
-        await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
-        await page.evaluate(() => new Promise(requestAnimationFrame));
-      } finally {
-        try {
-          await session.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]});
-        } finally {
-          await session.detach();
-        }
-      }
-    }
-  } finally {
+    if(!point)throw Error('The revealed target must be stationary and hit the named control');
+    return {center:point,travel:movement.travel};
+  }finally{
     await travel?.dispose();
     await handle.dispose();
+  }
+}
+
+// A range's native thumb inset and its marks need not agree. Tap the actual
+// rendered mark, never a guessed fraction or scripted value.
+async function tapMark(page,control,selector,opts,cancel=false) {
+  const mark=page.locator(selector);
+  if(await mark.count()!==1||!await mark.isVisible()||!await control.isEnabled())
+    throw Error('Tap needs one visible mark and an enabled control');
+  const {center:point}=await revealHit(control,mark,opts);
+  if(!cancel){await page.touchscreen.tap(point.x,point.y);return;}
+  // Chromium exposes real touch cancellation through its input protocol.
+  // An engine without this interface leaves the case unchecked.
+  if(page.context().browser()?.browserType().name()!=='chromium')throw new ProbeUnavailable('Native touch cancellation is unavailable in this engine');
+  const session=await page.context().newCDPSession(page);
+  try{
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+  }finally{
+    try{await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});}
+    finally{await session.detach();}
   }
 }
 
@@ -194,6 +202,11 @@ async function act(page, action, stats) {
     return press();
   }
   if (action.type === 'scroll') return setupScroll(page, action);
+  if (action.type === 'reveal') {
+    const target=page.locator(action.selector);
+    if(await target.count()!==1||!await target.isVisible())throw new ProbeUnavailable('Reveal needs one rendered setup target');
+    return revealHit(target,target,{timeout:2500},true);
+  }
   if (action.type === 'back') {
     // Only URL-changing history entries in this fresh fixture can prove Back.
     const from = page.url();
@@ -332,7 +345,7 @@ export async function probeInteractions(page,spec,{onCase, onBeforeReload, reloa
  validateProbe(spec);const cases=[];
  for(const c of spec.cases){const record={id:c.id,control:c.control,setup:[],actions:[],before:[],after:[],status:'unverified'};
   try{
-   for(const action of c.setup||[]){await act(page,action,observations);record.setup.push({action,executed:true});}
+   for(const action of c.setup||[]){const result=await act(page,action,observations);record.setup.push({action,executed:true,...(action.type==='reveal'?{reveal:result}:{})});}
    // Keep is an explicit invariant, never evidence of a changed outcome.
    const keep = c.keep ?? [];
    record.before = await verify(page, [...c.before, ...keep]);
