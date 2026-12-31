@@ -486,16 +486,32 @@ function observeSvgShape(element, kind) {
   }));
   if(vertices.some(({x,y})=>!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>1e7||Math.abs(y)>1e7))
     throw Error('Area vertices exceeded finite coordinate bounds');
-  // Every non-edge vertex must lie strictly on the same side of every
-  // directed edge. This excludes repeated points, collinearity and stars.
-  let orientation=0;
-  for(let i=0;i<vertices.length;i++){
-    const a=vertices[i],next=(i+1)%vertices.length,b=vertices[next];
-    for(let j=0;j<vertices.length;j++){
-      if(j===i||j===next)continue;
-      const c=vertices[j],sign=Math.sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
-      if(!sign||(orientation&&orientation!==sign))throw Error('Area needs a strictly convex simple polygon');
-      orientation=sign;
+  // Shoelace area is valid for a simple concave polygon too. Establish
+  // simplicity first: no degenerate turns and no intersection between
+  // non-adjacent edges (including a vertex touching or overlapping an edge).
+  const orientation=(a,b,c)=>{
+    const p=(b.x-a.x)*(c.y-a.y),q=(b.y-a.y)*(c.x-a.x);
+    const cross=p-q,tolerance=16*Number.EPSILON*(Math.abs(p)+Math.abs(q));
+    return Math.abs(cross)<=tolerance?0:Math.sign(cross);
+  };
+  const inBounds=(a,b,c)=>{
+    const tolerance=16*Number.EPSILON*Math.max(1,Math.abs(a.x),Math.abs(a.y),Math.abs(b.x),Math.abs(b.y),Math.abs(c.x),Math.abs(c.y));
+    return c.x>=Math.min(a.x,b.x)-tolerance&&c.x<=Math.max(a.x,b.x)+tolerance&&
+      c.y>=Math.min(a.y,b.y)-tolerance&&c.y<=Math.max(a.y,b.y)+tolerance;
+  };
+  const intersects=(a,b,c,d)=>{
+    const ac=orientation(a,b,c),ad=orientation(a,b,d),ca=orientation(c,d,a),cb=orientation(c,d,b);
+    return (ac*ad<0&&ca*cb<0)||(!ac&&inBounds(a,b,c))||(!ad&&inBounds(a,b,d))||
+      (!ca&&inBounds(c,d,a))||(!cb&&inBounds(c,d,b));
+  };
+  const n=vertices.length;
+  for(let i=0;i<n;i++){
+    const a=vertices[i],b=vertices[(i+1)%n],previous=vertices[(i+n-1)%n];
+    if(!orientation(previous,a,b))throw Error('Area needs a simple polygon without degenerate or collinear turns');
+    for(let j=i+2;j<n;j++){
+      if(i===0&&j===n-1)continue; // the first and last edges share a vertex
+      if(intersects(a,b,vertices[j],vertices[(j+1)%n]))
+        throw Error('Area needs a simple polygon without intersecting or touching edges');
     }
   }
   const origin=vertices[0];
