@@ -13,7 +13,7 @@ class ProbeClip extends Error {
 }
 
 const maxDownloadBytes = 64 * 1024;
-const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgPolygonJoint','svgRectBounds','svgRectStrip','svgRectClearance','svgPathBounds','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
+const properties=new Set(['text','value','attribute','count','visible','checked','enabled','focused','focusWithin','fontFamily','overflowX','textCollisions','attributeSequence','svgPolygonArea','svgPolygonJoint','svgRectBounds','svgRectStrip','svgRectClearance','svgPathBounds','svgPathChord','svgLineDirection','svgLineEndpoints','svgTextBounds','svgTextSeparated','svgTextStrip','svgPathProximity','svgPathWithinFill','svgCircleClearance','textRangeAdvance','textWhitespace','svgCircleGrid','svgCircleRing','trackMarkPosition','trackSegmentPartition','rasterColorSamples','labelMarkSeparated']);
 function string(value,label){if(typeof value!=='string'||!value.trim())throw new TypeError(`${label} needs a nonempty string`);}
 function actions(list, setup = false) {
   if (!Array.isArray(list) || list.length > 12) throw new TypeError('Use at most 12 actions per sequence');
@@ -77,6 +77,16 @@ export function assertions(list) {
            Math.abs(value[key]-Math.round(value[key]*1000)/1000)>1e-9)||
          value.width<=0||value.height<=0||typeof value.withinViewport!=='boolean')
         throw new TypeError((a.property==='svgPathBounds'?'SVG path bounds':'SVG rectangle bounds')+' need x, y, positive width and height, up to three decimal places, and withinViewport');
+      continue;
+    }
+    if (a.property === 'svgPathChord') {
+      const value=a.expected;
+      const point=p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===2&&
+        ['x','y'].every(key=>Number.isFinite(p[key])&&Math.abs(p[key])<=1e7&&
+          Math.abs(p[key]-Math.round(p[key]*1000)/1000)<=1e-9);
+      if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==2||
+         !point(value.start)||!point(value.end)||Math.hypot(value.end.x-value.start.x,value.end.y-value.start.y)<.001)
+        throw new TypeError('SVG path chord needs distinct directed start and end points to three decimals');
       continue;
     }
     if (a.property === 'svgLineDirection') {
@@ -877,11 +887,11 @@ function observeSvgShape(element, kind) {
     return {rows:y.count,columns:x.count,pitchX:x.pitch,pitchY:y.pitch,
       withinViewport:count>0&&boxes.every(b=>b.withinViewport),regular,count};
   }
-  const jointPolygon=kind?.jointPolygon===true,strictRect=kind?.rectGeometry==='strip'||kind?.rectGeometry==='clearance',strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',path=kind?.pathSample===true,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
+  const jointPolygon=kind?.jointPolygon===true,strictRect=kind?.rectGeometry==='strip'||kind?.rectGeometry==='clearance',strokeRect=kind?.rectPaint==='stroke',endpoints=kind?.lineEndpoints===true,line=kind==='line'||endpoints,text=kind==='text',pathChord=kind?.pathChord===true,path=kind?.pathSample===true||pathChord,circleGeometry=kind?.circleGeometry===true,fillBoundary=kind?.fillBoundary===true,pathBounds=kind?.pathBounds===true;
   const strokePaint=strokeRect||line||(path&&!fillBoundary);
   const bounded=jointPolygon||strictRect||kind==='rect'||kind==='circle'||strokeRect||line||text||path||circleGeometry||pathBounds;
   const strictGeometry=jointPolygon||strictRect||line||text||path||circleGeometry||pathBounds;
-  const label=jointPolygon?'SVG polygon joint':strictRect?'SVG rectangle '+kind.rectGeometry:pathBounds?'SVG path bounds':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
+  const label=jointPolygon?'SVG polygon joint':strictRect?'SVG rectangle '+kind.rectGeometry:pathBounds?'SVG path bounds':pathChord?'SVG path chord':circleGeometry?'SVG circle clearance':fillBoundary?'SVG filled outline':path?'SVG path proximity':endpoints?'SVG line endpoints':line?'Line direction':text?'SVG text bounds':kind==='circle'?'Circle bounds':bounded?'Rectangle bounds':'Area';
   const shape=jointPolygon?'polygon':strictRect?'rect':circleGeometry?'circle':path||pathBounds?'path':strokeRect?'rect':line?'line':bounded?kind:'polygon';
   if(element.namespaceURI!=='http://www.w3.org/2000/svg'||element.localName!==shape||!element.ownerSVGElement)
     throw Error(label+' needs one SVG '+shape+' in an SVG viewport');
@@ -893,6 +903,8 @@ function observeSvgShape(element, kind) {
     const moves=d?.match(/[Mm]/g)?.length||0;
     if(!d||d.length>65536||moves<1||moves>(pathBounds?64:1)||pathAnimation)
       throw Error(label+' needs '+(pathBounds?'bounded path data':'one continuous path')+' without explicit path-data animation');
+    if(pathChord&&(/[Zz]/.test(d)||[style.markerStart,style.markerMid,style.markerEnd].some(value=>value&&value!=='none')))
+      throw Error(label+' needs one open path without marker decorations');
     if(fillBoundary){
       if(d.match(/[Zz]/g)?.length!==1||!/[Zz]\s*["']?\s*\)?$/.test(d.trim()))
         throw Error(label+' needs one closed outline');
@@ -924,14 +936,14 @@ function observeSvgShape(element, kind) {
   const paintOpacity=Number(useStroke?style.strokeOpacity:style.fillOpacity);
   const strokeWidth=useStroke?parseFloat(style.strokeWidth):0;
   const slashAlpha=(useStroke||text)?paint.match(/\/\s*([\d.]+)%?\s*\)$/):null;
-  if(strictRect||jointPolygon){
+  if(strictRect||jointPolygon||pathChord){
     const commaAlpha=paint.match(/^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/),slashAlpha=paint.match(/\/\s*([\d.]+%?)\s*\)$/);
     const alpha=(commaAlpha||slashAlpha)?.[1]??'1';
     const opaque=alpha.endsWith('%')?parseFloat(alpha)===100:Number(alpha)===1;
     const rounded=strictRect&&([style.rx,style.ry].some(value=>value&&value!=='auto'&&parseFloat(value)!==0)||
       element.rx.animVal.value!==0||element.ry.animVal.value!==0);
     if(!visibleSolid(paint,paintOpacity)||!opaque||paintOpacity!==1||rounded)
-      throw Error(label+' needs a visible opaque solid '+(strictRect?'square-cornered ':'')+'fill');
+      throw Error(label+' needs a visible opaque solid '+(strictRect?'square-cornered ':'')+(pathChord?'stroke':'fill'));
   }
   if((fillBoundary||pathBounds)&&!visibleSolid(paint,paintOpacity))throw Error(label+' needs a visible solid fill');
   if(circleGeometry&&(!visibleSolid(paint,paintOpacity)||
@@ -944,12 +956,26 @@ function observeSvgShape(element, kind) {
        !Number.isFinite(paintOpacity)||!Number.isFinite(strokeWidth)||strokeWidth<=0))||
      !element.getClientRects().length||((line||path)?Math.max(rect.width,rect.height)<=0:rect.width<=0||rect.height<=0))
     throw Error(label+' needs a rendered '+(useStroke?'stroked':'filled')+' '+shape);
+  let clipRect=rect,strokeRadius=0;
+  if(pathChord){
+    const join=style.strokeLinejoin,cap=style.strokeLinecap,miter=Number(style.strokeMiterlimit);
+    if(!style.strokeWidth.endsWith('px')||!['miter','round','bevel'].includes(join)||!['butt','round','square'].includes(cap)||
+       !Number.isFinite(miter)||miter<1||miter>100)
+      throw Error(label+' needs a resolved stroke width and bounded ordinary joins and caps');
+    // Conservative paint envelope, including sharp joins and square caps.
+    strokeRadius=strokeWidth/2*Math.max(join==='miter'?miter:1,cap==='square'?Math.SQRT2:1);
+    const physical=element.getScreenCTM();
+    if(!physical||physical.is2D===false||![physical.a,physical.b,physical.c,physical.d].every(Number.isFinite))
+      throw Error(label+' needs a finite planar stroke transform');
+    const padX=strokeRadius*Math.hypot(physical.a,physical.c),padY=strokeRadius*Math.hypot(physical.b,physical.d);
+    clipRect={left:rect.left-padX,right:rect.right+padX,top:rect.top-padY,bottom:rect.bottom+padY};
+  }
   let planarClip=false;
   for(let parent=element;parent;parent=parent.parentElement){
     const css=getComputedStyle(parent);
     if(css.display==='none'||Number(css.opacity)===0||css.contentVisibility==='hidden')
       throw Error(label+' needs a visible '+shape);
-    if((strictRect||jointPolygon)&&(Number(css.opacity)!==1||css.mixBlendMode!=='normal'))
+    if((strictRect||jointPolygon||pathChord)&&(Number(css.opacity)!==1||css.mixBlendMode!=='normal'))
       throw Error(label+' needs opaque unblended '+shape+' geometry');
     const nonplanarGeometry=strictGeometry&&((css.perspective&&css.perspective!=='none')||
       (css.rotate&&css.rotate!=='none'&&css.rotate.trim().split(/\s+/).length>1)||
@@ -970,7 +996,7 @@ function observeSvgShape(element, kind) {
         const left=boundary.left+parent.clientLeft*sx,top=boundary.top+parent.clientTop*sy;
         const right=left+parent.clientWidth*sx,bottom=top+parent.clientHeight*sy;
         if(![left,right,top,bottom,sx,sy].every(Number.isFinite)||sx<=0||sy<=0||
-           (clipX&&(rect.left<left-.5||rect.right>right+.5))||(clipY&&(rect.top<top-.5||rect.bottom>bottom+.5)))
+           (clipX&&(clipRect.left<left-.5||clipRect.right>right+.5))||(clipY&&(clipRect.top<top-.5||clipRect.bottom>bottom+.5)))
           throw Error(label+' cross an independently clipped ancestor box');
         const radius=(value,span,scale)=>value.endsWith('%')?parseFloat(value)*span/100*scale:parseFloat(value)*scale;
         const corners=['TopLeft','TopRight','BottomRight','BottomLeft'].map(edge=>{
@@ -978,9 +1004,9 @@ function observeSvgShape(element, kind) {
           return [radius(x,parent.offsetWidth,sx),radius(y,parent.offsetHeight,sy)];
         });
         const [tl,tr,br,bl]=corners;
-        if(corners.flat().some(n=>!Number.isFinite(n))||(clipX&&clipY&&((rect.left<left+tl[0]&&rect.top<top+tl[1])||
-           (rect.right>right-tr[0]&&rect.top<top+tr[1])||(rect.right>right-br[0]&&rect.bottom>bottom-br[1])||
-           (rect.left<left+bl[0]&&rect.bottom>bottom-bl[1]))))
+        if(corners.flat().some(n=>!Number.isFinite(n))||(clipX&&clipY&&((clipRect.left<left+tl[0]&&clipRect.top<top+tl[1])||
+           (clipRect.right>right-tr[0]&&clipRect.top<top+tr[1])||(clipRect.right>right-br[0]&&clipRect.bottom>bottom-br[1])||
+           (clipRect.left<left+bl[0]&&clipRect.bottom>bottom-bl[1]))))
           throw Error(label+' cross an ambiguous rounded clipping boundary');
       }
     }
@@ -993,8 +1019,8 @@ function observeSvgShape(element, kind) {
     }
     if(parent!==element&&(!bounded||parent!==svg)){
       const bounds=parent.getBoundingClientRect();
-      if((['hidden','clip'].includes(css.overflowX)&&(rect.left<bounds.left-.5||rect.right>bounds.right+.5))||
-         (['hidden','clip'].includes(css.overflowY)&&(rect.top<bounds.top-.5||rect.bottom>bounds.bottom+.5)))
+      if((['hidden','clip'].includes(css.overflowX)&&(clipRect.left<bounds.left-.5||clipRect.right>bounds.right+.5))||
+         (['hidden','clip'].includes(css.overflowY)&&(clipRect.top<bounds.top-.5||clipRect.bottom>bounds.bottom+.5)))
         throw Error(label+' shape crosses a locked clipping boundary');
     }
     if(parent.matches('dialog:modal, :popover-open'))break;
@@ -1068,6 +1094,14 @@ function observeSvgShape(element, kind) {
     // either known representation, using only the true endpoints below.
     if(!reconciles(screen)&&!((line||circleGeometry||jointPolygon)&&reconciles(boundsFor(project(screenMatrix,boxCorners)))))
       throw Error(label+' cannot reconcile the rendered border box');
+    if(pathChord){
+      const expand=(bounds,m)=>{
+        const x=strokeRadius*Math.hypot(m.a,m.c),y=strokeRadius*Math.hypot(m.b,m.d);
+        return {left:bounds.left-x,right:bounds.right+x,top:bounds.top-y,bottom:bounds.bottom+y};
+      };
+      local=expand(local,matrix);
+      screen=expand(screen,screenMatrix);
+    }
     const viewBox={left:vb.x,top:vb.y,right:vb.x+vb.width,bottom:vb.y+vb.height};
     const inside=(outer,inner,tolerance)=>inner.left>=outer.left-tolerance&&inner.top>=outer.top-tolerance&&
       inner.right<=outer.right+tolerance&&inner.bottom<=outer.bottom+tolerance;
@@ -1162,6 +1196,31 @@ function observeSvgShape(element, kind) {
     if(circleGeometry){
       if(!withinViewport)throw Error(label+' needs contained circular geometry');
       return circle;
+    }
+    if(pathChord){
+      if(!withinViewport)throw Error(label+' needs contained stroked geometry');
+      const length=element.getTotalLength(),start=element.getPointAtLength(0),end=element.getPointAtLength(length);
+      if(!Number.isFinite(length)||length<=0||typeof element.isPointInStroke!=='function'||
+         [start.x,start.y,end.x,end.y].some(n=>!Number.isFinite(n)))
+        throw Error(label+' needs a finite live open path');
+      const minimumScale=Math.abs(screenMatrix.a*screenMatrix.d-screenMatrix.b*screenMatrix.c)/
+        ((Math.hypot(screenMatrix.a+screenMatrix.d,screenMatrix.b-screenMatrix.c)+
+          Math.hypot(screenMatrix.a-screenMatrix.d,screenMatrix.b+screenMatrix.c))/2);
+      if(!Number.isFinite(minimumScale)||strokeWidth*minimumScale<.5)
+        throw Error(label+' needs distinguishable physical stroke paint');
+      const source=[[start.x,start.y],[end.x,end.y]], [a,b]=project(matrix,source),[u,v]=project(screenMatrix,source);
+      const chordPx=Math.hypot(v.x-u.x,v.y-u.y);
+      if(!Number.isFinite(chordPx)||chordPx<.5||Math.hypot(b.x-a.x,b.y-a.y)<.001)
+        throw Error(label+' needs distinguishable directed endpoints');
+      for(const fraction of [.1,.5,.9]){
+        const point=element.getPointAtLength(length*fraction);
+        if(!element.isPointInStroke(point))throw Error(label+' needs actual stroke witnesses along the path');
+      }
+      const startPoint={x:round(a.x),y:round(a.y)},endPoint={x:round(b.x),y:round(b.y)};
+      if(Math.hypot(endPoint.x-startPoint.x,endPoint.y-startPoint.y)<.001-1e-9)
+        throw Error(label+' endpoints are indistinguishable at local precision');
+      return {start:startPoint,end:endPoint,
+        dx:round(b.x-a.x),dy:round(b.y-a.y),chordPx,length};
     }
     if(path){
       if(!withinViewport)throw Error(label+' needs contained path geometry');
@@ -1470,6 +1529,12 @@ export function sameAssertionValue(property,actual,expected) {
     actual.values.every((value,index)=>value===expected.values[index]);
   if(property==='svgCircleGrid')return !!actual&&!!expected&&actual.regular===true&&expected.regular!==false&&
     ['rows','columns','pitchX','pitchY','withinViewport'].every(key=>actual[key]===expected[key]);
+  if(property==='svgPathChord'){
+    const point=p=>p&&['x','y'].every(key=>Number.isFinite(p[key])&&Math.abs(p[key])<=1e7);
+    const valid=v=>!!v&&!!point(v.start)&&!!point(v.end)&&Math.hypot(v.end.x-v.start.x,v.end.y-v.start.y)>=.001-1e-9;
+    return valid(actual)&&valid(expected)&&['start','end'].every(side=>['x','y'].every(key=>
+      Math.abs(actual[side][key]-expected[side][key])<=.001+1e-9));
+  }
   if(property==='svgLineDirection'){
     if(!actual||!expected||actual.withinViewport!==expected.withinViewport||
        ![actual.degrees,expected.degrees].every(n=>Number.isFinite(n)&&n>=0&&n<360))return false;
@@ -1579,6 +1644,7 @@ async function observe(page, a) {
   if (a.property === 'attribute') return el.getAttribute(a.name);
   if (a.property === 'svgPolygonJoint') return el.evaluate(observeSvgShape,{polygonJoint:{against:a.against}});
   if (a.property === 'svgPolygonArea') return el.evaluate(observeSvgShape,'polygon');
+  if (a.property === 'svgPathChord') return el.evaluate(observeSvgShape,{pathChord:true});
   if (a.property === 'svgPathBounds') return el.evaluate(observeSvgShape,{pathBounds:true});
   if (a.property === 'svgRectClearance') return el.evaluate(observeSvgShape,{rectClearance:{against:a.against}});
   if (a.property === 'svgRectStrip') return el.evaluate(observeSvgShape,{rectStrip:{against:a.against,children:a.children,axis:a.axis,name:a.name}});

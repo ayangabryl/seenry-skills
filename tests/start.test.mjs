@@ -1069,7 +1069,7 @@ test('coin notation, projectile geometry, crevasse orientation and canal budget 
  const project=start("Build a dense multi-route fictional canal-lock water budgeting workspace for passage intake, lockage review and gate handoff. Allocate exact whole cubic metres to chamber lift, seepage allowance and reserve under a selected reservoir capacity, verify actual contiguous water-use bands and remaining capacity, reject insufficient reserve or overcapacity, and preserve same committed passage through repeated Save, reload and Undo.");
  assert.equal(edit.scope,'edit');assert.match(edit.check,/integer quotient and remainder by twelve/);assert.match(edit.check,/Fully reveal the control intentionally/);
  assert.equal(component.scope,'component');assert.match(component.check,/sample the live path/);assert.match(component.check,/lock Save until/);
- assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/drawn flow arrow/);assert.match(page.check,/opposite valley edges/);
+ assert.equal(page.scope,'page');assert.equal(page.decision.kind,'guide');assert.match(page.check,/drawn flow arrow/);assert.match(page.check,/local svgPathChord/);assert.match(page.check,/opposite valley edges/);
  assert.equal(project.scope,'project');assert.equal(project.decision.kind,'workflow');assert.match(project.check,/record-owned prior/);assert.match(project.check,/trackMarkPosition/);
  assert.doesNotMatch(start('Create an antique coin collecting portfolio.').check,/remainder by twelve/);
  assert.doesNotMatch(start('Create a projectile physics exhibition website.').check,/sample the live path/);

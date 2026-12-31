@@ -1276,3 +1276,16 @@ test('SVG polygon joint is a consistency guard and requires a separate changed t
   scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,actual:false,passed:false};
   assert.equal(outcomeStatus(scenario),'fail');
 });
+
+
+test('SVG path chord compares directed actual local endpoints independent of physical resize and path length',()=>{
+  const before={selector:'#crack',property:'svgPathChord',actual:{start:{x:60,y:139},end:{x:301,y:144},dx:241,dy:5,chordPx:240,length:247},passed:true};
+  const scenario=after=>({status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[before],after:[after]}]});
+  assert.equal(outcomeStatus(scenario({...before,actual:{...before.actual,chordPx:480,length:260}})),'unchecked');
+  const after={...before,actual:{start:{x:183,y:21},end:{x:178,y:262},dx:-5,dy:241,chordPx:240,length:247}};
+  assert.equal(outcomeStatus(scenario(after)),'pass');
+  const reversed={...before,actual:{...before.actual,start:before.actual.end,end:before.actual.start,dx:-241,dy:-5}};
+  assert.equal(outcomeStatus(scenario(reversed)),'pass');
+  const bad=scenario({...after,passed:false});bad.status='failed-result';bad.cases[0].status='failed-result';
+  assert.equal(outcomeStatus(bad),'fail');
+});
