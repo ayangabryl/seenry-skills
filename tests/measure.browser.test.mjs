@@ -1169,3 +1169,16 @@ test('SVG path proximity requires a separate changed result and retains failed g
   scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...after,expected:true,passed:false};
   assert.equal(outcomeStatus(scenario),'fail');
 });
+
+
+test('signed circle relation verifies exact radii and requires a separate changed task result',()=>{
+  const original={selector:'#roller',property:'svgCircleClearance',against:'#cam',actual:{gap:0,subjectRadius:8,referenceRadius:38,subjectCenter:[130,78],referenceCenter:[148,120]},passed:true};
+  const moved={...original,actual:{...original.actual,gap:5,subjectCenter:[130,73]},passed:true};
+  const scenario={status:'passed',cases:[{status:'passed',actions:[{action:{type:'tap',selector:'#select'}}],before:[original],after:[moved]}]};
+  assert.equal(outcomeStatus(scenario),'unchecked');
+  const caption={selector:'#angle',property:'text',actual:'0°',passed:true};
+  scenario.cases[0].before.push(caption);scenario.cases[0].after.push({...caption,actual:'45°'});
+  assert.equal(outcomeStatus(scenario),'pass');
+  scenario.status='failed-result';scenario.cases[0].status='failed-result';scenario.cases[0].after[0]={...moved,expected:{gap:0,subjectRadius:8,referenceRadius:38},passed:false};
+  assert.equal(outcomeStatus(scenario),'fail');
+});
