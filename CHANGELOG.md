@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.20.0
+
+- Share one visual comparison between local planning and MCP. Give a supplied example or an approved sibling priority and keep notes private.
+- Distinguish measured outcomes from an agent’s visual observations at each width. Return a targeted repair for a lost relationship.
+- Compare phone captures at the requested width. Reject missing or undecodable references and ignore screenshots left over from other runs.
+
 ## 10.19.1
 
 - Match a map to its list by record identity. Distinguish monitoring live positions from scheduling or assigning a vehicle.

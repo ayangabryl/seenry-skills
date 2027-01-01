@@ -22,6 +22,25 @@
             "maxLength": 60,
             "description": "Target surface or synonym (landing, marketing, dashboard, crm, vsl, pricing, ecommerce, studio, mobile, docs, checkout, component)."
           },
+          "studySource": {
+            "type": "string",
+            "enum": [
+              "supplied",
+              "project",
+              "trial"
+            ]
+          },
+          "studyFocus": {
+            "type": "string",
+            "enum": [
+              "type",
+              "grouping",
+              "crop",
+              "control",
+              "data",
+              "hierarchy"
+            ]
+          },
           "archetype": {
             "description": "Explicit archetype override.",
             "type": "string",
@@ -655,6 +674,46 @@
             "items": {
               "type": "object",
               "properties": {
+                "comparison": {
+                  "description": "Observed visual decision at this width. Keep notes and images local.",
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "supplied",
+                        "project",
+                        "trial",
+                        "capture"
+                      ]
+                    },
+                    "focus": {
+                      "type": "string",
+                      "enum": [
+                        "type",
+                        "grouping",
+                        "crop",
+                        "control",
+                        "data",
+                        "hierarchy"
+                      ]
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "held",
+                        "lost",
+                        "unchecked"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "focus",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                },
                 "task": {
                   "description": "Primary action reached its intended outcome with the chosen data. Use unchecked if you did not try it.",
                   "type": "string",

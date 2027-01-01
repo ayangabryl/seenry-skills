@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /** Director's review board: see the page the way a reviewer does, next to the references it must beat.
  *
- *  node review_board.mjs <url | file.html> [--refs a.png,b.png] [--out .seenry/review] [--playwright path] [--strict]
+ *  node review_board.mjs <url | file.html> [--refs a.png,b.png --ref-width 390] [--out .seenry/review] [--playwright path] [--strict]
  *
  *  Writes board.png (desktop full page at half scale beside the phone page, as reviewers and clients see it),
- *  first.png (the 1440 first screen beside each reference's first screen at the same scale) and board.json, and
+ *  first.png (the requested first screen beside corresponding reference crops) and board.json, and
  *  prints craft findings that a pixel-grid audit cannot see: text that is too small at review scale, eyebrows above
  *  titles, numbered labels, heavy or too many weights, italic accent words, numbers rendered in a fallback font,
  *  clipped phone rows, fixed bars that cover content, and missing interaction motion. --strict exits 1 on blockers. */
-import {mkdirSync, writeFileSync, readFileSync, existsSync} from 'node:fs';
+import {mkdirSync, writeFileSync, readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, join, extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
@@ -23,13 +23,19 @@ import {collectStudioTelemetry, activateDarkThemeIfDeclared} from './measure.mjs
 const args = process.argv.slice(2);
 const observations = args.includes('--observations');
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
-const valuedFlags = new Set(['--refs', '--out', '--playwright', '--allow', '--widths', '--themes', '--archetype', '--lineage']);
+const valuedFlags = new Set(['--ref-width', '--refs', '--out', '--playwright', '--allow', '--widths', '--themes', '--archetype', '--lineage']);
 const target = args.find((a, i) => !a.startsWith('--') && !(i > 0 && valuedFlags.has(args[i - 1])));
-if (!target) { console.error('Usage: node review_board.mjs <url | file.html> [--refs a.png,b.png] [--out dir]'); process.exit(2); }
+if (!target) { console.error('Usage: node review_board.mjs <url | file.html> [--refs a.png,b.png --ref-width 390] [--out dir]'); process.exit(2); }
 const url = /^https?:|^file:/.test(target) ? target : pathToFileURL(resolve(target)).href;
 const out = resolve(flag('out', '.seenry/review'));
 markWorkDir(out);
-const refs = (flag('refs', '') || '').split(',').filter(Boolean).map(p => resolve(p)).filter(existsSync);
+const refs = args.includes('--refs') ? (flag('refs', '') || '').split(',').map(p => p.trim()) : [];
+for (const [i, path] of refs.entries()) {
+  if (!path || !statSync(path, {throwIfNoEntry:false})?.isFile() || !/\.(?:png|jpe?g|webp)$/i.test(path)) {
+    console.error('Reference ' + (i+1) + ' must be a readable PNG, JPEG or WebP file.');
+    process.exit(2);
+  }
+}
 mkdirSync(out, {recursive: true});
 
 async function loadPlaywright() {
@@ -683,6 +689,19 @@ async function textOverImageView(page, done) {
   return found;
 }
 
+const DEFAULT_VIEWPORTS = [[1440, 900], [1024, 768], [390, 844], [320, 844]];
+const heightFor = w => (w < 768 ? 844 : w <= 1024 ? 768 : w === 1280 ? 720 : 900);
+const requestedWidths = flag('widths', '')
+  ? flag('widths', '').split(',').map(Number).filter(Boolean).map(w => [w, heightFor(w)])
+  : DEFAULT_VIEWPORTS;
+// Select only screenshots from this invocation, even if --out contains older boards.
+const widths = requestedWidths.map(([w]) => w);
+const refWidth = args.includes('--ref-width') ? Number(flag('ref-width')) : widths.includes(1440) ? 1440 : widths[0];
+if (!widths.includes(refWidth)) {
+  console.error('--ref-width must be one of the widths being rendered.');
+  process.exit(2);
+}
+
 const chromium = ((m) => m.chromium || m.default?.chromium)(await loadPlaywright());
 let browser;
 try { browser = await chromium.launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})}); }
@@ -690,17 +709,14 @@ catch (e) {
   console.error(`The browser could not start, so nothing was checked: ${String(e.message || e).split('\n')[0].slice(0, 200)}. Set SEENRY_CHROME_PATH to an installed Chrome or Chromium, or run where launching a browser is allowed (a sandbox that blocks it cannot run the gate).`);
   process.exit(2);
 }
-const DEFAULT_VIEWPORTS = [[1440, 900], [1024, 768], [390, 844], [320, 844]];
+
 async function checkTextFit(page, telemetry) {
   if (!observations) return;
   Object.assign(telemetry.layout ??= {}, await page.evaluate(measureDecisions));
   const fit = await page.evaluate(measureLargeText);
   if (fit) Object.assign(telemetry.layout ??= {}, fit);
 }
-const heightFor = w => (w < 768 ? 844 : w <= 1024 ? 768 : w === 1280 ? 720 : 900);
-const requestedWidths = flag('widths', '')
-  ? flag('widths', '').split(',').map(Number).filter(Boolean).map(w => [w, heightFor(w)])
-  : DEFAULT_VIEWPORTS;
+
 const explicitThemes = flag('themes', args.includes('--dark') ? 'light,dark' : '');
 const requestedThemes = explicitThemes ? explicitThemes.split(',').map(s => s.trim()).filter(Boolean) : ['light'];
 const archetypeFlag = flag('archetype', '').toLowerCase();
@@ -714,7 +730,7 @@ for (const [w, h] of requestedWidths) {
   await page.goto(url, {waitUntil: 'networkidle'});
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.waitForTimeout(800);
-  if (w === 1440) await page.screenshot({path: join(out, 'first-1440.png')});
+  if (w === refWidth || w === 1440) await page.screenshot({path: join(out, `first-${w}.png`)});
   report.widths[w] = await page.evaluate(inspect, {phone: w < 768, tablet: w >= 768 && w < 1200, studio: args.includes('--studio'), quiet: args.includes('--quiet'), software: args.includes('--software'), app: appMode});
   report.widths[w].warnings = [];
   if (report.widths[w].hasCssTokens) report.hasCssTokens = true;
@@ -1172,14 +1188,25 @@ if (runDark) {
   }
 }
 
-const uri = p => `data:image/${extname(p) === '.png' ? 'png' : 'jpeg'};base64,${readFileSync(p).toString('base64')}`;
+const uri = p => `data:image/${({'.png':'png','.webp':'webp'})[extname(p).toLowerCase()] || 'jpeg'};base64,${readFileSync(p).toString('base64')}`;
 const shot = async (html, file, width) => {
   const page = await browser.newPage({viewport: {width, height: 400}});
   await page.setContent(`<body style="margin:0;background:#c8c8c8;font:13px system-ui">${html}</body>`, {waitUntil: 'load'});
+  const broken = await page.evaluate(async () => {
+    for (const [i,img] of Array.from(document.images).entries()) {
+      try { await img.decode(); } catch { return i; }
+    }
+    return -1;
+  });
+  if (broken !== -1) {
+    await browser.close();
+    console.error(file === 'first.png' && broken ? 'Cannot decode reference ' + broken + '.' : 'Cannot decode the rendered screenshot.');
+    process.exit(2);
+  }
   await page.screenshot({path: join(out, file), fullPage: true});
   await page.close();
 };
-const clip = (src, w, maxH) => `<div style="width:${w}px;max-height:${maxH}px;overflow:hidden;background:#fff"><img src="${src}" style="width:${w}px;display:block"></div>`;
+const clip = (src, w, maxH) => `<div style="width:${w}px;max-height:${maxH}px;overflow:hidden;background:#fff"><img src="${src}" style="max-width:100%;display:block"></div>`;
 // The whole page, never clipped: a long page is cut into side-by-side columns so the critic sees every section down to
 // the footer (clipping at 5200px made critics report missing footers and sections).
 const pngHeight = p => readFileSync(p).readUInt32BE(20), pngWidth = p => readFileSync(p).readUInt32BE(16);
@@ -1188,14 +1215,17 @@ const columns = (p, w, maxH) => {
   return Array.from({length: Math.max(1, Math.ceil(h / maxH))}, (_, k) =>
     `<div style="width:${w}px;height:${Math.min(maxH, h - k * maxH)}px;overflow:hidden;background:#fff"><img src="${src}" style="width:${w}px;display:block;margin-top:${-k * maxH}px"></div>`);
 };
-const boardDesktop = existsSync(join(out, 'full-1440.png')) ? columns(join(out, 'full-1440.png'), 720, 2600) : [];
-const boardPhone = existsSync(join(out, 'full-390.png')) ? columns(join(out, 'full-390.png'), 280, 2600) : [];
+const desktop = widths.includes(1440) ? 1440 : Math.max(...widths.filter(w => w >= 768));
+const phone = widths.includes(390) ? 390 : Math.max(...widths.filter(w => w < 768));
+const boardDesktop = Number.isFinite(desktop) ? columns(join(out, `full-${desktop}.png`), 720, 2600) : [];
+const boardPhone = Number.isFinite(phone) ? columns(join(out, `full-${phone}.png`), 280, 2600) : [];
 const cols = [...boardDesktop, ...boardPhone];
-if (cols.length) await shot(`<div style="display:flex;gap:16px;padding:16px;align-items:flex-start">${cols.join('')}</div>`, 'board.png', 16 + cols.reduce((n, c) => n + (c.includes('width:720px') ? 736 : 296), 0));
-if (existsSync(join(out, 'first-1440.png'))) {
-  const cells = [['This page', join(out, 'first-1440.png')], ...refs.map(r => [r.split('/').pop(), r])];
-  await shot(`<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">${cells.map(([n, p]) => `<figure style="margin:0"><figcaption style="padding:0 0 6px">${n}</figcaption>${clip(uri(p), 720, 450)}</figure>`).join('')}</div>`, 'first.png', 16 + cells.length * 736 > 1488 ? 1488 : 16 + cells.length * 736);
-}
+if (cols.length) await shot(`<div style="display:flex;gap:16px;padding:16px;align-items:flex-start">${cols.join('')}</div>`, 'board.png', 16 + boardDesktop.length * 736 + boardPhone.length * 296);
+const cells = [[`This page · ${refWidth}px`, join(out, `first-${refWidth}.png`)], ...refs.map((r,i) => ['Reference ' + (i+1), r])];
+const frame = Math.min(refWidth,720);
+const frameHeight = Math.round(requestedWidths.find(([w]) => w===refWidth)[1] * frame / refWidth);
+await shot(`<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">${cells.map(([n, p]) => `<figure style="margin:0"><figcaption style="padding:0 0 6px">${n}</figcaption>${clip(uri(p), frame, frameHeight)}</figure>`).join('')}</div>`, 'first.png', 16 + Math.min(2,cells.length) * (frame+16));
+report.comparison = {width:refWidth, references:refs.length, file:'first.png'};
 await browser.close();
 
 // --allow numbered,italicAccent: tells the named reference itself uses, listed in .seenry/refs/patterns.md. Craft checks

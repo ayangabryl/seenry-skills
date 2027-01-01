@@ -4,7 +4,7 @@ description: "Design, implement and verify a web UI component in its real parent
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.19.1"
+  version: "10.20.0"
 ---
 
 # Seenry Components
@@ -24,6 +24,8 @@ Build the requested part in the project. Keep a one-control request that size. O
 2. Prefer an existing part, then a platform control that does the job. Check a maintained primitive for complex keyboard, focus or positioning work. Add only the missing behaviour. Keep one implementation across views.
 3. When the brief names affectUI, or when a React 19 project lacks the requested interaction, consult [reuse and references](references/reuse.md). Pick one applicable example. Check its source, licence, failure handling and fit before adopting it. A quality reference does not require a new dependency.
 4. If connected, use Seenry MCP to inspect the closest real state in context. Compare the same action at the same density. A screenshot can establish proportions. It cannot establish keyboard behaviour, timing or correctness.
+
+Keep one comparison in the real parent. If the person supplied a reference, inspect that state first. Otherwise use an approved sibling or a local variant. For a menu, compare how the trigger, chosen label and neighbouring actions line up before opening and after selecting the longest value. Recheck the same relationship on the narrowest view. Report any loss at the affected width.
 
 ## Make the decision visible
 

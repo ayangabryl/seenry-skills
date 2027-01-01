@@ -631,3 +631,33 @@ test('an operational map can be for monitoring without granting permission to di
   const edit = plan('Fleet dispatch dashboard. Assign drivers to vehicles on the map and table.');
   assert.equal(edit.decision.kind,'allocation');
 });
+
+test('a visual study follows the named concern without adding unrelated starter parts',()=>{
+ const brief='A gallery page using the attached screenshot. Fix the typography.';
+ const json=JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ assert.equal(json.visualStudy.source,'supplied');
+ assert.equal(json.visualStudy.focus,'type');
+ assert.equal(json.base,undefined);
+ assert.equal(json.moment,undefined);
+ const text=run(['--no-taste',brief]).stdout;
+ assert.ok(text.includes(json.visualStudy.compare));
+ assert.ok(text.includes(json.visualStudy.verify));
+ assert.match(json.visualStudy.repair,/line measure/);
+ assert.ok(text.includes(json.visualStudy.repair));
+ const compact=JSON.parse(run(['--no-taste','--json','--source','project','--focus','grouping','--scope','component','Sort menu']).stdout);
+ assert.equal(compact.visualStudy.focus,'grouping');
+ assert.equal(compact.visualStudy.source,'project');
+ assert.equal(compact.scope,'component');
+ assert.equal(run(['--source','unverified','Design a shop']).status,2);
+});
+
+test('a named public example and a display-only component keep their scope',()=>{
+ const plan=brief=>JSON.parse(run(['--no-taste','--json',brief]).stdout);
+ const named=plan('A design studio website with the quality of otherkind.design');
+ assert.equal(named.visualStudy.source,'supplied');
+ assert.equal(named.base,undefined);
+ const label=plan('A static status label');
+ assert.equal(label.scope,'component');
+ assert.equal(label.visualStudy.focus,'grouping');
+ assert.doesNotMatch(label.visualStudy.compare,/reversal|trigger/);
+});

@@ -77,12 +77,12 @@ async function serveDir(dir) {
   };
 }
 
-test('v10.19.1 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
+test('v10.20.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 14);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"10\.19\.1"/, `${name}/SKILL.md must be version 10.19.1`);
+    assert.match(md, /version:\s*"10\.20\.0"/, `${name}/SKILL.md must be version 10.20.0`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
@@ -654,5 +654,33 @@ test('measure.mjs Playwright proof across: (1) quiet-monograph-column, (2) radia
     assert.equal(spineHit.severity, 'warn');
   } finally {
     await Promise.all([sQuiet.close(), sPigment.close(), sReel.close(), sBrochure.close()]);
+  }
+});
+
+test('phone comparison ignores stale desktop images and never discloses private file names', {skip}, () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'seenry-phone-'));
+  const script = resolve(repoRoot, 'skills/seenry/scripts/review_board.mjs');
+  const page = join(tmp,'sample.html');
+  const run = (...args) => spawnSync(process.execPath,[script,page,'--observations','--widths','390','--out',tmp,'--playwright',playwright,...args],{encoding:'utf8',timeout:60000});
+  try {
+    writeFileSync(page, '<!doctype html><title>Example</title><main>Example</main>');
+    writeFileSync(join(tmp,'first-1440.png'), 'stale file');
+    writeFileSync(join(tmp,'full-1440.png'), 'stale file');
+    const reference = join(tmp,'private-label.png');
+    const missing = run('--refs',reference);
+    assert.equal(missing.status,2);
+    assert.match(missing.stderr,/Reference 1/);
+    assert.doesNotMatch(missing.stderr,/private-label/);
+    assert.equal(run('--ref-width','1440').status,2);
+    writeFileSync(reference, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
+    const result=run('--refs',reference);
+    assert.equal(result.status,0,result.stderr);
+    const json=readFileSync(join(tmp,'board.json'),'utf8');
+    assert.doesNotMatch(json,/private-label/);
+    assert.deepEqual(JSON.parse(json).comparison,{width:390,references:1,file:'first.png'});
+    assert.equal(readFileSync(join(tmp,'first.png')).readUInt32BE(16),828);
+    assert.equal(readFileSync(join(tmp,'first-390.png')).readUInt32BE(16),390);
+  } finally {
+    rmSync(tmp,{recursive:true,force:true});
   }
 });

@@ -4,7 +4,7 @@ description: "Builds pages, apps, dashboards and campaigns around real content, 
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.19.1"
+  version: "10.20.0"
 ---
 
 # Seenry
@@ -17,12 +17,12 @@ Use project components and tokens. Use Canvas only when alternatives are request
 
 ## The loop for pages and projects
 
-1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). Current instructions beat saved preferences.
-2. **Study the evidence.** Inspect up to three relevant captures at full size, loved ones first. [Keep one visible decision](references/level-bar.md) from each.
+1. **Understand the job.** Read the brief, project and content. Call `design_direction` with [public terms](references/mcp-routing.md). The brief wins.
+2. **Study the evidence.** Follow the [visual study](references/level-bar.md). Prefer a supplied example or approved sibling. Name one visible relationship and its purpose.
 3. **Compose from the material.** Choose the exact passage, object or measurement that answers the question. Let its proportions set the layout. Compare two reading orders privately. For a real interaction, trace the [change](references/moments.md) and return. Let still work stay still.
 4. **Reuse parts.** Prefer the project’s components. If missing, `node scripts/base.mjs --mode app|phone|site` supplies [parts](references/base.md). Choose only what the work needs.
 5. **Build the requested scope.** Wire every promised view. Pair busy and quiet states. Apply the component pass to the main action.
-6. **Compare and refine.** Inspect 2× crops. [Recheck](references/outcome-checks.md#second-pass) competing type, buttons and charts. Audit with `--shots DIR` to compare repeated dividers with spacing alone. Keep guides that prevent misreading. Fix and retest.
+6. **Compare and refine.** Compare that relationship at each width. Inspect 2× crops. [Recheck](references/outcome-checks.md#second-pass) competing type, buttons and charts. Audit with `--shots DIR` to compare repeated dividers with spacing alone. Keep guides that prevent misreading. Fix and retest.
 7. **Verify delivery.** Render 320px, 390px and 1440px in each theme. `node scripts/audit_page.mjs <file>` names faults, then scale differences. Merge equivalent roles. Check keyboard use and supported recovery paths. Run [local checks](references/outcome-checks.md), and `design_review` when connected. Open it in WebKit. Report gaps.
 
 **Optional.** [Lineages](references/studio-lineages.md), [concepts](references/otherkind-craft.md), [composition](references/iconic-direction.md) and `start.mjs --studio` are for exploration.

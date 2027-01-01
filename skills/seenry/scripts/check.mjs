@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The finishing gate. One command per round:
  *
- *  node check.mjs <url | file.html> --brief BRIEF.md [--refs a.png,b.png] [--dir .seenry] [--target 9] [--mode quick|polish|showcase] [--critic-rounds n] [--fast] [--all] [--playwright path]
+ *  node check.mjs <url | file.html> --brief BRIEF.md [--refs a.png,b.png --ref-width 390] [--dir .seenry] [--target 9] [--mode quick|polish|showcase] [--critic-rounds n] [--fast] [--all] [--playwright path]
  *  node check.mjs --screens home.png,detail.png,sheet.png --video rec.mov --brief BRIEF.md   (native apps: SwiftUI,
  *    UIKit, React Native, Flutter; simulator screenshots in flow order and a screen recording of the interactions)
  *
@@ -29,7 +29,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const native = flag('screens'), video = flag('video');
-const valuedFlags = new Set(['--brief', '--refs', '--dir', '--target', '--mode', '--critic-rounds', '--playwright', '--screens', '--video', '--surface', '--widths', '--themes', '--archetype']);
+const valuedFlags = new Set(['--brief', '--refs', '--ref-width', '--dir', '--target', '--mode', '--critic-rounds', '--playwright', '--screens', '--video', '--surface', '--widths', '--themes', '--archetype']);
 const target = native ? null : args.find((a, i) => !a.startsWith('--') && !(i > 0 && valuedFlags.has(args[i - 1])));
 if (!target && !native) { console.error('Usage: node check.mjs <url | file.html> --brief BRIEF.md [--refs a.png,b.png]'); process.exit(2); }
 const dir = resolve(flag('dir', '.seenry')), review = join(dir, 'review');
@@ -191,7 +191,7 @@ const allowFrom = text => ((text.match(/^Allow:\s*(.+)$/mi) || [])[1] || '').tri
 const allowed = [existsSync(patternFile) ? allowFrom(readFileSync(patternFile, 'utf8')) : '', allowFrom(levelText)].filter(Boolean).join(',');
 const widthsFlag = flag('widths'), themesFlag = flag('themes', args.includes('--dark') ? 'light,dark' : ''), archetypeFlag = flag('archetype');
 const studio = args.includes('--studio');
-const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, studio ? '--studio' : '--observations', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(widthsFlag ? ['--widths', widthsFlag] : []), ...(themesFlag ? ['--themes', themesFlag] : []), ...(archetypeFlag ? ['--archetype', archetypeFlag] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
+const boardArgs = [join(here, 'review_board.mjs'), target, '--out', review, studio ? '--studio' : '--observations', ...(allowed ? ['--allow', allowed] : []), ...(existsSync(patternFile) ? ['--named'] : []), ...(appSurface ? ['--app'] : []), ...(quietRegister ? ['--quiet'] : []), ...(software ? ['--software'] : []), ...(args.includes('--ref-width') ? ['--ref-width', flag('ref-width') || ''] : []), ...(widthsFlag ? ['--widths', widthsFlag] : []), ...(themesFlag ? ['--themes', themesFlag] : []), ...(archetypeFlag ? ['--archetype', archetypeFlag] : []), ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])];
 // Native apps have no DOM to inspect: their screenshots are laid out as the board and the critic and motion judge do the review.
 const board = native
   ? spawnSync('node', [join(here, 'screens.mjs'), '--screens', native, '--out', review, ...(refs ? ['--refs', refs] : []), ...(pw ? ['--playwright', pw] : [])], {encoding: 'utf8'})

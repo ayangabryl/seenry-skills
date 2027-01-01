@@ -726,7 +726,7 @@ export function interactionPlan({archetype, journey, kind, settings = false}) {
 
 // Shared by local start and the MCP director. Keep these choices upstream of
 // layout so a design kit cannot silently add an unnecessary third family.
-export const identityPass = 'Preserve brand tokens and marks. For new work compare two faces on real labels. Start with one family, regular and emphasis, a short scale and tabular figures. For a new name, tune the lettering alone. Drop a symbol that could fit any competitor. Proof small in one colour. Try quieter controls and a neutral ground beside the artwork. Distinguish selection without colour. Check text on every fill.';
+export const identityPass = 'Preserve the identity. Test one family, regular and emphasis, on real labels and figures. Set a new name alone. Drop marks that fit a competitor. Try quieter controls beside artwork. Check contrast and selection without colour.';
 
 // The component study is local. Only fixed guidance crosses the MCP boundary.
 // A specific job selects what to inspect, never a layout, hue or illustration.
@@ -757,10 +757,10 @@ export function componentStudy(interaction, kind) {
 }
 
 // Review a complete render even when the project needs no custom parts.
-export const decisionPass = 'Second pass on the whole page, phone and short laptop (1280×720). Name the decision and its answer. Try smaller titles, content-width buttons with comfortable targets, and no dividers. Restore what aids scanning or action. Keep large type when it is the work. Hide each chart. If a value or list answers as well, use it. Otherwise label the pattern, units and range.';
+export const decisionPass = 'Second pass at phone size and 1280×720. Try quieter titles, content-width buttons and fewer dividers. Keep what aids scanning. Hide each chart. Prefer a direct answer if equally clear, otherwise label the pattern, units and range.';
 
 // Keep this common build step in the default path, even with no references.
-export const firstBuild = 'Trace one choice through its result and Back, and decide what must survive. Build every view the navigation names. Try the longest label at 320px and double text in an open panel. Check each photo crop and the loaded type in the delivery format. For animated interactions, reverse movement midway and repeat with keys and reduced motion.';
+export const firstBuild = 'Trace a choice to its result and Back. Wire each destination. Test long labels at 320px and double text in open panels. Check crop and loaded fonts. Reverse motion midway, then try keys and reduced motion.';
 export function buildCheck(brief, still = wantsStillness(brief)) {
   return still ? 'Keep changes immediate. Verify the action, its result and Back with a keyboard. Preserve the reading position. Check crop and loaded type at phone size.' : firstBuild;
 }

@@ -8,6 +8,8 @@
  *
  *  --options          sketch two or three directions instead of building one
  *  --scope <kind>     override the task size (edit, component, page or project)
+ *  --source <kind>    supplied, project or trial (no paths or uploads)
+ *  --focus <detail>   type, grouping, crop, control, data or hierarchy
  *  --no-steps         leaves out the steps
  *  --no-taste         leaves out the saved taste, so nothing is read from the account
  *  --json             the same plan as data
@@ -19,6 +21,7 @@
  * When this computer is linked to the person's Seenry account (seenry-canvas link), their taste file is printed
  * too: what they chose, what they never want, the sites and images they love. --no-taste leaves it out. */
 import {workScope, workSubject, scopes, scopedPlan, inputCheck, continuity, stable, routeCheck} from './work-scope.mjs';
+import {visualStudy, repairStudy, studySources, studyFocuses} from './visual-study.mjs';
 import {componentPlan} from './component-plan.mjs';
 import {explicitEdit} from './design-guard.mjs';
 import {artDirection, decisionPass, identityPass, firstPass,websiteIdea,interactionPlan,buildCheck,contentPlan,wantsStillness,finishPass,componentStudy,momentPlan,basePlan} from './first-pass.mjs';
@@ -716,7 +719,7 @@ export function decisionTest(brief) {
   return best ? 'Test inspired by ' + best.project + ' (' + best.source + '). ' + best.test : '';
 }
 
-const FLAGS = new Set(['--scope', '--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
+const FLAGS = new Set(['--source','--focus','--scope', '--style', '--suggested', '--no-steps', '--no-taste', '--json', '--studio', '--options', '--direct']);
 
 // Industry labels are broad. Matched words such as "film" and "workshop"
 // cannot settle the form of a timetable. Keep explicit studies, but don't let
@@ -741,7 +744,10 @@ async function main(args) {
   }
   const flag = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
   if (args.includes('--scope') && !scopes.includes(flag('scope'))) { console.error('Use --scope edit, component, page or project.'); return 2; }
-  const valued = new Set(['--style','--suggested','--scope']);
+  for (const [key, values] of [['source',studySources], ['focus',studyFocuses]]) {
+    if (args.includes('--'+key) && !values.includes(flag(key))) { console.error('Use --'+key+' '+values.join('|')); return 2; }
+  }
+  const valued = new Set(['--source','--focus','--style','--suggested','--scope']);
   const free = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1])).join(' ').trim();
   const index = loadIndex(), slug = flag('style');
   let brief = free;
@@ -759,6 +765,10 @@ async function main(args) {
   const action=buildMode(args,brief,mine);
   const scope=workScope(brief,{edit,override:flag('scope')});
   const local=scopedPlan(scope, brief, action);
+  const mode = projectMode();
+  const visual = visualStudy({brief, scope, archetype, project:mode.project, source:flag('source'), focus:flag('focus')});
+  visual.repair = repairStudy(visual.focus);
+  const anchored = visual.source==='supplied' || flag('source')==='project';
   const pageOptions=action==='options' && !local;
   // The default is intentionally useful with no library, saved taste or rated examples.
   // A visitor task is a reason to test something, never a reason to pick a visual style.
@@ -784,8 +794,12 @@ async function main(args) {
     'Build in code by default. Use design_direction with public terms. Preserve project constraints and the requested visitor task. ' +
       (edit ? 'Keep the approved structure. Verify the edit in adjacent states.' : finishPass(archetype, decision?.kind)),
     identityPass + ' Use one SVG icon set with names on icon buttons, never emoji or typed symbols. Group with space before lines. Write direct subtitles without em dashes or decorative lines.',
-    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. For reversible changes in a fixture, try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Put the weakest part beside a reference and improve it, at most three times.'
+    (!edit && archetype !== 'mobile-app' ? decisionPass + ' ' : '') + 'Render 320px, 390px and 1440px in each theme. Run node scripts/audit_page.mjs on the page, fix faults, then merge stray values serving the same role. Open the delivered file in Chromium and WebKit. For reversible changes in a fixture, try a non-default value, verify its destination, undo it and reload. Run design_review with observations only. Recheck the decision from the visual study.'
   ];
+  if (anchored && !local && !edit) {
+    directSteps[0] = 'Work in code. Compare the supplied material or approved sibling with the actual content at reading size. Preserve the project constraints.';
+    directSteps[1] = 'Use the visible relationship you identified. Make one local change to the weakest area. Compare with the original at the same size and keep the clearer version.';
+  }
   if (still) directSteps[0] = 'No animation. Show state changes immediately, including on first load. ' + directSteps[0];
   if (scope==='project') directSteps[1]=continuity + ' ' + directSteps[1];
   const plan=args.includes('--no-steps')?[]:pageOptions?steps():directSteps;
@@ -795,9 +809,9 @@ async function main(args) {
   }) : null;
   if (interaction && still) interaction.motion = 'Keep controls in place and show the result immediately.';
   const detail = !content && !edit && (scope === 'component' || (!account && !settings)) && componentPlan(brief, scope, action);
-  const study = detail ? null : componentStudy(interaction, decision?.kind);
+  const study = detail || anchored ? null : componentStudy(interaction, decision?.kind);
   if (interaction && plan.length) plan[0] += ' ' + buildCheck(brief);
-  const idea = !content && !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
+  const idea = !anchored && !content && !local && !account && !edit && action === 'build' && (!visitor.journey || ['marketing','portfolio','product'].includes(visitor.journey))
     ? websiteIdea(archetype, decision?.kind) : null;
   let test = local ? local.check : account ? accountCheck : settings ? settingsCheck : content?.check || decision?.check || {
     pricing:'Change the billing interval. Check the total and the selected plan at the next step.',
@@ -823,11 +837,11 @@ async function main(args) {
       test += ' Find a low-stock SKU and verify the location and available units. Return to the same item with its filter intact.';
   }
   const building = !local && !account && !edit && action === 'build' && brief;
-  const moment = building && !content && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings, brief}) : null;
-  const mode = projectMode(), parts = building && !content ? basePlan(archetype) : null, playbook = building && !content ? ARCHETYPE_PLAYBOOKS[archetype] : null;
+  const moment = !anchored && building && !content && (!detail || decision?.kind) ? momentPlan({archetype, kind:decision?.kind, settings, brief}) : null;
+  const parts = building && !content && !anchored ? basePlan(archetype) : null, playbook = building && !content ? ARCHETYPE_PLAYBOOKS[archetype] : null;
   const composition = building ? content?.composition || artDirection(archetype, decision?.kind, brief) : null;
   const component = detail;
-  const report = {taste:mine,edit,scope,...(content ? {job:content.job} : {}),...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
+  const report = {taste:mine,edit,scope,visualStudy:visual,...(content ? {job:content.job} : {}),...(component ? {component} : {}),action,visitor,archetype,...(decision ? {decision} : {}),...(idea ? {idea} : {}),...(composition ? {composition} : {}),...(moment ? {moment} : {}),...(playbook ? {playbook} : {}),...(parts ? {base:parts} : {}),...(interaction ? {interaction} : {}),...(study ? {study} : {}),check:test,steps:plan,mode};
   // Studio adds optional references to the same task. A narrow change, component
   // or access screen never needs a page concept or a new visual identity.
   if (!slug && (!args.includes('--studio') || local || edit || account || settings)) {
@@ -840,6 +854,7 @@ async function main(args) {
     const block = (title, ...lines) => { const said = lines.filter(Boolean); if (said.length) out.push('', title, ...said.map(line => '  ' + line)); };
     if (content) block('The job', content.job);
     if (decision || interaction || idea) block('The job', decision?.lead || interaction?.choice, decision && 'On a phone: ' + decision.phone, idea);
+    if (brief) block('Visual study', visual.compare, visual.verify, 'If it fails, try this. ' + visual.repair);
     if (composition) block('Composition', composition);
     if (component) block('Component in context', 'Use seenry-components in the existing view. Reuse project parts first.', component.reference, component.build, component.check);
     if (playbook) block('Read first', playbook + ' for the requested work. Skip any example mechanics the brief does not support.');
@@ -885,6 +900,7 @@ async function main(args) {
     for (const s of matches) out.push(`  ${s.slug.padEnd(20)} ${s.for}  [${s.matched.slice(0, 4).join(', ')}]`);
     out.push('One direction may take a style; the others answer the brief differently.');
   }
+  if (brief) out.push('', 'Visual study', visual.compare, visual.verify, 'If it fails, try this. ' + visual.repair);
   if (content) out.push('', 'The job', content.job);
   if (decision) out.push('', 'The job', decision.lead, decision.phone);
   if (idea) out.push(idea);

@@ -8,7 +8,15 @@ The default path in `start.mjs` identifies a task and proposes a check. `measure
 
 Use `--studio` to explore the historical style studies or explicitly request a critic. The default build path requires neither. When someone requests alternatives, `seenry-canvas` records the pick and the implementation stays in the target project.
 
-## Canonical skills (14, uniform v10.19.1)
+## From a reference to a correction
+
+Previously the starter and hosted planner could suggest unrelated examples independently. A clean functional report said nothing about what the agent had seen. The comparison board could also display an old desktop screenshot during a phone-only run.
+
+The shared `visual-study.mjs` now supplies a source, a single focus and a question. The starter and hosted planner use the same vocabulary. The server can suggest an inspectable screen. This is a candidate until the agent actually opens it. A supplied example or approved sibling takes precedence over optional finish examples. No extra tool calls run automatically.
+
+The agent compares the relevant state locally. Only closed categories go into the optional per-render comparison. A lost relationship yields a repair at the affected width. Missing observations are explicit, including for older clients. The server cannot inspect screenshots through this field or certify design quality.
+
+## Canonical skills (14, uniform v10.20.0)
 
 Each skill does one focused job so the agent's context stays sharp:
 
