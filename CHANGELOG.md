@@ -1,5 +1,9 @@
 # Changelog
 
+## 10.20.2
+
+- Show pending observations in the standalone review board command, including words that split when enlarged. Flag a one-pixel increase in overflow for inspection without counting it as a blocker.
+
 ## 10.20.1
 
 - Preserve a report’s comparisons when inspecting jobs. Separate shift names and read-only constraints from requests to move or edit content.

@@ -1325,6 +1325,7 @@ function observationItems(r, label) {
   if (r.telemetry.layout?.splitNumberCount) report.pending.push(label + ' inspect numbers split across lines');
   if (r.telemetry.layout?.pairedControlWrapCount) report.pending.push(label + ' inspect previous and next controls on separate rows');
   if (r.telemetry.layout?.enlargedClippedCount) report.pending.push(label + ' inspect clipped controls and labels at double root text size');
+  if (r.telemetry.layout?.enlargedOverflowPx === 1) report.pending.push(label + ' inspect 1px extra overflow at double root text size for edge clipping or rounding');
   if (r.telemetry.layout?.enlargedSplitCount) report.pending.push(label + ' inspect split words at double root text size');
   if (r.telemetry.unresolvedLinks) report.pending.push(label + ' verify ' + r.telemetry.unresolvedLinks + ' unresolved link destination(s)');
   for (const [key, list] of Object.entries(problems)) {
@@ -1394,6 +1395,8 @@ if (!observations) {
   blockers += (report.stateGaps || []).length;
   for (const g of report.stateGaps || []) items.push({rank: 3, text: `state: ${g}`});
 }
+// The direct CLI has no check.mjs wrapper to show pending observations.
+if (observations) for (const note of report.pending) console.log('  Unchecked • ' + note);
 report.antiSlopCodes = [...antiSlopCodes].sort();
 report.blockers = blockers;
 report.items = items;

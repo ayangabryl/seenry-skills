@@ -16,7 +16,7 @@ The shared `visual-study.mjs` now supplies a source, a single focus and a questi
 
 The agent compares the relevant state locally. Only closed categories go into the optional per-render comparison. A lost relationship yields a repair at the affected width. Missing observations are explicit, including for older clients. The server cannot inspect screenshots through this field or certify design quality.
 
-## Canonical skills (14, uniform v10.20.1)
+## Canonical skills (14, uniform v10.20.2)
 
 Each skill does one focused job so the agent's context stays sharp:
 

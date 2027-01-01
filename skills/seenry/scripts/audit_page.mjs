@@ -290,6 +290,7 @@ try {
       const problem = text => { if (!suffix || !seen.has(text)) fault(text + suffix); };
       if (sample.splitNumberCount) problem(`layout     Check ${sample.splitNumberCount} numbers split across lines`);
       if (sample.pairedControlWrapCount) problem(`layout     Check ${sample.pairedControlWrapCount} wrapped previous/next pairs`);
+      if (sample.enlargedOverflowPx === 1) look('layout     Inspect 1px extra overflow at double text size for edge clipping or rounding' + suffix);
       if (sample.enlargedOverflowPx > 1) problem(`layout     ${sample.enlargedOverflowPx}px more overflow at double text size`);
       if (sample.panelOverflowPx > 1) problem(`layout     Dialog overflows by ${sample.panelOverflowPx}px at the default size`);
       if (sample.enlargedPanelOverflowPx > 1) problem(`layout     Dialog overflows by ${sample.enlargedPanelOverflowPx}px at double text size`);
