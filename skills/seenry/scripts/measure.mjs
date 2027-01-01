@@ -4280,7 +4280,7 @@ export async function measureUrl({
   let browser = sharedBrowser;
   let ownBrowser = false;
   if (!browser) {
-    browser = await openBrowser(await loadPlaywright(playwright), 'chromium', {ignoreDefaultArgs: ['--hide-scrollbars'], ...(process.env.SEENRY_CHROME ? {channel: 'chrome'} : {})});
+    browser = await openBrowser(await loadPlaywright(playwright), 'chromium', process.env.SEENRY_CHROME ? {channel: 'chrome'} : {});
     ownBrowser = true;
   }
   if (screenshots) await mkdir(dir, {recursive: true});

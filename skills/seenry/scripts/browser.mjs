@@ -47,7 +47,10 @@ export async function loadPlaywright(path) {
 
 /** Start an engine. `options` are Playwright's own launch options. */
 export async function openBrowser(playwright, engine = 'chromium', options = {}) {
-  const start = more => playwright[engine].launch({headless: true, ...options, ...more});
+  // Playwright otherwise hides Chromium scrollbars, changing the usable
+  // width in classic-scrollbar environments and masking scroll-lock shifts.
+  const defaults = engine === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {};
+  const start = more => playwright[engine].launch({headless: true, ...defaults, ...options, ...more});
   if (engine === 'chromium' && process.env.SEENRY_CHROME_PATH) return start({executablePath: process.env.SEENRY_CHROME_PATH});
   try { return await start(); } catch (error) {
     if (!/Executable doesn.t exist|playwright install/i.test(String(error.message))) throw error;

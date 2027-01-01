@@ -67,3 +67,11 @@ test('an audit that cannot start says what to do, not where it crashed', () => {
     for (const route of ['npm i -D playwright', '--playwright <path>', 'SEENRY_PLAYWRIGHT=<path>', 'Google Chrome']) assert.ok(MISSING.includes(route), route);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
+
+test('Chromium reviews keep the host scrollbar behaviour without changing other engines or caller overrides', async () => {
+  const fake = {launch: async options => options};
+  const pw = {chromium: fake, webkit: fake};
+  assert.deepEqual((await openBrowser(pw)).ignoreDefaultArgs, ['--hide-scrollbars']);
+  assert.equal((await openBrowser(pw, 'webkit')).ignoreDefaultArgs, undefined);
+  assert.deepEqual((await openBrowser(pw, 'chromium', {ignoreDefaultArgs: []})).ignoreDefaultArgs, []);
+});

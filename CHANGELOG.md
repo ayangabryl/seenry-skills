@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.20.1
+
+- Preserve a report’s comparisons when inspecting jobs. Separate shift names and read-only constraints from requests to move or edit content.
+- Keep components in their parent. Check the first phone view of a photographed invitation and verify calendar exports against the selected session.
+- Respect the host’s scrollbar behaviour in Chromium reviews. Check short and overflowing content with enlarged text.
+
 ## 10.20.0
 
 - Share one visual comparison between local planning and MCP. Give a supplied example or an approved sibling priority and keep notes private.

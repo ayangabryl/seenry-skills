@@ -69,10 +69,13 @@ function afterReuse(text) {
 }
 
 export function requestedText(brief) {
- const text = afterReuse(briefText(brief));
+ // A denied action is a constraint. Do not pass its verb to the
+ // workflow classifier as if the user had requested a writable editor.
+ const text = afterReuse(briefText(brief)).replace(/\b(?:(?:should|do|does|must|can|would)(?:n['’]t| not)|cannot)(?: need to| have to| be able to)? (?:edit|modify|change|update|move|reschedule|reassign|delete)\b(?= (?:anything|(?:the |any )?(?:data|values?|bookings?|jobs?|records?|orders?|assignments?|entries|shifts?|schedule))\b|[.,!?;]|$)/g,'read only');
  // A visual modifier describes the treatment. Preserve the original brief
  // for art direction, and keep editorial publications and studios intact.
  const subject = text.replace(qualityReference,' ').replace(referenceBefore,' ').replace(referenceAfter,' ')
+  .replace(/\b(?:design )?(?:studio|agency) (?:made|built|designed|created) (?:it|this|the (?:page|site))\b/g,' ')
   .replace(/\beditorial(?=[ -](?:design|style|type|typography|feel|look|tone|illustrations?|photography|layout|aesthetic|art direction)\b(?! (?:studio|agency|practice|business|firm|services?|portfolio)\b))/g,' ');
  if (!/\b(?:home ?page|marketing (?:site|page)|landing page|website)\b/.test(subject)) return subject;
  // In a pitch for a documentation product, “documentation” describes
@@ -114,7 +117,7 @@ export function workflowEditor(text) {
 // People name the thing they want before they say who it is for: "a dashboard for a coffee shop", "a landing page for
 // booking software". Read that noun. Whatever follows "for" is the subject, never the screen.
 const nouns = [
- ['site',/\b(?:landing(?: ?pages?)?|web ?sites?|web ?pages?|home ?pages?|marketing (?:site|page)s?|launch page|one[- ]pager|micro ?site|coming soon(?: page)?|sites?)\b/g],
+ ['site',/\b(?:landing(?: ?pages?)?|web ?sites?|web ?pages?|home ?pages?|marketing (?:site|page)s?|launch page|one[- ]pager|(?:single|one)[- ]page (?:invitation|site|portfolio|campaign|experience)|(?:event|invitation) page|micro ?site|coming soon(?: page)?|sites?)\b/g],
  ['docs',/\b(?:docs(?: site)?|documentation|api reference|changelog|knowledge base|style ?guide|design system|component library(?: page)?|(?:developer|docs|documentation|quick ?start) portal|help cent(?:er|re)|wiki|handbook)\b/g],
  ['shop',/\b(?:product (?:detail )?pages?|pdp|storefront|online (?:store|shop)|web ?(?:store|shop)|e-?commerce(?: (?:site|store|shop|website))?)\b/g],
  ['pricing',/\b(?:pricing(?: (?:page|table|screen)s?)?|plans page|paywall|(?:cart and )?checkout(?: (?:page|flow|screen|form))?|payment form|order summary|billing page|plan (?:comparison|selector|picker))\b/g],
@@ -128,7 +131,9 @@ const handheld = /\b(?:ios|iphone|android|swiftui|expo|react native|mobile app|p
 const selling = /\b(?:crm|(?:sales|deals?) pipeline|deals|revops|prospects|leads?|attio|hubspot|salesforce|outreach|relationship intelligence)\b/;
 
 export function namedScreen(brief) {
- const text = brief.replace(/\bclient (?=(?:services?|stories|testimonials|work|projects)\b)/g, 'customer ').replace(/\bpoint of sale\b/g, 'pos').replace(/\bto[- ]?dos?\b/g, 'todo');
+ // Export targets and supported viewport sizes describe the deliverable,
+ // but neither a calendar download nor phone support names an app.
+ const text = brief.replace(/\b(?:calendar (?:file|download|export)|(?:on|for) (?:a )?(?:phone|mobile)(?:s)? (?:and|or) (?:a )?(?:desktop|laptop)s?)\b/g, ' ').replace(/\bclient (?=(?:services?|stories|testimonials|work|projects)\b)/g, 'customer ').replace(/\bpoint of sale\b/g, 'pos').replace(/\bto[- ]?dos?\b/g, 'todo');
  for (const part of text.split(breaks)) {
   let last = null;
   for (const [kind, words] of nouns) for (const match of part.matchAll(words)) {

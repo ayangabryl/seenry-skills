@@ -2,7 +2,7 @@
 // brand, layout, visual style, reference availability or review score. Return
 // fixed descriptions only. The caller keeps the original brief private.
 import {requestedText, passengerJourney, supportQueue, preferenceScreen, workflowEditor} from './intent.mjs';
-import {workSubject} from './work-scope.mjs';
+import {calendarExport, workSubject} from './work-scope.mjs';
 
 import {isReading, isReport, operatingKind, readingKind, reportKind, screenJourneys} from './screen-journeys.mjs';
 
@@ -236,6 +236,8 @@ function locationReport(t) {
     && !/\b(?:(?:re)?assign\w*|(?:re)?allocat\w*|reschedul\w*|schedul(?:e|ing) (?:a |the )?(?:shift|vehicle|driver|crew|job)s?|move|drag|edit|manage|approv\w*|triage|book|dispatch (?:a |the )?(?:crews?|vehicles?|drivers?|jobs?))\b/.test(t);
 }
 
+const limitComparison = /\b(?:thresholds?|capacity|occupancy|limits?|targets?|allowance|safety margin)\b/;
+
 function subject(t, surface) {
   if (surface === 'crm') {
     // A directory can include sales information without granting write access.
@@ -254,6 +256,10 @@ function subject(t, surface) {
       const view = operatingKind(t) || reportKind(t);
       if (view) return view;
       if (locationReport(t)) return;
+      // A report may drill into orders or jobs without granting write
+      // access. Preserve the limit comparison before considering a queue.
+      if (limitComparison.test(t) && /\b(?:read only|view only|inspect|drill ?(?:down|into)|compare)\b/.test(t)
+          && !/\b(?:edit|manage|update|assign|move|schedule|reschedule|allocate|dispatch|triage)\b/.test(t)) return;
     }
     if (/\b(settings?|invoices?|permissions?|alerts?|payment methods?|stock (?:prices?|market)|billing|(?<!table |room |class |court )bookings?|sign in|log ?in)\b/.test(t)) return;
     if (/\b(inventory|stock (?:levels?|management|counts?|control)|low stock|warehouse stock|replenishment)\b/.test(t)) return 'inventory';
@@ -409,7 +415,7 @@ export function contentPlan(brief, archetype, kind) {
   if (kind || !['landing','marketing','studio','editorial','dashboard','docs'].includes(archetype)) return null;
   const t = requestedText(brief).replace(/[-_]+/g,' ');
   const report = archetype === 'dashboard';
-  const interactive = /\b(?:choose|adjust|enter|change|set|select|interactive|picker|controls?|calculator|sliders?|links?|sign up|register|playback|inputs?)\b/.test(t);
+  const interactive = calendarExport.test(t) || /\b(?:choose|adjust|enter|change|set|select|interactive|picker|controls?|calculator|sliders?|links?|sign up|register|playback|inputs?)\b/.test(t);
   const make = (focus, job, composition, check, active = interactive) => ({focus,job,composition,interactive:active,
     check:active && ['interval','limits','compare','schedule'].includes(focus)
       ? check + ' Measure a control that should stay put while the shortest, longest and error results replace one another. Use references/stability.md with classic scrollbars. Fix jumps over 1px and retest.' : check,
@@ -437,10 +443,12 @@ export function contentPlan(brief, archetype, kind) {
       selection ? 'Select a record by keyboard and touch. Verify the corresponding markers, then change the row order and refresh the values. Track the selection by ID. Check a missing location.'
         : 'Match the two closest markers to the correct records. Verify labels and values in the source data. Check a missing location.', selection);
   }
-  if (report && /\b(?:thresholds?|capacity|occupancy|limits?|targets?|allowance|safety margin)\b/.test(t)) {
+  if (report && limitComparison.test(t)) {
+    const inspect = /\b(?:inspect|drill ?(?:down|into)|open (?:the )?details?|see (?:the )?breakdown)\b/.test(t);
     return make('limits', 'Which readings are near or beyond the limit? Put the distance to it beside the measured value.',
-      'Align the actual and allowed values by unit. Mark the boundary where the eye compares them. Keep unequal capacities explicit. Preserve location, time and unit in narrow layouts.',
-      'Check a reading on each side and one exactly at the limit. Show missing readings separately from zero. Verify source and time.');
+      'Align actual and allowed values by unit. Mark the boundary and show the excess there. Keep unequal capacities explicit. At phone size, show the first exception in context before adding a title block or totals. Keep the time and unit legible at double text size.',
+      'Check a reading on each side and one exactly at the limit. Show missing readings separately from zero. Verify source and time.' +
+      (inspect ? ' Open the exceptional value and reconcile its details with the total. Return to the same item and scroll position.' : ''), interactive || inspect);
   }
   if (report && /\b(?:closures?|availability|open or closed|unavailable|out of service|outages?)\b/.test(t)) {
     return make('schedule', 'What is unavailable, where, and for how long?', 'Keep each location, status and affected time together. Distinguish a scheduled closure from a current one in words. Leave room for an unknown reopening time.',
@@ -464,10 +472,11 @@ export function contentPlan(brief, archetype, kind) {
       'Set one instruction beside the exact detail it explains. Keep a consistent viewpoint between adjacent steps. Preserve sequence on a phone, placing the detail before the next instruction.',
       'Follow the instructions in order without relying on effects. Check that a reader can match every illustration and warning to the correct step.');
   }
-  if (/\b(?:opening times?|visiting hours|opening hours|business hours|hours of operation|when to visit|service times?)\b/.test(t)
+  if (/\b(?:opening times?|visiting hours|opening hours|business hours|hours of operation|when to visit|service times?|invitation|event page)\b/.test(t)
+      || calendarExport.test(t) && /\b(?:sessions?|events?|workshops?|weekend|concert|exhibition)\b/.test(t)
       || /\b(?:address|venue|location)\b/.test(t) && /\b(?:ceremony|invitation|memorial|event|date and time)\b/.test(t)) {
     return make('schedule', 'When and where can someone attend? Keep the identifying name, time and place within a glance.',
-      'Set the name at its natural length. Group the time with the day it applies to. Keep the address together for reading and copying. Use a supplied image to establish the place or occasion.',
+      'Set the name at its natural length. Group the time with the day it applies to. Keep the address together for reading and copying. When a photo carries the invitation, show its identifying detail on the first phone screen. Let the date and action share that space. Test the longest state at double text size.',
       'Check the longest date and the full address on a phone. Match exceptions to the right day. Verify any supplied directions or links.');
   }
   if (/\b(?:question|problem|poem|prompt|puzzle|story|quote) of the (?:day|week|month)\b/.test(t)) {

@@ -354,3 +354,25 @@ test('project checks only ask for a saved record when editing one', () => {
     assert.doesNotMatch(plan.check,/drafts tied|saved value in the filtered list|then undo it/,q);
   }
 });
+
+test('screen purpose survives device support, shift names and a negated editing request', () => {
+  const report = start('Weekly capacity dashboard. Inspect the jobs for a shift and return. I shouldn’t need to edit anything. It should work on a phone and desktop without layout shifts.');
+  assert.equal(report.scope,'page');
+  assert.equal(report.archetype,'dashboard');
+  assert.equal(report.visualStudy.focus,'data');
+  assert.match(report.check,/limit.*reconcile.*same item/);
+  assert.doesNotMatch(report.check,/cancel|undo|save/i);
+  assert.equal(start('Fix the filter toolbar jumping sideways when its menu opens').visualStudy.focus,'control');
+  assert.equal(start('Build an order dashboard. Open job details, edit a record, save and return.').decision.kind,'record');
+});
+
+test('the calendar is an export from the invitation, not its layout', () => {
+  const page = start('Single-page invitation for an exhibition weekend. Make it feel like an independent design studio made it. Choose a session and save a calendar file. Work on a phone and desktop without layout shifts.');
+  assert.equal(page.scope,'page');
+  assert.notEqual(page.archetype,'mobile-app');
+  assert.equal(page.visualStudy.focus,'hierarchy');
+  assert.match(page.check,/calendar file.*duration/);
+  assert.doesNotMatch(page.check,/move one booking|open a project/i);
+  assert.equal(start('Build an iOS calendar app to schedule appointments').decision.kind,'calendar');
+  assert.equal(start('Approval component. Aim for the supplied affectUI example.').visualStudy.source,'supplied');
+});

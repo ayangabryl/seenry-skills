@@ -7,6 +7,11 @@ import {displayComponent, languageTask, siteNavigation, workSubject} from './wor
 // A component explicitly requested inside a larger view supplements its main task.
 const interactions = [
   {
+    match:/\b(?:approvals?|approve|sign off)\b(?=.*\b(?:revision notes?|request(?:ed)? (?:a )?(?:change|revision)s?|send a note|ask for (?:a )?changes?)\b)/,
+    build:'Pair the version under review with the change to inspect. Keep its evidence and both choices close together on a phone. Give a submitted note the same reading size as the request. Keep the version visible when the actions change.',
+    check:'Try approval and a revision separately. Test a blank required note, then a long one. Verify the result against that version. If undo is offered, reverse each choice and restore focus without moving the evidence.'
+  },
+  {
     match:/\b(?:approvals?|approve or reject|review (?:changes?|requests?)|decision inbox|diff (?:viewer|card))\b/,
     build:'Show exactly what would change, who asked and what accepting will do. Keep the old value legible beside the proposal. Confirm only a completed operation.',
     check:'Decline once, then try a failed acceptance. Keep the original intact, prevent double submission and return focus to the next available decision.'

@@ -77,12 +77,12 @@ async function serveDir(dir) {
   };
 }
 
-test('v10.20.0 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
+test('v10.20.1 uniform skill versions, SKILL.md strict budgets, otherkind-craft.md playbook & bans.md < 140 chars', () => {
   const skillDirs = readdirSync(resolve(repoRoot, 'skills')).filter((n) => existsSync(resolve(repoRoot, 'skills', n, 'SKILL.md')));
   assert.equal(skillDirs.length, 14);
   for (const name of skillDirs) {
     const md = readFileSync(resolve(repoRoot, 'skills', name, 'SKILL.md'), 'utf8');
-    assert.match(md, /version:\s*"10\.20\.0"/, `${name}/SKILL.md must be version 10.20.0`);
+    assert.match(md, /version:\s*"10\.20\.1"/, `${name}/SKILL.md must be version 10.20.1`);
   }
 
   const skill = readFileSync(resolve(repoRoot, 'skills/seenry/SKILL.md'), 'utf8');
@@ -663,7 +663,7 @@ test('phone comparison ignores stale desktop images and never discloses private 
   const page = join(tmp,'sample.html');
   const run = (...args) => spawnSync(process.execPath,[script,page,'--observations','--widths','390','--out',tmp,'--playwright',playwright,...args],{encoding:'utf8',timeout:60000});
   try {
-    writeFileSync(page, '<!doctype html><title>Example</title><main>Example</main>');
+    writeFileSync(page, '<!doctype html><title>Example</title><style>body{margin:0;min-height:200vh}</style><main>Example</main>');
     writeFileSync(join(tmp,'first-1440.png'), 'stale file');
     writeFileSync(join(tmp,'full-1440.png'), 'stale file');
     const reference = join(tmp,'private-label.png');
@@ -678,7 +678,9 @@ test('phone comparison ignores stale desktop images and never discloses private 
     const json=readFileSync(join(tmp,'board.json'),'utf8');
     assert.doesNotMatch(json,/private-label/);
     assert.deepEqual(JSON.parse(json).comparison,{width:390,references:1,file:'first.png'});
-    assert.equal(readFileSync(join(tmp,'first.png')).readUInt32BE(16),828);
+    const sheet = readFileSync(join(tmp,'first.png'));
+    assert.equal(sheet.readUInt32BE(16),828);
+    assert.ok(sheet.readUInt32BE(20)<940, 'the second crop should stay beside the first');
     assert.equal(readFileSync(join(tmp,'first-390.png')).readUInt32BE(16),390);
   } finally {
     rmSync(tmp,{recursive:true,force:true});

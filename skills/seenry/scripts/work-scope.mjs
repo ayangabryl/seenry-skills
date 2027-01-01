@@ -130,9 +130,9 @@ const scopedPlans = {
     delivery
   },
   component: {
-    job: 'Build just the requested component in its real context. Match the nearest sibling. Without one, choose type, scale and material from the object being handled.',
+    job: 'Build just the requested component in its real context. Match the nearest sibling. Without a host, use a plain surface. Leave out invented navigation, page titles and repeated status. Size the part to its longest useful state.',
     build: 'Check the label, action and result at actual size. Derive visible and accessible values from the same state. Reserve space for the widest state and keep adjacent targets still. Give immediate feedback. Use motion only to explain a change.',
-    check: 'Try the main action beside a real sibling. Verify the result beyond the control. Try cancellation and recovery where supported. If it moves, interrupt halfway and repeat with reduced motion. Track the trigger and a neighbour through every frame. Test short and overflowing content with classic scrollbars. Reserve the gutter on the scroller that changes.',
+    check: 'Try the main action beside a real sibling. Verify the result beyond the control. Try cancellation and recovery where supported. If it moves, interrupt halfway and repeat with reduced motion. Track the trigger and a neighbour through every frame. Test short and overflowing content at normal and double text size with classic scrollbars. Reserve the gutter on the scroller that changes.',
     delivery
   }
 };
@@ -150,12 +150,16 @@ export function languageTask(brief) {
   return {code, locale:translation || (picker && !code)};
 }
 
+export const calendarExport = /\b(?:calendar (?:file|download|export)|add to (?:my |your )?calendar|icalendar|ics file)\b/;
+
 // A cue can belong to one control inside a larger project. Preserve the
 // project task and append only the specific check the brief warrants.
 export function inputCheck(brief) {
   const text = requestedText(brief);
   const cues = [];
   const {code,locale} = languageTask(brief);
+  if (calendarExport.test(text))
+    cues.push('If options exist, switch times. Show the selected start, end and time zone. Check the calendar file against the selected date, time zone, duration and location. A download alone cannot confirm a reservation.');
   if (code)
     cues.push('Switch code languages. Keep the same example, version, keyboard focus and page language.');
   if (locale)

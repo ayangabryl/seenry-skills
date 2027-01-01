@@ -40,7 +40,7 @@ export const studyFocuses = Object.keys(questions);
 export const repairStudy = focus => questions[focus][1];
 
 export function visualStudy({brief = '', scope, archetype, surface, source, focus, hasCapture, project}) {
-  const supplied = /\b(?:attached|provided|supplied|my|these) (?:design |visual )?(?:screenshots?|references?|mockups?)\b|\b(?:in the style of|take inspiration from|match the reference|at the level of)\b|\b(?:like|inspired by|quality of)\s+(?:https?:\/\/)?[\w-]+\.[a-z]{2,}\b/i.test(brief);
+  const supplied = /\b(?:attached|provided|supplied|my|these) (?:[\w.-]+ )?(?:screenshots?|references?|mockups?|examples?)\b|\b(?:in the style of|take inspiration from|match the reference|at the level of)\b|\b(?:like|inspired by|quality of)\s+(?:https?:\/\/)?[\w-]+\.[a-z]{2,}\b/i.test(brief);
   source ??= supplied ? 'supplied' : scope === 'edit' || project ? 'project' : hasCapture ? 'capture' : 'trial';
   // Explicit direction wins. Defaults concern the reading task, never a brand or style.
   const display = scope === 'component' && displayComponent(brief);
@@ -48,7 +48,7 @@ export function visualStudy({brief = '', scope, archetype, surface, source, focu
     : /\b(?:spacing|dividers?|separators?|badges?|decorative icons?)\b/i.test(brief) ? 'grouping'
     : /\b(?:cropping|image crop|art direction for photos)\b/i.test(brief) ? 'crop'
     : display ? 'grouping'
-    : scope === 'component' || /\b(?:layout shift|scrollbars?|jumps?|shifts?)\b/i.test(brief) ? 'control'
+    : scope === 'component' || (scope === 'edit' && /\b(?:layout|scroll\w*|gutter|jump(?:s|ing)?|shift(?:s|ing)?)\b/i.test(brief)) ? 'control'
     : ['dashboard', 'crm'].includes(archetype) || surface === 'dashboard' ? 'data' : 'hierarchy';
   return {
     source, focus,

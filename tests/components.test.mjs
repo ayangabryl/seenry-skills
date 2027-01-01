@@ -218,3 +218,13 @@ test('site navigation keeps its scope when written as a bar, menu or shared head
   assert.equal(workScope('Fix the navbar jumping when I open a menu'), 'edit');
   assert.match(componentPlan('A locale selector in the site header', 'component').check, /chosen locale/);
 });
+
+test('a revision request stays attached to its evidence across both decisions', () => {
+  for (const q of ['Client approval component with a revision note, confirm, undo', 'Approve this version or request changes']) {
+    const part = componentPlan(q,'component');
+    assert.match(part.build,/version under review/);
+    assert.match(part.check,/blank.*undo/);
+    assert.doesNotMatch(part.check,/next available decision/);
+  }
+  assert.match(componentPlan('Review an approval queue','component').check,/Decline/);
+});

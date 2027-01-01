@@ -12,6 +12,7 @@ import {mkdirSync, writeFileSync, readFileSync, existsSync, statSync} from 'node
 import {resolve, join, extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
+import {openBrowser} from './browser.mjs';
 import {markWorkDir} from './workdir.mjs';
 import {collectChartGeometry, judgeCharts} from './chart_check.mjs';
 import {collectImageLayout, judgeImageLayout} from './image_layout.mjs';
@@ -704,7 +705,7 @@ if (!widths.includes(refWidth)) {
 
 const chromium = ((m) => m.chromium || m.default?.chromium)(await loadPlaywright());
 let browser;
-try { browser = await chromium.launch({headless: true, args: ['--allow-file-access-from-files'], ...(process.env.SEENRY_CHROME_PATH ? {executablePath: process.env.SEENRY_CHROME_PATH} : {})}); }
+try { browser = await openBrowser({chromium}, 'chromium', {args: ['--allow-file-access-from-files']}); }
 catch (e) {
   console.error(`The browser could not start, so nothing was checked: ${String(e.message || e).split('\n')[0].slice(0, 200)}. Set SEENRY_CHROME_PATH to an installed Chrome or Chromium, or run where launching a browser is allowed (a sandbox that blocks it cannot run the gate).`);
   process.exit(2);
@@ -1191,7 +1192,9 @@ if (runDark) {
 const uri = p => `data:image/${({'.png':'png','.webp':'webp'})[extname(p).toLowerCase()] || 'jpeg'};base64,${readFileSync(p).toString('base64')}`;
 const shot = async (html, file, width) => {
   const page = await browser.newPage({viewport: {width, height: 400}});
-  await page.setContent(`<body style="margin:0;background:#c8c8c8;font:13px system-ui">${html}</body>`, {waitUntil: 'load'});
+  // Only the contact sheet has a fixed canvas. An extra gutter here
+  // wraps the second frame below the first, invalidating the comparison.
+  await page.setContent(`<style>html{scrollbar-width:none}::-webkit-scrollbar{display:none}</style><body style="margin:0;background:#c8c8c8;font:13px system-ui">${html}</body>`, {waitUntil: 'load'});
   const broken = await page.evaluate(async () => {
     for (const [i,img] of Array.from(document.images).entries()) {
       try { await img.decode(); } catch { return i; }

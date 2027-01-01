@@ -4,12 +4,12 @@ description: "Design, implement and verify a web UI component in its real parent
 license: Apache-2.0
 metadata:
   author: Seenry
-  version: "10.20.0"
+  version: "10.20.1"
 ---
 
 # Seenry Components
 
-Build the requested part in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Only make a separate showcase if requested.
+Build the requested part in the project. Keep a one-control request that size. On a larger build, apply this pass to the action people rely on most and its tightest placement. Without a host, put it on a plain surface. Remove invented navigation, repeated titles and empty space left by shorter states. Only make a showcase if requested.
 
 ## Hand-off
 
