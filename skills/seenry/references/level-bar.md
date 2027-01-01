@@ -2,13 +2,7 @@
 
 Choose a reference for a specific decision. Start with the person's examples and project. Use up to three useful captures. One can be enough. If nothing fits, continue with the actual material and disclose the gap.
 
-## One decision to carry through
-
-Use `start.mjs --source supplied --focus grouping "<brief>"` if a short brief omits the reference or concern. Choose `supplied` for the person’s example, `project` for an approved sibling, or `trial` for two local compositions of the same material. The MCP can also propose a `capture`. Inspect its exact state first. If the source cannot be opened, change the source and disclose the gap.
-
-For local files, `node scripts/review_board.mjs page.html --observations --widths 390 --refs phone.png` writes `.seenry/review/first.png`. With multiple widths add `--ref-width 390` for a phone reference. Use a matching viewport crop. For a control, compare close crops inside the same parent and inspect interaction separately.
-
-For example, compare two adjacent invoices after hiding decorative lines. If the second amount appears to belong to the first customer, align the amounts, tighten each name and value pair, and increase the gap between records. Recheck with a wrapped name and a missing value. Keep a rule where it still prevents a mistake. Keep the actual words and screenshots local.
+Use `start.mjs --source supplied --focus grouping "<brief>"` to specify the comparison. With phone captures, `node scripts/review_board.mjs page.html --observations --widths 390 --refs phone.png` writes `.seenry/review/first.png`. For multiple widths add `--ref-width 390`. Compare the same state in context and [recheck the relationship](level-reference.md).
 
 ## Pulling from the library
 
