@@ -46,7 +46,13 @@ try {
     await page.goto(pathToFileURL(index).href);
     for (const width of [320, 1440]) {
       await page.setViewportSize({width, height:900});
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const dimensions = await page.evaluate(() => {
+        const root = document.documentElement;
+        return {viewport: innerWidth, available: root.clientWidth, content: root.scrollWidth};
+      });
+      assert.equal(dimensions.viewport, width);
+      // The vertical scrollbar can take space out of the content area.
+      assert.equal(dimensions.content, dimensions.available, 'board should fit without horizontal scrolling');
     }
     assert.equal(await page.locator('img').count(), 9);
     for (const img of await page.locator('img').all()) {
